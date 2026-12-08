@@ -1334,7 +1334,7 @@ async function bootstrap() {
     BOOT = await res.json();
     STATIC_MODE = false;
   } catch (e) {
-    const res = await fetch('./data/bootstrap.json');
+    const res = await fetch('./data/bootstrap.json', { cache: 'no-cache' });
     BOOT = await res.json();
     STATIC_MODE = true;
     const btnRef = document.getElementById('btnRefresh');
@@ -1390,7 +1390,7 @@ function renderScreenerTable() {
     if (!showTraps && isTrap) return false;
     if (sec !== 'ALL' && s.sector !== sec) return false;
     if (minTier !== 'ALL' && (isTrap || s.score < Number(minTier))) return false;
-    if (deepOnly && !['3X DCA', '4X DCA'].includes(s.dca_zone) && !['3X DCA', '4X DCA'].includes(s.dca_zone_m)) return false;
+    if (deepOnly && !['3X DCA', '4X DCA'].includes(s.dca_zone)) return false;
     if (wlOnly && !watchlistTickers.includes(s.ticker)) return false;
     if (q && !`${s.ticker} ${s.short_name} ${s.sector} ${s.industry}`.toLowerCase().includes(q)) return false;
     return true;
@@ -1632,7 +1632,7 @@ async function loadDca(ticker) {
   if (STATIC_MODE) {
     try {
       const safe = safeTickerFile(currentDcaTicker);
-      const res = await fetch(`./data/dca/${encodeURIComponent(safe)}.json`);
+      const res = await fetch(`./data/dca/${encodeURIComponent(safe)}.json`, { cache: 'no-cache' });
       if (!res.ok) throw new Error('not found');
       const bundle = await res.json();
       const raw = dcaTf === 'M' ? bundle.M : bundle.W;
