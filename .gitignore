@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+.agents/
+.hf_space_stage/
+
+# Large local price/fundamental caches (rebuilt automatically by GitHub Actions on daily schedule)
+data/*.pkl
+data/custom_tickers/
+
+# Local research & legacy backtest artifacts
+results/dashboard.html
+results/equity_curves.pkl
+results/*.csv
+results/validation_summary.json

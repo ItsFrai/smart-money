@@ -1,0 +1,1539 @@
+Symbol,Security,GICS Sector,Source,AssetType
+MMM,3M,Industrials,SP500,equity
+AOS,A. O. Smith,Industrials,SP500,equity
+ABT,Abbott Laboratories,Health Care,SP500,equity
+ABBV,AbbVie,Health Care,SP500,equity
+ACN,Accenture,Information Technology,SP500,equity
+ADBE,Adobe Inc.,Information Technology,SP500,equity
+AMD,Advanced Micro Devices,Information Technology,SP500,equity
+AFL,Aflac,Financials,SP500,equity
+A,Agilent Technologies,Health Care,SP500,equity
+APD,Air Products,Materials,SP500,equity
+ABNB,Airbnb,Consumer Discretionary,SP500,equity
+AKAM,Akamai Technologies,Information Technology,SP500,equity
+ALB,Albemarle Corporation,Materials,SP500,equity
+ARE,Alexandria Real Estate Equities,Real Estate,SP500,equity
+ALGN,Align Technology,Health Care,SP500,equity
+ALLE,Allegion,Industrials,SP500,equity
+LNT,Alliant Energy,Utilities,SP500,equity
+ALL,Allstate,Financials,SP500,equity
+GOOGL,Alphabet Inc. (Class A),Communication Services,SP500,equity
+GOOG,Alphabet Inc. (Class C),Communication Services,SP500,equity
+MO,Altria,Consumer Staples,SP500,equity
+AMZN,Amazon,Consumer Discretionary,SP500,equity
+AMCR,Amcor,Materials,SP500,equity
+AEE,Ameren,Utilities,SP500,equity
+AEP,American Electric Power,Utilities,SP500,equity
+AXP,American Express,Financials,SP500,equity
+AIG,American International Group,Financials,SP500,equity
+AMT,American Tower,Real Estate,SP500,equity
+AWK,American Water Works,Utilities,SP500,equity
+AMP,Ameriprise Financial,Financials,SP500,equity
+AME,Ametek,Industrials,SP500,equity
+AMGN,Amgen,Health Care,SP500,equity
+APH,Amphenol,Information Technology,SP500,equity
+ADI,Analog Devices,Information Technology,SP500,equity
+AON,Aon plc,Financials,SP500,equity
+APA,APA Corporation,Energy,SP500,equity
+APO,Apollo Global Management,Financials,SP500,equity
+AAPL,Apple Inc.,Information Technology,SP500,equity
+AMAT,Applied Materials,Information Technology,SP500,equity
+APP,AppLovin,Communication Services,SP500,equity
+APTV,Aptiv,Consumer Discretionary,SP500,equity
+ACGL,Arch Capital Group,Financials,SP500,equity
+ADM,Archer Daniels Midland,Consumer Staples,SP500,equity
+ARES,Ares Management,Financials,SP500,equity
+ANET,Arista Networks,Information Technology,SP500,equity
+AJG,Arthur J. Gallagher & Co.,Financials,SP500,equity
+AIZ,Assurant,Financials,SP500,equity
+T,AT&T,Communication Services,SP500,equity
+ATO,Atmos Energy,Utilities,SP500,equity
+ADSK,Autodesk,Information Technology,SP500,equity
+ADP,Automatic Data Processing,Industrials,SP500,equity
+AZO,AutoZone,Consumer Discretionary,SP500,equity
+AVY,Avery Dennison,Materials,SP500,equity
+AXON,Axon Enterprise,Industrials,SP500,equity
+BKR,Baker Hughes,Energy,SP500,equity
+BALL,Ball Corporation,Materials,SP500,equity
+BAC,Bank of America,Financials,SP500,equity
+BAX,Baxter International,Health Care,SP500,equity
+BDX,Becton Dickinson,Health Care,SP500,equity
+BRK-B,Berkshire Hathaway,Financials,SP500,equity
+BBY,Best Buy,Consumer Discretionary,SP500,equity
+BIIB,Biogen,Health Care,SP500,equity
+BLK,BlackRock,Financials,SP500,equity
+BX,Blackstone Inc.,Financials,SP500,equity
+XYZ,"Block, Inc.",Financials,SP500,equity
+BE,Bloom Energy,Industrials,SP500,equity
+BNY,BNY Mellon,Financials,SP500,equity
+BA,Boeing,Industrials,SP500,equity
+BKNG,Booking Holdings,Consumer Discretionary,SP500,equity
+BSX,Boston Scientific,Health Care,SP500,equity
+BMY,Bristol Myers Squibb,Health Care,SP500,equity
+AVGO,Broadcom,Information Technology,SP500,equity
+BR,Broadridge Financial Solutions,Industrials,SP500,equity
+BRO,Brown & Brown,Financials,SP500,equity
+BF-B,Brown–Forman,Consumer Staples,SP500,equity
+BG,Bunge Global,Consumer Staples,SP500,equity
+BXP,"BXP, Inc.",Real Estate,SP500,equity
+CHRW,C.H. Robinson,Industrials,SP500,equity
+CDNS,Cadence Design Systems,Information Technology,SP500,equity
+CPT,Camden Property Trust,Real Estate,SP500,equity
+COF,Capital One,Financials,SP500,equity
+CAH,Cardinal Health,Health Care,SP500,equity
+CCL,Carnival Corporation,Consumer Discretionary,SP500,equity
+CARR,Carrier Global,Industrials,SP500,equity
+CVNA,Carvana,Consumer Discretionary,SP500,equity
+CASY,Casey's,Consumer Staples,SP500,equity
+CAT,Caterpillar Inc.,Industrials,SP500,equity
+CBOE,Cboe Global Markets,Financials,SP500,equity
+CBRE,CBRE Group,Real Estate,SP500,equity
+CDW,CDW Corporation,Information Technology,SP500,equity
+COR,Cencora,Health Care,SP500,equity
+CNC,Centene Corporation,Health Care,SP500,equity
+CNP,CenterPoint Energy,Utilities,SP500,equity
+CF,CF Industries,Materials,SP500,equity
+CRL,Charles River Laboratories,Health Care,SP500,equity
+SCHW,Charles Schwab Corporation,Financials,SP500,equity
+CHTR,Charter Communications,Communication Services,SP500,equity
+CVX,Chevron Corporation,Energy,SP500,equity
+CMG,Chipotle Mexican Grill,Consumer Discretionary,SP500,equity
+CB,Chubb Limited,Financials,SP500,equity
+CHD,Church & Dwight,Consumer Staples,SP500,equity
+CIEN,Ciena,Information Technology,SP500,equity
+CI,Cigna,Health Care,SP500,equity
+CINF,Cincinnati Financial,Financials,SP500,equity
+CTAS,Cintas,Industrials,SP500,equity
+CSCO,Cisco,Information Technology,SP500,equity
+C,Citigroup,Financials,SP500,equity
+CFG,Citizens Financial Group,Financials,SP500,equity
+CLX,Clorox,Consumer Staples,SP500,equity
+CME,CME Group,Financials,SP500,equity
+CMS,CMS Energy,Utilities,SP500,equity
+KO,Coca-Cola Company (The),Consumer Staples,SP500,equity
+CTSH,Cognizant,Information Technology,SP500,equity
+COHR,Coherent Corp.,Information Technology,SP500,equity
+COIN,Coinbase,Financials,SP500,equity
+CL,Colgate-Palmolive,Consumer Staples,SP500,equity
+CMCSA,Comcast,Communication Services,SP500,equity
+FIX,Comfort Systems USA,Industrials,SP500,equity
+COP,ConocoPhillips,Energy,SP500,equity
+ED,Consolidated Edison,Utilities,SP500,equity
+STZ,Constellation Brands,Consumer Staples,SP500,equity
+CEG,Constellation Energy,Utilities,SP500,equity
+COO,Cooper Companies (The),Health Care,SP500,equity
+CPRT,Copart,Industrials,SP500,equity
+GLW,Corning Inc.,Information Technology,SP500,equity
+CPAY,Corpay,Financials,SP500,equity
+CSGP,CoStar Group,Real Estate,SP500,equity
+COST,Costco,Consumer Staples,SP500,equity
+CRH,CRH plc,Materials,SP500,equity
+CRWD,CrowdStrike,Information Technology,SP500,equity
+CCI,Crown Castle,Real Estate,SP500,equity
+CSX,CSX Corporation,Industrials,SP500,equity
+CMI,Cummins,Industrials,SP500,equity
+CVS,CVS Health,Health Care,SP500,equity
+DHR,Danaher Corporation,Health Care,SP500,equity
+DRI,Darden Restaurants,Consumer Discretionary,SP500,equity
+DDOG,Datadog,Information Technology,SP500,equity
+DVA,DaVita,Health Care,SP500,equity
+DECK,Deckers Brands,Consumer Discretionary,SP500,equity
+DE,Deere & Company,Industrials,SP500,equity
+DELL,Dell Technologies,Information Technology,SP500,equity
+DAL,Delta Air Lines,Industrials,SP500,equity
+DVN,Devon Energy,Energy,SP500,equity
+DXCM,Dexcom,Health Care,SP500,equity
+FANG,Diamondback Energy,Energy,SP500,equity
+DLR,Digital Realty,Real Estate,SP500,equity
+DG,Dollar General,Consumer Staples,SP500,equity
+DLTR,Dollar Tree,Consumer Staples,SP500,equity
+D,Dominion Energy,Utilities,SP500,equity
+DPZ,Domino's,Consumer Discretionary,SP500,equity
+DASH,DoorDash,Consumer Discretionary,SP500,equity
+DOV,Dover Corporation,Industrials,SP500,equity
+DOW,Dow Inc.,Materials,SP500,equity
+DHI,D. R. Horton,Consumer Discretionary,SP500,equity
+DTE,DTE Energy,Utilities,SP500,equity
+DUK,Duke Energy,Utilities,SP500,equity
+DD,DuPont,Industrials,SP500,equity
+ETN,Eaton Corporation,Industrials,SP500,equity
+EBAY,eBay Inc.,Consumer Discretionary,SP500,equity
+ECHO,EchoStar,Communication Services,SP500,equity
+ECL,Ecolab,Materials,SP500,equity
+EIX,Edison International,Utilities,SP500,equity
+EW,Edwards Lifesciences,Health Care,SP500,equity
+ELV,Elevance Health,Health Care,SP500,equity
+EME,Emcor,Industrials,SP500,equity
+EMR,Emerson Electric,Industrials,SP500,equity
+ETR,Entergy,Utilities,SP500,equity
+EOG,EOG Resources,Energy,SP500,equity
+EQT,EQT Corporation,Energy,SP500,equity
+EFX,Equifax,Industrials,SP500,equity
+EQIX,Equinix,Real Estate,SP500,equity
+ERIE,Erie Indemnity,Financials,SP500,equity
+ESS,Essex Property Trust,Real Estate,SP500,equity
+EL,Estée Lauder Companies (The),Consumer Staples,SP500,equity
+EG,Everest Group,Financials,SP500,equity
+EVRG,Evergy,Utilities,SP500,equity
+P,Everpure,Information Technology,SP500,equity
+ES,Eversource Energy,Utilities,SP500,equity
+EXC,Exelon,Utilities,SP500,equity
+EXE,Expand Energy,Energy,SP500,equity
+EXPE,Expedia Group,Consumer Discretionary,SP500,equity
+EXPD,Expeditors International,Industrials,SP500,equity
+EXR,Extra Space Storage,Real Estate,SP500,equity
+XOM,ExxonMobil,Energy,SP500,equity
+FFIV,"F5, Inc.",Information Technology,SP500,equity
+FDS,FactSet,Financials,SP500,equity
+FICO,Fair Isaac,Information Technology,SP500,equity
+FAST,Fastenal,Industrials,SP500,equity
+FRT,Federal Realty Investment Trust,Real Estate,SP500,equity
+FDX,FedEx,Industrials,SP500,equity
+FDXF,FedEx Freight,Industrials,SP500,equity
+FERG,Ferguson Enterprises,Industrials,SP500,equity
+FIS,Fidelity National Information Services,Financials,SP500,equity
+FITB,Fifth Third Bancorp,Financials,SP500,equity
+FSLR,First Solar,Information Technology,SP500,equity
+FE,FirstEnergy,Utilities,SP500,equity
+FISV,Fiserv,Financials,SP500,equity
+FLEX,Flex Ltd.,Information Technology,SP500,equity
+F,Ford Motor Company,Consumer Discretionary,SP500,equity
+FTNT,Fortinet,Information Technology,SP500,equity
+FTV,Fortive,Industrials,SP500,equity
+FOXA,Fox Corporation (Class A),Communication Services,SP500,equity
+FOX,Fox Corporation (Class B),Communication Services,SP500,equity
+BEN,Franklin Resources,Financials,SP500,equity
+FCX,Freeport-McMoRan,Materials,SP500,equity
+GRMN,Garmin,Consumer Discretionary,SP500,equity
+IT,Gartner,Information Technology,SP500,equity
+GE,GE Aerospace,Industrials,SP500,equity
+GEHC,GE HealthCare,Health Care,SP500,equity
+GEV,GE Vernova,Industrials,SP500,equity
+GEN,Gen Digital,Information Technology,SP500,equity
+GNRC,Generac,Industrials,SP500,equity
+GD,General Dynamics,Industrials,SP500,equity
+GIS,General Mills,Consumer Staples,SP500,equity
+GM,General Motors,Consumer Discretionary,SP500,equity
+GPC,Genuine Parts Company,Consumer Discretionary,SP500,equity
+GILD,Gilead Sciences,Health Care,SP500,equity
+GPN,Global Payments,Financials,SP500,equity
+GL,Globe Life,Financials,SP500,equity
+GDDY,GoDaddy,Information Technology,SP500,equity
+GS,Goldman Sachs,Financials,SP500,equity
+HAL,Halliburton,Energy,SP500,equity
+HIG,Hartford (The),Financials,SP500,equity
+HAS,Hasbro,Consumer Discretionary,SP500,equity
+HCA,HCA Healthcare,Health Care,SP500,equity
+DOC,Healthpeak Properties,Real Estate,SP500,equity
+HSIC,Henry Schein,Health Care,SP500,equity
+HSY,Hershey Company (The),Consumer Staples,SP500,equity
+HPE,Hewlett Packard Enterprise,Information Technology,SP500,equity
+HLT,Hilton Worldwide,Consumer Discretionary,SP500,equity
+HD,Home Depot (The),Consumer Discretionary,SP500,equity
+HONA,Honeywell Aerospace,Industrials,SP500,equity
+HON,Honeywell Technologies,Industrials,SP500,equity
+HRL,Hormel Foods,Consumer Staples,SP500,equity
+HST,Host Hotels & Resorts,Real Estate,SP500,equity
+HWM,Howmet Aerospace,Industrials,SP500,equity
+HPQ,HP Inc.,Information Technology,SP500,equity
+HUBB,Hubbell Incorporated,Industrials,SP500,equity
+HUM,Humana,Health Care,SP500,equity
+HBAN,Huntington Bancshares,Financials,SP500,equity
+HII,Huntington Ingalls Industries,Industrials,SP500,equity
+IBM,IBM,Information Technology,SP500,equity
+IEX,IDEX Corporation,Industrials,SP500,equity
+IDXX,Idexx Laboratories,Health Care,SP500,equity
+ITW,Illinois Tool Works,Industrials,SP500,equity
+ILMN,"Illumina, Inc.",Health Care,SP500,equity
+INCY,Incyte,Health Care,SP500,equity
+IR,Ingersoll Rand,Industrials,SP500,equity
+PODD,Insulet Corporation,Health Care,SP500,equity
+INTC,Intel,Information Technology,SP500,equity
+IBKR,Interactive Brokers,Financials,SP500,equity
+ICE,Intercontinental Exchange,Financials,SP500,equity
+IFF,International Flavors & Fragrances,Materials,SP500,equity
+IP,International Paper,Materials,SP500,equity
+INTU,Intuit,Information Technology,SP500,equity
+ISRG,Intuitive Surgical,Health Care,SP500,equity
+IVZ,Invesco,Financials,SP500,equity
+INVH,Invitation Homes,Real Estate,SP500,equity
+IQV,IQVIA,Health Care,SP500,equity
+IRM,Iron Mountain,Real Estate,SP500,equity
+JBHT,J.B. Hunt,Industrials,SP500,equity
+JBL,Jabil,Information Technology,SP500,equity
+JKHY,Jack Henry & Associates,Financials,SP500,equity
+J,Jacobs Solutions,Industrials,SP500,equity
+JNJ,Johnson & Johnson,Health Care,SP500,equity
+JCI,Johnson Controls,Industrials,SP500,equity
+JPM,JPMorgan Chase,Financials,SP500,equity
+KDP,Keurig Dr Pepper,Consumer Staples,SP500,equity
+KEY,KeyCorp,Financials,SP500,equity
+KEYS,Keysight Technologies,Information Technology,SP500,equity
+KMB,Kimberly-Clark,Consumer Staples,SP500,equity
+KIM,Kimco Realty,Real Estate,SP500,equity
+KMI,Kinder Morgan,Energy,SP500,equity
+KKR,KKR & Co.,Financials,SP500,equity
+KLAC,KLA Corporation,Information Technology,SP500,equity
+KHC,Kraft Heinz,Consumer Staples,SP500,equity
+KR,Kroger,Consumer Staples,SP500,equity
+LHX,L3Harris,Industrials,SP500,equity
+LH,Labcorp,Health Care,SP500,equity
+LRCX,Lam Research,Information Technology,SP500,equity
+LVS,Las Vegas Sands,Consumer Discretionary,SP500,equity
+LDOS,Leidos,Industrials,SP500,equity
+LEN,Lennar,Consumer Discretionary,SP500,equity
+LII,Lennox International,Industrials,SP500,equity
+LLY,Lilly (Eli),Health Care,SP500,equity
+LIN,Linde plc,Materials,SP500,equity
+LYV,Live Nation Entertainment,Communication Services,SP500,equity
+LMT,Lockheed Martin,Industrials,SP500,equity
+L,Loews Corporation,Financials,SP500,equity
+LOW,Lowe's,Consumer Discretionary,SP500,equity
+LULU,Lululemon Athletica,Consumer Discretionary,SP500,equity
+LITE,Lumentum,Information Technology,SP500,equity
+LYB,LyondellBasell,Materials,SP500,equity
+MTB,M&T Bank,Financials,SP500,equity
+MPC,Marathon Petroleum,Energy,SP500,equity
+MAR,Marriott International,Consumer Discretionary,SP500,equity
+MRSH,Marsh McLennan,Financials,SP500,equity
+MLM,Martin Marietta Materials,Materials,SP500,equity
+MRVL,Marvell Technology,Information Technology,SP500,equity
+MAS,Masco,Industrials,SP500,equity
+MA,Mastercard,Financials,SP500,equity
+MKC,McCormick & Company,Consumer Staples,SP500,equity
+MCD,McDonald's,Consumer Discretionary,SP500,equity
+MCK,McKesson,Health Care,SP500,equity
+MDT,Medtronic,Health Care,SP500,equity
+MRK,Merck & Co.,Health Care,SP500,equity
+META,Meta Platforms,Communication Services,SP500,equity
+MET,MetLife,Financials,SP500,equity
+MTD,Mettler Toledo,Health Care,SP500,equity
+MGM,MGM Resorts,Consumer Discretionary,SP500,equity
+MCHP,Microchip Technology,Information Technology,SP500,equity
+MU,Micron Technology,Information Technology,SP500,equity
+MSFT,Microsoft,Information Technology,SP500,equity
+MAA,Mid-America Apartment Communities,Real Estate,SP500,equity
+MRNA,Moderna,Health Care,SP500,equity
+MDLZ,Mondelez International,Consumer Staples,SP500,equity
+MPWR,Monolithic Power Systems,Information Technology,SP500,equity
+MNST,Monster Beverage,Consumer Staples,SP500,equity
+MCO,Moody's Corporation,Financials,SP500,equity
+MS,Morgan Stanley,Financials,SP500,equity
+MOS,Mosaic Company (The),Materials,SP500,equity
+MSI,Motorola Solutions,Information Technology,SP500,equity
+MSCI,MSCI,Financials,SP500,equity
+NDAQ,"Nasdaq, Inc.",Financials,SP500,equity
+NTAP,NetApp,Information Technology,SP500,equity
+NFLX,Netflix,Communication Services,SP500,equity
+NEM,Newmont,Materials,SP500,equity
+NWSA,News Corp (Class A),Communication Services,SP500,equity
+NWS,News Corp (Class B),Communication Services,SP500,equity
+NEE,NextEra Energy,Utilities,SP500,equity
+NKE,"Nike, Inc.",Consumer Discretionary,SP500,equity
+NI,NiSource,Utilities,SP500,equity
+NDSN,Nordson Corporation,Industrials,SP500,equity
+NSC,Norfolk Southern,Industrials,SP500,equity
+NTRS,Northern Trust,Financials,SP500,equity
+NOC,Northrop Grumman,Industrials,SP500,equity
+NCLH,Norwegian Cruise Line Holdings,Consumer Discretionary,SP500,equity
+NRG,NRG Energy,Utilities,SP500,equity
+NUE,Nucor,Materials,SP500,equity
+NVDA,Nvidia,Information Technology,SP500,equity
+NVR,"NVR, Inc.",Consumer Discretionary,SP500,equity
+NXPI,NXP Semiconductors,Information Technology,SP500,equity
+ORLY,O'Reilly Automotive,Consumer Discretionary,SP500,equity
+OXY,Occidental Petroleum,Energy,SP500,equity
+OKTA,"Okta, Inc.",Information Technology,SP500,equity
+ODFL,Old Dominion,Industrials,SP500,equity
+OMC,Omnicom Group,Communication Services,SP500,equity
+ON,ON Semiconductor,Information Technology,SP500,equity
+OKE,Oneok,Energy,SP500,equity
+ORCL,Oracle Corporation,Information Technology,SP500,equity
+OTIS,Otis Worldwide,Industrials,SP500,equity
+PCAR,Paccar,Industrials,SP500,equity
+PKG,Packaging Corporation of America,Materials,SP500,equity
+PLTR,Palantir Technologies,Information Technology,SP500,equity
+PANW,Palo Alto Networks,Information Technology,SP500,equity
+PH,Parker Hannifin,Industrials,SP500,equity
+PAYX,Paychex,Industrials,SP500,equity
+PYPL,PayPal,Financials,SP500,equity
+PNR,Pentair,Industrials,SP500,equity
+PEP,PepsiCo,Consumer Staples,SP500,equity
+PFE,Pfizer,Health Care,SP500,equity
+PCG,PG&E Corporation,Utilities,SP500,equity
+PM,Philip Morris International,Consumer Staples,SP500,equity
+PSX,Phillips 66,Energy,SP500,equity
+PNW,Pinnacle West Capital,Utilities,SP500,equity
+PNC,PNC Financial Services,Financials,SP500,equity
+PPG,PPG Industries,Materials,SP500,equity
+PPL,PPL Corporation,Utilities,SP500,equity
+PFG,Principal Financial Group,Financials,SP500,equity
+PG,Procter & Gamble,Consumer Staples,SP500,equity
+PGR,Progressive Corporation,Financials,SP500,equity
+PLD,Prologis,Real Estate,SP500,equity
+PRU,Prudential Financial,Financials,SP500,equity
+PTC,PTC Inc.,Information Technology,SP500,equity
+PEG,Public Service Enterprise Group,Utilities,SP500,equity
+PSA,Public Storage,Real Estate,SP500,equity
+PHM,PulteGroup,Consumer Discretionary,SP500,equity
+Q,Qnity Electronics,Information Technology,SP500,equity
+QCOM,Qualcomm,Information Technology,SP500,equity
+PWR,Quanta Services,Industrials,SP500,equity
+DGX,Quest Diagnostics,Health Care,SP500,equity
+RL,Ralph Lauren Corporation,Consumer Discretionary,SP500,equity
+RJF,Raymond James Financial,Financials,SP500,equity
+RDDT,Reddit,Communication Services,SP500,equity
+O,Realty Income,Real Estate,SP500,equity
+REG,Regency Centers,Real Estate,SP500,equity
+REGN,Regeneron Pharmaceuticals,Health Care,SP500,equity
+RF,Regions Financial Corporation,Financials,SP500,equity
+RSG,Republic Services,Industrials,SP500,equity
+RMD,ResMed,Health Care,SP500,equity
+RVTY,Revvity,Health Care,SP500,equity
+HOOD,Robinhood Markets,Financials,SP500,equity
+RKT,Rocket Companies,Financials,SP500,equity
+ROK,Rockwell Automation,Industrials,SP500,equity
+ROL,"Rollins, Inc.",Industrials,SP500,equity
+ROP,Roper Technologies,Information Technology,SP500,equity
+ROST,Ross Stores,Consumer Discretionary,SP500,equity
+RCL,Royal Caribbean Group,Consumer Discretionary,SP500,equity
+RTX,RTX Corporation,Industrials,SP500,equity
+SPGI,S&P Global,Financials,SP500,equity
+CRM,Salesforce,Information Technology,SP500,equity
+SNDK,Sandisk,Information Technology,SP500,equity
+SBAC,SBA Communications,Real Estate,SP500,equity
+SLB,Schlumberger,Energy,SP500,equity
+STX,Seagate Technology,Information Technology,SP500,equity
+SRE,Sempra,Utilities,SP500,equity
+NOW,ServiceNow,Information Technology,SP500,equity
+SN,SharkNinja,Consumer Discretionary,SP500,equity
+SHW,Sherwin-Williams,Materials,SP500,equity
+SPG,Simon Property Group,Real Estate,SP500,equity
+SKYD,Skydance,Communication Services,SP500,equity
+SWKS,Skyworks Solutions,Information Technology,SP500,equity
+SJM,J.M. Smucker Company (The),Consumer Staples,SP500,equity
+SW,Smurfit Westrock,Materials,SP500,equity
+SNA,Snap-on,Industrials,SP500,equity
+SOLV,Solventum,Health Care,SP500,equity
+SO,Southern Company,Utilities,SP500,equity
+LUV,Southwest Airlines,Industrials,SP500,equity
+SWK,Stanley Black & Decker,Industrials,SP500,equity
+SBUX,Starbucks,Consumer Discretionary,SP500,equity
+STT,State Street Corporation,Financials,SP500,equity
+STLD,Steel Dynamics,Materials,SP500,equity
+STE,Steris,Health Care,SP500,equity
+SYK,Stryker Corporation,Health Care,SP500,equity
+SMCI,Supermicro,Information Technology,SP500,equity
+SYF,Synchrony Financial,Financials,SP500,equity
+SNPS,Synopsys,Information Technology,SP500,equity
+SYY,Sysco,Consumer Staples,SP500,equity
+TMUS,T-Mobile US,Communication Services,SP500,equity
+TROW,T. Rowe Price,Financials,SP500,equity
+TTWO,Take-Two Interactive,Communication Services,SP500,equity
+TPR,"Tapestry, Inc.",Consumer Discretionary,SP500,equity
+TRGP,Targa Resources,Energy,SP500,equity
+TGT,Target Corporation,Consumer Staples,SP500,equity
+TEL,TE Connectivity,Information Technology,SP500,equity
+TDY,Teledyne Technologies,Information Technology,SP500,equity
+TER,Teradyne,Information Technology,SP500,equity
+TSLA,"Tesla, Inc.",Consumer Discretionary,SP500,equity
+TXN,Texas Instruments,Information Technology,SP500,equity
+TPL,Texas Pacific Land Corporation,Energy,SP500,equity
+TXT,Textron,Industrials,SP500,equity
+TMO,Thermo Fisher Scientific,Health Care,SP500,equity
+TJX,TJX Companies,Consumer Discretionary,SP500,equity
+TKO,TKO Group Holdings,Communication Services,SP500,equity
+TSCO,Tractor Supply,Consumer Discretionary,SP500,equity
+TT,Trane Technologies,Industrials,SP500,equity
+TDG,TransDigm Group,Industrials,SP500,equity
+TRV,Travelers Companies (The),Financials,SP500,equity
+TRMB,Trimble Inc.,Information Technology,SP500,equity
+TFC,Truist Financial,Financials,SP500,equity
+TWLO,Twilio,Information Technology,SP500,equity
+TYL,Tyler Technologies,Information Technology,SP500,equity
+TSN,Tyson Foods,Consumer Staples,SP500,equity
+USB,U.S. Bancorp,Financials,SP500,equity
+UBER,Uber,Industrials,SP500,equity
+UDR,"UDR, Inc.",Real Estate,SP500,equity
+ULTA,Ulta Beauty,Consumer Discretionary,SP500,equity
+UNP,Union Pacific Corporation,Industrials,SP500,equity
+UAL,United Airlines Holdings,Industrials,SP500,equity
+UPS,United Parcel Service,Industrials,SP500,equity
+URI,United Rentals,Industrials,SP500,equity
+UNH,UnitedHealth Group,Health Care,SP500,equity
+UHS,Universal Health Services,Health Care,SP500,equity
+VLO,Valero Energy,Energy,SP500,equity
+VEEV,Veeva Systems,Health Care,SP500,equity
+VTR,Ventas,Real Estate,SP500,equity
+VLTO,Veralto,Industrials,SP500,equity
+VRSN,Verisign,Information Technology,SP500,equity
+VRSK,Verisk Analytics,Industrials,SP500,equity
+VZ,Verizon,Communication Services,SP500,equity
+VRTX,Vertex Pharmaceuticals,Health Care,SP500,equity
+VRT,Vertiv,Industrials,SP500,equity
+VTRS,Viatris,Health Care,SP500,equity
+VICI,Vici Properties,Real Estate,SP500,equity
+V,Visa Inc.,Financials,SP500,equity
+VST,Vistra Corp.,Utilities,SP500,equity
+VMRK,Vivmark Residential,Real Estate,SP500,equity
+VMC,Vulcan Materials Company,Materials,SP500,equity
+VYLR,Vylor,Consumer Staples,SP500,equity
+WRB,W. R. Berkley Corporation,Financials,SP500,equity
+GWW,W. W. Grainger,Industrials,SP500,equity
+WAB,Wabtec,Industrials,SP500,equity
+WMT,Walmart,Consumer Staples,SP500,equity
+DIS,Walt Disney Company (The),Communication Services,SP500,equity
+WM,Waste Management,Industrials,SP500,equity
+WAT,Waters Corporation,Health Care,SP500,equity
+WEC,WEC Energy Group,Utilities,SP500,equity
+WFC,Wells Fargo,Financials,SP500,equity
+WELL,Welltower,Real Estate,SP500,equity
+WST,West Pharmaceutical Services,Health Care,SP500,equity
+WDC,Western Digital,Information Technology,SP500,equity
+WY,Weyerhaeuser,Real Estate,SP500,equity
+WSM,"Williams-Sonoma, Inc.",Consumer Discretionary,SP500,equity
+WMB,Williams Companies,Energy,SP500,equity
+WTW,Willis Towers Watson,Financials,SP500,equity
+WDAY,"Workday, Inc.",Information Technology,SP500,equity
+WYNN,Wynn Resorts,Consumer Discretionary,SP500,equity
+XEL,Xcel Energy,Utilities,SP500,equity
+XYL,Xylem Inc.,Industrials,SP500,equity
+YUM,Yum! Brands,Consumer Discretionary,SP500,equity
+ZBRA,Zebra Technologies,Information Technology,SP500,equity
+ZBH,Zimmer Biomet,Health Care,SP500,equity
+ZTS,Zoetis,Health Care,SP500,equity
+AA,Alcoa,Materials,SP400,equity
+AAL,American Airlines Group,Industrials,SP400,equity
+AAON,AAON,Industrials,SP400,equity
+ACI,Albertsons,Consumer Staples,SP400,equity
+ACM,AECOM,Industrials,SP400,equity
+ADC,Agree Realty,Real Estate,SP400,equity
+AEIS,Advanced Energy,Information Technology,SP400,equity
+AFG,American Financial Group,Financials,SP400,equity
+AGCO,AGCO,Industrials,SP400,equity
+AGNC,AGNC Investment,Financials,SP400,equity
+AHR,American Healthcare REIT,Real Estate,SP400,equity
+AIT,Applied Industrial Technologies,Industrials,SP400,equity
+ALGM,Allegro MicroSystems,Information Technology,SP400,equity
+ALK,Alaska Air Group,Industrials,SP400,equity
+ALLY,Ally Financial,Financials,SP400,equity
+ALSN,Allison Transmission,Industrials,SP400,equity
+ALV,Autoliv,Consumer Discretionary,SP400,equity
+AM,Antero Midstream,Energy,SP400,equity
+AMG,Affiliated Managers Group,Financials,SP400,equity
+AMH,American Homes 4 Rent,Real Estate,SP400,equity
+AMKR,Amkor Technology,Information Technology,SP400,equity
+AN,AutoNation,Consumer Discretionary,SP400,equity
+ANF,Abercrombie & Fitch,Consumer Discretionary,SP400,equity
+APG,APi Group,Industrials,SP400,equity
+APPF,AppFolio,Information Technology,SP400,equity
+AR,Antero Resources,Energy,SP400,equity
+ARMK,Aramark,Consumer Discretionary,SP400,equity
+ARW,Arrow Electronics,Information Technology,SP400,equity
+ARWR,Arrowhead Pharmaceuticals,Health Care,SP400,equity
+ASB,Associated Bank,Financials,SP400,equity
+ASH,Ashland Inc.[2],Materials,SP400,equity
+ATI,ATI Inc.,Industrials,SP400,equity
+ATR,AptarGroup,Materials,SP400,equity
+AVAV,AeroVironment,Industrials,SP400,equity
+AVNT,Avient,Materials,SP400,equity
+AVT,Avnet,Information Technology,SP400,equity
+AVTR,Avantor,Health Care,SP400,equity
+AXTA,Axalta,Materials,SP400,equity
+AYI,Acuity Inc.[3],Industrials,SP400,equity
+BAH,Booz Allen Hamilton,Industrials,SP400,equity
+BBWI,"Bath & Body Works, Inc.",Consumer Discretionary,SP400,equity
+BC,Brunswick,Consumer Discretionary,SP400,equity
+BCO,Brink's,Industrials,SP400,equity
+BDC,Belden Inc.,Information Technology,SP400,equity
+BHF,Brighthouse Financial,Financials,SP400,equity
+BILL,Bill Holdings,Information Technology,SP400,equity
+BIO,Bio-Rad Laboratories,Health Care,SP400,equity
+BJ,BJ's Wholesale Club,Consumer Staples,SP400,equity
+BMRN,BioMarin Pharmaceutical,Health Care,SP400,equity
+BRKR,Bruker,Health Care,SP400,equity
+BROS,Dutch Bros Inc.,Consumer Discretionary,SP400,equity
+BRX,Brixmor Property Group,Real Estate,SP400,equity
+BSY,Bentley Systems,Information Technology,SP400,equity
+BTSG,BrightSpring Health Services,Health Care,SP400,equity
+BURL,Burlington Stores,Consumer Discretionary,SP400,equity
+BWA,BorgWarner,Consumer Discretionary,SP400,equity
+BWXT,BWX Technologies,Industrials,SP400,equity
+BYD,Boyd Gaming,Consumer Discretionary,SP400,equity
+CACI,CACI International,Industrials,SP400,equity
+CAR,Avis Budget Group,Industrials,SP400,equity
+CART,Maplebear Inc.,Consumer Staples,SP400,equity
+CAVA,Cava Group,Consumer Discretionary,SP400,equity
+CBSH,Commerce Bancshares,Financials,SP400,equity
+CBT,Cabot Corp,Materials,SP400,equity
+CCK,Crown Holdings,Materials,SP400,equity
+CDE,Coeur Mining,Materials,SP400,equity
+CDP,COPT Defense Properties,Real Estate,SP400,equity
+CELH,Celsius Holdings,Consumer Staples,SP400,equity
+CFR,Frost Bank,Financials,SP400,equity
+CG,Carlyle Group (The),Financials,SP400,equity
+CGNX,Cognex,Information Technology,SP400,equity
+CHDN,Churchill Downs Inc.,Consumer Discretionary,SP400,equity
+CHE,Chemed Corp.,Health Care,SP400,equity
+CHH,Choice Hotels,Consumer Discretionary,SP400,equity
+CHRD,Chord Energy,Energy,SP400,equity
+CHWY,Chewy,Consumer Discretionary,SP400,equity
+CHYM,Chime Financial,Financials,SP400,equity
+CLF,Cleveland-Cliffs,Materials,SP400,equity
+CLH,Clean Harbors,Industrials,SP400,equity
+CMC,Commercial Metals,Materials,SP400,equity
+CNH,CNH Industrial,Industrials,SP400,equity
+CNM,Core & Main,Industrials,SP400,equity
+CNO,CNO Financial Group,Financials,SP400,equity
+CNX,CNX Resources,Energy,SP400,equity
+COKE,Coca-Cola Consolidated,Consumer Staples,SP400,equity
+COLB,Columbia Banking System,Financials,SP400,equity
+COLM,Columbia Sportswear,Consumer Discretionary,SP400,equity
+CORT,Corcept Therapeutics,Health Care,SP400,equity
+CR,Crane,Industrials,SP400,equity
+CRBG,Corebridge Financial,Financials,SP400,equity
+CROX,Crocs,Consumer Discretionary,SP400,equity
+CRS,Carpenter Technology,Industrials,SP400,equity
+CRUS,Cirrus Logic,Information Technology,SP400,equity
+CSL,Carlisle Companies,Industrials,SP400,equity
+CTRE,CareTrust REIT,Real Estate,SP400,equity
+CTVA,Corteva,Materials,SP400,equity
+CUBE,CubeSmart,Real Estate,SP400,equity
+CUZ,Cousins Properties,Real Estate,SP400,equity
+CVLT,CommVault Systems,Information Technology,SP400,equity
+CW,Curtiss-Wright,Industrials,SP400,equity
+CXT,Crane NXT,Information Technology,SP400,equity
+CYTK,Cytokinetics,Health Care,SP400,equity
+DAR,Darling Ingredients,Consumer Staples,SP400,equity
+DBX,Dropbox,Information Technology,SP400,equity
+DCI,Donaldson Company,Industrials,SP400,equity
+DINO,HF Sinclair,Energy,SP400,equity
+DKS,Dick's Sporting Goods,Consumer Discretionary,SP400,equity
+DLB,Dolby,Information Technology,SP400,equity
+DOCN,DigitalOcean,Information Technology,SP400,equity
+DOCS,Doximity,Health Care,SP400,equity
+DOCU,Docusign,Information Technology,SP400,equity
+DT,Dynatrace,Information Technology,SP400,equity
+DTM,DT Midstream,Energy,SP400,equity
+DUOL,Duolingo,Consumer Discretionary,SP400,equity
+DY,Dycom Industries,Industrials,SP400,equity
+EAT,Brinker International,Consumer Discretionary,SP400,equity
+EEFT,Euronet Worldwide,Financials,SP400,equity
+EGP,EastGroup Properties,Real Estate,SP400,equity
+EHC,Encompass Health,Health Care,SP400,equity
+ELAN,Elanco,Health Care,SP400,equity
+ELF,e.l.f. Beauty,Consumer Staples,SP400,equity
+ELS,Equity Lifestyle Properties,Real Estate,SP400,equity
+ENS,EnerSys,Industrials,SP400,equity
+ENSG,Ensign Group,Health Care,SP400,equity
+ENTG,Entegris,Information Technology,SP400,equity
+EPR,EPR Properties,Real Estate,SP400,equity
+EQH,Equitable Holdings,Financials,SP400,equity
+ESAB,ESAB,Industrials,SP400,equity
+ESNT,Essent Group Ltd.,Financials,SP400,equity
+EVR,Evercore,Financials,SP400,equity
+EWBC,East West Bancorp,Financials,SP400,equity
+EXEL,Exelixis,Health Care,SP400,equity
+EXLS,EXL Service,Industrials,SP400,equity
+EXP,Eagle Materials,Materials,SP400,equity
+EXPO,"Exponent, Inc.",Industrials,SP400,equity
+FAF,First American Financial Corporation,Financials,SP400,equity
+FBIN,Fortune Brands Innovations,Industrials,SP400,equity
+FCFS,FirstCash,Financials,SP400,equity
+FCN,FTI Consulting,Industrials,SP400,equity
+FFIN,First Financial Bankshares,Financials,SP400,equity
+FHI,Federated Hermes,Financials,SP400,equity
+FHN,First Horizon,Financials,SP400,equity
+FIVE,Five Below,Consumer Discretionary,SP400,equity
+FLG,Flagstar Bank,Financials,SP400,equity
+FLR,Fluor,Industrials,SP400,equity
+FLS,Flowserve,Industrials,SP400,equity
+FN,Fabrinet,Information Technology,SP400,equity
+FNB,FNB Corporation,Financials,SP400,equity
+FND,Floor & Decor,Consumer Discretionary,SP400,equity
+FNF,Fidelity National Financial,Financials,SP400,equity
+FORM,FormFactor,Information Technology,SP400,equity
+FOUR,Shift4,Financials,SP400,equity
+FR,First Industrial Realty Trust,Real Estate,SP400,equity
+FTI,TechnipFMC,Energy,SP400,equity
+G,Genpact,Industrials,SP400,equity
+GAP,Gap Inc.,Consumer Discretionary,SP400,equity
+GATX,GATX,Industrials,SP400,equity
+GBCI,Glacier Bancorp,Financials,SP400,equity
+GEF,"Greif, Inc.",Materials,SP400,equity
+GGG,Graco Inc.,Industrials,SP400,equity
+GHC,Graham Holdings,Consumer Discretionary,SP400,equity
+GKOS,Glaukos,Health Care,SP400,equity
+GLPI,Gaming and Leisure Properties,Real Estate,SP400,equity
+GME,GameStop,Consumer Discretionary,SP400,equity
+GMED,Globus Medical,Health Care,SP400,equity
+GNTX,Gentex,Consumer Discretionary,SP400,equity
+GPK,Graphic Packaging,Materials,SP400,equity
+GWRE,Guidewire Software,Information Technology,SP400,equity
+GXO,GXO Logistics,Industrials,SP400,equity
+H,Hyatt,Consumer Discretionary,SP400,equity
+HAE,Haemonetics,Health Care,SP400,equity
+HALO,Halozyme,Health Care,SP400,equity
+HGV,Hilton Grand Vacations,Consumer Discretionary,SP400,equity
+HIMS,Hims & Hers Health,Health Care,SP400,equity
+HL,Hecla Mining,Materials,SP400,equity
+HLI,Houlihan Lokey,Financials,SP400,equity
+HLNE,Hamilton Lane,Financials,SP400,equity
+HOG,Harley-Davidson,Consumer Discretionary,SP400,equity
+HOMB,Home BancShares,Financials,SP400,equity
+HQY,HealthEquity,Health Care,SP400,equity
+HR,Healthcare Realty Trust,Real Estate,SP400,equity
+HRB,H&R Block,Consumer Discretionary,SP400,equity
+HUBS,HubSpot,Information Technology,SP400,equity
+HWC,Hancock Whitney,Financials,SP400,equity
+HXL,Hexcel,Industrials,SP400,equity
+HZN,Bright Horizon Energy Corporation,Utilities,SP400,equity
+IBOC,Intl Bancshares Corp,Financials,SP400,equity
+IDA,Idacorp,Utilities,SP400,equity
+IDCC,InterDigital,Information Technology,SP400,equity
+IESC,IES Holdings,Industrials,SP400,equity
+INGR,Ingredion,Consumer Staples,SP400,equity
+IPGP,IPG Photonics,Information Technology,SP400,equity
+IRT,Independence Realty Trust,Real Estate,SP400,equity
+ITT,ITT Inc.,Industrials,SP400,equity
+JAZZ,Jazz Pharmaceuticals,Health Care,SP400,equity
+JEF,Jefferies,Financials,SP400,equity
+JHX,James Hardie Industries,Materials,SP400,equity
+JLL,Jones Lang LaSalle,Real Estate,SP400,equity
+KBH,KB Home,Consumer Discretionary,SP400,equity
+KBR,"KBR, Inc.",Industrials,SP400,equity
+KD,Kyndryl,Information Technology,SP400,equity
+KEX,Kirby Corporation,Industrials,SP400,equity
+KNF,Knife River Corporation,Materials,SP400,equity
+KNSL,Kinsale Capital Group,Financials,SP400,equity
+KNX,Knight-Swift,Industrials,SP400,equity
+KRC,Kilroy Realty Corp,Real Estate,SP400,equity
+KRG,Kite Realty Group Trust,Real Estate,SP400,equity
+KRYS,Krystal Biotech,Health Care,SP400,equity
+KTOS,Kratos Defense & Security Solutions,Industrials,SP400,equity
+LAD,Lithia Motors,Consumer Discretionary,SP400,equity
+LAMR,Lamar Advertising Company,Real Estate,SP400,equity
+LEA,Lear,Consumer Discretionary,SP400,equity
+LECO,Lincoln Electric,Industrials,SP400,equity
+LFUS,Littelfuse,Information Technology,SP400,equity
+LIVN,LivaNova,Health Care,SP400,equity
+LNTH,Lantheus Holdings,Health Care,SP400,equity
+LOPE,Grand Canyon Education,Consumer Discretionary,SP400,equity
+LPX,Louisiana-Pacific,Industrials,SP400,equity
+LSCC,Lattice Semiconductor,Information Technology,SP400,equity
+LSTR,Landstar System,Industrials,SP400,equity
+M,Macy's,Consumer Discretionary,SP400,equity
+MANH,Manhattan Associates,Information Technology,SP400,equity
+MAT,Mattel,Consumer Discretionary,SP400,equity
+MEDP,Medpace,Health Care,SP400,equity
+MIDD,Middleby,Industrials,SP400,equity
+MKSI,MKS Inc.[18],Information Technology,SP400,equity
+MLI,Mueller Industries,Industrials,SP400,equity
+MMS,Maximus Inc.,Industrials,SP400,equity
+MOG-A,Moog Inc.,Industrials,SP400,equity
+MOH,Molina Healthcare,Health Care,SP400,equity
+MORN,"Morningstar, Inc.",Financials,SP400,equity
+MP,MP Materials,Materials,SP400,equity
+MSA,MSA Safety,Industrials,SP400,equity
+MSM,MSC Industrial Direct,Industrials,SP400,equity
+MTDR,Matador Resources,Energy,SP400,equity
+MTG,MGIC Investment Corporation,Financials,SP400,equity
+MTN,Vail Resorts,Consumer Discretionary,SP400,equity
+MTSI,MACOM Technology Solutions,Information Technology,SP400,equity
+MTZ,MasTec,Industrials,SP400,equity
+MUR,Murphy Oil,Energy,SP400,equity
+MUSA,Murphy USA,Consumer Discretionary,SP400,equity
+MZTI,The Marzetti Company,Consumer Staples,SP400,equity
+NBIX,Neurocrine Biosciences,Health Care,SP400,equity
+NEU,NewMarket Corporation,Materials,SP400,equity
+NFG,National Fuel Gas,Utilities,SP400,equity
+NJR,New Jersey Resources,Utilities,SP400,equity
+NLY,Annaly Capital Management,Financials,SP400,equity
+NNN,NNN Reit,Real Estate,SP400,equity
+NOV,NOV Inc.,Energy,SP400,equity
+NOVT,Novanta,Information Technology,SP400,equity
+NTNX,Nutanix,Information Technology,SP400,equity
+NVST,Envista Holdings,Health Care,SP400,equity
+NVT,nVent Electric plc,Industrials,SP400,equity
+NXST,Nexstar Media Group,Communication Services,SP400,equity
+NXT,Nextpower,Industrials,SP400,equity
+NYT,New York Times Company,Communication Services,SP400,equity
+OC,Owens Corning,Industrials,SP400,equity
+OGE,OGE Energy,Utilities,SP400,equity
+OGS,One Gas,Utilities,SP400,equity
+OHI,Omega Healthcare Investors,Real Estate,SP400,equity
+OLED,Universal Display,Information Technology,SP400,equity
+OLLI,Ollie's Bargain Outlet,Consumer Discretionary,SP400,equity
+ONB,Old National Bank,Financials,SP400,equity
+ONTO,Onto Innovation,Information Technology,SP400,equity
+OPCH,Option Care Health,Health Care,SP400,equity
+ORA,Ormat Technologies,Utilities,SP400,equity
+ORI,Old Republic International,Financials,SP400,equity
+OSK,Oshkosh,Industrials,SP400,equity
+OVV,Ovintiv,Energy,SP400,equity
+OZK,Bank OZK,Financials,SP400,equity
+PAG,Penske Automotive Group,Consumer Discretionary,SP400,equity
+PATH,UiPath,Information Technology,SP400,equity
+PAYC,"Paycom Software, Inc.",Industrials,SP400,equity
+PB,Prosperity Bancshares,Financials,SP400,equity
+PBF,PBF Energy,Energy,SP400,equity
+PCTY,Paylocity,Industrials,SP400,equity
+PEGA,Pegasystems,Information Technology,SP400,equity
+PEN,"Penumbra, Inc.",Health Care,SP400,equity
+PFGC,Performance Food Group,Consumer Staples,SP400,equity
+PII,Polaris,Consumer Discretionary,SP400,equity
+PINS,Pinterest,Communication Services,SP400,equity
+PK,Park Hotels & Resorts,Real Estate,SP400,equity
+PLNT,Planet Fitness,Consumer Discretionary,SP400,equity
+PNFP,Pinnacle Financial Partners,Financials,SP400,equity
+POR,Portland General Electric,Utilities,SP400,equity
+POST,Post Holdings,Consumer Staples,SP400,equity
+PPC,Pilgrim's Pride,Consumer Staples,SP400,equity
+PR,Permian Resources,Energy,SP400,equity
+PRI,Primerica,Financials,SP400,equity
+PSN,Parsons Corporation,Industrials,SP400,equity
+PVH,PVH Corp.,Consumer Discretionary,SP400,equity
+QLYS,Qualys,Information Technology,SP400,equity
+R,Ryder,Industrials,SP400,equity
+RBA,RB Global,Industrials,SP400,equity
+RBC,RBC Bearings,Industrials,SP400,equity
+REXR,Rexford Industrial Realty,Real Estate,SP400,equity
+RGA,Reinsurance Group of America,Financials,SP400,equity
+RGEN,Repligen,Health Care,SP400,equity
+RGLD,Royal Gold,Materials,SP400,equity
+RH,RH,Consumer Discretionary,SP400,equity
+RIG,Transocean Ltd.,Energy,SP400,equity
+RLI,RLI Corp.,Financials,SP400,equity
+RMBS,Rambus,Information Technology,SP400,equity
+RNR,RenaissanceRe,Financials,SP400,equity
+ROIV,Roivant Sciences,Health Care,SP400,equity
+RPM,RPM International,Materials,SP400,equity
+RRC,Range Resources,Energy,SP400,equity
+RRX,Regal Rexnord,Industrials,SP400,equity
+RS,"Reliance, Inc.",Materials,SP400,equity
+RYAN,Ryan Specialty,Financials,SP400,equity
+RYN,Rayonier,Real Estate,SP400,equity
+SAIA,Saia,Industrials,SP400,equity
+SAIC,Science Applications Intl Corp,Industrials,SP400,equity
+SANM,Sanmina Corporation,Information Technology,SP400,equity
+SARO,StandardAero,Industrials,SP400,equity
+SBRA,Sabra Health Care REIT,Real Estate,SP400,equity
+SCI,Service Corp Intl,Consumer Discretionary,SP400,equity
+SEIC,SEI Investments Company,Financials,SP400,equity
+SF,Stifel,Financials,SP400,equity
+SFM,Sprouts Farmers Market,Consumer Staples,SP400,equity
+SGI,Somnigroup International,Consumer Discretionary,SP400,equity
+SHC,Sotera Health,Health Care,SP400,equity
+SIGI,Selective Insurance Group,Financials,SP400,equity
+SIRI,SiriusXM,Communication Services,SP400,equity
+SITM,SiTime,Information Technology,SP400,equity
+SLAB,Silicon Labs,Information Technology,SP400,equity
+SLGN,Silgan Holdings,Materials,SP400,equity
+SLM,SLM Corp,Financials,SP400,equity
+SMG,Scotts Miracle-Gro Company,Materials,SP400,equity
+SMTC,Semtech,Information Technology,SP400,equity
+SNX,TD Synnex,Information Technology,SP400,equity
+SOLS,Solstice Advanced Materials,Materials,SP400,equity
+SON,Sonoco,Materials,SP400,equity
+SPXC,SPX Technologies,Industrials,SP400,equity
+SR,Spire,Utilities,SP400,equity
+SSB,South State Bank,Financials,SP400,equity
+SSD,Simpson Manufacturing,Industrials,SP400,equity
+ST,Sensata Technologies,Industrials,SP400,equity
+STAG,STAG Industrial,Real Estate,SP400,equity
+STRL,Sterling Infrastructure,Industrials,SP400,equity
+STWD,Starwood Property Trust,Financials,SP400,equity
+SUI,Sun Communities,Real Estate,SP400,equity
+SWX,Southwest Gas Corp,Utilities,SP400,equity
+SYNA,Synaptics,Information Technology,SP400,equity
+TEX,Terex,Industrials,SP400,equity
+THC,Tenet Health,Health Care,SP400,equity
+THG,Hanover Insurance,Financials,SP400,equity
+THO,Thor Industries,Consumer Discretionary,SP400,equity
+TKR,Timken,Industrials,SP400,equity
+TLN,Talen Energy,Utilities,SP400,equity
+TNL,Travel + Leisure Co.,Consumer Discretionary,SP400,equity
+TOL,Toll Brothers,Consumer Discretionary,SP400,equity
+TOST,"Toast, Inc.",Financials,SP400,equity
+TREX,Trex,Industrials,SP400,equity
+TRU,TransUnion,Industrials,SP400,equity
+TTC,Toro,Industrials,SP400,equity
+TTEK,Tetra Tech,Industrials,SP400,equity
+TTMI,TTM Technologies,Information Technology,SP400,equity
+TXCP,Texas Capital Bancshares,Financials,SP400,equity
+TXNM,TXNM Energy,Utilities,SP400,equity
+TXRH,Texas Roadhouse,Consumer Discretionary,SP400,equity
+UBSI,United Bankshares,Financials,SP400,equity
+UFPI,UFP Industries,Industrials,SP400,equity
+UGI,UGI Corp,Utilities,SP400,equity
+ULS,UL Solutions,Industrials,SP400,equity
+UMBF,UMB Financial Corp.,Financials,SP400,equity
+UNM,Unum,Financials,SP400,equity
+USFD,US Foods,Consumer Staples,SP400,equity
+UTHR,United Therapeutics,Health Care,SP400,equity
+VC,Visteon,Consumer Discretionary,SP400,equity
+VFC,VF Corporation,Consumer Discretionary,SP400,equity
+VIAV,Viavi Solutions,Information Technology,SP400,equity
+VICR,Vicor Corporation,Industrials,SP400,equity
+VLY,Valley Bank,Financials,SP400,equity
+VMI,Valmont Industries,Industrials,SP400,equity
+VNO,Vornado Realty Trust,Real Estate,SP400,equity
+VNOM,Viper Energy,Energy,SP400,equity
+VNT,Vontier,Information Technology,SP400,equity
+VOYA,Voya Financial,Financials,SP400,equity
+VVV,Valvoline,Consumer Discretionary,SP400,equity
+WAL,Western Alliance Bancorporation,Financials,SP400,equity
+WCC,WESCO International,Industrials,SP400,equity
+WEX,WEX Inc.,Financials,SP400,equity
+WFRD,Weatherford International,Energy,SP400,equity
+WH,Wyndham Hotels & Resorts,Consumer Discretionary,SP400,equity
+WHR,Whirlpool Corporation,Consumer Discretionary,SP400,equity
+WING,Wingstop,Consumer Discretionary,SP400,equity
+WLK,Westlake Corporation,Materials,SP400,equity
+WMG,Warner Music Group,Communication Services,SP400,equity
+WMS,Advanced Drainage Systems,Industrials,SP400,equity
+WPC,W. P. Carey,Real Estate,SP400,equity
+WSO,Watsco,Industrials,SP400,equity
+WTFC,Wintrust Financial,Financials,SP400,equity
+WTRG,Essential Utilities,Utilities,SP400,equity
+WTS,Watts Water Technologies,Industrials,SP400,equity
+WWD,"Woodward, Inc.",Industrials,SP400,equity
+XPO,"XPO, Inc.",Industrials,SP400,equity
+XRAY,Dentsply Sirona,Health Care,SP400,equity
+YETI,Yeti Holdings,Consumer Discretionary,SP400,equity
+ZION,Zions Bancorporation,Financials,SP400,equity
+AAMI,Acadian Asset Management Inc.,Financials,SP600,equity
+AAP,"Advance Auto Parts, Inc.",Consumer Discretionary,SP600,equity
+AAT,American Assets Trust,Real Estate,SP600,equity
+ABCB,Ameris Bancorp,Financials,SP600,equity
+ABG,Asbury Automotive Group,Consumer Discretionary,SP600,equity
+ABM,"ABM Industries, Inc.",Industrials,SP600,equity
+ABR,Arbor Realty Trust,Financials,SP600,equity
+ACA,"Arcosa, Inc.",Industrials,SP600,equity
+ACAD,Acadia Pharmaceuticals,Health Care,SP600,equity
+ACHC,Acadia Healthcare,Health Care,SP600,equity
+ACIW,ACI Worldwide,Information Technology,SP600,equity
+ACLS,"Axcelis Technologies, Inc.",Information Technology,SP600,equity
+ACMR,"ACM Research, Inc.",Information Technology,SP600,equity
+ACT,"Enact Holdings, Inc.",Financials,SP600,equity
+ADAM,"Adamas Trust, Inc.",Real Estate,SP600,equity
+ADEA,"Adeia, Inc.",Information Technology,SP600,equity
+ADIG,ADI Global Distribution,Information Technology,SP600,equity
+ADMA,"ADMA Biologics, Inc.",Health Care,SP600,equity
+ADNT,Adient,Consumer Discretionary,SP600,equity
+ADT,ADT Inc.,Consumer Discretionary,SP600,equity
+ADUS,Addus HomeCare Corp.,Health Care,SP600,equity
+AEO,American Eagle Outfitters,Consumer Discretionary,SP600,equity
+AESI,"Atlas Energy Solutions, Inc.",Energy,SP600,equity
+AGNT,"eXp World Holdings, Inc.",Real Estate,SP600,equity
+AGO,Assured Guaranty Ltd.,Financials,SP600,equity
+AGX,"Argan, Inc.",Industrials,SP600,equity
+AGYS,"Agilysys, Inc.",Information Technology,SP600,equity
+AHCO,AdaptHealth Corp.,Health Care,SP600,equity
+AIN,Albany International Corp.,Industrials,SP600,equity
+AIR,AAR Corp.,Industrials,SP600,equity
+AKR,Acadia Realty Trust,Real Estate,SP600,equity
+ALG,Alamo Group,Industrials,SP600,equity
+ALGT,Allegiant Travel Company,Industrials,SP600,equity
+ALHC,"Alignment Healthcare, Inc.",Health Care,SP600,equity
+ALKS,Alkermes plc,Health Care,SP600,equity
+ALRM,"Alarm.Com, Inc.",Financials,SP600,equity
+AMN,"Amn Healthcare Services, Inc.",Health Care,SP600,equity
+AMPH,"Amphstar Pharmaceuticals, Inc.",Health Care,SP600,equity
+AMR,"Alpha Metallurgical Resources, Inc.",Materials,SP600,equity
+AMRX,Amneal Pharmaceuticals,Health Care,SP600,equity
+AMSF,"Amerisafe, Inc.",Financials,SP600,equity
+AMTM,Amentum,Industrials,SP600,equity
+ANDE,"The Andersons, Inc.",Consumer Staples,SP600,equity
+ANIP,"ANI Pharmaceuticals, Inc.",Health Care,SP600,equity
+AORT,Artivion,Health Care,SP600,equity
+AOSL,"Alpha and Omega Semiconductor, Ltd.",Information Technology,SP600,equity
+APAM,"Artisan Partners Asset Management, Inc.",Financials,SP600,equity
+APLE,"Apple Hospitality REIT, Inc.",Real Estate,SP600,equity
+APOG,"Apogee Enterprises, Inc.",Industrials,SP600,equity
+ARCB,ArcBest Corp.,Industrials,SP600,equity
+ARLO,Arlo Technologies,Information Technology,SP600,equity
+AROC,"Archrock, Inc.",Energy,SP600,equity
+ARR,Armour Residential REIT,Real Estate,SP600,equity
+ASO,Academy Sports + Outdoors,Consumer Discretionary,SP600,equity
+ASTE,"Astec Industries, Inc.",Industrials,SP600,equity
+ASTH,"Astrana Health, Inc.",Health Care,SP600,equity
+ATEN,"A10 Networks, Inc.",Information Technology,SP600,equity
+ATMU,Atmus Filtration Technologies Inc.,Industrials,SP600,equity
+AUB,"Atlantic Union Bankshares, Corp.",Financials,SP600,equity
+AVA,Avista Corporation,Utilities,SP600,equity
+AWI,"Armstrong World Industries, Inc.",Industrials,SP600,equity
+AWR,American States Water Company,Utilities,SP600,equity
+AX,"Axos Financial, Inc.",Financials,SP600,equity
+AZTA,"Azenta, Inc.",Health Care,SP600,equity
+AZZ,"AZZ, Inc.",Industrials,SP600,equity
+BANC,"Banc Of California, Inc.",Financials,SP600,equity
+BANF,Bancfirst Corp,Financials,SP600,equity
+BANR,Banner Corporation,Financials,SP600,equity
+BBT,Beacon Financial Corp.,Financials,SP600,equity
+BCC,Boise Cascade,Industrials,SP600,equity
+BCPC,Balchem Corporation,Materials,SP600,equity
+BFAM,Bright Horizons Family Solutions Inc.,Consumer Discretionary,SP600,equity
+BFH,"Bread Financial Holdings, Inc.",Financials,SP600,equity
+BFS,"Saul Centers, Inc.",Real Estate,SP600,equity
+BGC,"BGC Group, Inc.",Financials,SP600,equity
+BHE,"Benchmark Electronics, Inc.",Information Technology,SP600,equity
+BJRI,"BJ's Restaurants, Inc.",Consumer Discretionary,SP600,equity
+BKE,"The Buckle, Inc.",Consumer Discretionary,SP600,equity
+BKU,"BankUnited, Inc.",Financials,SP600,equity
+BL,"BlackLine Systems, Inc.",Information Technology,SP600,equity
+BLFS,"BioLife Solutions, Inc.",Health Care,SP600,equity
+BLKB,Blackbaud,Information Technology,SP600,equity
+BMI,"Badger Meter, Inc.",Information Technology,SP600,equity
+BNL,"Broadstone Net Lease, Inc.",Real Estate,SP600,equity
+BOH,Bank of Hawaii,Financials,SP600,equity
+BOOT,"Boot Barn Holdings, Inc.",Consumer Discretionary,SP600,equity
+BOX,"Box, Inc.",Information Technology,SP600,equity
+BRC,Brady Corporation,Industrials,SP600,equity
+BTU,"Peabody Energy, Inc.",Energy,SP600,equity
+BXMT,"Blackstone Mortgage Trust, Inc.",Financials,SP600,equity
+CACC,Credit Acceptance,Financials,SP600,equity
+CAG,Conagra Brands,Consumer Staples,SP600,equity
+CAKE,"The Cheesecake Factory, Inc.",Consumer Discretionary,SP600,equity
+CALM,"Cal-Maine Foods, Inc.",Consumer Staples,SP600,equity
+CALX,Calix,Information Technology,SP600,equity
+CALY,Callaway Golf Company,Consumer Discretionary,SP600,equity
+CARG,CarGurus,Communication Services,SP600,equity
+CASH,"Pathward Financial, Inc.",Financials,SP600,equity
+CATY,Cathay General Bancorp,Financials,SP600,equity
+CBRL,Cracker Barrel,Consumer Discretionary,SP600,equity
+CBU,"Community Bank System, Inc.",Financials,SP600,equity
+CC,Chemours,Materials,SP600,equity
+CCOI,"Cogent Communications Holdings, Inc.",Communication Services,SP600,equity
+CCS,"Century Communities, Inc.",Consumer Discretionary,SP600,equity
+CE,Celanese,Materials,SP600,equity
+CENT,Central Garden & Pet Company,Consumer Staples,SP600,equity
+CENTA,Central Garden & Pet Company (Class A),Consumer Staples,SP600,equity
+CENX,Century Aluminum Company,Materials,SP600,equity
+CERT,"Certara, Inc.",Health Care,SP600,equity
+CFFN,Capitol Federal Savings Bank,Financials,SP600,equity
+CHCO,City Holding Company,Financials,SP600,equity
+CHEF,"Chefs' Warehouse, Inc.",Consumer Staples,SP600,equity
+CLSK,"CleanSpark, Inc.",Information Technology,SP600,equity
+CNK,"Cinemark Holdings, Inc.",Communication Services,SP600,equity
+CNMD,CONMED Corporation,Health Care,SP600,equity
+CNR,"Core Natural Resources, Inc.",Energy,SP600,equity
+CNS,"Cohen & Steers, Inc.",Financials,SP600,equity
+CNXC,Concentrix,Industrials,SP600,equity
+CNXN,"PC Connection, Inc.",Information Technology,SP600,equity
+COCO,The Vita Coco Company,Consumer Staples,SP600,equity
+COHU,"Cohu, Inc.",Information Technology,SP600,equity
+COLL,"Collegium Pharmaceutical, Inc.",Health Care,SP600,equity
+CON,"Concentra Group Holdings Parent, Inc.",Health Care,SP600,equity
+COTY,Coty,Consumer Staples,SP600,equity
+CPB,The Campbell's Company,Consumer Staples,SP600,equity
+CPF,Central Pacific Financial Corp.,Financials,SP600,equity
+CPK,Chesapeake Utilities Corp.,Utilities,SP600,equity
+CRC,California Resources Corporation,Energy,SP600,equity
+CRGY,Crescent Energy Company,Energy,SP600,equity
+CRI,"Carter's, Inc.",Consumer Discretionary,SP600,equity
+CRK,"Comstock Resources, Inc.",Energy,SP600,equity
+CRSR,Corsair Gaming,Information Technology,SP600,equity
+CRVL,CorVel Corporation,Health Care,SP600,equity
+CSR,Centerspace Trust,Real Estate,SP600,equity
+CSW,"CSW Industrials, Inc.",Industrials,SP600,equity
+CTS,CTS Corporation,Information Technology,SP600,equity
+CUBI,"Customers Bancorp, Inc.",Financials,SP600,equity
+CURB,Curbline Properties Corp.,Real Estate,SP600,equity
+CVBF,CVB Financial Corp.,Financials,SP600,equity
+CVCO,"Cavco Industries, Inc.",Consumer Discretionary,SP600,equity
+CVI,"CVR Energy, Inc.",Energy,SP600,equity
+CVSA,Covista Inc.,Consumer Discretionary,SP600,equity
+CWEN,"Clearway Energy, Inc.",Utilities,SP600,equity
+CWK,Cushman & Wakefield plc,Real Estate,SP600,equity
+CWST,"Casella Waste Systems, Inc.",Industrials,SP600,equity
+CWT,California Water Service Group,Utilities,SP600,equity
+CXM,"Sprinklr, Inc.",Information Technology,SP600,equity
+CXW,CoreCivic,Industrials,SP600,equity
+CZR,Caesars Entertainment,Consumer Discretionary,SP600,equity
+DAN,Dana Incorporated,Consumer Discretionary,SP600,equity
+DAVE,"Dave, Inc.",Financials,SP600,equity
+DBD,Diebold Nixdorf,Information Technology,SP600,equity
+DCH,Dauch Corporation,Consumer Discretionary,SP600,equity
+DCOM,"Dime Community Bancshares, Inc.",Financials,SP600,equity
+DEA,"Easterly Government Properties, Inc.",Real Estate,SP600,equity
+DEI,Douglas Emmett,Real Estate,SP600,equity
+DFH,"Dream Finders Homes, Inc.",Consumer Discretionary,SP600,equity
+DFIN,"Donnelley Financial Solutions, Inc.",Financials,SP600,equity
+DGII,Digi International Inc.,Information Technology,SP600,equity
+DIOD,Diodes Incorporated,Information Technology,SP600,equity
+DLX,Deluxe Corporation,Industrials,SP600,equity
+DMC,Del Monte Corporation,Consumer Staples,SP600,equity
+DNOW,NOW Inc,Industrials,SP600,equity
+DORM,"Dorman Products, Inc.",Consumer Discretionary,SP600,equity
+DRH,DiamondRock Hospitality Company,Real Estate,SP600,equity
+DV,DoubleVerify Holdings Inc.,Communication Services,SP600,equity
+DXC,DXC Technology,Information Technology,SP600,equity
+DXPE,"DXP Enterprises, Inc.",Industrials,SP600,equity
+EBC,"Eastern Bankshares, Inc.",Financials,SP600,equity
+ECG,"Everus Construction Group, Inc.",Industrials,SP600,equity
+ECPG,"Encore Capital Group, Inc.",Financials,SP600,equity
+EFC,"Ellington Financial, Inc.",Financials,SP600,equity
+EFOR,Everforth Inc.,Information Technology,SP600,equity
+EGBN,Eagle Bancorp Inc,Financials,SP600,equity
+EIG,"Employers Holdings, Inc.",Financials,SP600,equity
+EMN,Eastman Chemical Company,Materials,SP600,equity
+ENOV,Enovis,Health Care,SP600,equity
+ENPH,Enphase Energy,Information Technology,SP600,equity
+ENR,Energizer,Consumer Staples,SP600,equity
+ENVA,"Enova International, Inc.",Financials,SP600,equity
+EPAC,Enerpac Tool Group,Industrials,SP600,equity
+EPAM,EPAM Systems,Information Technology,SP600,equity
+EPC,Edgewell Personal Care,Consumer Staples,SP600,equity
+EPRT,"Essential Properties Realty Trust, Inc.",Real Estate,SP600,equity
+ESE,ESCO Technologies Inc.,Industrials,SP600,equity
+ESI,Element Solutions,Materials,SP600,equity
+ETSY,Etsy,Consumer Discretionary,SP600,equity
+EVTC,"EVERTEC, Inc.",Financials,SP600,equity
+EXTR,"Extreme Networks, Inc.",Information Technology,SP600,equity
+EYE,National Vision Holdings,Consumer Discretionary,SP600,equity
+EZPW,"EZCORP, Inc.",Financials,SP600,equity
+FA,First Advantage Corporation,Industrials,SP600,equity
+FBK,FB Financial Corp.,Financials,SP600,equity
+FBNC,First Bancorp (Southern Pines NC),Financials,SP600,equity
+FBP,First BanCorp (Puerto Rico),Financials,SP600,equity
+FBRT,"Franklin BSP Realty Trust, Inc.",Real Estate,SP600,equity
+FCF,"First Commonwealth Financial, Corp.",Financials,SP600,equity
+FCPT,"Four Corners Property Trust, Inc.",Real Estate,SP600,equity
+FELE,Franklin Electric,Industrials,SP600,equity
+FFBC,First Financial Bancorp,Financials,SP600,equity
+FG,"F&G Annuities & Life, Inc.",Financials,SP600,equity
+FHB,"First Hawaiian, Inc.",Financials,SP600,equity
+FIBK,"First Interstate BancSystem, Inc.",Financials,SP600,equity
+FIVN,"Five9, Inc.",Information Technology,SP600,equity
+FIZZ,National Beverage Corp.,Consumer Staples,SP600,equity
+FLO,Flowers Foods,Consumer Staples,SP600,equity
+FMC,FMC Corporation,Materials,SP600,equity
+FOXF,Fox Factory,Consumer Discretionary,SP600,equity
+FRPT,Freshpet,Consumer Staples,SP600,equity
+FSS,Federal Signal Corporation,Industrials,SP600,equity
+FTDR,"Frontdoor, Inc.",Consumer Discretionary,SP600,equity
+FTRE,Fortrea,Health Care,SP600,equity
+FUL,H.B. Fuller Company,Materials,SP600,equity
+FULT,Fulton Financial Corporation,Financials,SP600,equity
+FUN,Six Flags,Consumer Discretionary,SP600,equity
+GBX,"The Greenbrier Companies, Inc.",Industrials,SP600,equity
+GEO,"GEO Group, Inc.",Industrials,SP600,equity
+GFF,Griffon Corporation,Industrials,SP600,equity
+GIII,"G-III Apparel Group, Ltd.",Consumer Discretionary,SP600,equity
+GNL,"Global Net Lease, Inc.",Real Estate,SP600,equity
+GNW,"Genworth Financial, Inc.",Financials,SP600,equity
+GO,Grocery Outlet,Consumer Staples,SP600,equity
+GOLF,Acushnet Company,Consumer Discretionary,SP600,equity
+GPI,"Group 1 Automotive, Inc.",Consumer Discretionary,SP600,equity
+GPOR,Gulfport Energy Corporation,Energy,SP600,equity
+GRBK,"Green Brick Partners, Inc.",Consumer Discretionary,SP600,equity
+GSHD,"Goosehead Insurance, Inc.",Financials,SP600,equity
+GT,Goodyear Tire and Rubber Company,Consumer Discretionary,SP600,equity
+GTES,Gates Corporation,Industrials,SP600,equity
+GTM,ZoomInfo,Communication Services,SP600,equity
+GTY,Getty Realty Corp.,Real Estate,SP600,equity
+GVA,"Granite Construction, Inc.",Industrials,SP600,equity
+HAFC,Hanmi Financial Corporation,Financials,SP600,equity
+HASI,"Hannon Armstrong Sustainable Infrastructure Capital, Inc.",Financials,SP600,equity
+HAYW,"Hayward Holdings, Inc.",Industrials,SP600,equity
+HCC,"Warrior Met Coal, Inc.",Materials,SP600,equity
+HCI,"HCI Group, Inc.",Financials,SP600,equity
+HCSG,"Healthcare Services Group, Inc.",Industrials,SP600,equity
+HE,"Hawaiian Electric Industries, Inc.",Utilities,SP600,equity
+HFWA,Heritage Financial Corporation,Financials,SP600,equity
+HIW,Highwoods Properties,Real Estate,SP600,equity
+HLIT,Harmonic Inc.,Information Technology,SP600,equity
+HLX,"Helix Energy Solutions Group, Inc.",Energy,SP600,equity
+HMN,Horace Mann Educators Corporation,Financials,SP600,equity
+HNI,HNI Corporation,Industrials,SP600,equity
+HOPE,"Hope Bancorp, Inc.",Financials,SP600,equity
+HP,"Helmerich & Payne, Inc.",Energy,SP600,equity
+HRMY,"Harmony Biosciences Holdings, Inc.",Health Care,SP600,equity
+HSTM,"HealthStream, Inc.",Health Care,SP600,equity
+HTH,Hilltop Holdings Inc.,Financials,SP600,equity
+HTLD,"Heartland Express, Inc.",Industrials,SP600,equity
+HTO,H2O America,Utilities,SP600,equity
+HUBG,"Hub Group, Inc.",Industrials,SP600,equity
+HWKN,"Hawkins, Inc.",Materials,SP600,equity
+HZO,"MarineMax, Inc.",Consumer Discretionary,SP600,equity
+IART,Integra Lifesciences Holdings,Health Care,SP600,equity
+IBP,"Installed Building Products, Inc.",Consumer Discretionary,SP600,equity
+ICHR,"Ichor Holdings, Ltd.",Information Technology,SP600,equity
+ICUI,ICU Medical,Health Care,SP600,equity
+IIPR,"Innovative Industrial Properties, Inc.",Real Estate,SP600,equity
+INDB,Independent Bank Corp.,Financials,SP600,equity
+INDV,Indivior,Health Care,SP600,equity
+INSP,"Inspire Medical Systems, Inc.",Health Care,SP600,equity
+INSW,"International Seaways, Inc.",Energy,SP600,equity
+INVA,"Innoviva, Inc.",Health Care,SP600,equity
+INVX,"Innovex International, Inc.",Energy,SP600,equity
+IOSP,"Innospec, Inc.",Materials,SP600,equity
+IPAR,"Inter Parfums, Inc.",Consumer Staples,SP600,equity
+IRDM,Iridium Communications,Communication Services,SP600,equity
+ITGR,Integer Holdings Corporation,Health Care,SP600,equity
+ITRI,"Itron, Inc.",Information Technology,SP600,equity
+IVT,InvenTrust Properties,Real Estate,SP600,equity
+JBGS,JBG Smith,Real Estate,SP600,equity
+JBLU,JetBlue,Industrials,SP600,equity
+JBSS,"John B. Sanfilippo & Son, Inc.",Consumer Staples,SP600,equity
+JBTM,JBT Marel Corporation,Industrials,SP600,equity
+JJSF,J&J Snack Foods Corp.,Consumer Staples,SP600,equity
+JOE,St. Joe Company,Real Estate,SP600,equity
+JXN,"Jackson Financial, Inc.",Financials,SP600,equity
+KAI,Kadant Inc.,Industrials,SP600,equity
+KALU,Kaiser Aluminum Corporation,Materials,SP600,equity
+KFY,Korn/Ferry International,Industrials,SP600,equity
+KGS,"Kodiak Gas Services, Inc.",Energy,SP600,equity
+KLIC,"Kulicke and Soffa Industries, Inc.",Information Technology,SP600,equity
+KMPR,Kemper Corporation,Financials,SP600,equity
+KMT,Kennametal,Industrials,SP600,equity
+KMX,"CarMax, Inc.",Consumer Discretionary,SP600,equity
+KN,Knowles Corporation,Information Technology,SP600,equity
+KNTK,"Kinetik Holdings, Inc.",Energy,SP600,equity
+KOP,"Koppers Holdings, Inc.",Materials,SP600,equity
+KRMN,Karman Holdings,Industrials,SP600,equity
+KSS,Kohl's Corp.,Consumer Discretionary,SP600,equity
+KTB,Kontoor Brands,Consumer Discretionary,SP600,equity
+KWR,Quaker Chemical Corporation,Materials,SP600,equity
+LAUR,"Laureate Education, Inc.",Consumer Discretionary,SP600,equity
+LAZ,Lazard,Financials,SP600,equity
+LBRT,"Liberty Energy, Inc.",Energy,SP600,equity
+LCII,LCI Industries,Consumer Discretionary,SP600,equity
+LEU,Centrus Energy Corp.,Energy,SP600,equity
+LFST,Lifestance Health,Health Care,SP600,equity
+LGIH,LGI Homes,Consumer Discretionary,SP600,equity
+LIF,Life360,Information Technology,SP600,equity
+LGND,"Ligand Pharmaceuticals, Inc.",Health Care,SP600,equity
+LKFN,Lakeland Financial,Financials,SP600,equity
+LKQ,LKQ Corporation,Consumer Discretionary,SP600,equity
+LMAT,LeMaitre Vascular,Health Care,SP600,equity
+LNC,Lincoln Financial,Financials,SP600,equity
+LNN,Lindsay Corporation,Materials,SP600,equity
+LPG,Dorian LPG Ltd.,Energy,SP600,equity
+LQDA,Liquidia Corporation,Health Care,SP600,equity
+LQDT,"Liquidity Services, Inc.",Industrials,SP600,equity
+LRN,"Stride, Inc.",Consumer Discretionary,SP600,equity
+LTC,"LTC Properties, Inc.",Real Estate,SP600,equity
+LTH,"Life Time Group Holdings, Inc.",Consumer Discretionary,SP600,equity
+LUMN,Lumen Technologies,Communication Services,SP600,equity
+LW,Lamb Weston,Consumer Staples,SP600,equity
+LXP,Lexington Realty Trust,Real Estate,SP600,equity
+LYFT,"Lyft, Inc.",Industrials,SP600,equity
+LZ,"LegalZoom.com, Inc.",Industrials,SP600,equity
+LZB,"La-Z-Boy, Inc.",Consumer Discretionary,SP600,equity
+MAC,Macerich,Real Estate,SP600,equity
+MAN,ManpowerGroup,Industrials,SP600,equity
+MARA,"MARA Holdings, Inc.",Information Technology,SP600,equity
+MATW,Matthews International Corporation,Consumer Discretionary,SP600,equity
+MATX,"Matson, Inc.",Industrials,SP600,equity
+MBC,"MasterBrand, Inc.",Industrials,SP600,equity
+MBGL,"Mobility Global, Inc.",Industrials,SP600,equity
+MBIN,Merchants Bancorp,Financials,SP600,equity
+MC,Moelis & Company,Financials,SP600,equity
+MCRI,"Monarch Casino & Resort, Inc.",Consumer Discretionary,SP600,equity
+MCY,Mercury General,Financials,SP600,equity
+MD,Pediatrix Medical Group,Health Care,SP600,equity
+MDU,"MDU Resources Group, Inc.",Utilities,SP600,equity
+MFP,"Midera Food Processing, Inc.",Industrials,SP600,equity
+MGEE,"MGE Energy, Inc.",Utilities,SP600,equity
+MGY,"Magnolia Oil & Gas, Corp.",Energy,SP600,equity
+MHK,Mohawk Industries,Consumer Discretionary,SP600,equity
+MHO,"M/I Homes, Inc.",Consumer Discretionary,SP600,equity
+MIR,"Mirion Technologies, Inc.",Information Technology,SP600,equity
+MKTX,MarketAxess,Financials,SP600,equity
+MLKN,"MillerKnoll, Inc.",Industrials,SP600,equity
+MMI,"Marcus & Millichap, Inc.",Real Estate,SP600,equity
+MMSI,"Merit Medical Systems, Inc.",Health Care,SP600,equity
+MPT,Medical Properties Trust,Real Estate,SP600,equity
+MRCY,Mercury Systems,Industrials,SP600,equity
+MRP,"Millrose Properties, Inc.",Real Estate,SP600,equity
+MRTN,"Marten Transport, Ltd.",Industrials,SP600,equity
+MSEX,Middlesex Water Company,Utilities,SP600,equity
+MSGK,MSG Knickerbockers Corp.,Communication Services,SP600,equity
+MTCH,Match Group,Communication Services,SP600,equity
+MTH,Meritage Homes Corporation,Consumer Discretionary,SP600,equity
+MTRN,Materion Corp.,Materials,SP600,equity
+MTUS,Metallus Inc,Materials,SP600,equity
+MTX,Minerals Technologies,Materials,SP600,equity
+MWA,Mueller Water Products,Industrials,SP600,equity
+MXL,"MaxLinear, Inc.",Information Technology,SP600,equity
+MYRG,"MYR Group, Inc.",Industrials,SP600,equity
+NABL,"N-able, Inc.",Information Technology,SP600,equity
+NATL,NCR Atleos,Financials,SP600,equity
+NAVI,Navient,Financials,SP600,equity
+NBHC,National Bank Holdings Corporation,Financials,SP600,equity
+NBTB,"NBT Bancorp, Inc.",Financials,SP600,equity
+NE,Noble Corporation,Energy,SP600,equity
+NEO,"NeoGenomics Laboratories, Inc.",Health Care,SP600,equity
+NEOG,Neogen,Health Care,SP600,equity
+NGVT,"Ingevity, Corp.",Materials,SP600,equity
+NHC,"National Healthcare, Corp.",Health Care,SP600,equity
+NHI,"National Health Investors, Inc.",Real Estate,SP600,equity
+NIC,Nicolet Bankshares,Financials,SP600,equity
+NMIH,"NMI Holdings, Inc.",Financials,SP600,equity
+NOG,"Northern Oil and Gas, Inc.",Energy,SP600,equity
+NPK,"National Presto Industries, Inc.",Industrials,SP600,equity
+NPO,"EnPro Industries, Inc.",Industrials,SP600,equity
+NSIT,"Insight Enterprises, Inc.",Industrials,SP600,equity
+NSP,Insperity,Industrials,SP600,equity
+NSSC,Napco Security Technologies,Information Technology,SP600,equity
+NTCT,"NETSCOUT Systems, Inc.",Information Technology,SP600,equity
+NTST,NETSTREIT Corp.,Real Estate,SP600,equity
+NWBI,"Northwest Bancshares, Inc.",Financials,SP600,equity
+NWL,Newell Brands,Consumer Discretionary,SP600,equity
+NWN,NW Natural,Utilities,SP600,equity
+NX,Quanex Building Products Corporation,Industrials,SP600,equity
+NXRT,"NexPoint Residential Trust, Inc.",Real Estate,SP600,equity
+OFG,OFG Bancorp,Financials,SP600,equity
+OGN,Organon & Co.,Health Care,SP600,equity
+OI,"O-I Glass, Inc.",Materials,SP600,equity
+OII,"Oceaneering International, Inc.",Energy,SP600,equity
+OMCL,Omnicell,Health Care,SP600,equity
+OPLN,"OPENLANE, Inc.",Industrials,SP600,equity
+OSIS,"OSI Systems, Inc.",Information Technology,SP600,equity
+OSW,OneSpaWorld Holdings Limited,Consumer Discretionary,SP600,equity
+OTTR,Otter Tail Corporation,Utilities,SP600,equity
+OUT,Outfront Media,Real Estate,SP600,equity
+PAHC,Phibro Animal Health,Health Care,SP600,equity
+PARR,"Par Pacific Holdings, Inc.",Energy,SP600,equity
+PAYO,Payoneer Global Inc.,Financials,SP600,equity
+PATK,"Patrick Industries, Inc.",Consumer Discretionary,SP600,equity
+PBH,Prestige Consumer Healthcare,Health Care,SP600,equity
+PBI,"Pitney Bowes, Inc.",Industrials,SP600,equity
+PCRX,"Pacira BioSciences, Inc.",Health Care,SP600,equity
+PDFS,"PDF Solutions, Inc.",Information Technology,SP600,equity
+PEB,Pebblebrook Hotel Trust,Real Estate,SP600,equity
+PECO,Phillips Edison & Company,Real Estate,SP600,equity
+PENG,"Penguin Solutions, Inc.",Information Technology,SP600,equity
+PENN,Penn Entertainment,Consumer Discretionary,SP600,equity
+PFBC,Preferred Bank,Financials,SP600,equity
+PFS,"Provident Financial Services, Inc.",Financials,SP600,equity
+PGNY,"Progyny, Inc.",Health Care,SP600,equity
+PHIN,"PHINIA, Inc.",Consumer Discretionary,SP600,equity
+PI,"Impinj, Inc.",Information Technology,SP600,equity
+PIPR,Piper Sandler Companies,Financials,SP600,equity
+PJT,"PJT Partners, Inc.",Financials,SP600,equity
+PLAB,"Photronics, Inc.",Information Technology,SP600,equity
+PLMR,"Palomar Holdings, Inc.",Financials,SP600,equity
+PLUS,"ePlus, Inc.",Information Technology,SP600,equity
+PLXS,Plexus Corp.,Information Technology,SP600,equity
+PMT,PennyMac Mortgage Investment Trust,Real Estate,SP600,equity
+POOL,Pool Corporation,Consumer Discretionary,SP600,equity
+POWI,Power Integrations,Information Technology,SP600,equity
+POWL,"Powell Industries, Inc.",Industrials,SP600,equity
+PPLI,People Inc.,Communication Services,SP600,equity
+PRDO,Perdoceo Education Corp.,Consumer Discretionary,SP600,equity
+PRG,"PROG Holdings, Inc.",Financials,SP600,equity
+PRGO,Perrigo,Health Care,SP600,equity
+PRGS,Progress Software Corporation,Information Technology,SP600,equity
+PRIM,Primoris Services Corporation,Industrials,SP600,equity
+PRK,Park National Corp.,Financials,SP600,equity
+PRKS,United Parks & Resorts,Consumer Discretionary,SP600,equity
+PRLB,Protolabs,Industrials,SP600,equity
+PRSU,"Pursuit Attractions & Hospitality, Inc.",Consumer Discretionary,SP600,equity
+PRVA,"Privia Health Group, Inc.",Health Care,SP600,equity
+PSMT,PriceSmart,Consumer Staples,SP600,equity
+PTCT,"PTC Therapeutics, Inc.",Health Care,SP600,equity
+PTEN,"Patterson-UTI Energy, Inc.",Energy,SP600,equity
+PTGX,"Protagonist Therapeutics, Inc.",Health Care,SP600,equity
+PTON,"Peloton Interactive, Inc.",Consumer Discretionary,SP600,equity
+PZZA,Papa John's Pizza,Consumer Discretionary,SP600,equity
+QDEL,QuidelOrtho,Health Care,SP600,equity
+QNST,"QuinStreet, Inc.",Communication Services,SP600,equity
+QRVO,Qorvo,Information Technology,SP600,equity
+QTWO,"Q2 Holdings, Inc.",Information Technology,SP600,equity
+RAMP,"LiveRamp Holdings, Inc.",Information Technology,SP600,equity
+RAL,Ralliant Corp,Information Technology,SP600,equity
+RCUS,"Arcus Biosciences, Inc.",Health Care,SP600,equity
+RDN,"Radian Group, Inc.",Financials,SP600,equity
+RDNT,"RadNet, Inc.",Health Care,SP600,equity
+RELY,Remitly,Financials,SP600,equity
+RES,"RPC, Inc.",Energy,SP600,equity
+REYN,Reynolds Consumer Products,Consumer Staples,SP600,equity
+REX,REX American Resources Corporation,Energy,SP600,equity
+REZI,"Resideo Technologies, Inc.",Industrials,SP600,equity
+RHI,Robert Half,Industrials,SP600,equity
+RHP,Ryman Hospitality Properties,Real Estate,SP600,equity
+RITM,Rithm Capital,Financials,SP600,equity
+RNG,"RingCentral, Inc.",Information Technology,SP600,equity
+RNST,Renasant Corp.,Financials,SP600,equity
+ROAD,"Construction Partners, Inc.",Industrials,SP600,equity
+ROCK,"Gibraltar Industries, Inc.",Industrials,SP600,equity
+ROG,Rogers Corporation,Information Technology,SP600,equity
+RRR,"Red Rock Resorts, Inc.",Consumer Discretionary,SP600,equity
+RSI,"Rush Street Interactive, Inc.",Consumer Discretionary,SP600,equity
+RUN,Sunrun,Industrials,SP600,equity
+RUSHA,Rush Enterprises (Class A),Industrials,SP600,equity
+RUSHB,Rush Enterprises (Class B),Industrials,SP600,equity
+RXO,"RXO, Inc.",Industrials,SP600,equity
+SAFE,"Safehold, Inc.",Real Estate,SP600,equity
+SABR,Sabre,Consumer Discretionary,SP600,equity
+SAFT,"Safety Insurance Group, Inc.",Financials,SP600,equity
+SAH,"Sonic Automotive, Inc.",Consumer Discretionary,SP600,equity
+SBCF,Seacoast Banking Corporation of Florida,Financials,SP600,equity
+SBH,"Sally Beauty Holdings, Inc.",Consumer Discretionary,SP600,equity
+SBSI,"Southside Bancshares, Inc.",Financials,SP600,equity
+SCHL,Scholastic Corporation,Consumer Discretionary,SP600,equity
+SCL,Stepan Company,Materials,SP600,equity
+SCSC,"ScanSource, Inc.",Information Technology,SP600,equity
+SDGR,"Schrödinger, Inc.",Health Care,SP600,equity
+SEDG,SolarEdge,Information Technology,SP600,equity
+SEI,"Solaris Energy Infrastructure, Inc.",Energy,SP600,equity
+SEZL,Sezzle,Financials,SP600,equity
+SFBS,"ServisFirst Bancshares, Inc.",Financials,SP600,equity
+SFNC,Simmons First National Corporation,Financials,SP600,equity
+SHAK,"Shake Shack, Inc.",Consumer Discretionary,SP600,equity
+SHEN,Shenandoah Telecommunications Co,Communication Services,SP600,equity
+SHO,"Sunstone Hotel Investors, Inc.",Real Estate,SP600,equity
+SHOO,"Steven Madden, Ltd.",Consumer Discretionary,SP600,equity
+SIG,Signet Jewelers,Consumer Discretionary,SP600,equity
+SKT,"Tanger Factory Outlet Centers, Inc.",Real Estate,SP600,equity
+SKY,"Champion Homes, Inc.",Consumer Discretionary,SP600,equity
+SKYW,"SkyWest, Inc.",Industrials,SP600,equity
+SLG,SL Green Realty,Real Estate,SP600,equity
+SLVM,Sylvamo Corp.,Materials,SP600,equity
+SM,SM Energy Company,Energy,SP600,equity
+SMP,"Standard Motor Products, Inc.",Consumer Discretionary,SP600,equity
+SMPL,Simply Good Foods Company,Consumer Staples,SP600,equity
+SNDR,Schneider National,Industrials,SP600,equity
+SNEX,StoneX Group Inc.,Financials,SP600,equity
+SONO,"Sonos, Inc.",Consumer Discretionary,SP600,equity
+SPHR,Sphere Entertainment,Communication Services,SP600,equity
+SPNT,SiriusPoint Ltd.,Financials,SP600,equity
+SPSC,"SPS Commerce, Inc.",Information Technology,SP600,equity
+SRPT,Sarepta Therapeutics,Health Care,SP600,equity
+STAA,STAAR Surgical Company,Health Care,SP600,equity
+STBA,"S&T Bancorp, Inc.",Financials,SP600,equity
+STC,Stewart Information Services Corporation,Financials,SP600,equity
+STEP,StepStone Group,Financials,SP600,equity
+STRA,"Strategic Education, Inc.",Consumer Discretionary,SP600,equity
+SUPN,"Supernus, Inc.",Health Care,SP600,equity
+SXI,Standex International Corporation,Industrials,SP600,equity
+SXT,Sensient Technologies,Materials,SP600,equity
+TALO,"Talos Energy, Inc.",Energy,SP600,equity
+TBBK,"The Bancorp, Inc.",Financials,SP600,equity
+TDC,Teradata,Information Technology,SP600,equity
+TDS,"Telephone and Data Systems, Inc.",Communication Services,SP600,equity
+TDW,"Tidewater, Inc.",Energy,SP600,equity
+TENB,"Tenable, Inc.",Information Technology,SP600,equity
+TFIN,"Triumph Bancorp, Inc.",Financials,SP600,equity
+TFX,Teleflex,Health Care,SP600,equity
+TGTX,"TG Therapeutics, Inc.",Health Care,SP600,equity
+THRM,Gentherm Incorporated,Consumer Discretionary,SP600,equity
+TILE,"Interface, Inc.",Industrials,SP600,equity
+TMDX,"TransMedics Group, Inc.",Health Care,SP600,equity
+TMP,Tompkins Financial Corporation,Financials,SP600,equity
+TNC,Tennant Company,Industrials,SP600,equity
+TNDM,Tandem Diabetes Care,Health Care,SP600,equity
+TPC,Tutor Perini Corporation,Industrials,SP600,equity
+TR,"Tootsie Roll Industries, Inc.",Consumer Staples,SP600,equity
+TRIP,TripAdvisor,Communication Services,SP600,equity
+TRMK,Trustmark Corp.,Financials,SP600,equity
+TRN,"Trinity Industries, Inc.",Industrials,SP600,equity
+TRNO,Terreno Realty Corporation,Real Estate,SP600,equity
+TRST,TrustCo Bank Corp NY,Financials,SP600,equity
+TRUP,Trupanion,Financials,SP600,equity
+UA,Under Armour (Class C),Consumer Discretionary,SP600,equity
+UAA,Under Armour (Class A),Consumer Discretionary,SP600,equity
+UCB,"United Community Banks, Inc.",Financials,SP600,equity
+UCTT,"Ultra Clean Holdings, Inc.",Information Technology,SP600,equity
+UE,Urban Edge Properties,Real Estate,SP600,equity
+UFCS,"United Fire Group, Inc.",Financials,SP600,equity
+UFPT,"UFP Technologies, Inc.",Health Care,SP600,equity
+UNF,UniFirst Corporation,Industrials,SP600,equity
+UNFI,United Natural Foods Inc,Consumer Staples,SP600,equity
+UNIT,Uniti Group,Communication Services,SP600,equity
+UPBD,"Upbound Group, Inc.",Consumer Discretionary,SP600,equity
+UPWK,"Upwork, Inc.",Industrials,SP600,equity
+URBN,"Urban Outfitters, Inc.",Consumer Discretionary,SP600,equity
+USLM,"United States Lime & Minerals, Inc.",Materials,SP600,equity
+USPH,"U.S. Physical Therapy, Inc.",Health Care,SP600,equity
+UTI,Universal Technical Institute,Consumer Discretionary,SP600,equity
+UTL,Unitil Corporation,Utilities,SP600,equity
+UVV,Universal Corporation,Consumer Staples,SP600,equity
+VAC,Marriott Vacations Worldwide,Consumer Discretionary,SP600,equity
+VCEL,Vericel,Health Care,SP600,equity
+VCTR,"Victory Capital Holdings, Inc.",Financials,SP600,equity
+VCYT,"Veracyte, Inc.",Health Care,SP600,equity
+VECO,Veeco Instruments Inc.,Information Technology,SP600,equity
+VGNT,Versigent PLC,Consumer Discretionary,SP600,equity
+VIR,"Vir Biotechnology, Inc.",Health Care,SP600,equity
+VIRT,"Virtu Financial, Inc.",Financials,SP600,equity
+VRRM,Verra Mobility Corporation,Industrials,SP600,equity
+VRTS,"Virtus Investment Partners, Inc.",Financials,SP600,equity
+VSAT,"Viasat, Inc.",Information Technology,SP600,equity
+VSEC,VSE Corporation,Industrials,SP600,equity
+VSH,Vishay Intertechnology,Information Technology,SP600,equity
+VSNT,"Versant Media Group, Inc.",Communication Services,SP600,equity
+VSTS,Vestis,Industrials,SP600,equity
+VSXY,Victoria's Secret,Consumer Discretionary,SP600,equity
+VTOL,Bristow Group Inc.,Energy,SP600,equity
+VVX,"V2X, Inc.",Industrials,SP600,equity
+VYX,NCR Voyix,Information Technology,SP600,equity
+WABC,Westamerica Bank,Financials,SP600,equity
+WAFD,"WaFd, Inc.",Financials,SP600,equity
+WAY,Waystar Holding Corp,Health Care,SP600,equity
+WD,"Walker & Dunlop, Inc.",Financials,SP600,equity
+WDFC,WD-40 Company,Consumer Staples,SP600,equity
+WEN,The Wendy's Company,Consumer Discretionary,SP600,equity
+WERN,Werner Enterprises,Industrials,SP600,equity
+WGO,"Winnebago Industries, Inc.",Consumer Discretionary,SP600,equity
+WHD,"Cactus, Inc.",Energy,SP600,equity
+WINA,Winmark,Consumer Discretionary,SP600,equity
+WKC,World Kinect Corporation,Energy,SP600,equity
+WLY,John Wiley & Sons,Communication Services,SP600,equity
+WOR,Worthington Enterprises,Industrials,SP600,equity
+WRBY,Warby Parker,Consumer Discretionary,SP600,equity
+WRLD,World Acceptance Corporation,Financials,SP600,equity
+WS,Worthington Steel,Materials,SP600,equity
+WSBC,WesBanco,Financials,SP600,equity
+WSC,WillScot Holdings Corp.,Industrials,SP600,equity
+WSFS,WSFS Financial Corporation,Financials,SP600,equity
+WT,"WisdomTree Investments, Inc.",Financials,SP600,equity
+WU,Western Union,Financials,SP600,equity
+WWW,"Wolverine World Wide, Inc.",Consumer Discretionary,SP600,equity
+XHR,"Xenia Hotels & Resorts, Inc.",Real Estate,SP600,equity
+XNCR,Xencor Inc,Health Care,SP600,equity
+XPEL,"XPEL, Inc.",Consumer Discretionary,SP600,equity
+YELP,"Yelp, Inc.",Communication Services,SP600,equity
+YOU,"Clear Secure, Inc.",Information Technology,SP600,equity
+ZD,Ziff Davis,Communication Services,SP600,equity
+ZWS,Zurn Elkay Water Solutions Corp.,Industrials,SP600,equity
+SHOP,Shopify,Information Technology,Growth,equity
+MELI,MercadoLibre,Consumer Discretionary,Growth,equity
+SPOT,Spotify,Communication Services,Growth,equity
+ASML,ASML Holding,Information Technology,Growth,equity
+ARM,Arm Holdings,Information Technology,Growth,equity
+NET,Cloudflare,Information Technology,Growth,equity
+SNOW,Snowflake,Information Technology,Growth,equity
+ZS,Zscaler,Information Technology,Growth,equity
+TEAM,Atlassian,Information Technology,Growth,equity
+SOFI,SoFi Technologies,Financials,Growth,equity
+RKLB,Rocket Lab,Industrials,Growth,equity
+ASTS,AST SpaceMobile,Communication Services,Growth,equity
+AFRM,Affirm Holdings,Financials,Growth,equity
+MSTR,Strategy,Information Technology,Growth,equity
+PDD,PDD Holdings,Consumer Discretionary,Growth,equity
+NU,Nu Holdings,Financials,Growth,equity
+SE,Sea Limited,Communication Services,Growth,equity
+CPNG,Coupang,Consumer Discretionary,Growth,equity
+MDB,MongoDB,Information Technology,Growth,equity
+ROKU,Roku,Communication Services,Growth,equity
+U,Unity Software,Information Technology,Growth,equity
+DKNG,DraftKings,Consumer Discretionary,Growth,equity
+RBLX,Roblox,Communication Services,Growth,equity
+ZETA,Zeta Global,Information Technology,Growth,equity
+IONQ,IonQ,Information Technology,Growth,equity
+OKLO,Oklo,Utilities,Growth,equity
+MNDY,monday.com,Information Technology,Growth,equity
+GLBE,Global-E Online,Consumer Discretionary,Growth,equity
+GTLB,GitLab,Information Technology,Growth,equity
+NBIS,Nebius Group,Information Technology,Growth,equity
+TEM,Tempus AI,Health Care,Growth,equity
+CRDO,Credo Technology,Information Technology,Growth,equity
+ALAB,Astera Labs,Information Technology,Growth,equity
+ONON,On Holding,Consumer Discretionary,Growth,equity
+BTC-USD,Bitcoin,Crypto,Crypto,crypto
+ETH-USD,Ethereum,Crypto,Crypto,crypto
+SOL-USD,Solana,Crypto,Crypto,crypto

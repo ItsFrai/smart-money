@@ -1,0 +1,1078 @@
+r"""
+DCA Optimizer Engine — Weekly & Monthly OHLC Candlestick Zones (4X / 3X / 2X / 1X / Light Trim / Strong Trim),
+Smart Money Institutional Demand Zones, Universal Fundamental Risk Check across all 510 stocks,
+and 5-Factor Market Pulse (Sentiment Gauge + Market Temperature Thermometer).
+"""
+
+import os
+import numpy as np
+import pandas as pd
+import yfinance as yf
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+CUSTOM_CACHE_DIR = os.path.join(DATA_DIR, "custom_tickers")
+
+# Matches dcaoptimizer.com's exact 6-tier structure
+ZONE_META = {
+    "4X DCA":      {"mult": 4.0,   "rank": 5, "label": "4X DCA · Extreme buy / LEAPS"},
+    "3X DCA":      {"mult": 3.0,   "rank": 4, "label": "3X DCA · Strong buy zone"},
+    "2X DCA":      {"mult": 2.0,   "rank": 3, "label": "2X DCA · Buy dip zone"},
+    "1X DCA":      {"mult": 1.0,   "rank": 2, "label": "1X DCA · Base add / hold"},
+    "Light Trim":  {"mult": -0.05, "rank": 1, "label": "Light Trim · Pause buys / trim 5%"},
+    "Strong Trim": {"mult": -0.15, "rank": 0, "label": "Strong Trim · Parabolic / trim 10-15%"},
+}
+
+
+def resample_ohlcv(
+    open_s: pd.Series,
+    high_s: pd.Series,
+    low_s: pd.Series,
+    close_s: pd.Series,
+    vol_s: pd.Series | None,
+    tf: str = "W",
+) -> pd.DataFrame:
+    df = pd.DataFrame({
+        "open": open_s, "high": high_s, "low": low_s, "close": close_s,
+    }).dropna(subset=["close"])
+    df["open"] = df["open"].fillna(df["close"])
+    df["high"] = df["high"].fillna(df["close"]).combine(df[["open", "close"]].max(axis=1), max)
+    df["low"] = df["low"].fillna(df["close"]).combine(df[["open", "close"]].min(axis=1), min)
+    df["volume"] = vol_s.reindex(df.index).fillna(0.0) if vol_s is not None else 0.0
+
+    rule = "ME" if tf.upper() == "M" else "W-FRI"
+    return pd.DataFrame({
+        "open": df["open"].resample(rule).first(),
+        "high": df["high"].resample(rule).max(),
+        "low": df["low"].resample(rule).min(),
+        "close": df["close"].resample(rule).last(),
+        "volume": df["volume"].resample(rule).sum(),
+    }).dropna(subset=["close"])
+
+
+def compute_candle_zones(ohlcv: pd.DataFrame, tf: str = "W") -> pd.DataFrame:
+    """
+    Compute 6-zone DCA classification on Weekly or Monthly candlesticks:
+      4X DCA | 3X DCA | 2X DCA | 1X DCA | Light Trim | Strong Trim
+    Volatility-adjusted (capped at 65% vol so high-beta leaders like APP still reach 4X on -50%+ resets
+    without triggering premature 4X on normal -20% pullbacks).
+    """
+    if ohlcv.empty or len(ohlcv) < 14:
+        return pd.DataFrame()
+
+    df = ohlcv.copy()
+    c = df["close"].astype(float)
+    is_m = tf.upper() == "M"
+
+    win_hi = 12 if is_m else 52
+    win_ma = 12 if is_m else 50
+    win_vol = 18 if is_m else 52
+    rsi_n = 10 if is_m else 14
+    burst_n = 3 if is_m else 12
+    ann_mult = np.sqrt(12.0) if is_m else np.sqrt(52.0)
+
+    high_1y = df["high"].rolling(win_hi, min_periods=max(6, win_hi // 3)).max()
+    dd_1y = c / high_1y - 1.0
+    ma_trend = c.rolling(win_ma, min_periods=max(6, win_ma // 3)).mean()
+    vs_ma = c / ma_trend - 1.0
+    burst = c / c.shift(burst_n) - 1.0
+
+    # Volatility cap at 65% prevents hyper-volatile stocks (APP) from needing an impossible -80% crash to hit 4X
+    rets = c.pct_change()
+    ann_vol = (rets.rolling(win_vol, min_periods=max(8, win_vol // 3)).std() * ann_mult).clip(0.18, 0.65).fillna(0.32)
+
+    delta = c.diff()
+    gain = delta.clip(lower=0.0).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean()
+    loss = (-delta.clip(upper=0.0)).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean()
+    rs = gain / loss.replace(0.0, np.nan)
+    rsi = (100.0 - (100.0 / (1.0 + rs))).fillna(50.0)
+
+    ma_sigma = (vs_ma / ann_vol).clip(-3.0, 4.5)
+    dd_sigma = (-dd_1y / ann_vol).clip(0.0, 3.0)
+    tension = (dd_sigma * 1.15) + (-ma_sigma * 1.30) + ((50.0 - rsi) / 15.0).clip(-2.0, 2.0)
+
+    zones = np.full(len(df), "1X DCA", dtype=object)
+
+    if is_m:
+        # Strong Trim: rising parabolic monthly blow-off
+        is_strong_trim = (c > c.shift(1)) & (
+            ((ma_sigma >= 1.40) & (rsi >= 73.0) & (burst >= 0.45))
+            | ((vs_ma >= 0.85) & (burst >= 0.65) & (dd_1y > -0.08))
+        )
+        # Light Trim: clearly extended above 12m average and overheated
+        is_light_trim = (~is_strong_trim) & (ma_sigma >= 0.72) & (rsi >= 66.0) & (dd_1y > -0.10)
+        # Buy tiers (calibrated so APP Sep-Oct 2026 hits 4X & Jul-Aug hits 3X!)
+        is_4x = (tension >= 2.55) & (dd_1y <= -0.35) & (dd_sigma >= 0.78) & (rsi <= 46.0)
+        is_3x = (~is_4x) & (tension >= 1.70) & (dd_1y <= -0.22) & (dd_sigma >= 0.50) & (rsi <= 50.0)
+        is_2x = (~is_4x) & (~is_3x) & (tension >= 1.05) & (dd_1y <= -0.12) & (dd_sigma >= 0.32)
+    else:
+        is_strong_trim = (c > c.shift(1)) & (
+            ((ma_sigma >= 1.30) & (rsi >= 73.0) & (burst >= 0.38))
+            | ((vs_ma >= 0.75) & (burst >= 0.55) & (dd_1y > -0.06))
+        )
+        is_light_trim = (~is_strong_trim) & (ma_sigma >= 0.65) & (rsi >= 65.0) & (dd_1y > -0.08)
+        is_4x = (tension >= 2.85) & (dd_1y <= -0.30) & (dd_sigma >= 0.85) & (rsi <= 38.0)
+        is_3x = (~is_4x) & (tension >= 1.95) & (dd_1y <= -0.18) & (dd_sigma >= 0.55) & (rsi <= 44.0)
+        is_2x = (~is_4x) & (~is_3x) & (tension >= 1.15) & (dd_1y <= -0.10) & (dd_sigma >= 0.34)
+
+    zones[is_strong_trim.values] = "Strong Trim"
+    zones[is_light_trim.values] = "Light Trim"
+    zones[is_2x.values] = "2X DCA"
+    zones[is_3x.values] = "3X DCA"
+    zones[is_4x.values] = "4X DCA"
+
+    df["ma_trend"] = ma_trend
+    df["dd_1y"] = dd_1y
+    df["vs_ma"] = vs_ma
+    df["rsi"] = rsi
+    df["ann_vol"] = ann_vol
+    df["zone"] = zones
+    return df
+
+
+def detect_smart_money_zone(zdf: pd.DataFrame) -> dict | None:
+    """
+    Detect the strongest active institutional 'Smart Money Demand Zone' (volume-weighted consolidation shelf)
+    between 55% and 105% of current price, weighting recent bars and buy-zone accumulation bars more heavily.
+    """
+    if zdf.empty or len(zdf) < 14:
+        return None
+    cur_px = float(zdf["close"].iloc[-1])
+    lo_all = float(zdf["low"].min())
+    hi_all = float(zdf["high"].max())
+    if not np.isfinite(lo_all) or not np.isfinite(hi_all) or hi_all <= lo_all:
+        return None
+
+    search_lo = max(lo_all, cur_px * 0.55)
+    search_hi = min(hi_all, cur_px * 1.05)
+    if search_hi <= search_lo:
+        search_lo = max(lo_all, cur_px * 0.35)
+        if search_hi <= search_lo:
+            return None
+
+    n_bins = 20
+    edges = np.linspace(search_lo, search_hi, n_bins + 1)
+    weights = np.zeros(n_bins)
+
+    typical = ((zdf["high"] + zdf["low"] + zdf["close"]) / 3.0).values
+    vols = zdf["volume"].values
+    has_vol = np.nanmax(vols) > 0
+    recency = np.linspace(0.35, 1.5, len(zdf))
+    for idx_i in range(len(zdf)):
+        tp = float(typical[idx_i])
+        if search_lo <= tp <= search_hi:
+            b = min(n_bins - 1, int((tp - search_lo) / (search_hi - search_lo) * n_bins))
+            w = (float(vols[idx_i] * tp) if has_vol else 1.0) * float(recency[idx_i])
+            if str(zdf["zone"].iat[idx_i]) in ("2X DCA", "3X DCA", "4X DCA"):
+                w *= 1.5
+            weights[b] += w
+
+    if weights.max() <= 0:
+        return None
+
+    pair_scores = weights[:-1] + weights[1:]
+    best_b = int(np.argmax(pair_scores))
+    z_low = float(edges[best_b])
+    z_high = float(edges[best_b + 2])
+    in_zone = z_low <= cur_px <= z_high
+    dist_pct = 0.0 if in_zone else ((cur_px / z_high - 1.0) * 100.0 if cur_px > z_high else (cur_px / z_low - 1.0) * 100.0)
+    return {
+        "low": round(z_low, 2),
+        "high": round(z_high, 2),
+        "in_zone": in_zone,
+        "dist_pct": round(dist_pct, 1),
+    }
+
+
+def detect_fib_smart_money_zone(
+    full_zdf: pd.DataFrame,
+    view_df: pd.DataFrame | None = None,
+    tf: str = "W",
+) -> dict | None:
+    """
+    Compute the NEXT active Smart Money Fibonacci Retracement Pocket (0.786 to 0.843)
+    relative to current price:
+      - Swing high = major peak in the visible window (mapped into full history)
+      - Swing low  = steps back through progressively deeper structural swing lows
+                     (9m -> 15m -> 24m -> 36m -> 48m -> 60m -> full history) and picks
+                     the NEAREST intact leg whose .786-.843 zone has NOT been broken
+                     (fib_low <= cur_price * 1.04).
+      - Result: If price hasn't broken the recent swing (e.g. APP $389 vs $286-$317),
+                it stays locked on that tight leg. If price ALREADY sliced through a
+                shallow Fib (e.g. BTC-USD at $45k vs broken $82k-$85k), it automatically
+                drops to the next real structural Fib support area underneath current price.
+    """
+    vdf = view_df if (view_df is not None and not view_df.empty) else full_zdf
+    if full_zdf.empty or vdf.empty or len(vdf) < 12:
+        return None
+
+    cur_px = float(vdf["close"].iloc[-1])
+    if not np.isfinite(cur_px) or cur_px <= 0:
+        return None
+
+    # Locate the major peak of the visible window inside full_zdf
+    hi_dt = vdf["high"].idxmax()
+    try:
+        hi_loc = full_zdf.index.get_loc(hi_dt)
+        hi_idx = int(hi_loc.start if isinstance(hi_loc, slice) else hi_loc)
+    except Exception:
+        hi_idx = int(np.argmax(full_zdf["high"].values))
+
+    if hi_idx < 2:
+        return None
+
+    highs = full_zdf["high"].values
+    lows = full_zdf["low"].values
+    swing_high = float(highs[hi_idx])
+
+    is_m = str(tf).upper() == "M"
+    # Progressively wider structural lookbacks before swing_high
+    base_lbs = [9, 15, 24, 36, 48, 60, 84, 120] if is_m else [39, 65, 104, 156, 208, 260, 364, 520]
+    lookbacks = [lb for lb in base_lbs if lb < hi_idx] + [hi_idx]
+
+    seen_lows: set[float] = set()
+    chosen = None
+
+    for idx_lb, lb in enumerate(lookbacks):
+        lo_start = max(0, hi_idx - lb)
+        lo_slice = lows[lo_start : hi_idx + 1]
+        if len(lo_slice) == 0:
+            continue
+        swing_low = float(np.min(lo_slice))
+        if not np.isfinite(swing_low) or swing_low <= 0:
+            continue
+        lo_key = round(swing_low, 4)
+        if lo_key in seen_lows:
+            continue
+        seen_lows.add(lo_key)
+
+        min_move = 0.20 if idx_lb == len(lookbacks) - 1 else 0.28
+        if (swing_high / swing_low - 1.0) < min_move:
+            continue
+
+        rng = swing_high - swing_low
+        fib_top = swing_high - 0.786 * rng
+        fib_bot = swing_high - 0.843 * rng
+
+        # Must be active/next support touching or underneath current price (never a broken level above price)
+        if fib_bot <= cur_px:
+            lo_rel = int(np.argmin(lo_slice))
+            lo_dt = full_zdf.index[lo_start + lo_rel]
+            chosen = (fib_bot, fib_top, swing_low, swing_high, str(lo_dt.date()), str(full_zdf.index[hi_idx].date()))
+            break
+
+    if chosen is None:
+        return None
+
+    fib_bot, fib_top, swing_low, swing_high, lo_dt_s, hi_dt_s = chosen
+    in_fib = fib_bot <= cur_px <= fib_top
+    dist_pct = 0.0 if in_fib else ((cur_px / fib_top - 1.0) * 100.0 if cur_px > fib_top else (cur_px / fib_bot - 1.0) * 100.0)
+    return {
+        "low": round(fib_bot, 2),
+        "high": round(fib_top, 2),
+        "swing_low": round(swing_low, 2),
+        "swing_high": round(swing_high, 2),
+        "low_date": lo_dt_s,
+        "high_date": hi_dt_s,
+        "in_zone": in_fib,
+        "dist_pct": round(dist_pct, 1),
+    }
+
+
+def _find_pivot_divergence(df: pd.DataFrame, order: int = 2, lookback: int = 52, max_recency: int = 16) -> dict | None:
+    """
+    Detect clean classic Bullish or Bearish RSI divergence on the last `lookback` bars:
+      - Bullish: Price makes a lower pivot low while RSI makes a higher pivot low (oversold context rsi1 <= 48).
+      - Bearish: Price makes a higher pivot high while RSI makes a lower pivot high (overbought context rsi1 >= 56).
+    """
+    if df is None or df.empty or len(df) < max(20, order * 2 + 8):
+        return None
+    sub = df.tail(lookback).copy()
+    lows = sub["low"].astype(float).values
+    highs = sub["high"].astype(float).values
+    rsis = sub["rsi"].astype(float).values
+    dates = [str(d.date()) for d in sub.index]
+    n = len(sub)
+
+    piv_lows, piv_highs = [], []
+    for i in range(order, n - order):
+        if not (np.isfinite(lows[i]) and np.isfinite(highs[i]) and np.isfinite(rsis[i])):
+            continue
+        if lows[i] <= np.min(lows[i - order : i + order + 1]):
+            piv_lows.append(i)
+        if highs[i] >= np.max(highs[i - order : i + order + 1]):
+            piv_highs.append(i)
+
+    # Include very recent forming trough/peak near the right edge (within last `order` bars)
+    if n >= order + 3:
+        tail_lo = int(n - 1 - order + np.argmin(lows[n - 1 - order :]))
+        if (not piv_lows or tail_lo - piv_lows[-1] >= max(3, order)) and lows[tail_lo] <= np.min(lows[max(0, tail_lo - order) : n]):
+            piv_lows.append(tail_lo)
+        tail_hi = int(n - 1 - order + np.argmax(highs[n - 1 - order :]))
+        if (not piv_highs or tail_hi - piv_highs[-1] >= max(3, order)) and highs[tail_hi] >= np.max(highs[max(0, tail_hi - order) : n]):
+            piv_highs.append(tail_hi)
+
+    best_bull = None
+    if len(piv_lows) >= 2:
+        i2 = piv_lows[-1]
+        if (n - 1 - i2) <= max_recency:
+            for i1 in reversed(piv_lows[:-1]):
+                if (i2 - i1) < max(3, order + 1):
+                    continue
+                if lows[i2] < lows[i1] * 0.992 and rsis[i2] > rsis[i1] + 2.5 and rsis[i1] <= 48.0:
+                    best_bull = {
+                        "type": "bullish",
+                        "d1": dates[i1], "p1": round(float(lows[i1]), 2), "r1": round(float(rsis[i1]), 1),
+                        "d2": dates[i2], "p2": round(float(lows[i2]), 2), "r2": round(float(rsis[i2]), 1),
+                        "recency": int(n - 1 - i2),
+                        "summary": f"Price lower low (${lows[i1]:.2f} → ${lows[i2]:.2f}) while RSI rose ({rsis[i1]:.0f} → {rsis[i2]:.0f})",
+                    }
+                    break
+
+    best_bear = None
+    if len(piv_highs) >= 2:
+        i2 = piv_highs[-1]
+        if (n - 1 - i2) <= max_recency:
+            for i1 in reversed(piv_highs[:-1]):
+                if (i2 - i1) < max(3, order + 1):
+                    continue
+                if highs[i2] > highs[i1] * 1.008 and rsis[i2] < rsis[i1] - 2.5 and rsis[i1] >= 56.0:
+                    best_bear = {
+                        "type": "bearish",
+                        "d1": dates[i1], "p1": round(float(highs[i1]), 2), "r1": round(float(rsis[i1]), 1),
+                        "d2": dates[i2], "p2": round(float(highs[i2]), 2), "r2": round(float(rsis[i2]), 1),
+                        "recency": int(n - 1 - i2),
+                        "summary": f"Price higher high (${highs[i1]:.2f} → ${highs[i2]:.2f}) while RSI fell ({rsis[i1]:.0f} → {rsis[i2]:.0f})",
+                    }
+                    break
+
+    if best_bull and best_bear:
+        return best_bull if best_bull["recency"] <= best_bear["recency"] else best_bear
+    return best_bull or best_bear
+
+
+def detect_rsi_divergences(
+    ohlcv_daily: pd.DataFrame,
+    w_zdf: pd.DataFrame,
+    view_df: pd.DataFrame,
+    tf: str = "W",
+) -> dict:
+    """Detect Weekly and Daily RSI divergences + chart overlay line for the active view."""
+    # Daily 14-day RSI DataFrame
+    daily_div = None
+    if ohlcv_daily is not None and len(ohlcv_daily) >= 40:
+        d_df = ohlcv_daily[["high", "low", "close"]].dropna().tail(180).copy()
+        if len(d_df) >= 35:
+            delta = d_df["close"].astype(float).diff()
+            g = delta.clip(lower=0.0).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
+            l = (-delta.clip(upper=0.0)).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
+            d_df["rsi"] = (100.0 - 100.0 / (1.0 + g / l.replace(0.0, np.nan))).fillna(50.0)
+            daily_div = _find_pivot_divergence(d_df, order=4, lookback=120, max_recency=30)
+
+    weekly_div = _find_pivot_divergence(w_zdf, order=2, lookback=56, max_recency=16)
+
+    # Chart overlay line mapped onto the active timeframe (Weekly or Monthly)
+    chart_line = None
+    if tf.upper() == "W" and weekly_div:
+        v_dates = {str(d.date()) for d in view_df.index}
+        if weekly_div["d1"] in v_dates and weekly_div["d2"] in v_dates:
+            chart_line = dict(weekly_div, label="Bullish W-RSI Div" if weekly_div["type"] == "bullish" else "Bearish W-RSI Div")
+    elif tf.upper() == "M":
+        m_div = _find_pivot_divergence(view_df, order=2, lookback=min(len(view_df), 36), max_recency=8)
+        if m_div:
+            chart_line = dict(m_div, label="Bullish M-RSI Div" if m_div["type"] == "bullish" else "Bearish M-RSI Div")
+
+    # Priority badge: Weekly divergence outweighs Daily
+    active_type, active_label, active_detail = None, None, ""
+    if weekly_div:
+        active_type = weekly_div["type"]
+        active_label = "Bullish W-RSI Div" if active_type == "bullish" else "Bearish W-RSI Div"
+        active_detail = weekly_div["summary"]
+    elif daily_div:
+        active_type = daily_div["type"]
+        active_label = "Bullish D-RSI Div" if active_type == "bullish" else "Bearish D-RSI Div"
+        active_detail = daily_div["summary"]
+
+    return {
+        "weekly": weekly_div,
+        "daily": daily_div,
+        "active_type": active_type,
+        "active_label": active_label,
+        "active_detail": active_detail,
+        "chart_line": chart_line,
+    }
+
+
+def compute_technical_and_conviction(
+    cur_zone: str,
+    aligned: bool,
+    sm_zone: dict | None,
+    fib_zone: dict | None,
+    rsi_div: dict | None,
+    fund_score: int | None,
+    is_trap: bool,
+    is_crypto_or_etf: bool,
+) -> dict:
+    """
+    Compute Technical Timing Score (0-100) and Unified Total Conviction Score (0-100)
+    WITHOUT modifying the calibrated Fundamental Setup Score (0-100).
+    """
+    zone_base = {
+        "4X DCA": 80,
+        "3X DCA": 66,
+        "2X DCA": 52,
+        "1X DCA": 38,
+        "Light Trim": 22,
+        "Strong Trim": 10,
+    }.get(cur_zone, 40)
+
+    tech = zone_base
+    if aligned:
+        if cur_zone in ("4X DCA", "3X DCA"):
+            tech += 10
+        elif cur_zone == "2X DCA":
+            tech += 4
+        elif cur_zone in ("Light Trim", "Strong Trim"):
+            tech -= 6
+
+    near_support = False
+    if sm_zone and (sm_zone.get("in_zone") or abs(float(sm_zone.get("dist_pct", 99))) <= 5.0):
+        near_support = True
+    if fib_zone and (fib_zone.get("in_zone") or abs(float(fib_zone.get("dist_pct", 99))) <= 5.0):
+        near_support = True
+    if near_support and cur_zone in ("4X DCA", "3X DCA", "2X DCA"):
+        tech += 6
+
+    if rsi_div:
+        if rsi_div.get("weekly"):
+            tech += 8 if rsi_div["weekly"]["type"] == "bullish" else -8
+        elif rsi_div.get("daily"):
+            tech += 4 if rsi_div["daily"]["type"] == "bullish" else -4
+
+    tech_score = int(np.clip(round(tech), 1, 99))
+
+    if is_crypto_or_etf:
+        conv = tech_score
+        mode = "technical_only"
+    elif fund_score is not None:
+        conv = int(np.clip(round(0.60 * fund_score + 0.40 * tech_score), 1, 99))
+        if is_trap:
+            conv = min(conv, 42)
+        mode = "combined"
+    else:
+        conv = None
+        mode = "no_screener_score"
+
+    return {
+        "fundamental": int(fund_score) if fund_score is not None else None,
+        "technical": tech_score,
+        "conviction": conv,
+        "mode": mode,
+    }
+
+
+def evaluate_universal_risk(ticker: str, meta: dict, val_df: pd.DataFrame) -> tuple[str, str, str]:
+    """
+    Multi-metric fundamental quality check across ALL 510 stocks (sector-relative, zero overfitting!).
+    Checks 5 metrics: Live Rev Growth, Fwd EPS Growth, Operating Margin, FCF vs Sector, Debt/EBITDA vs Sector.
+    Returns (quality_grade, warning_text, metrics_summary).
+    """
+    if meta.get("sector") == "Crypto" or ticker.endswith("-USD"):
+        return "Crypto", "", "Digital asset (technical Weekly/Monthly candles + Smart Money zones)"
+    if meta.get("cyclical_trap"):
+        return "Caution", f"Cyclical peak warning: {meta.get('cyc_reason', 'extended cycle')}", "Evaluated on 5 metrics: growth, EPS path, margins, FCF & leverage"
+    if meta.get("value_trap"):
+        return "Caution", f"Fundamental warning: {meta.get('val_reason', 'fundamental flag')}", "Evaluated on 5 metrics: growth, EPS path, margins, FCF & leverage"
+
+    if val_df is None or val_df.empty or ticker not in val_df.index:
+        return "ETF / Custom", "", "Broad ETF or external lookup (technical candles only)"
+
+    v = val_df.loc[ticker]
+    sec = str(meta.get("sector") or v.get("sector_yf") or "")
+    is_fin = sec == "Financials"
+    sec_rows = val_df[val_df["sector_yf"] == v.get("sector_yf")] if "sector_yf" in val_df.columns else pd.DataFrame()
+    s_fcf_m = float(sec_rows["fcf_yield"].median()) if (not sec_rows.empty and sec_rows["fcf_yield"].notna().sum() >= 4) else 0.03
+    s_debt_m = float(sec_rows["net_debt_ebitda"].median()) if (not sec_rows.empty and sec_rows["net_debt_ebitda"].notna().sum() >= 4) else 1.8
+    fcf_floor = (s_fcf_m - 0.05) if s_fcf_m < 0.0 else 0.0
+    debt_limit = max(3.5, s_debt_m + 1.5)
+
+    rg = float(v["rev_growth_live"]) if ("rev_growth_live" in v and pd.notna(v["rev_growth_live"])) else np.nan
+    eg = float(v["fwd_eps_growth"]) if ("fwd_eps_growth" in v and pd.notna(v["fwd_eps_growth"])) else np.nan
+    om = float(v["op_margin_live"]) if ("op_margin_live" in v and pd.notna(v["op_margin_live"])) else np.nan
+    fy = float(v["fcf_yield"]) if ("fcf_yield" in v and pd.notna(v["fcf_yield"])) else np.nan
+    nd = float(v["net_debt_ebitda"]) if ("net_debt_ebitda" in v and pd.notna(v["net_debt_ebitda"])) else np.nan
+    tpe = float(v["trail_pe"]) if ("trail_pe" in v and pd.notna(v["trail_pe"]) and float(v["trail_pe"]) > 0) else np.nan
+    fpe = float(v["fwd_pe"]) if ("fwd_pe" in v and pd.notna(v["fwd_pe"]) and float(v["fwd_pe"]) > 0) else np.nan
+
+    parts = []
+    if np.isfinite(rg): parts.append(f"Rev {rg*100:+.1f}%")
+    if np.isfinite(eg): parts.append(f"Fwd EPS {eg*100:+.0f}%")
+    if np.isfinite(om): parts.append(f"OpMgn {om*100:.1f}%")
+    if not is_fin and np.isfinite(fy): parts.append(f"FCF {fy*100:.1f}%")
+    if not is_fin and np.isfinite(nd): parts.append(f"Debt/EB {nd:.1f}x")
+    detail = " · ".join(parts)
+
+    if meta.get("in_screener") or meta.get("score") is not None:
+        sc = meta.get("score") or 50
+        return ("Strong" if sc >= 68 else "Healthy" if sc >= 55 else "Average"), "", detail
+
+    reasons = []
+    if np.isfinite(rg) and rg < 0.0:
+        reasons.append(f"Shrinking revenue ({rg*100:.1f}% YoY)")
+    if np.isfinite(eg) and eg < -0.10:
+        reasons.append(f"Falling forward EPS ({eg*100:.0f}%)")
+    if not is_fin and np.isfinite(om) and om < 0.10:
+        reasons.append(f"Thin operating margin ({om*100:.1f}%)")
+    if not is_fin and np.isfinite(fy) and fy < fcf_floor:
+        reasons.append(f"Negative FCF ({fy*100:.1f}% vs {sec} med {s_fcf_m*100:.1f}%)")
+    if not is_fin and np.isfinite(nd) and nd > debt_limit:
+        reasons.append(f"High leverage ({nd:.1f}x vs {sec} med {s_debt_m:.1f}x)")
+    if np.isfinite(tpe) and np.isfinite(fpe) and (tpe / fpe > 3.5) and (
+        (np.isfinite(om) and om < 0.12) or (np.isfinite(rg) and rg < 0.10)
+    ):
+        reasons.append(f"Wide Trailing/Fwd P/E gap ({tpe:.1f}x vs {fpe:.1f}x)")
+
+    if reasons:
+        return "Weak", "Failed quality check: " + "; ".join(reasons), detail
+    return "Healthy", "", detail
+
+
+def fetch_custom_ticker_ohlcv(ticker: str) -> tuple[pd.DataFrame | None, dict]:
+    os.makedirs(CUSTOM_CACHE_DIR, exist_ok=True)
+    safe_t = ticker.upper().strip()
+    cache_file = os.path.join(CUSTOM_CACHE_DIR, f"{safe_t.replace('^', 'IDX_').replace('/', '_')}_ohlcv.pkl")
+    today_str = pd.Timestamp.today().strftime("%Y-%m-%d")
+
+    if os.path.exists(cache_file):
+        try:
+            obj = pd.read_pickle(cache_file)
+            if obj.get("fetched_date") == today_str and isinstance(obj.get("ohlcv"), pd.DataFrame) and len(obj["ohlcv"]) > 30:
+                return obj["ohlcv"], obj.get("meta", {})
+        except Exception:
+            pass
+
+    try:
+        raw = yf.download(safe_t, start="2014-06-01", auto_adjust=True, progress=False)
+        if raw is None or raw.empty:
+            return None, {}
+        cols = {}
+        for f_src, f_dst in [("Open", "open"), ("High", "high"), ("Low", "low"), ("Close", "close"), ("Volume", "volume")]:
+            s = raw[f_src]
+            if isinstance(s, pd.DataFrame):
+                s = s.iloc[:, 0]
+            cols[f_dst] = s.astype(float)
+        df = pd.DataFrame(cols).dropna(subset=["close"])
+        idx = pd.to_datetime(df.index)
+        if idx.tz is not None:
+            idx = idx.tz_localize(None)
+        df.index = idx.normalize()
+        df = df[~df.index.duplicated(keep="last")].sort_index()
+        if len(df) < 30:
+            return None, {}
+
+        meta = {"ticker": safe_t, "short_name": safe_t, "sector": "Custom", "industry": "External lookup"}
+        try:
+            info = yf.Ticker(safe_t).info or {}
+            meta["short_name"] = str(info.get("shortName") or safe_t)
+            meta["sector"] = str(info.get("sector") or info.get("quoteType") or "Custom")
+            meta["industry"] = str(info.get("industry") or info.get("category") or "External lookup")
+            if info.get("forwardPE"):
+                meta["fwd_pe"] = round(float(info["forwardPE"]), 1)
+        except Exception:
+            pass
+
+        pd.to_pickle({"fetched_date": today_str, "ohlcv": df, "meta": meta}, cache_file)
+        return df, meta
+    except Exception:
+        return None, {}
+
+
+def build_dca_chart_payload(
+    ohlcv_daily: pd.DataFrame,
+    ticker: str,
+    tf: str = "W",
+    years: float = 5.0,
+    stock_meta: dict | None = None,
+    val_df: pd.DataFrame | None = None,
+) -> dict:
+    tf_clean = "M" if str(tf).upper() == "M" else "W"
+    w_bars = resample_ohlcv(ohlcv_daily["open"], ohlcv_daily["high"], ohlcv_daily["low"], ohlcv_daily["close"], ohlcv_daily.get("volume"), tf="W")
+    m_bars = resample_ohlcv(ohlcv_daily["open"], ohlcv_daily["high"], ohlcv_daily["low"], ohlcv_daily["close"], ohlcv_daily.get("volume"), tf="M")
+    w_zdf = compute_candle_zones(w_bars, tf="W")
+    m_zdf = compute_candle_zones(m_bars, tf="M")
+
+    zdf = m_zdf if tf_clean == "M" else w_zdf
+    if zdf.empty or len(zdf) < 10:
+        return {"error": f"Insufficient history for {ticker}"}
+
+    end_dt = zdf.index[-1]
+    start_cut = end_dt - pd.Timedelta(days=int(max(1.0, years) * 365.25))
+    view_df = zdf[zdf.index >= start_cut].copy()
+    if len(view_df) < 12:
+        view_df = zdf.tail(min(len(zdf), 24)).copy()
+
+    sm_zone = detect_smart_money_zone(view_df)
+    fib_zone = detect_fib_smart_money_zone(zdf, view_df=view_df, tf=tf_clean)
+    rsi_div = detect_rsi_divergences(ohlcv_daily, w_zdf, view_df, tf=tf_clean)
+    cur = view_df.iloc[-1]
+    cur_zone = str(cur["zone"])
+    w_cur_zone = str(w_zdf["zone"].iloc[-1]) if not w_zdf.empty else cur_zone
+    m_cur_zone = str(m_zdf["zone"].iloc[-1]) if not m_zdf.empty else cur_zone
+
+    meta = stock_meta or {}
+    qual_grade, trap_warn, qual_detail = evaluate_universal_risk(ticker, meta, val_df)
+    is_crypto_or_etf = qual_grade in ("Crypto", "ETF / Custom") or meta.get("sector") in ("Crypto", "Index ETF", "Sector ETF")
+    is_trap = bool(trap_warn or meta.get("cyclical_trap") or meta.get("value_trap"))
+    scores = compute_technical_and_conviction(
+        cur_zone=cur_zone,
+        aligned=(w_cur_zone == m_cur_zone),
+        sm_zone=sm_zone,
+        fib_zone=fib_zone,
+        rsi_div=rsi_div,
+        fund_score=meta.get("score"),
+        is_trap=is_trap,
+        is_crypto_or_etf=is_crypto_or_etf,
+    )
+
+    ma_lbl = "12-month avg" if tf_clean == "M" else "50-week avg"
+    tf_lbl = "Monthly" if tf_clean == "M" else "Weekly"
+    rationale = (
+        f"{tf_lbl} close ${cur['close']:.2f} ({cur['dd_1y']*100:.1f}% off 52w high, "
+        f"{cur['vs_ma']*100:+.1f}% vs {ma_lbl}, {tf_lbl.lower()} RSI {cur['rsi']:.0f})."
+    )
+
+    candles = []
+    for dt, row in view_df.iterrows():
+        candles.append({
+            "d": str(dt.date()),
+            "o": round(float(row["open"]), 2) if np.isfinite(row["open"]) else None,
+            "h": round(float(row["high"]), 2) if np.isfinite(row["high"]) else None,
+            "l": round(float(row["low"]), 2) if np.isfinite(row["low"]) else None,
+            "c": round(float(row["close"]), 2) if np.isfinite(row["close"]) else None,
+            "ma": round(float(row["ma_trend"]), 2) if np.isfinite(row["ma_trend"]) else None,
+            "rsi": round(float(row["rsi"]), 1) if np.isfinite(row["rsi"]) else None,
+            "dd": round(float(row["dd_1y"] * 100), 1) if np.isfinite(row["dd_1y"]) else None,
+            "z": str(row["zone"]),
+        })
+
+    return {
+        "ticker": ticker,
+        "tf": tf_clean,
+        "years": years,
+        "meta": meta,
+        "quality_grade": qual_grade,
+        "quality_detail": qual_detail,
+        "trap_warn": trap_warn,
+        "smart_money_zone": sm_zone,
+        "fib_zone": fib_zone,
+        "rsi_divergence": rsi_div,
+        "scores": scores,
+        "alignment": {
+            "weekly": w_cur_zone,
+            "monthly": m_cur_zone,
+            "aligned": w_cur_zone == m_cur_zone,
+        },
+        "current": {
+            "date": str(view_df.index[-1].date()),
+            "price": round(float(cur["close"]), 2) if np.isfinite(cur["close"]) else None,
+            "ma_trend": round(float(cur["ma_trend"]), 2) if np.isfinite(cur["ma_trend"]) else None,
+            "ma_label": ma_lbl,
+            "dd_1y": round(float(cur["dd_1y"] * 100), 1) if np.isfinite(cur["dd_1y"]) else 0.0,
+            "vs_ma": round(float(cur["vs_ma"] * 100), 1) if np.isfinite(cur["vs_ma"]) else 0.0,
+            "rsi": round(float(cur["rsi"]), 1) if np.isfinite(cur["rsi"]) else 50.0,
+            "ann_vol": round(float(cur["ann_vol"] * 100), 0) if np.isfinite(cur["ann_vol"]) else 30.0,
+            "zone": cur_zone,
+            "zone_label": ZONE_META[cur_zone]["label"],
+            "rationale": rationale,
+        },
+        "total_bars": len(view_df),
+        "bar_unit": "mo" if tf_clean == "M" else "wk",
+        "candles": candles,
+    }
+
+
+def compute_market_pulse(s_close: pd.DataFrame, benchmarks: dict, vix_s: pd.Series | None) -> dict:
+    """
+    5-Factor Quantitative Market Sentiment (0-100, responsive like CNN Fear & Greed) +
+    3-State Weekly Market Temperature (Bearish / Neutral / Bullish) with exact 'Since <date>'.
+    """
+    b_c = benchmarks["close"]
+    spy = b_c["SPY"].reindex(s_close.index).ffill()
+    qqq = b_c["QQQ"].reindex(s_close.index).ffill()
+    shy = b_c["SHY"].reindex(s_close.index).ffill() if "SHY" in b_c.columns else pd.Series(100.0, index=s_close.index)
+
+    # Faster 50-day breadth (reacts quickly like CNN McClellan / breadth!) + 200d breadth
+    sma50_all = s_close.rolling(50, min_periods=35).mean()
+    breadth50 = (s_close > sma50_all).sum(axis=1) / s_close.notna().sum(axis=1).replace(0, np.nan)
+    sma200_all = s_close.rolling(200, min_periods=120).mean()
+    breadth200 = (s_close > sma200_all).sum(axis=1) / s_close.notna().sum(axis=1).replace(0, np.nan)
+
+    hi252_all = s_close.rolling(252, min_periods=120).max()
+    dd252_all = s_close / hi252_all - 1.0
+    pct_near_hi = (dd252_all >= -0.08).sum(axis=1) / dd252_all.notna().sum(axis=1).replace(0, np.nan)
+    pct_bear = (dd252_all <= -0.20).sum(axis=1) / dd252_all.notna().sum(axis=1).replace(0, np.nan)
+
+    spy_50 = spy.rolling(50, min_periods=30).mean()
+    qqq_50 = qqq.rolling(50, min_periods=30).mean()
+    spy_125 = spy.rolling(125, min_periods=60).mean()
+    qqq_125 = qqq.rolling(125, min_periods=60).mean()
+
+    # Safe-haven demand: 20-day return of SPY vs SHY short-term Treasuries
+    safe_haven = (spy.pct_change(20) - shy.pct_change(20)).fillna(0.0)
+
+    vix = vix_s.reindex(s_close.index).ffill() if (vix_s is not None and not vix_s.empty) else pd.Series(18.0, index=s_close.index)
+    vix_50 = vix.rolling(50, min_periods=20).mean()
+
+    def _sentiment_at(idx_i: int) -> dict:
+        idx_i = max(0, min(len(s_close) - 1, idx_i))
+        v = float(vix.iat[idx_i]) if np.isfinite(vix.iat[idx_i]) else 18.0
+        v50 = float(vix_50.iat[idx_i]) if np.isfinite(vix_50.iat[idx_i]) else v
+        b50 = float(breadth50.iat[idx_i]) if np.isfinite(breadth50.iat[idx_i]) else 0.50
+        nh = float(pct_near_hi.iat[idx_i]) if np.isfinite(pct_near_hi.iat[idx_i]) else 0.25
+        pb = float(pct_bear.iat[idx_i]) if np.isfinite(pct_bear.iat[idx_i]) else 0.25
+        sm = float(((spy.iat[idx_i] / spy_50.iat[idx_i] - 1.0) + (qqq.iat[idx_i] / qqq_50.iat[idx_i] - 1.0)) / 2.0) if np.isfinite(spy_50.iat[idx_i]) else 0.0
+        sm125 = float(((spy.iat[idx_i] / spy_125.iat[idx_i] - 1.0) + (qqq.iat[idx_i] / qqq_125.iat[idx_i] - 1.0)) / 2.0) if np.isfinite(spy_125.iat[idx_i]) else 0.0
+        sh = float(safe_haven.iat[idx_i]) if np.isfinite(safe_haven.iat[idx_i]) else 0.0
+
+        # 5 transparent components (0 = Extreme Fear, 100 = Extreme Greed)
+        # 1. VIX Fear (level + spike vs 50d avg): VIX 12->92, 18->55, 23->32, 30->8
+        vix_lvl = float(np.clip(100.0 - (v - 11.0) / 19.0 * 100.0, 0.0, 100.0))
+        vix_spk = float(np.clip(50.0 - (v / max(10.0, v50) - 1.0) * 140.0, 0.0, 100.0))
+        c_vix = 0.65 * vix_lvl + 0.35 * vix_spk
+
+        # 2. Short-term Breadth (% > 50d SMA)
+        c_breadth = float(np.clip((b50 - 0.15) / 0.70 * 100.0, 0.0, 100.0))
+
+        # 3. 52w Highs vs. Bear-Market Washout
+        c_hl = float(np.clip(50.0 + (nh - pb) * 115.0, 0.0, 100.0))
+
+        # 4. Index Momentum (SPY & QQQ vs 50d & 125d averages)
+        c_mom = float(np.clip(50.0 + (0.6 * sm + 0.4 * sm125) * 650.0, 0.0, 100.0))
+
+        # 5. Safe-Haven Demand (20d SPY minus Bonds)
+        c_safe = float(np.clip(50.0 + sh * 650.0, 0.0, 100.0))
+
+        val = int(round(0.28 * c_vix + 0.24 * c_breadth + 0.18 * c_hl + 0.18 * c_mom + 0.12 * c_safe))
+        if val < 25:
+            lbl = "Extreme Fear"
+        elif val < 45:
+            lbl = "Fear"
+        elif val <= 55:
+            lbl = "Neutral"
+        elif val <= 75:
+            lbl = "Greed"
+        else:
+            lbl = "Extreme Greed"
+
+        return {
+            "score": val, "label": lbl, "date": str(s_close.index[idx_i].date()), "vix": round(v, 1),
+            "components": [
+                {"name": "VIX volatility", "score": int(round(c_vix)), "detail": f"VIX {v:.1f} (50d avg {v50:.1f})"},
+                {"name": "50-day breadth", "score": int(round(c_breadth)), "detail": f"{b50*100:.0f}% of S&P above 50d avg"},
+                {"name": "Highs vs washout", "score": int(round(c_hl)), "detail": f"{nh*100:.0f}% near highs vs {pb*100:.0f}% down 20%+"},
+                {"name": "SPY/QQQ momentum", "score": int(round(c_mom)), "detail": f"{sm*100:+.1f}% avg vs 50d SMA"},
+                {"name": "Stocks vs bonds", "score": int(round(c_safe)), "detail": f"SPY {sh*100:+.1f}% vs Treasuries (20d)"},
+            ],
+        }
+
+    last_i = len(s_close) - 1
+    sent_now = _sentiment_at(last_i)
+    sent_prev = _sentiment_at(last_i - 1)
+    sent_1w = _sentiment_at(last_i - 5)
+    sent_1m = _sentiment_at(last_i - 21)
+
+    # Market Temperature (3 states: Bearish / Neutral / Bullish — weekly trend)
+    spy_w = spy.resample("W-FRI").last().dropna()
+    qqq_w = qqq.resample("W-FRI").last().dropna()
+    br_w = breadth200.resample("W-FRI").last().dropna().reindex(spy_w.index).ffill()
+    spy_20w = spy_w.rolling(20, min_periods=10).mean()
+    qqq_20w = qqq_w.rolling(20, min_periods=10).mean()
+    qqq_dd = qqq_w / qqq_w.rolling(52, min_periods=16).max() - 1.0
+
+    temps = []
+    for k in range(len(spy_w)):
+        s_above = bool(spy_w.iat[k] >= spy_20w.iat[k]) if np.isfinite(spy_20w.iat[k]) else True
+        q_above = bool(qqq_w.iat[k] >= qqq_20w.iat[k]) if np.isfinite(qqq_20w.iat[k]) else True
+        br = float(br_w.iat[k]) if np.isfinite(br_w.iat[k]) else 0.55
+        qd = float(qqq_dd.iat[k]) if np.isfinite(qqq_dd.iat[k]) else 0.0
+
+        if (not s_above and not q_above) or (qd <= -0.10 and not q_above):
+            temps.append("Bearish")
+        elif s_above and q_above and br >= 0.52:
+            temps.append("Bullish")
+        else:
+            temps.append("Neutral")
+
+    cur_temp = temps[-1] if temps else "Neutral"
+    since_idx = len(temps) - 1
+    while since_idx > 0 and temps[since_idx - 1] == cur_temp:
+        since_idx -= 1
+    since_date = spy_w.index[since_idx].strftime("%b %d, %Y")
+
+    temp_sub = {
+        "Bearish": f"Pullback or correction since {since_date}",
+        "Neutral": f"Mixed rotation since {since_date}",
+        "Bullish": f"Healthy weekly uptrend since {since_date}",
+    }[cur_temp]
+
+    spy_vs_20w = round(float((spy_w.iloc[-1] / spy_20w.iloc[-1] - 1.0) * 100.0), 1) if np.isfinite(spy_20w.iloc[-1]) else 0.0
+    qqq_vs_20w = round(float((qqq_w.iloc[-1] / qqq_20w.iloc[-1] - 1.0) * 100.0), 1) if np.isfinite(qqq_20w.iloc[-1]) else 0.0
+    br_latest = round(float(br_w.iloc[-1] * 100.0), 0) if np.isfinite(br_w.iloc[-1]) else 55.0
+    qqq_dd_latest = round(float(qqq_dd.iloc[-1] * 100.0), 1) if np.isfinite(qqq_dd.iloc[-1]) else 0.0
+
+    return {
+        "as_of": sent_now["date"],
+        "vix": sent_now["vix"],
+        "sentiment": {
+            "now": sent_now,
+            "prev": sent_prev,
+            "week_ago": sent_1w,
+            "month_ago": sent_1m,
+        },
+        "temperature": {
+            "status": cur_temp,
+            "since": since_date,
+            "subtitle": temp_sub,
+            "states": ["Bearish", "Neutral", "Bullish"],
+            "components": [
+                {"name": "SPY vs 20w", "val": f"{spy_vs_20w:+.1f}%", "ok": spy_vs_20w >= 0, "tag": "Above" if spy_vs_20w >= 0 else "Below"},
+                {"name": "QQQ vs 20w", "val": f"{qqq_vs_20w:+.1f}%", "ok": qqq_vs_20w >= 0, "tag": "Above" if qqq_vs_20w >= 0 else "Below"},
+                {"name": "S&P > 200d", "val": f"{br_latest:.0f}%", "ok": br_latest >= 52, "tag": "Healthy" if br_latest >= 52 else "Weak"},
+            ],
+            "qqq_dd": qqq_dd_latest,
+        },
+    }
+
+
+def build_universe_directory(
+    s_open: pd.DataFrame,
+    s_high: pd.DataFrame,
+    s_low: pd.DataFrame,
+    s_close: pd.DataFrame,
+    benchmarks: dict,
+    val_df: pd.DataFrame,
+    sector_map: dict,
+    screener_by_ticker: dict,
+) -> list[dict]:
+    dup = {"GOOG", "FOX", "NWS"}
+    b_o, b_h, b_l, b_c = benchmarks["open"], benchmarks["high"], benchmarks["low"], benchmarks["close"]
+    entries = []
+
+    for etf, label in [("SPY", "SPDR S&P 500 ETF"), ("QQQ", "Invesco QQQ Trust")]:
+        if etf in b_c.columns:
+            w_z = compute_candle_zones(resample_ohlcv(b_o[etf], b_h[etf], b_l[etf], b_c[etf], None, "W"), "W")
+            m_z = compute_candle_zones(resample_ohlcv(b_o[etf], b_h[etf], b_l[etf], b_c[etf], None, "M"), "M")
+            if not w_z.empty and not m_z.empty:
+                cw, cm = w_z.iloc[-1], m_z.iloc[-1]
+                entries.append({
+                    "ticker": etf, "short_name": label, "sector": "Index ETF", "industry": "Broad Market ETF",
+                    "price": round(float(cw["close"]), 2), "dd52": round(float(cw["dd_1y"] * 100), 1),
+                    "w_rsi": round(float(cw["rsi"]), 1),
+                    "dca_zone": str(cw["zone"]), "dca_mult": ZONE_META[str(cw["zone"])]["mult"],
+                    "dca_zone_m": str(cm["zone"]), "dca_mult_m": ZONE_META[str(cm["zone"])]["mult"],
+                    "fwd_pe": None, "in_screener": False, "score": None,
+                    "cyclical_trap": False, "value_trap": False,
+                })
+
+    cols = [c for c in s_close.columns if c not in dup]
+
+    def _vec_snapshot(tf: str) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series]:
+        rule = "ME" if tf == "M" else "W-FRI"
+        is_m = tf == "M"
+        tail_n = 36 if is_m else 90
+        w_c = s_close[cols].ffill(limit=5).resample(rule).last().tail(tail_n)
+        w_h = s_high[cols].ffill(limit=5).resample(rule).max().tail(tail_n)
+
+        win_hi = 12 if is_m else 52
+        win_ma = 12 if is_m else 50
+        win_vol = 18 if is_m else 52
+        rsi_n = 10 if is_m else 14
+        burst_n = 3 if is_m else 12
+        ann_mult = np.sqrt(12.0) if is_m else np.sqrt(52.0)
+
+        hi = w_h.rolling(win_hi, min_periods=max(6, win_hi // 3)).max().iloc[-1]
+        ma = w_c.rolling(win_ma, min_periods=max(6, win_ma // 3)).mean().iloc[-1]
+        last_c = w_c.iloc[-1]
+        prev_c = w_c.iloc[-2]
+        dd = last_c / hi - 1.0
+        vs_ma = last_c / ma - 1.0
+        burst = last_c / w_c.shift(burst_n).iloc[-1] - 1.0
+        ann_vol = (w_c.pct_change(fill_method=None).rolling(win_vol, min_periods=max(8, win_vol // 3)).std() * ann_mult).clip(0.18, 0.65).iloc[-1].fillna(0.32)
+
+        delta = w_c.diff()
+        gain = delta.clip(lower=0.0).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean().iloc[-1]
+        loss = (-delta.clip(upper=0.0)).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean().iloc[-1]
+        rsi = (100.0 - (100.0 / (1.0 + gain / loss.replace(0.0, np.nan)))).fillna(50.0)
+
+        ma_sig = (vs_ma / ann_vol).clip(-3.0, 4.5)
+        dd_sig = (-dd / ann_vol).clip(0.0, 3.0)
+        ten = (dd_sig * 1.15) + (-ma_sig * 1.30) + ((50.0 - rsi) / 15.0).clip(-2.0, 2.0)
+
+        z_map = {}
+        for t in cols:
+            if not np.isfinite(last_c[t]):
+                z_map[t] = "1X DCA"
+                continue
+            ms = float(ma_sig[t]) if np.isfinite(ma_sig[t]) else 0.0
+            ds = float(dd_sig[t]) if np.isfinite(dd_sig[t]) else 0.0
+            r = float(rsi[t]) if np.isfinite(rsi[t]) else 50.0
+            d1 = float(dd[t]) if np.isfinite(dd[t]) else 0.0
+            vm = float(vs_ma[t]) if np.isfinite(vs_ma[t]) else 0.0
+            bu = float(burst[t]) if np.isfinite(burst[t]) else 0.0
+            tn = float(ten[t]) if np.isfinite(ten[t]) else 0.0
+            rising = bool(last_c[t] > prev_c[t]) if np.isfinite(prev_c[t]) else False
+
+            if is_m:
+                if rising and ((ms >= 1.40 and r >= 73.0 and bu >= 0.45) or (vm >= 0.85 and bu >= 0.65 and d1 > -0.08)):
+                    zn = "Strong Trim"
+                elif ms >= 0.72 and r >= 66.0 and d1 > -0.10:
+                    zn = "Light Trim"
+                elif tn >= 2.55 and d1 <= -0.35 and ds >= 0.78 and r <= 46.0:
+                    zn = "4X DCA"
+                elif tn >= 1.70 and d1 <= -0.22 and ds >= 0.50 and r <= 50.0:
+                    zn = "3X DCA"
+                elif tn >= 1.05 and d1 <= -0.12 and ds >= 0.32:
+                    zn = "2X DCA"
+                else:
+                    zn = "1X DCA"
+            else:
+                if rising and ((ms >= 1.30 and r >= 73.0 and bu >= 0.38) or (vm >= 0.75 and bu >= 0.55 and d1 > -0.06)):
+                    zn = "Strong Trim"
+                elif ms >= 0.65 and r >= 65.0 and d1 > -0.08:
+                    zn = "Light Trim"
+                elif tn >= 2.85 and d1 <= -0.30 and ds >= 0.85 and r <= 38.0:
+                    zn = "4X DCA"
+                elif tn >= 1.95 and d1 <= -0.18 and ds >= 0.55 and r <= 44.0:
+                    zn = "3X DCA"
+                elif tn >= 1.15 and d1 <= -0.10 and ds >= 0.34:
+                    zn = "2X DCA"
+                else:
+                    zn = "1X DCA"
+            z_map[t] = zn
+        return last_c, dd, rsi, pd.Series(z_map)
+
+    w_px, w_dd, w_rsi, w_zn = _vec_snapshot("W")
+    _, _, _, m_zn = _vec_snapshot("M")
+
+    for t in cols:
+        px = float(w_px[t]) if np.isfinite(w_px[t]) else np.nan
+        if not np.isfinite(px):
+            continue
+        zw, zm = str(w_zn[t]), str(m_zn[t])
+        scr = screener_by_ticker.get(t)
+        v = val_df.loc[t] if (not val_df.empty and t in val_df.index) else {}
+        crypto_names = {"BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana"}
+        short_name = crypto_names.get(t) or (scr["short_name"] if scr else (str(v["short_name"]) if ("short_name" in v and pd.notna(v["short_name"])) else t))
+        ind = "Cryptocurrency" if t in crypto_names else (scr["industry"] if scr else (str(v["industry"]) if ("industry" in v and pd.notna(v["industry"])) else ""))
+        fwd_pe = None if t in crypto_names else (scr["fwd_pe"] if scr else (round(float(v["fwd_pe"]), 1) if ("fwd_pe" in v and pd.notna(v["fwd_pe"]) and float(v["fwd_pe"]) > 0) else None))
+
+        is_crypto = t in crypto_names
+        is_trap = bool(scr["cyclical_trap"] or scr["value_trap"]) if scr else False
+        sc_obj = compute_technical_and_conviction(
+            cur_zone=zw, aligned=(zw == zm), sm_zone=None, fib_zone=None, rsi_div=None,
+            fund_score=(scr["score"] if scr else None), is_trap=is_trap, is_crypto_or_etf=is_crypto,
+        )
+        entries.append({
+            "ticker": t, "short_name": short_name, "sector": sector_map.get(t, "Other"), "industry": ind,
+            "price": round(px, 2),
+            "dd52": round(float(w_dd[t] * 100), 1) if np.isfinite(w_dd[t]) else 0.0,
+            "w_rsi": round(float(w_rsi[t]), 1) if np.isfinite(w_rsi[t]) else 50.0,
+            "dca_zone": zw, "dca_mult": ZONE_META[zw]["mult"],
+            "dca_zone_m": zm, "dca_mult_m": ZONE_META[zm]["mult"],
+            "fwd_pe": fwd_pe,
+            "in_screener": scr is not None,
+            "score": scr["score"] if scr else None,
+            "tech_score": sc_obj["technical"],
+            "conviction": sc_obj["conviction"],
+            "cyclical_trap": bool(scr["cyclical_trap"]) if scr else False,
+            "value_trap": bool(scr["value_trap"]) if scr else False,
+        })
+
+    return entries
+
+
+SECTOR_ETF_MAP = [
+    ("XLK", "Information Technology", "Tech"),
+    ("XLF", "Financials", "Financials"),
+    ("XLV", "Health Care", "Health Care"),
+    ("XLY", "Consumer Discretionary", "Discretionary"),
+    ("XLC", "Communication Services", "Comm Svcs"),
+    ("XLI", "Industrials", "Industrials"),
+    ("XLP", "Consumer Staples", "Staples"),
+    ("XLE", "Energy", "Energy"),
+    ("XLU", "Utilities", "Utilities"),
+    ("XLRE", "Real Estate", "Real Estate"),
+    ("XLB", "Materials", "Materials"),
+]
+
+
+def compute_sector_radar(
+    sector_etfs: dict | None,
+    s_close: pd.DataFrame,
+    sector_map: dict,
+    directory: list[dict],
+) -> list[dict]:
+    """Compute live DCA Zone, drawdown, 1W/1M/1Y returns, and 200d breadth across all 11 GICS sectors."""
+    if not sector_etfs or "close" not in sector_etfs:
+        return []
+    so, sh, sl, sc = sector_etfs["open"], sector_etfs["high"], sector_etfs["low"], sector_etfs["close"]
+    sma200 = s_close.rolling(200, min_periods=120).mean()
+    last_c = s_close.iloc[-1]
+    last_200 = sma200.iloc[-1]
+
+    dir_by_sec: dict[str, list[dict]] = {}
+    for d in directory:
+        dir_by_sec.setdefault(d.get("sector", ""), []).append(d)
+
+    out = []
+    for etf, gics, short_lbl in SECTOR_ETF_MAP:
+        if etf not in sc.columns:
+            continue
+        cs = sc[etf].dropna()
+        if len(cs) < 60:
+            continue
+        w_z = compute_candle_zones(resample_ohlcv(so[etf], sh[etf], sl[etf], sc[etf], None, "W"), "W")
+        m_z = compute_candle_zones(resample_ohlcv(so[etf], sh[etf], sl[etf], sc[etf], None, "M"), "M")
+        if w_z.empty or m_z.empty:
+            continue
+        cw, cm = w_z.iloc[-1], m_z.iloc[-1]
+        px = float(cs.iloc[-1])
+        r1w = round((px / float(cs.iloc[-6]) - 1.0) * 100.0, 1) if len(cs) > 6 else 0.0
+        r1m = round((px / float(cs.iloc[-22]) - 1.0) * 100.0, 1) if len(cs) > 22 else 0.0
+        r1y = round((px / float(cs.iloc[-252]) - 1.0) * 100.0, 1) if len(cs) > 252 else 0.0
+
+        # Sector equity breadth (>200d) + % in 3X/4X
+        sec_cols = [col for col in s_close.columns if sector_map.get(col) == gics]
+        if sec_cols:
+            valid = last_c[sec_cols].notna() & last_200[sec_cols].notna()
+            breadth = round(float((last_c[sec_cols][valid] > last_200[sec_cols][valid]).mean()) * 100.0, 0) if valid.any() else 50.0
+        else:
+            breadth = 50.0
+
+        sec_dirs = dir_by_sec.get(gics, [])
+        n_stk = len(sec_dirs)
+        n_deep = sum(1 for d in sec_dirs if d.get("dca_zone") in ("3X DCA", "4X DCA"))
+        n_clean = sum(1 for d in sec_dirs if d.get("in_screener") and not d.get("cyclical_trap") and not d.get("value_trap"))
+
+        out.append({
+            "etf": etf,
+            "sector": gics,
+            "label": short_lbl,
+            "price": round(px, 2),
+            "dd52": round(float(cw["dd_1y"] * 100.0), 1),
+            "rsi": round(float(cw["rsi"]), 1),
+            "dca_zone": str(cw["zone"]),
+            "dca_zone_m": str(cm["zone"]),
+            "dca_mult": ZONE_META[str(cw["zone"])]["mult"],
+            "ret_1w": r1w,
+            "ret_1m": r1m,
+            "ret_1y": r1y,
+            "breadth_200d": int(breadth),
+            "pct_deep": int(round((n_deep / n_stk) * 100.0)) if n_stk else 0,
+            "stock_count": n_stk,
+            "clean_count": n_clean,
+        })
+
+    # Sort from most discounted / highest DCA opportunity to most extended
+    out.sort(key=lambda x: (-x["dca_mult"], x["dd52"]))
+    return out
