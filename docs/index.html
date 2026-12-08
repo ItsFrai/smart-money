@@ -550,19 +550,28 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
 .sec-bar-track { height: 5px; border-radius: 4px; background: var(--raised); overflow: hidden; }
 .sec-bar-fill { height: 100%; border-radius: 4px; animation: growX 650ms var(--ease-out) both; transform-origin: left center; }
 
-/* ===== Collapsible Screener Selection Funnel ===== */
-.funnel-pop {
-  display: none; margin-bottom: 12px; padding: 9px 14px; border-radius: 10px;
-  background: var(--surface); border: 1px solid var(--border);
-  align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px;
+/* ===== Screener Selection Funnel Footer (Bottom of Tab 1) ===== */
+.funnel-footer { margin-top: 14px; padding: 14px 16px; }
+.funnel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.funnel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 980px) { .funnel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .funnel-grid { grid-template-columns: 1fr; } }
+.funnel-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 4px;
 }
-.funnel-pop.open { display: flex; animation: riseIn 180ms var(--ease-out) both; }
-.funnel-steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.funnel-pill {
-  padding: 2px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border);
-  color: var(--fg-2); font-size: 11px; cursor: help;
+.funnel-card.final { border-color: rgba(56, 189, 248, 0.42); background: rgba(56, 189, 248, 0.06); }
+.funnel-step-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.funnel-step-lbl { font-size: 11px; color: var(--fg-3); }
+.funnel-step-num { font-size: 16px; font-weight: 600; color: var(--fg); }
+.funnel-card.final .funnel-step-num { color: var(--z3); }
+.funnel-step-desc { font-size: 11px; line-height: 16px; color: var(--fg-2); }
+.er-badge {
+  display: inline-flex; align-items: center; padding: 0 5px; height: 17px; border-radius: 4px;
+  font-size: 10px; font-weight: 600; color: var(--zlt);
+  border: 1px solid rgba(245, 158, 11, 0.50); background: rgba(245, 158, 11, 0.13);
+  white-space: nowrap;
 }
-.funnel-pill strong { color: var(--fg); font-weight: 500; }
 .funnel-pill.final { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.09); color: var(--z3); }
 .funnel-pill.final strong { color: var(--z3); }
 .funnel-arrow { color: var(--fg-3); font-size: 11px; }
@@ -715,11 +724,9 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
       <label class="toggle-chip ease" id="lblWlOnly"><input id="wlOnly" type="checkbox" /><span>★ Watchlist</span></label>
       <div class="result-meta mono">
         <span id="countMeta"></span>
-        <button type="button" class="btn-link" id="btnFunnelPop" title="See how the universe is filtered"></button>
         <button type="button" class="btn-link" id="btnToggleTraps"></button>
       </div>
     </div>
-    <div class="funnel-pop" id="funnelPop" aria-label="Screener selection funnel"></div>
 
     <div class="workspace">
       <div class="panel lit">
@@ -743,6 +750,8 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
 
       <aside class="panel inspector lit" id="detailPane"></aside>
     </div>
+
+    <section class="panel lit funnel-footer" id="funnelFooter" aria-label="How the Screener Selects Stocks"></section>
   </section>
 
   <!-- ======================== TAB 2: COMPACT CANDLE DCA OPTIMIZER ======================== -->
@@ -827,25 +836,6 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
         <div class="dir-list" id="dirList"></div>
       </aside>
     </div>
-
-    <div class="panel lit why-panel" id="whyPanel">
-      <div class="wire-head">
-        <div class="seg-group" id="bottomTabs">
-          <button type="button" class="seg-btn ease active" data-pane="news">News &amp; catalysts</button>
-          <button type="button" class="seg-btn ease" data-pane="track">Track record (backtest)</button>
-        </div>
-        <div class="wire-meta mono"><span class="live-dot" id="whyDot"></span><span id="whyTitle">Why is it moving?</span><span class="muted">·</span><span id="whyUpdated">Loading...</span></div>
-      </div>
-      <div class="tab-pane active" id="pane-news">
-        <div class="why-grid">
-          <div id="whyRelative"></div>
-          <div class="news-list" id="whyNews"></div>
-        </div>
-      </div>
-      <div class="tab-pane" id="pane-track">
-        <div id="trackBody"><span class="muted" style="font-size:12px;">Loading track record...</span></div>
-      </div>
-    </div>
   </section>
 
   <footer class="foot-credit">
@@ -871,9 +861,7 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
 <script>
 let BOOT = null;
 let STATIC_MODE = false;
-let STATIC_TRACK_UNIVERSE = null;
 let sectorDrawerOpen = false;
-let funnelOpen = false;
 let sortKey = 'score';
 let sortDir = -1;
 let filteredRows = [];
@@ -957,29 +945,39 @@ function scoreTier(score, isTrap) {
   return { grade: 'Pass', label: 'Thesis only (<50)', col: 'var(--fg-3)' };
 }
 
-function earningsChipHtml(earn) {
-  if (!earn || !earn.date) return '';
-  const soon = earn.days !== null && earn.days !== undefined && earn.days <= 14;
+function isEarningsSoon(earn) {
+  return !!(earn && earn.date && earn.days !== null && earn.days !== undefined && earn.days >= 0 && earn.days <= 7);
+}
+
+function earningsChipHtml(earn, compact = false) {
+  if (!earn || !earn.date || earn.days === null || earn.days === undefined || earn.days < 0) return '';
+  const soon = isEarningsSoon(earn);
   const dt = new Date(earn.date + 'T00:00:00');
   const dtStr = Number.isNaN(dt.getTime()) ? earn.date : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const dayTxt = earn.days <= 0 ? 'today' : `in ${earn.days}d`;
-  const title = soon ? 'Earnings soon — high gap risk, consider waiting or sizing smaller' : `Next scheduled earnings (${earn.date})`;
+  const dayTxt = earn.days === 0 ? 'today' : `in ${earn.days}d`;
+  if (compact) {
+    if (!soon) return '';
+    return `<span class="er-badge mono" title="Earnings ${dtStr} (${dayTxt}) — within 7 days, high gap risk">⚠ ER ${earn.days === 0 ? '0d' : earn.days + 'd'}</span>`;
+  }
+  const title = soon ? 'Earnings within 7 days — high gap risk, consider waiting or sizing smaller' : `Next scheduled earnings (${earn.date})`;
   return `<span class="earn-chip mono ${soon ? 'soon' : ''}" title="${title}">${soon ? '⚠ ' : ''}Earnings ${dtStr} (${dayTxt})</span>`;
 }
 
 function buildActionPlan({ score, isTrap, trapText, zone, zoneM, aligned, isCrypto, isEtf, earnings }) {
   const bearMarket = BOOT && BOOT.pulse && BOOT.pulse.temperature && BOOT.pulse.temperature.status === 'Bearish';
   const trancheNote = bearMarket ? ' Market is Bearish — split into 2–3 tranches over a few weeks.' : '';
-  const earnNote = (earnings && earnings.days !== null && earnings.days <= 14) ? ` Earnings in ${earnings.days}d (gap risk).` : '';
+  const soonEr = isEarningsSoon(earnings);
+  const erPrefix = soonEr ? `⚠ Earnings ${earnings.days === 0 ? 'today' : `in ${earnings.days}d`} · ` : '';
+  const earnNote = soonEr ? ` High gap risk (earnings ${earnings.days === 0 ? 'today' : `in ${earnings.days}d`}) — consider waiting until after the report or sizing smaller.` : '';
   const z = zone || '1X DCA';
   const deep = z === '4X DCA' || z === '3X DCA';
   const zCol = ZONE_COLOR[z] || '#f4f4f5';
 
   if (z === 'Strong Trim') {
-    return { badge: 'TRIM', col: 'var(--zst)', main: 'Strong Trim — parabolic, trim 10–15%', sub: `Extended well above trend (${z}). Take partial profits instead of chasing.${earnNote}` };
+    return { badge: 'TRIM', col: 'var(--zst)', main: `${erPrefix}Strong Trim — parabolic, trim 10–15%`, sub: `Extended well above trend (${z}). Take partial profits instead of chasing.${earnNote}` };
   }
   if (z === 'Light Trim') {
-    return { badge: 'HOLD', col: 'var(--zlt)', main: 'Light Trim — pause buys or trim 5%', sub: `Overheated above average (${z}). Wait for a pullback to 1X–2X before adding.${earnNote}` };
+    return { badge: 'HOLD', col: 'var(--zlt)', main: `${erPrefix}Light Trim — pause buys or trim 5%`, sub: `Overheated above average (${z}). Wait for a pullback to 1X–2X before adding.${earnNote}` };
   }
   if (isCrypto || isEtf) {
     const tag = isCrypto ? 'CRYPTO' : 'ETF';
@@ -989,26 +987,25 @@ function buildActionPlan({ score, isTrap, trapText, zone, zoneM, aligned, isCryp
     return { badge: z.split(' ')[0], col: zCol, main: `${z} — ${z === '2X DCA' ? 'buy the dip' : 'steady base add'}`, sub: `${aligned ? 'W+M aligned. ' : ''}Save heavier 3X–4X sizing for deeper resets near Vol Demand / Fib support.` };
   }
   if (isTrap) {
-    return { badge: 'STOP', col: 'var(--danger)', main: 'Hard stop — skip or tiny starter only', sub: `Trap alert active${trapText ? ` (${trapText})` : ''}. Even on a ${z} candle, value/balance-sheet traps can stay oversold.${earnNote}` };
+    return { badge: 'STOP', col: 'var(--danger)', main: `${erPrefix}Hard stop — skip or tiny starter only`, sub: `Trap alert active${trapText ? ` (${trapText})` : ''}. Even on a ${z} candle, value/balance-sheet traps can stay oversold.${earnNote}` };
   }
-  const t = scoreTier(score, false);
   if (score === null || score === undefined) {
-    return { badge: z.split(' ')[0], col: zCol, main: `${z} — outside quality screener`, sub: `Not in the discounted quality screener. Check the 5-metric Quality Grade above before sizing up.${earnNote}` };
+    return { badge: z.split(' ')[0], col: zCol, main: `${erPrefix}${z} — outside quality screener`, sub: `Not in the discounted quality screener. Check the 5-metric Quality Grade above before sizing up.${earnNote}` };
   }
   if (score >= 70) {
-    if (z === '4X DCA') return { badge: 'A+', col: 'var(--z3)', main: 'Full 4X green light', sub: `Top-tier A+ setup (${score}/100) + ${aligned ? 'W+M aligned ' : ''}4X DCA.${trancheNote}${earnNote}` };
-    if (z === '3X DCA') return { badge: 'A+', col: 'var(--z3)', main: 'Strong 3X buy', sub: `A+ quality (${score}/100) in ${aligned ? 'W+M aligned ' : ''}3X buy zone.${trancheNote}${earnNote}` };
-    return { badge: 'A+', col: 'var(--z3)', main: `A+ business — ${z} pace`, sub: `Score ${score}/100 is top-tier; technicals are in ${z}. Accumulate steadily or wait for 3X–4X to size up.${earnNote}` };
+    if (z === '4X DCA') return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}Full 4X green light`, sub: `Top-tier A+ setup (${score}/100) + ${aligned ? 'W+M aligned ' : ''}4X DCA.${trancheNote}${earnNote}` };
+    if (z === '3X DCA') return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}Strong 3X buy`, sub: `A+ quality (${score}/100) in ${aligned ? 'W+M aligned ' : ''}3X buy zone.${trancheNote}${earnNote}` };
+    return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}A+ business — ${z} pace`, sub: `Score ${score}/100 is top-tier; technicals are in ${z}. Accumulate steadily or wait for 3X–4X to size up.${earnNote}` };
   }
   if (score >= 60) {
-    if (deep) return { badge: 'A-', col: 'var(--z4)', main: `Solid ${z} buy`, sub: `High-conviction A- setup (${score}/100) in ${aligned ? 'W+M aligned ' : ''}${z}.${trancheNote}${earnNote}` };
-    return { badge: 'A-', col: 'var(--z4)', main: `A- quality — ${z} pace`, sub: `Strong fundamentals (${score}/100). Add lightly in ${z} or save heavier cash for 3X–4X.${earnNote}` };
+    if (deep) return { badge: 'A-', col: 'var(--z4)', main: `${erPrefix}Solid ${z} buy`, sub: `High-conviction A- setup (${score}/100) in ${aligned ? 'W+M aligned ' : ''}${z}.${trancheNote}${earnNote}` };
+    return { badge: 'A-', col: 'var(--z4)', main: `${erPrefix}A- quality — ${z} pace`, sub: `Strong fundamentals (${score}/100). Add lightly in ${z} or save heavier cash for 3X–4X.${earnNote}` };
   }
   if (score >= 50) {
-    if (deep) return { badge: 'B', col: 'var(--z2)', main: 'Scale in lighter (2X instead of 4X)', sub: `Score ${score}/100 (B tier) — check which pillar is dragging the score before full ${z} sizing.${trancheNote}${earnNote}` };
-    return { badge: 'B', col: 'var(--z2)', main: `Selective — ${z} or wait`, sub: `B-tier score (${score}/100). No rush in ${z}; wait for better valuation or a 3X–4X reset.${earnNote}` };
+    if (deep) return { badge: 'B', col: 'var(--z2)', main: `${erPrefix}Scale in lighter (2X instead of 4X)`, sub: `Score ${score}/100 (B tier) — check which pillar is dragging the score before full ${z} sizing.${trancheNote}${earnNote}` };
+    return { badge: 'B', col: 'var(--z2)', main: `${erPrefix}Selective — ${z} or wait`, sub: `B-tier score (${score}/100). No rush in ${z}; wait for better valuation or a 3X–4X reset.${earnNote}` };
   }
-  return { badge: 'PASS', col: 'var(--fg-3)', main: deep ? "Don't blindly 4X — personal thesis only" : 'Pass or tiny 1X starter only', sub: `Score ${score}/100 (<50). Growth slowed or valuation is still pricey vs peers — only buy if you have a catalyst thesis.${earnNote}` };
+  return { badge: 'PASS', col: 'var(--fg-3)', main: `${erPrefix}${deep ? "Don't blindly 4X — personal thesis only" : 'Pass or tiny 1X starter only'}`, sub: `Score ${score}/100 (<50). Growth slowed or valuation is still pricey vs peers — only buy if you have a catalyst thesis.${earnNote}` };
 }
 
 /* ==================== MARKET PULSE (ANIMATED NEEDLE + SLIDING TEMP MARKER) ==================== */
@@ -1057,7 +1054,6 @@ function renderMarketPulse(pulse) {
             <span id="sentScoreNum" class="mono" style="font-size:28px; line-height:30px; font-weight:600; color:${sentColor(sc)};">0</span>
             <span style="font-size:15px; font-weight:500; color:${sentColor(sc)};">${s.now.label}</span>
           </div>
-          <button type="button" class="btn-link" style="margin-top:4px;" onclick="openGuideModal()">5-factor breakdown</button>
         </div>
       </div>
       <div class="mini-3">
@@ -1080,14 +1076,13 @@ function renderMarketPulse(pulse) {
           <div class="temp-seg ${segBull}"></div>
           <div class="temp-marker" id="tempMarker" style="left:4%;"></div>
         </div>
-        <button type="button" class="btn-link" style="text-align:left; margin-top:2px;" onclick="openGuideModal()">Temperature rules</button>
       </div>
       <div class="mini-3">
         ${tComps.map(c => `
-          <div class="mini-box ease">
-            <span class="mini-lbl">${c.name}</span>
-            <span class="mini-val mono ${c.ok ? 'c-good' : 'c-bad'}">${c.val}</span>
-            <span class="mini-tag">${c.tag}</span>
+          <div class="mini-box ease" title="${escHtml(c.detail || '')}">
+            <span class="mini-lbl">${escHtml(c.name)}</span>
+            <span class="mini-val mono ${c.ok ? 'c-good' : 'c-bad'}">${escHtml(c.val)}</span>
+            <span class="mini-tag">${escHtml(c.tag)}</span>
           </div>`).join('')}
       </div>
     </div>`;
@@ -1191,42 +1186,46 @@ function renderSectorRadar() {
   syncSectorDrawerUi();
 }
 
-/* ==================== COLLAPSIBLE SCREENER SELECTION FUNNEL ==================== */
+/* ==================== SCREENER SELECTION FUNNEL FOOTER ==================== */
 function renderFunnelStrip() {
-  const btn = document.getElementById('btnFunnelPop');
-  const pop = document.getElementById('funnelPop');
-  if (!pop || !BOOT || !BOOT.universe) return;
+  const el = document.getElementById('funnelFooter');
+  if (!el || !BOOT || !BOOT.universe) return;
   const f = BOOT.universe.funnel;
-  if (!f) {
-    if (btn) btn.style.display = 'none';
-    pop.classList.remove('open');
-    return;
-  }
-  if (btn) {
-    btn.style.display = '';
-    btn.textContent = `Why ${f.clean_compounders} of ${f.scanned.toLocaleString()}? ${funnelOpen ? '▴' : 'ⓘ'}`;
-  }
-  pop.classList.toggle('open', funnelOpen);
-  pop.innerHTML = `
-    <div class="funnel-steps mono">
-      <span class="funnel-pill" title="S&amp;P 500 + Nasdaq-100 + S&amp;P 400 MidCap + S&amp;P 600 SmallCap + Growth leaders"><strong>${f.scanned.toLocaleString()}</strong> scanned</span>
-      <span class="funnel-arrow">→</span>
-      <span class="funnel-pill" title="Down at least 15% from their 52-week high (meaningful pullback)"><strong>${f.pullback}</strong> in ≥15% pullback</span>
-      <span class="funnel-arrow">→</span>
-      <span class="funnel-pill" title="Non-negative revenue growth (≥0%), positive net income, and strong margins (OpMgn ≥15% or FCF ≥10% / Fin ROE ≥10%)"><strong>${f.passed_val_cap}</strong> profitable growers</span>
-      <span class="funnel-arrow">→</span>
-      <span class="funnel-pill final" title="Clean secular compounders after removing cyclical peaks &amp; balance-sheet/deceleration traps"><strong>${f.clean_compounders}</strong> clean compounders</span>
+  if (!f) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.innerHTML = `
+    <div class="funnel-head">
+      <span class="moment-title">How the Screener Picks These ${f.clean_compounders} Stocks</span>
+      <span class="mono muted" style="font-size:11px;">Non-screened names (like ASTS, SPY, QQQ &amp; crypto) still work in Tab 2 DCA Optimizer</span>
     </div>
-    <span class="mono muted" style="font-size:11px;">${f.traps_filtered} traps filtered · Non-screened names (like ASTS) still work in DCA tab</span>`;
+    <div class="funnel-grid">
+      <div class="funnel-card">
+        <div class="funnel-step-top"><span class="funnel-step-lbl">1. Universe scanned</span><span class="funnel-step-num mono">${f.scanned.toLocaleString()}</span></div>
+        <div class="funnel-step-desc">S&amp;P 500 + Nasdaq-100 + S&amp;P 400 MidCap + S&amp;P 600 SmallCap + high-growth leaders.</div>
+      </div>
+      <div class="funnel-card">
+        <div class="funnel-step-top"><span class="funnel-step-lbl">2. Pullback filter</span><span class="funnel-step-num mono">${f.pullback}</span></div>
+        <div class="funnel-step-desc">Must be down <strong>≥15%</strong> from its 52-week high so we only screen real pullbacks, not extended highs.</div>
+      </div>
+      <div class="funnel-card">
+        <div class="funnel-step-top"><span class="funnel-step-lbl">3. Profitable growers</span><span class="funnel-step-num mono">${f.passed_val_cap}</span></div>
+        <div class="funnel-step-desc">Revenue growth <strong>≥0%</strong>, positive net income, and strong margins (<strong>OpMgn ≥15%</strong> or <strong>FCF ≥10%</strong>; Financials <strong>ROE ≥10%</strong>).</div>
+      </div>
+      <div class="funnel-card final">
+        <div class="funnel-step-top"><span class="funnel-step-lbl">4. Clean compounders</span><span class="funnel-step-num mono">${f.clean_compounders}</span></div>
+        <div class="funnel-step-desc">Filters out <strong>${f.traps_filtered} traps</strong> (cyclical peaks, negative FCF, Debt/EBITDA &gt;4.5x, or decelerating value traps — toggleable above).</div>
+      </div>
+    </div>`;
 }
 
 function renderGuideModal() {
   if (!BOOT || !BOOT.pulse) return;
   const comps = BOOT.pulse.sentiment.now.components || [];
   const tComps = BOOT.pulse.temperature.components || [];
-  const compHtml = comps.map(c => `
-    <div class="score-row" style="grid-template-columns: 145px 1fr 48px;">
-      <span class="sec-txt">${c.name}</span>
+  const sentWeights = ['28%', '24%', '18%', '18%', '12%'];
+  const compHtml = comps.map((c, idx) => `
+    <div class="score-row" style="grid-template-columns: 165px 1fr 48px;">
+      <span class="sec-txt">${c.name} <span class="mono muted" style="font-size:10px;">(${sentWeights[idx] || ''})</span></span>
       <div class="score-track"><div class="score-fill" style="width:${c.score}%; background:${sentColor(c.score)};"></div></div>
       <span class="num mono" style="color:${sentColor(c.score)};">${c.score}/100</span>
     </div>
@@ -1246,38 +1245,58 @@ function renderGuideModal() {
 
   document.getElementById('guideBody').innerHTML = `
     <div class="guide-sec">
-      <h3>Quick Cheat Sheet (10-Second Guide)</h3>
+      <h3>Quick Cheat Sheet</h3>
       <div class="cheat-grid">
         <div class="cheat-card">
           <strong>1. Two Scores → One Conviction</strong><br/>
-          <strong>Fund Score (0–100)</strong> grades the business (growth, valuation discount, cash flow, traps). <strong>Tech Score (0–100)</strong> grades entry timing (DCA zone, W+M alignment, RSI divergence, support). <strong>Total Conviction</strong> blends 60% Fund + 40% Tech (capped at 42 if Trap).
+          <strong>Fund Score (0–100)</strong> grades business quality &amp; valuation. <strong>Tech Score (0–100)</strong> grades entry timing (Weekly DCA zone, W+M alignment, Weekly RSI). <strong>Conviction</strong> = 60% Fund + 40% Tech (capped at 42 if Trap) — identical across both tabs.
         </div>
         <div class="cheat-card">
           <strong>2. What to Buy on a 4X DCA Candle</strong><br/>
-          <strong style="color:var(--z3);">70+ A+</strong> = Full 4X green light · <strong style="color:var(--z4);">60–69 A-</strong> = Solid 3X–4X · <strong style="color:var(--z2);">50–59 B</strong> = Scale lighter (2X) · <strong class="muted">&lt;50 Pass</strong> = Personal thesis only · <strong style="color:var(--danger);">Trap</strong> = Hard stop.
+          <strong style="color:var(--z3);">70+ A+</strong> = Full 4X green light · <strong style="color:var(--z4);">60–69 A-</strong> = Solid 3X–4X · <strong style="color:var(--z2);">50–59 B</strong> = Scale lighter (2X) · <strong class="muted">&lt;50 Pass</strong> = Thesis only · <strong style="color:var(--danger);">Trap</strong> = Hard stop.
         </div>
         <div class="cheat-card">
-          <strong>3. Colored Candles + RSI Divergence</strong><br/>
-          Candles are <strong>100% pure technicals</strong> (Violet 4X → Cyan 3X → Blue 2X → White 1X → Amber/Orange Trim). <strong>Bullish RSI Divergence</strong> means price made a lower low while RSI made a higher low (selling exhaustion).
+          <strong>3. Colored Candles &amp; 7-Day Earnings Flag</strong><br/>
+          Candles are <strong>100% pure technicals</strong> (Violet 4X → Cyan 3X → Blue 2X → White 1X → Amber/Orange Trim). Any stock reporting earnings within <strong>7 days</strong> displays an amber <strong>⚠ ER</strong> warning for gap risk.
         </div>
         <div class="cheat-card">
           <strong>4. Smart Money Support (Vol + Fib .786–.843)</strong><br/>
-          <strong>Cyan box</strong> = highest historical volume demand shelf near current price. <strong>Violet toggle</strong> = exact 0.786–0.843 Fib retracement locked to the next unbroken support below current price.
+          <strong>Cyan box</strong> = highest historical volume demand shelf near current price. <strong>Violet toggle</strong> = exact 0.786–0.843 Fib retracement locked to the next unbroken support below price.
         </div>
       </div>
     </div>
 
     <div class="guide-sec">
-      <h3>Live Market Pulse Breakdown (${BOOT.pulse.sentiment.now.score}/100 ${BOOT.pulse.sentiment.now.label} · ${BOOT.pulse.temperature.status})</h3>
+      <h3>Market Sentiment Math (${BOOT.pulse.sentiment.now.score}/100 · ${BOOT.pulse.sentiment.now.label})</h3>
+      <p>A 0–100 Fear &amp; Greed composite built from 5 weighted factors (0 = Extreme Fear, 100 = Extreme Greed). Labels: &lt;25 Extreme Fear, 25–44 Fear, 45–55 Neutral, 56–75 Greed, &gt;75 Extreme Greed.</p>
       <div class="guide-box">${compHtml}</div>
+      <div class="formula-eq" style="margin-top:8px;">
+        Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum + 0.12×StocksVsBonds<br/>
+        • VIX (28%): 65% level clamp(100 − (VIX−11)/19×100) + 35% spike vs 50d avg<br/>
+        • 50-day breadth (24%): % of tracked stocks trading above their 50-day avg, scaled 15%→85% = 0→100<br/>
+        • Highs vs washout (18%): 50 + (% within 8% of 52w high − % down ≥20%) × 115<br/>
+        • SPY/QQQ momentum (18%): 50 + (0.6×avg vs 50d SMA + 0.4×avg vs 125d SMA) × 650<br/>
+        • Stocks vs bonds (12%): 50 + (SPY 20d return − SHY Treasuries 20d return) × 650
+      </div>
+    </div>
+
+    <div class="guide-sec">
+      <h3>Market Temperature Math (${BOOT.pulse.temperature.status} · Since ${BOOT.pulse.temperature.since})</h3>
+      <p>A weekly trend regime indicator using 3 inputs — SPY vs its 20-week average, QQQ vs its 20-week average, and <strong>Stocks &gt; 200d</strong> (the <strong>percentage of tracked stocks</strong> trading above their own 200-day moving average, i.e. market breadth — NOT SPY itself).</p>
       <div class="guide-grid">
-        ${tComps.map(c => `<div class="guide-box"><strong>${c.name}:</strong> <span class="mono ${c.ok ? 'c-good' : 'c-bad'}">${c.val}</span> (${c.tag})</div>`).join('')}
-        <div class="guide-box"><strong>QQQ drawdown:</strong> <span class="mono">${BOOT.pulse.temperature.qqq_dd}%</span> off 52w high</div>
+        ${tComps.map(c => `<div class="guide-box"><strong>${escHtml(c.name)}:</strong> <span class="mono ${c.ok ? 'c-good' : 'c-bad'}">${escHtml(c.val)}</span> (${escHtml(c.tag)})${c.detail ? `<div style="font-size:11px; margin-top:2px; color:var(--fg-3);">${escHtml(c.detail)}</div>` : ''}</div>`).join('')}
+        <div class="guide-box"><strong>QQQ 52w drawdown:</strong> <span class="mono">${BOOT.pulse.temperature.qqq_dd}%</span><div style="font-size:11px; margin-top:2px; color:var(--fg-3);">Used as Bearish crash trigger if ≤ −10% while below 20w avg</div></div>
+      </div>
+      <div class="formula-eq" style="margin-top:8px;">
+        • Bearish: (SPY &lt; 20w avg AND QQQ &lt; 20w avg) OR (QQQ drawdown ≤ −10% AND QQQ &lt; 20w avg)<br/>
+        • Bullish: SPY ≥ 20w avg AND QQQ ≥ 20w avg AND Stocks &gt; 200d ≥ 52%<br/>
+        • Neutral: Any mixed state in between (e.g. SPY above 20w while QQQ or breadth lags)<br/>
+        • "Since &lt;date&gt;": First Friday of the current unbroken streak in this regime
       </div>
     </div>
 
     <details class="math-details">
-      <summary>Show exact score formulas &amp; live worked example ▾</summary>
+      <summary>Fundamental, Technical &amp; Conviction score formulas (with live example) ▾</summary>
       <div class="formula-grid">
         <div class="formula-card">
           <div class="f-head"><span>A. Growth Power</span><span class="mono" style="color:var(--z3);">0 – 30 pts</span></div>
@@ -1287,17 +1306,17 @@ function renderGuideModal() {
         <div class="formula-card">
           <div class="f-head"><span>B. Valuation Discount (Growth-Gated)</span><span class="mono" style="color:var(--z4);">0 – 30 pts</span></div>
           <div class="formula-eq">gate = clamp((RevGr − 2%) / 8%, 0.45, 1.0)<br/>cheap = (1.6 / max(FwdPE / (RevGr%+FCF%), 0.36)) × gate<br/>peer = clamp(−vsPeers × 4.0, −1.5, 2.0) × gate<br/>self = clamp(−vsOwn4Y × 3.8, −1.8, 2.2) × gate<br/>Score = round(clamp((cheap + peer + self) / 7.2 × 30, 0, 30))</div>
-          <div>Full 1.0 gate at ≥10% rev growth so steady compounders (INTU/ADBE/CRM) get fair credit, while overpriced stocks (negative peer/self) are penalized honestly.</div>
+          <div>Full 1.0 gate at ≥10% rev growth so steady compounders (INTU/ADBE) get fair credit, while overpriced stocks are penalized honestly.</div>
         </div>
         <div class="formula-card">
           <div class="f-head"><span>C. Cash Flow &amp; Health</span><span class="mono" style="color:var(--z2);">0 – 25 pts</span></div>
           <div class="formula-eq">Non-Fin: clamp(GAAP_FCF×18,0,2) + OpMgn + FCFMgn + LowDebt<br/>&nbsp;&nbsp;Score = round(min(25, raw / 4.2 × 25))<br/>Financials: ROE formula / 4.0 × 25</div>
-          <div>Uses FX-normalized GAAP Cashflow Statement FCF (avoiding broken Yahoo levered FCF) + live operating margin + net debt/EBITDA. Full 25/25 reachable.</div>
+          <div>Uses FX-normalized GAAP Cashflow Statement FCF + live operating margin + net debt/EBITDA. Full 25/25 reachable.</div>
         </div>
         <div class="formula-card">
-          <div class="f-head"><span>D. Support &amp; Timing + Traps (1–99)</span><span class="mono" style="color:var(--fg);">0 – 15 pts</span></div>
-          <div class="formula-eq">dd (0→0.7 for −15%→−50%) + 6m floor (0→0.7) + RSI&lt;52 (0→0.6)<br/>Score = round(min(15, (dd + floor + rsi) / 2.0 × 15))<br/>Penalties: −25 cyclical peak · −18 FCF/debt/decel trap</div>
-          <div>Smooth linear ramps (no harsh cliffs). Trap rules compare each stock against its own sector median. Final score clamped 1–99.</div>
+          <div class="f-head"><span>D. Technical Timing &amp; Conviction</span><span class="mono" style="color:var(--fg);">1 – 99 pts</span></div>
+          <div class="formula-eq">Tech = ZoneBase(4X:82, 3X:68, 2X:54, 1X:40, LT:22, ST:10)<br/>&nbsp;&nbsp;+ Alignment(+10 if W+M 3X/4X, +5 if 2X, −6 if Trim)<br/>&nbsp;&nbsp;+ OversoldRSI(+6 if ≤32, +3 if ≤38 in buy zones)<br/>Conviction = round(0.60 × Fund + 0.40 × Tech) (cap 42 if Trap)</div>
+          <div>Identical deterministic formula across Screener &amp; DCA Optimizer so numbers never disagree between tabs.</div>
         </div>
       </div>
       ${exHtml}
@@ -1402,6 +1421,7 @@ function renderScreenerTable() {
     const selfCls = s.vs_self_val === null ? 'muted' : (s.vs_self_val <= -15 ? 'c-good' : (s.vs_self_val > 15 ? 'c-bad' : 'sec-txt'));
     const isTrap = !!(s.cyclical_trap || s.value_trap);
     const flagTxt = s.cyclical_trap ? '<span class="flag-mark mono">cyc</span>' : (s.value_trap ? '<span class="flag-mark mono">trap</span>' : '');
+    const erTxt = earningsChipHtml(s.earnings, true);
     const starTxt = watchlistTickers.includes(s.ticker) ? '<span class="star-mark">★</span>' : '';
     const zCol = ZONE_COLOR[s.dca_zone] || '#f4f4f5';
     const tr = scoreTier(s.score, isTrap);
@@ -1410,7 +1430,7 @@ function renderScreenerTable() {
       <tr class="row-item ${s.ticker === selectedTicker ? 'active' : ''}" data-t="${s.ticker}"${delay}>
         <td>
           <div class="tkr-cell">
-            <span class="tkr-sym">${starTxt}${s.ticker} ${flagTxt}</span>
+            <span class="tkr-sym">${starTxt}${s.ticker} ${flagTxt}${erTxt ? ' ' + erTxt : ''}</span>
             <span class="tkr-sub">${s.industry || s.sector}</span>
           </div>
         </td>
@@ -1516,11 +1536,13 @@ function renderInspector(s) {
   const aligned = s.dca_zone === s.dca_zone_m;
   const isTrap = !!(s.cyclical_trap || s.value_trap);
   const tr = scoreTier(s.score, isTrap);
+  const earn = s.earnings || null;
   const plan = buildActionPlan({
     score: s.score, isTrap, trapText: s.val_reason || s.cyc_reason,
     zone: s.dca_zone, zoneM: s.dca_zone_m, aligned, isCrypto: false, isEtf: false,
-    earnings: (inspNewsData && inspNewsData.ticker === s.ticker) ? inspNewsData.earnings : null,
+    earnings: earn,
   });
+  const earnChip = earningsChipHtml(earn, false);
   const healthTxt = s.is_fin
     ? `ROE ${fmtPct(s.roe)} · P/B ${fmtNum(s.pb_ratio, 'x')}`
     : `FCF ${fmtPct(s.fcf_yield)} · Debt/EB ${fmtNum(s.net_debt_ebitda, 'x')}`;
@@ -1533,7 +1555,7 @@ function renderInspector(s) {
     <div class="insp-fade">
       <div class="insp-head">
         <div>
-          <div class="insp-ticker"><span>${s.ticker}</span><span class="insp-price mono">$${s.price.toFixed(2)}</span></div>
+          <div class="insp-ticker"><span>${s.ticker}</span><span class="insp-price mono">$${s.price.toFixed(2)}</span>${earningsChipHtml(earn, true)}</div>
           <div class="insp-sub">${s.short_name} · ${s.industry || s.sector}</div>
         </div>
         <div style="text-align:right;">
@@ -1555,14 +1577,12 @@ function renderInspector(s) {
           <span>W <strong style="color:${ZONE_COLOR[s.dca_zone] || 'var(--fg)'};">${s.dca_zone}</strong> · M ${s.dca_zone_m}${aligned ? ' (Aligned)' : ''}</span>
           <span>${healthTxt}</span>
           <span>6m floor $${s.supp_6m ? s.supp_6m.toFixed(2) : '—'}</span>
+          ${earnChip ? `<span>${earnChip}</span>` : ''}
         </div>
       </div>
       ${renderScoreBreakdown(s)}
       ${renderValuationBands(s)}
-      <div class="insp-news" id="inspNews"><span class="muted" style="font-size:12px;">Loading latest headlines...</span></div>
     </div>`;
-  if (inspNewsData && inspNewsData.ticker === s.ticker) { inspNewsTicker = s.ticker; renderInspectorNews(); }
-  else loadInspectorNews(s.ticker);
 }
 
 /* ==================== TAB 2: COMPACT CANDLE DCA OPTIMIZER ==================== */
@@ -1636,8 +1656,6 @@ async function loadDca(ticker) {
   }
   lastDcaData = data;
   renderDcaView(data);
-  if (!whyData || whyData.ticker !== currentDcaTicker) loadWhyPanel(currentDcaTicker);
-  loadTrackRecord(currentDcaTicker);
 }
 
 function updateDcaStarBtn() {
@@ -1672,12 +1690,12 @@ function renderDcaAction(d, earnings = null) {
 
 function renderDcaView(d) {
   const c = d.current, meta = d.meta || {}, sm = d.smart_money_zone, fb = d.fib_zone, al = d.alignment || {};
-  const rdiv = d.rsi_divergence || {};
   const sc = d.scores || { fundamental: meta.score ?? null, technical: meta.tech_score ?? null, conviction: meta.conviction ?? null };
+  const earn = meta.earnings || (BOOT && BOOT.directory ? (BOOT.directory.find(x => x.ticker === d.ticker) || {}).earnings : null) || null;
   const tfTxt = d.tf === 'M' ? 'Monthly candles' : 'Weekly candles';
-  document.getElementById('dcaChartTitle').textContent = `${d.ticker} · ${meta.short_name || d.ticker}`;
+  document.getElementById('dcaChartTitle').innerHTML = `${escHtml(d.ticker)} · ${escHtml(meta.short_name || d.ticker)}${isEarningsSoon(earn) ? ' ' + earningsChipHtml(earn, true) : ''}`;
   document.getElementById('dcaChartSub').textContent = `${tfTxt} · ${d.total_bars} ${d.bar_unit}`;
-  document.getElementById('dcaMaLegend').textContent = `-- ${c.ma_label} · Shaded = Volume Demand${document.getElementById('showFib').checked && fb ? ' · Violet = Fib .786–.843' : ''}${rdiv.chart_line ? ' · Dotted = RSI Div' : ''}`;
+  document.getElementById('dcaMaLegend').textContent = `-- ${c.ma_label} · Shaded = Volume Demand${document.getElementById('showFib').checked && fb ? ' · Violet = Fib .786–.843' : ''}`;
 
   const banner = document.getElementById('dcaTrapBanner');
   if (d.trap_warn) {
@@ -1691,10 +1709,6 @@ function renderDcaView(d) {
   const isTrap = !!(d.trap_warn || meta.cyclical_trap || meta.value_trap);
   const tr = scoreTier(sc.fundamental, isTrap);
   const gradeCol = (d.quality_grade === 'Strong' || d.quality_grade === 'Healthy') ? 'c-good' : ((d.quality_grade === 'Weak' || d.quality_grade === 'Caution') ? 'c-bad' : 'sec-txt');
-
-  const divBadge = rdiv.active_label
-    ? `<span class="div-badge mono ${rdiv.active_type === 'bullish' ? 'bull' : 'bear'}" title="${escHtml(rdiv.active_detail || '')}">${escHtml(rdiv.active_label)}</span>`
-    : '';
 
   const fibTxt = fb
     ? `Fib .786–.843: $${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}${fb.in_zone ? ' (inside)' : ''}`
@@ -1713,6 +1727,7 @@ function renderDcaView(d) {
         <span style="color:${zCol};">Tech ${sc.technical}</span>
         <span class="muted" style="font-size:13px;">→</span>
         <span style="color:${sc.conviction >= 70 ? 'var(--z3)' : 'var(--fg)'};">Conv ${sc.conviction}</span>
+        ${earningsChipHtml(earn, true)}
       </div>
       <div class="stat-sub mono"><span class="tier-badge" style="color:${tr.col};">${tr.grade}</span>${meta.fwd_pe ? `${meta.fwd_pe}x Fwd P/E · ` : ''}${d.quality_detail || tr.label}</div>`;
   } else if (sc.mode === 'technical_only') {
@@ -1721,7 +1736,7 @@ function renderDcaView(d) {
       <div class="stat-sub mono">${d.quality_detail || 'Technical timing only (no equity fundamentals)'}</div>`;
   } else {
     scoreCardHtml = `
-      <div class="stat-val mono"><span class="${gradeCol}">${d.quality_grade}</span> <span class="muted" style="font-size:13px;">· Tech ${sc.technical ?? '—'}/100</span></div>
+      <div class="stat-val mono"><span class="${gradeCol}">${d.quality_grade}</span> <span class="muted" style="font-size:13px;">· Tech ${sc.technical ?? '—'}/100</span> ${earningsChipHtml(earn, true)}</div>
       <div class="stat-sub mono">Not in quality screener${meta.fwd_pe ? ` · ${meta.fwd_pe}x Fwd P/E` : ''}${d.quality_detail ? ` · ${d.quality_detail}` : ''}</div>`;
   }
 
@@ -1731,11 +1746,10 @@ function renderDcaView(d) {
         <span>${tfTxt} verdict (Technical)</span>
         <span style="display:flex; gap:5px; align-items:center;">
           ${al.aligned ? '<span class="align-tag mono">W+M aligned</span>' : `<span class="mono muted" style="font-size:11px;">W: ${al.weekly} · M: ${al.monthly}</span>`}
-          ${divBadge}
         </span>
       </div>
       <div class="stat-val mono" style="color:${zCol};">${c.zone}</div>
-      <div class="stat-sub mono">${c.zone_label.split(' · ')[1] || ''} · RSI ${c.rsi}${rdiv.active_detail ? ` · ${escHtml(rdiv.active_label)}` : ''}</div>
+      <div class="stat-sub mono">${c.zone_label.split(' · ')[1] || ''} · RSI ${c.rsi}</div>
     </div>
     <div class="stat-card lit">
       <div class="stat-lbl"><span>Smart Money Demand (Vol + Fib)</span></div>
@@ -1746,8 +1760,8 @@ function renderDcaView(d) {
       ${scoreCardHtml}
     </div>`;
 
-  renderDcaAction(d, (whyData && whyData.ticker === d.ticker) ? whyData.earnings : null);
-  document.getElementById('dcaRationale').textContent = `${c.rationale} Volatility-adjusted thresholds (${c.ann_vol}% ann. vol).${rdiv.active_detail ? ' RSI Divergence: ' + rdiv.active_detail + '.' : ''}`;
+  renderDcaAction(d, earn);
+  document.getElementById('dcaRationale').textContent = `${c.rationale} Volatility-adjusted thresholds (${c.ann_vol}% ann. vol).`;
   drawCandlestickChart(d);
 }
 
@@ -1823,23 +1837,6 @@ function drawCandlestickChart(d) {
     }
   }
 
-  let divSvg = '';
-  const dl = d.rsi_divergence && d.rsi_divergence.chart_line;
-  if (dl) {
-    const i1 = cs.findIndex(x => x.d === dl.d1);
-    const i2 = cs.findIndex(x => x.d === dl.d2);
-    if (i1 >= 0 && i2 >= 0) {
-      const x1 = xAt(i1), y1 = yAt(dl.p1), x2 = xAt(i2), y2 = yAt(dl.p2);
-      const dCol = dl.type === 'bullish' ? '#38bdf8' : '#f97316';
-      const lblY = dl.type === 'bullish' ? Math.min(H - padB - 6, Math.max(y1, y2) + 14) : Math.max(padT + 12, Math.min(y1, y2) - 8);
-      divSvg = `
-        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${dCol}" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="3.2" fill="${dCol}"/>
-        <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.2" fill="${dCol}"/>
-        <text x="${x2.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="end" fill="${dCol}" font-size="10" class="mono">${escHtml(dl.label)}</text>`;
-    }
-  }
-
   const tickPos = [0, Math.floor(cs.length * 0.25), Math.floor(cs.length * 0.5), Math.floor(cs.length * 0.75), cs.length - 1];
   const xTicksSvg = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === 4 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="11" class="mono">${cs[idx].d.slice(0, 7)}</text>`).join('');
 
@@ -1848,7 +1845,6 @@ function drawCandlestickChart(d) {
       ${gridSvg}${smSvg}${fibSvg}
       ${maD ? `<path d="${maD}" fill="none" stroke="rgba(255,255,255,0.38)" stroke-dasharray="4 3" stroke-width="1.3"/>` : ''}
       <g class="cdl-in">${candlesSvg}</g>
-      ${divSvg}
       ${smLblSvg}${fibLblSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="rgba(255,255,255,0.35)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
@@ -1903,295 +1899,8 @@ async function triggerLiveRefresh() {
   }, 1500);
 }
 
-/* ==================== STOCK CATALYST NEWS (Per-Ticker "Why is it moving?") ==================== */
-const NEWS_POLL_MS = 5 * 60 * 1000;
-const newsSeen = { why: {}, insp: {} };
-let whyData = null, inspNewsData = null, inspNewsTicker = null;
-
 const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function timeAgo(iso) {
-  if (!iso) return '';
-  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (m < 1) return 'now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.round(h / 24)}d ago`;
-}
-const toneCls = t => t === 'Bullish' ? 'tone-bull' : (t === 'Bearish' ? 'tone-bear' : 'tone-neut');
-const toneTxt = t => t === 'Bullish' ? '▲ Bullish' : (t === 'Bearish' ? '▼ Bearish' : '• Neutral');
-
-function markFresh(items, seenSet) {
-  // First load: nothing is "fresh". Later polls: headlines we haven't seen get a cyan edge.
-  const first = seenSet === null;
-  const set = first ? new Set() : seenSet;
-  items.forEach(i => { i._fresh = !first && !set.has(i.id); set.add(i.id); });
-  return set;
-}
-
-function newsItemHtml(i, compact = false) {
-  const themes = (i.themes || []).slice(0, compact ? 1 : 2).map(t => `<span class="theme-chip">${escHtml(t)}</span>`).join('');
-  return `
-    <a class="news-item ${i._fresh ? 'fresh' : ''}" href="${escHtml(i.url)}" target="_blank" rel="noopener noreferrer" title="${escHtml(i.summary || i.title)}">
-      <span class="news-time mono">${timeAgo(i.iso)}</span>
-      <span>
-        <div class="news-title">${escHtml(i.title)}</div>
-        <div class="news-sub"><span>${escHtml(i.source)}</span><span class="${toneCls(i.tone)}">${toneTxt(i.tone)}</span>${themes}</div>
-      </span>
-    </a>`;
-}
-
-function digestHtml(dg) {
-  if (!dg) return '';
-  const themes = (dg.themes || []).map(t => `<span class="theme-chip">${escHtml(t.name)} ×${t.n}</span>`).join('');
-  return `<span class="tone-bear">${dg.bear} bearish</span><span class="muted">·</span><span class="tone-bull">${dg.bull} bullish</span><span class="muted">· last ${dg.window_h}h</span>${themes}`;
-}
-
-function relCell(v, base) {
-  if (v === null || v === undefined) return '<td class="muted">—</td>';
-  const cls = v > 0 ? 'tone-bull' : (v < 0 ? 'tone-bear' : '');
-  return `<td class="mono ${cls}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</td>`;
-}
-
-function renderWhyPanel() {
-  const d = whyData;
-  if (!d) return;
-  document.getElementById('whyTitle').textContent = `Why is ${d.ticker} moving?`;
-  document.getElementById('whyUpdated').textContent = d.fetched_at
-    ? (STATIC_MODE ? `Daily snapshot (${timeAgo(d.fetched_at)}) · Yahoo + Google News` : `Updated ${timeAgo(d.fetched_at)} · auto every 5m · Yahoo + Google News`)
-    : '';
-  const rel = d.relative;
-  let relHtml = '';
-  if (rel && rel.rows) {
-    const hasSec = rel.rows.some(r => r.sector !== null && r.sector !== undefined);
-    relHtml = `
-      <table class="rel-table">
-        <thead><tr><th></th><th>${escHtml(d.ticker)}</th><th title="Median of ${rel.peer_n} peers">${escHtml(rel.peer_label || 'Peers')}</th>${hasSec ? `<th>${escHtml(rel.sector)}</th>` : ''}<th>S&amp;P 500</th></tr></thead>
-        <tbody>${rel.rows.map(r => `<tr><td class="muted">${r.window}</td>${relCell(r.stock)}${relCell(r.peers)}${hasSec ? relCell(r.sector) : ''}${relCell(r.spy)}</tr>`).join('')}</tbody>
-      </table>
-      ${rel.verdict ? `<div class="why-verdict">${escHtml(rel.verdict)}</div>` : ''}`;
-  } else {
-    relHtml = '<div class="muted" style="font-size:12px;">Peer comparison not available for this ticker.</div>';
-  }
-  relHtml += d.digest ? `<div class="digest-line">${digestHtml(d.digest)}</div>` : '';
-  relHtml += '<div class="muted" style="font-size:10px; margin-top:8px;">Tone is a keyword read of each headline, not financial advice. Click any headline to read the source.</div>';
-  document.getElementById('whyRelative').innerHTML = relHtml;
-  const items = d.items || [];
-  document.getElementById('whyNews').innerHTML = items.length ? items.map(i => newsItemHtml(i)).join('') : `<div class="muted" style="font-size:12px;">${escHtml(d.error || 'No recent headlines found.')}</div>`;
-}
-
-async function loadWhyPanel(ticker) {
-  const t = (ticker || currentDcaTicker || '').toUpperCase();
-  if (!t) return;
-  if (!whyData || whyData.ticker !== t) {
-    document.getElementById('whyTitle').textContent = `Why is ${t} moving?`;
-    document.getElementById('whyUpdated').textContent = 'Loading headlines...';
-  }
-  try {
-    const safe = safeTickerFile(t);
-    const url = STATIC_MODE ? `./data/news/${encodeURIComponent(safe)}.json` : `/api/news?ticker=${encodeURIComponent(t)}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('no news');
-    const d = await res.json();
-    if (t !== currentDcaTicker) return;
-    newsSeen.why[t] = markFresh(d.items || [], newsSeen.why[t] || null);
-    d.ticker = d.ticker || t;
-    whyData = d;
-    document.getElementById('whyDot').classList.remove('stale');
-  } catch (e) {
-    whyData = { ticker: t, items: [], digest: null, error: STATIC_MODE ? 'Headlines pre-fetched for top screener & watchlist stocks in static edition.' : 'Headlines unavailable.' };
-    document.getElementById('whyDot').classList.add('stale');
-  }
-  renderWhyPanel();
-  if (lastDcaData && lastDcaData.ticker === t) renderDcaAction(lastDcaData, whyData ? whyData.earnings : null);
-}
-
-function renderInspectorNews() {
-  const box = document.getElementById('inspNews');
-  const d = inspNewsData;
-  if (!box || !d || d.ticker !== inspNewsTicker) return;
-  const rel = d.relative;
-  const items = (d.items || []).slice(0, 4);
-  const earnHtml = earningsChipHtml(d.earnings);
-  box.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-      <span class="moment-title">Why it's moving</span>
-      <span style="display:flex; align-items:center; gap:6px;">
-        ${earnHtml}
-        <span class="mono muted" style="font-size:11px;">${d.digest ? `<span class="tone-bear">${d.digest.bear}▼</span> <span class="tone-bull">${d.digest.bull}▲</span> 72h` : ''}</span>
-      </span>
-    </div>
-    ${rel && rel.verdict ? `<div class="muted" style="font-size:12px; line-height:17px; margin-bottom:4px;">${escHtml(rel.verdict)}</div>` : ''}
-    ${items.map(i => newsItemHtml(i, true)).join('') || '<div class="muted" style="font-size:12px;">No recent headlines.</div>'}`;
-}
-
-async function loadInspectorNews(ticker) {
-  inspNewsTicker = ticker;
-  try {
-    const safe = safeTickerFile(ticker);
-    const url = STATIC_MODE ? `./data/news/${encodeURIComponent(safe)}.json` : `/api/news?ticker=${encodeURIComponent(ticker)}`;
-    const res = await fetch(url);
-    if (!res.ok) return;
-    const d = await res.json();
-    if (ticker !== inspNewsTicker) return;
-    newsSeen.insp[ticker] = markFresh(d.items || [], newsSeen.insp[ticker] || null);
-    d.ticker = d.ticker || ticker;
-    inspNewsData = d;
-    renderInspectorNews();
-  } catch (e) { /* keep last view */ }
-}
-
-// Auto-update per-ticker headlines when running locally (skip in static GitHub Pages mode)
-setInterval(() => {
-  if (document.hidden || STATIC_MODE) return;
-  if (document.getElementById('view-dca').classList.contains('active')) loadWhyPanel(currentDcaTicker);
-  if (inspNewsTicker && document.getElementById('view-screener').classList.contains('active')) loadInspectorNews(inspNewsTicker);
-}, NEWS_POLL_MS);
-setInterval(() => { renderWhyPanel(); renderInspectorNews(); }, 60 * 1000);
 document.getElementById('deskSectorRow').addEventListener('click', () => { sectorDrawerOpen = !sectorDrawerOpen; syncSectorDrawerUi(); });
-document.getElementById('btnFunnelPop').addEventListener('click', () => { funnelOpen = !funnelOpen; renderFunnelStrip(); });
-
-/* ==================== DCA SIGNAL TRACK RECORD (BACKTEST) ==================== */
-let trackData = null;
-
-function trCell(v, pct = true, sign = true) {
-  if (v === null || v === undefined) return '<td class="muted">—</td>';
-  const cls = sign ? (v > 0 ? 'tone-bull' : (v < 0 ? 'tone-bear' : '')) : 'sec-txt';
-  return `<td class="mono ${cls}">${sign && v > 0 ? '+' : ''}${pct ? v.toFixed(1) + '%' : Math.round(v) + '%'}</td>`;
-}
-
-function renderTrackTable(rows, curZone, showBeat = false) {
-  if (!rows || !rows.length) return '<div class="muted" style="font-size:12px;">Not enough history yet.</div>';
-  return `
-    <table class="tr-table">
-      <thead>
-        <tr>
-          <th>Zone</th><th>Entries</th><th>6m med</th><th>12m med</th><th>12m win</th>${showBeat ? '<th>Beat SPY</th>' : ''}<th>Med dip</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map(r => {
-          const zc = ZONE_COLOR[r.zone] || 'var(--fg)';
-          const hl = curZone && r.zone === curZone ? ' class="hl"' : '';
-          return `
-            <tr${hl}>
-              <td><span class="zone-cell" style="color:${zc};"><span class="dot" style="background:${zc};"></span><span>${escHtml(r.zone)}</span></span></td>
-              <td class="mono muted">${r.n || 0}</td>
-              ${trCell(r.med_6m)}
-              ${trCell(r.med_12m)}
-              ${trCell(r.win_12m, false, false)}
-              ${showBeat ? trCell(r.beat_12m, false, false) : ''}
-              ${trCell(r.dip_med)}
-            </tr>`;
-        }).join('')}
-      </tbody>
-    </table>`;
-}
-
-function renderTrackRecord() {
-  const el = document.getElementById('trackBody');
-  if (!el || !trackData) return;
-  const tk = trackData.ticker, u = trackData.universe;
-  const curZ = lastDcaData && lastDcaData.current ? lastDcaData.current.zone : null;
-  const tfLbl = trackData.tf === 'M' ? 'Monthly' : 'Weekly';
-
-  let leftHtml = '';
-  if (tk && tk.zones) {
-    leftHtml = `
-      <div class="tr-cap"><span>${escHtml(tk.symbol)} (${tfLbl} entries since ${escHtml(tk.start || '')})</span><span class="mono muted" style="font-size:11px;">Highlighted = current zone</span></div>
-      ${renderTrackTable(tk.zones, curZ, false)}
-      <div class="tr-note">First bar of each zone entry (no consecutive-bar double counting). "Med dip" = median worst drawdown during the 6 months after entry.</div>`;
-  } else {
-    leftHtml = '<div class="muted" style="font-size:12px;">Insufficient price history for per-ticker backtest.</div>';
-  }
-
-  let rightHtml = '';
-  if (u && u.zones) {
-    const reg = u.regime || [];
-    const conf = u.confluence || [];
-    const rWeak = reg.find(x => x.zone.includes('below')), rStrong = reg.find(x => x.zone.includes('above'));
-    const cAl = conf.find(x => x.zone.includes('W+M')), cWk = conf.find(x => x.zone.includes('Weekly'));
-    const broadNow = BOOT && BOOT.pulse && BOOT.pulse.regime && BOOT.pulse.regime.broad_selloff;
-    rightHtml = `
-      <div class="tr-cap"><span>All ${u.tickers} stocks (${u.entries.toLocaleString()} Weekly entries · ${escHtml(u.start)} → ${escHtml(u.end)})</span></div>
-      ${renderTrackTable(u.zones, curZ, true)}
-      ${(rWeak && rStrong) ? `<div class="insight">
-        <strong>Market-regime edge${broadNow ? ' (active right now — S&amp;P is below its 40w avg)' : ''}:</strong>
-        4X entries during broad selloffs returned <span class="mono c-good">+${rWeak.med_12m}%</span> median over 12m (<span class="mono">${Math.round(rWeak.win_12m)}%</span> win, <span class="mono">${Math.round(rWeak.beat_12m)}%</span> beat SPY) vs <span class="mono">+${rStrong.med_12m}%</span> when S&amp;P was above its 40w avg.
-        ${(cAl && cWk) ? `<br/><strong>W+M aligned 3X–4X:</strong> <span class="mono c-good">+${cAl.med_12m}%</span> 12m med (${Math.round(cAl.beat_12m)}% beat SPY) vs <span class="mono">+${cWk.med_12m}%</span> Weekly-only.` : ''}
-      </div>` : ''}
-      <div class="tr-note">Honest caveats: uses today's index constituents (survivorship bias flatters returns), zone thresholds were calibrated on recent history, and past returns do not guarantee future results. Rebuilds automatically on Refresh.</div>`;
-  } else {
-    rightHtml = '<div class="muted" style="font-size:12px;">Building universe track record in the background — check back in ~30 seconds.</div>';
-  }
-
-  const tkVb = tk && tk.vs_blind;
-  const uVb = u && u.vs_blind;
-  let vsBlindHtml = '';
-  if (tkVb || uVb) {
-    const tkCard = tkVb ? `
-      <div class="vs-blind-card">
-        <div class="muted" style="font-size:11px;">${escHtml(tk.symbol)} · Zone-Weighted DCA vs Blind 1X (${tkVb.years}Y, equal $)</div>
-        <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
-          <span class="mono" style="font-size:18px; font-weight:600; color:${tkVb.roi_edge >= 0 ? 'var(--z3)' : 'var(--zst)'};">${tkVb.roi_edge >= 0 ? '+' : ''}${tkVb.roi_edge.toFixed(1)} pts ROI edge</span>
-          <span class="mono muted" style="font-size:12px;">Weighted ${fmtPct(tkVb.weighted_roi, true)} vs Blind 1X ${fmtPct(tkVb.blind_roi, true)}</span>
-        </div>
-        <div class="mono muted" style="font-size:11px;">Avg cost $${tkVb.avg_cost_w} vs $${tkVb.avg_cost_b} (<span class="${tkVb.cost_edge >= 0 ? 'c-good' : 'c-bad'}">${tkVb.cost_edge >= 0 ? tkVb.cost_edge.toFixed(1) + '% cheaper' : Math.abs(tkVb.cost_edge).toFixed(1) + '% higher'}</span>) · ${tkVb.deep_bars} deep bars, ${tkVb.trim_bars} trim bars paused</div>
-      </div>` : '';
-    const uCard = uVb ? `
-      <div class="vs-blind-card">
-        <div class="muted" style="font-size:11px;">All ${uVb.n_stocks.toLocaleString()} stocks · Zone-Weighted DCA vs Blind 1X (${uVb.years}Y, equal $)</div>
-        <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
-          <span class="mono" style="font-size:18px; font-weight:600; color:var(--z3);">Beat Blind 1X on ${uVb.pct_beat_blind}% of stocks</span>
-          <span class="mono muted" style="font-size:12px;">+${uVb.med_roi_edge.toFixed(1)} pts med ROI edge</span>
-        </div>
-        <div class="mono muted" style="font-size:11px;">Median avg cost <span class="c-good">${uVb.med_cost_edge.toFixed(1)}% cheaper</span> than blind 1X (Med ROI ${fmtPct(uVb.med_weighted_roi, true)} vs ${fmtPct(uVb.med_blind_roi, true)})</div>
-      </div>` : '';
-    vsBlindHtml = `<div class="vs-blind-grid">${tkCard}${uCard}</div>`;
-  }
-
-  el.innerHTML = `${vsBlindHtml}<div class="tr-grid"><div>${leftHtml}</div><div>${rightHtml}</div></div>`;
-}
-
-async function loadTrackRecord(ticker) {
-  const t = (ticker || currentDcaTicker || '').toUpperCase();
-  if (!t) return;
-  try {
-    if (STATIC_MODE) {
-      if (!STATIC_TRACK_UNIVERSE) {
-        const uRes = await fetch('./data/track_universe.json');
-        if (uRes.ok) STATIC_TRACK_UNIVERSE = await uRes.json();
-      }
-      const safe = safeTickerFile(t);
-      let tkTrack = null;
-      const tRes = await fetch(`./data/dca/${encodeURIComponent(safe)}.json`);
-      if (tRes.ok) {
-        const bundle = await tRes.json();
-        tkTrack = bundle.track ? (dcaTf === 'M' ? bundle.track.M : bundle.track.W) : null;
-      }
-      if (t !== currentDcaTicker) return;
-      trackData = { universe: STATIC_TRACK_UNIVERSE, ticker: tkTrack, tf: dcaTf };
-      renderTrackRecord();
-      return;
-    }
-    const d = await (await fetch(`/api/track?ticker=${encodeURIComponent(t)}&tf=${dcaTf}`)).json();
-    if (t !== currentDcaTicker) return;
-    trackData = d;
-    renderTrackRecord();
-  } catch (e) { /* keep last */ }
-}
-
-document.querySelectorAll('#bottomTabs .seg-btn').forEach(b => {
-  b.addEventListener('click', () => {
-    const pane = b.dataset.pane;
-    document.querySelectorAll('#bottomTabs .seg-btn').forEach(x => x.classList.toggle('active', x === b));
-    document.getElementById('pane-news').classList.toggle('active', pane === 'news');
-    document.getElementById('pane-track').classList.toggle('active', pane === 'track');
-    if (pane === 'track' && (!trackData || !trackData.ticker || trackData.ticker.symbol !== currentDcaTicker || trackData.tf !== dcaTf)) {
-      loadTrackRecord(currentDcaTicker);
-    }
-  });
-});
 
 /* ==================== WIRE EVENTS ==================== */
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));

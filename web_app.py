@@ -27,7 +27,7 @@ from dca_engine import (
     compute_sector_radar,
     fetch_custom_ticker_ohlcv,
 )
-from news_engine import get_earnings, get_market_news, get_ticker_news
+from news_engine import get_earnings, get_market_news, get_ticker_news, load_or_fetch_earnings_map
 from track_record import (
     HORIZONS,
     compare_weighted_vs_blind_dca,
@@ -66,6 +66,7 @@ class AppState:
         self.directory: list[dict] = []
         self.dir_by_ticker: dict = {}
         self.market_pulse: dict = {}
+        self.earnings_map: dict[str, dict] = {}
         self.custom_cache: dict[str, tuple[pd.DataFrame, dict]] = {}
         self.loaded_at: str = ""
         self.last_refresh_ts: float = 0.0
@@ -130,7 +131,12 @@ class AppState:
             except Exception:
                 self.market_pulse["regime"] = {"spy_vs_40w": None, "broad_selloff": False}
 
-            # Attach live Weekly & Monthly DCA zones + Technical & Conviction scores to each screener stock
+            # Load cached upcoming earnings dates (0-7d gap-risk badge across Screener & DCA)
+            earn_path = os.path.join(DATA_DIR, "earnings_dates.json")
+            scr_tickers = [s["ticker"] for s in self.screener_payload.get("stocks", [])] + self.load_watchlist()
+            self.earnings_map = load_or_fetch_earnings_map(scr_tickers, earn_path, allow_network=False)
+
+            # Attach live Weekly & Monthly DCA zones + Technical & Conviction scores + Earnings to each screener stock
             for s in self.screener_payload.get("stocks", []):
                 d = self.dir_by_ticker.get(s["ticker"])
                 s["dca_zone"] = d["dca_zone"] if d else "1X DCA"
@@ -139,6 +145,9 @@ class AppState:
                 s["dca_mult_m"] = d["dca_mult_m"] if d else 1.0
                 s["tech_score"] = d["tech_score"] if d else 40
                 s["conviction"] = d["conviction"] if d else s["score"]
+                s["earnings"] = self.earnings_map.get(s["ticker"])
+            for d in self.directory:
+                d["earnings"] = self.earnings_map.get(d["ticker"])
 
             self.loaded_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -406,6 +415,14 @@ def make_handler(state: AppState):
                     return
 
                 res = build_dca_chart_payload(ohlcv, ticker=ticker, tf=tf, years=years, stock_meta=meta, val_df=state.val_df)
+                if not res.get("meta", {}).get("earnings"):
+                    e_info = state.earnings_map.get(ticker)
+                    if e_info is None and not ticker.endswith("-USD"):
+                        e_raw = get_earnings(ticker)
+                        if e_raw and e_raw.get("days") is not None and e_raw["days"] >= 0:
+                            e_info = dict(e_raw, soon=bool(0 <= e_raw["days"] <= 7))
+                            state.earnings_map[ticker] = e_info
+                    res.setdefault("meta", {})["earnings"] = e_info
                 self._send_json(res)
                 return
 

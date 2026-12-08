@@ -263,6 +263,78 @@ def get_earnings(ticker: str) -> dict | None:
     return val
 
 
+def load_or_fetch_earnings_map(
+    tickers: list[str],
+    cache_path: str,
+    max_age_hours: float = 18.0,
+    max_workers: int = 12,
+    allow_network: bool = True,
+) -> dict[str, dict]:
+    """
+    Fetch upcoming earnings dates for a list of tickers and cache daily to JSON.
+    Returns {ticker: {"date": "YYYY-MM-DD", "days": int, "soon": bool (0 <= days <= 7), "eps_est": float|None}}.
+    """
+    import json
+    import os
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    today = datetime.now().date()
+    today_str = today.isoformat()
+    raw_map: dict[str, dict | None] = {}
+
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                cached = json.load(f)
+            age_h = (time.time() - os.path.getmtime(cache_path)) / 3600.0
+            if isinstance(cached, dict) and (age_h < max_age_hours or cached.get("as_of") == today_str or not allow_network):
+                raw_map = dict(cached.get("tickers", {}))
+        except Exception:
+            raw_map = {}
+
+    clean_tickers = [t.upper().strip() for t in tickers if t and not str(t).upper().endswith("-USD") and str(t).upper() not in ETF_QUERIES]
+    missing = [t for t in clean_tickers if t not in raw_map]
+
+    if missing and allow_network:
+        print(f"Fetching upcoming earnings dates for {len(missing)} tickers...")
+        with ThreadPoolExecutor(max_workers=max_workers) as ex:
+            futs = {ex.submit(get_earnings, t): t for t in missing}
+            done = 0
+            for fut in as_completed(futs):
+                t = futs[fut]
+                try:
+                    raw_map[t] = fut.result()
+                except Exception:
+                    raw_map[t] = None
+                done += 1
+                if done % 100 == 0 or done == len(missing):
+                    print(f"  Earnings progress: {done}/{len(missing)}")
+        try:
+            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+            with open(cache_path, "w", encoding="utf-8") as f:
+                json.dump({"as_of": today_str, "tickers": raw_map}, f, separators=(",", ":"))
+        except Exception:
+            pass
+
+    out: dict[str, dict] = {}
+    for t, entry in raw_map.items():
+        if not entry or not entry.get("date"):
+            continue
+        try:
+            dt = datetime.fromisoformat(str(entry["date"])).date()
+            days = (dt - today).days
+            if days >= 0:
+                out[t] = {
+                    "date": dt.isoformat(),
+                    "days": int(days),
+                    "soon": bool(0 <= days <= 7),
+                    "eps_est": entry.get("eps_est"),
+                }
+        except Exception:
+            continue
+    return out
+
+
 def get_market_news(limit: int = 12) -> dict:
     def _build() -> dict:
         items = []

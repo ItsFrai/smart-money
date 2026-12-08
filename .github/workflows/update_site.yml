@@ -46,10 +46,6 @@ jobs:
         if: github.event_name != 'push'
         run: python smart_money_sniper.py --no-server --no-browser
 
-      - name: Build DCA Signal Track Record and Blind 1X benchmark
-        if: github.event_name != 'push'
-        run: python track_record.py
-
       - name: Export static GitHub Pages bundle
         if: github.event_name != 'push'
         run: python build_static_site.py

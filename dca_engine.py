@@ -406,22 +406,21 @@ def detect_rsi_divergences(
 def compute_technical_and_conviction(
     cur_zone: str,
     aligned: bool,
-    sm_zone: dict | None,
-    fib_zone: dict | None,
-    rsi_div: dict | None,
-    fund_score: int | None,
-    is_trap: bool,
-    is_crypto_or_etf: bool,
+    w_rsi: float | None = None,
+    fund_score: int | None = None,
+    is_trap: bool = False,
+    is_crypto_or_etf: bool = False,
 ) -> dict:
     """
     Compute Technical Timing Score (0-100) and Unified Total Conviction Score (0-100)
-    WITHOUT modifying the calibrated Fundamental Setup Score (0-100).
+    deterministically from Weekly DCA Zone + W/M Alignment + Weekly RSI so Screener
+    and DCA Optimizer ALWAYS report the exact same Tech and Conviction scores.
     """
     zone_base = {
-        "4X DCA": 80,
-        "3X DCA": 66,
-        "2X DCA": 52,
-        "1X DCA": 38,
+        "4X DCA": 82,
+        "3X DCA": 68,
+        "2X DCA": 54,
+        "1X DCA": 40,
         "Light Trim": 22,
         "Strong Trim": 10,
     }.get(cur_zone, 40)
@@ -431,23 +430,15 @@ def compute_technical_and_conviction(
         if cur_zone in ("4X DCA", "3X DCA"):
             tech += 10
         elif cur_zone == "2X DCA":
-            tech += 4
+            tech += 5
         elif cur_zone in ("Light Trim", "Strong Trim"):
             tech -= 6
 
-    near_support = False
-    if sm_zone and (sm_zone.get("in_zone") or abs(float(sm_zone.get("dist_pct", 99))) <= 5.0):
-        near_support = True
-    if fib_zone and (fib_zone.get("in_zone") or abs(float(fib_zone.get("dist_pct", 99))) <= 5.0):
-        near_support = True
-    if near_support and cur_zone in ("4X DCA", "3X DCA", "2X DCA"):
-        tech += 6
-
-    if rsi_div:
-        if rsi_div.get("weekly"):
-            tech += 8 if rsi_div["weekly"]["type"] == "bullish" else -8
-        elif rsi_div.get("daily"):
-            tech += 4 if rsi_div["daily"]["type"] == "bullish" else -4
+    if w_rsi is not None and np.isfinite(w_rsi) and cur_zone in ("4X DCA", "3X DCA", "2X DCA"):
+        if float(w_rsi) <= 32.0:
+            tech += 6
+        elif float(w_rsi) <= 38.0:
+            tech += 3
 
     tech_score = int(np.clip(round(tech), 1, 99))
 
@@ -613,22 +604,20 @@ def build_dca_chart_payload(
 
     sm_zone = detect_smart_money_zone(view_df)
     fib_zone = detect_fib_smart_money_zone(zdf, view_df=view_df, tf=tf_clean)
-    rsi_div = detect_rsi_divergences(ohlcv_daily, w_zdf, view_df, tf=tf_clean)
     cur = view_df.iloc[-1]
     cur_zone = str(cur["zone"])
     w_cur_zone = str(w_zdf["zone"].iloc[-1]) if not w_zdf.empty else cur_zone
     m_cur_zone = str(m_zdf["zone"].iloc[-1]) if not m_zdf.empty else cur_zone
+    w_cur_rsi = float(w_zdf["rsi"].iloc[-1]) if (not w_zdf.empty and np.isfinite(w_zdf["rsi"].iloc[-1])) else None
 
     meta = stock_meta or {}
     qual_grade, trap_warn, qual_detail = evaluate_universal_risk(ticker, meta, val_df)
     is_crypto_or_etf = qual_grade in ("Crypto", "ETF / Custom") or meta.get("sector") in ("Crypto", "Index ETF", "Sector ETF")
     is_trap = bool(trap_warn or meta.get("cyclical_trap") or meta.get("value_trap"))
     scores = compute_technical_and_conviction(
-        cur_zone=cur_zone,
+        cur_zone=w_cur_zone,
         aligned=(w_cur_zone == m_cur_zone),
-        sm_zone=sm_zone,
-        fib_zone=fib_zone,
-        rsi_div=rsi_div,
+        w_rsi=w_cur_rsi,
         fund_score=meta.get("score"),
         is_trap=is_trap,
         is_crypto_or_etf=is_crypto_or_etf,
@@ -665,7 +654,6 @@ def build_dca_chart_payload(
         "trap_warn": trap_warn,
         "smart_money_zone": sm_zone,
         "fib_zone": fib_zone,
-        "rsi_divergence": rsi_div,
         "scores": scores,
         "alignment": {
             "weekly": w_cur_zone,
@@ -835,9 +823,9 @@ def compute_market_pulse(s_close: pd.DataFrame, benchmarks: dict, vix_s: pd.Seri
             "subtitle": temp_sub,
             "states": ["Bearish", "Neutral", "Bullish"],
             "components": [
-                {"name": "SPY vs 20w", "val": f"{spy_vs_20w:+.1f}%", "ok": spy_vs_20w >= 0, "tag": "Above" if spy_vs_20w >= 0 else "Below"},
-                {"name": "QQQ vs 20w", "val": f"{qqq_vs_20w:+.1f}%", "ok": qqq_vs_20w >= 0, "tag": "Above" if qqq_vs_20w >= 0 else "Below"},
-                {"name": "S&P > 200d", "val": f"{br_latest:.0f}%", "ok": br_latest >= 52, "tag": "Healthy" if br_latest >= 52 else "Weak"},
+                {"name": "SPY vs 20w", "val": f"{spy_vs_20w:+.1f}%", "ok": spy_vs_20w >= 0, "tag": "Above" if spy_vs_20w >= 0 else "Below", "detail": "S&P 500 ETF distance from its 20-week moving average"},
+                {"name": "QQQ vs 20w", "val": f"{qqq_vs_20w:+.1f}%", "ok": qqq_vs_20w >= 0, "tag": "Above" if qqq_vs_20w >= 0 else "Below", "detail": "Nasdaq-100 ETF distance from its 20-week moving average"},
+                {"name": "Stocks > 200d", "val": f"{br_latest:.0f}%", "ok": br_latest >= 52, "tag": "Healthy" if br_latest >= 52 else "Weak", "detail": f"{br_latest:.0f}% of tracked stocks trading above their 200-day avg (breadth; ≥52% = healthy)"},
             ],
             "qqq_dd": qqq_dd_latest,
         },
@@ -864,6 +852,11 @@ def build_universe_directory(
             m_z = compute_candle_zones(resample_ohlcv(b_o[etf], b_h[etf], b_l[etf], b_c[etf], None, "M"), "M")
             if not w_z.empty and not m_z.empty:
                 cw, cm = w_z.iloc[-1], m_z.iloc[-1]
+                sc_etf = compute_technical_and_conviction(
+                    cur_zone=str(cw["zone"]), aligned=(str(cw["zone"]) == str(cm["zone"])),
+                    w_rsi=float(cw["rsi"]) if np.isfinite(cw["rsi"]) else None,
+                    fund_score=None, is_trap=False, is_crypto_or_etf=True,
+                )
                 entries.append({
                     "ticker": etf, "short_name": label, "sector": "Index ETF", "industry": "Broad Market ETF",
                     "price": round(float(cw["close"]), 2), "dd52": round(float(cw["dd_1y"] * 100), 1),
@@ -871,6 +864,7 @@ def build_universe_directory(
                     "dca_zone": str(cw["zone"]), "dca_mult": ZONE_META[str(cw["zone"])]["mult"],
                     "dca_zone_m": str(cm["zone"]), "dca_mult_m": ZONE_META[str(cm["zone"])]["mult"],
                     "fwd_pe": None, "in_screener": False, "score": None,
+                    "tech_score": sc_etf["technical"], "conviction": sc_etf["conviction"],
                     "cyclical_trap": False, "value_trap": False,
                 })
 
@@ -879,9 +873,8 @@ def build_universe_directory(
     def _vec_snapshot(tf: str) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series]:
         rule = "ME" if tf == "M" else "W-FRI"
         is_m = tf == "M"
-        tail_n = 36 if is_m else 90
-        w_c = s_close[cols].ffill(limit=5).resample(rule).last().tail(tail_n)
-        w_h = s_high[cols].ffill(limit=5).resample(rule).max().tail(tail_n)
+        w_c = s_close[cols].resample(rule).last()
+        w_h = s_high[cols].resample(rule).max()
 
         win_hi = 12 if is_m else 52
         win_ma = 12 if is_m else 50
@@ -968,8 +961,9 @@ def build_universe_directory(
 
         is_crypto = t in crypto_names
         is_trap = bool(scr["cyclical_trap"] or scr["value_trap"]) if scr else False
+        w_rsi_val = float(w_rsi[t]) if np.isfinite(w_rsi[t]) else None
         sc_obj = compute_technical_and_conviction(
-            cur_zone=zw, aligned=(zw == zm), sm_zone=None, fib_zone=None, rsi_div=None,
+            cur_zone=zw, aligned=(zw == zm), w_rsi=w_rsi_val,
             fund_score=(scr["score"] if scr else None), is_trap=is_trap, is_crypto_or_etf=is_crypto,
         )
         entries.append({

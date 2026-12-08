@@ -118,6 +118,7 @@ def _fetch_one(ticker: str) -> dict:
                 "earn_growth_live": _safe_float(info.get("earningsGrowth")),
                 "analyst_upside": analyst_upside,
                 "recommendation": str(info.get("recommendationKey") or ""),
+                "earnings_ts": _safe_float(info.get("earningsTimestampStart") or info.get("earningsTimestamp")),
             }
         except Exception:
             time.sleep(0.25)
