@@ -321,17 +321,14 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
 .score-track { height: 6px; border-radius: 4px; background: var(--raised); overflow: hidden; }
 .score-fill { height: 100%; border-radius: 4px; transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-.val-stack { margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-.vband-item { display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; transition: background-color 140ms; }
-.vband-item:hover { background: rgba(56, 189, 248, 0.06); }
-.vband-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
-.vband-track { position: relative; height: 16px; }
-.vband-rail { position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 4px; background: var(--raised); }
-.vband-range { position: absolute; top: 6px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.16); }
-.vband-med { position: absolute; top: 2px; width: 2px; height: 12px; background: var(--fg-3); transform: translateX(-50%); }
-.vband-peer { position: absolute; top: 1px; width: 2px; height: 14px; background: var(--fg); transform: translateX(-50%); }
-.vband-dot { position: absolute; top: 2px; width: 12px; height: 12px; border-radius: 999px; border: 2px solid var(--surface); transform: translateX(-50%); }
-.vband-foot { display: flex; justify-content: space-between; font-size: 10px; color: var(--fg-3); }
+.val-stack { margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.val-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+.val-tbl th { font-weight: 400; color: var(--fg-3); font-size: 11px; text-align: right; padding: 4px 6px 6px; border-bottom: 1px solid var(--border); position: static; background: none; white-space: nowrap; }
+.val-tbl th:first-child, .val-tbl td:first-child { text-align: left; padding-left: 0; }
+.val-tbl th:last-child, .val-tbl td:last-child { padding-right: 0; }
+.val-tbl td { padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+.val-tbl tr:last-child td { border-bottom: none; }
+.val-foot { margin-top: 7px; font-size: 10.5px; color: var(--fg-3); line-height: 15px; }
 
 .check-list { margin: 12px 0 0 0; padding: 12px 0 0 0; list-style: none; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
 .check-item { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: start; font-size: 12px; line-height: 17px; color: var(--fg-2); }
@@ -1484,41 +1481,59 @@ function renderScoreBreakdown(s) {
 function renderValuationBands(s) {
   const bands = s.val_bands || [];
   if (!bands.length) return '';
+  const peerDiff = s.vs_peers_pe !== null && s.vs_peers_pe !== undefined
+    ? `<span class="${s.vs_peers_pe <= -10 ? 'c-good' : (s.vs_peers_pe > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(s.vs_peers_pe, true)} peers</span>` : '';
+  const selfDiff = s.vs_self_val !== null && s.vs_self_val !== undefined
+    ? `<span class="${s.vs_self_val <= -15 ? 'c-good' : (s.vs_self_val > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(s.vs_self_val, true)} 4Y</span>` : '';
+  const summaryHtml = [peerDiff, selfDiff].filter(Boolean).join(' <span class="muted">·</span> ');
+
+  const rowsHtml = bands.map(b => {
+    const is4Y = (b.basis || '').includes('4Y');
+    const u = b.unit || 'x';
+    const isAnnPe = b.name === 'Annual P/E';
+    const label = isAnnPe && s.trail_pe ? 'Trailing P/E' : b.name;
+    const nowVal = (isAnnPe && s.trail_pe) ? Number(s.trail_pe.toFixed(1)) : b.val;
+    const nowCol = b.cheap ? 'var(--z3)' : 'var(--zst)';
+
+    const peerVal = b.peer ?? (!is4Y ? b.med : null);
+    let peerCell = '<span class="muted">—</span>';
+    if (peerVal !== null && peerVal !== undefined && peerVal > 0) {
+      const pct = Math.round(((nowVal / peerVal) - 1) * 100);
+      const pCls = pct <= -10 ? 'c-good' : (pct > 15 ? 'c-bad' : 'muted');
+      peerCell = `<span class="sec-txt">${peerVal}${u}</span> <span class="${pCls}" style="font-size:11px;">(${pct > 0 ? '+' : ''}${pct}%)</span>`;
+    }
+
+    let histCell = `<span class="muted" title="Peer range: ${b.low}${u}–${b.high}${u} (free Yahoo has no 4Y history for ${b.name})">—</span>`;
+    if (is4Y) {
+      const hCls = b.cheap ? 'c-good' : 'c-bad';
+      const fyTip = (isAnnPe && s.trail_pe) ? ` title="4Y range uses annual FY P/E (current FY P/E ${b.val}${u})"` : '';
+      histCell = `<span class="sec-txt"${fyTip}>${b.low}–${b.high}${u}</span> <span class="${hCls}" style="font-size:11px;">(${b.med}${u})</span>`;
+    } else if (b.name === 'PEG ratio' && b.val <= 1.0) {
+      histCell = `<span class="c-good" style="font-size:11px;" title="Peer PEG range ${b.low}–${b.high}${u}">&lt;1.0x bargain</span>`;
+    }
+
+    return `
+      <tr>
+        <td style="color:var(--fg); font-weight:500;">${escHtml(label)}</td>
+        <td class="mono" style="color:${nowCol}; font-weight:600;">${nowVal}${u}</td>
+        <td class="mono">${peerCell}</td>
+        <td class="mono">${histCell}</td>
+      </tr>`;
+  }).join('');
+
   return `
     <div class="val-stack lit">
-      <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <span class="moment-title" style="font-size:12px;">Valuation vs. history &amp; peers (${bands.length} metrics)</span>
-        <span class="mono muted" style="font-size:10px;">● Now · | Peer med</span>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;">
+        <span class="moment-title" style="font-size:12px;">Valuation vs. peers &amp; 4Y history</span>
+        <span class="mono" style="font-size:11px;">${summaryHtml}</span>
       </div>
-      ${bands.map(b => {
-        const lo = Math.min(b.low, b.val, b.peer || b.val) * 0.90;
-        const hi = Math.max(b.high, b.val, b.peer || b.val) * 1.06;
-        const span = Math.max(0.01, hi - lo);
-        const pct = v => Math.max(3, Math.min(97, ((v - lo) / span) * 100));
-        const curP = pct(b.val), medP = pct(b.med), peerP = b.peer ? pct(b.peer) : null;
-        const rL = pct(b.low), rW = Math.max(2, pct(b.high) - rL);
-        const dotCol = b.cheap ? 'var(--z3)' : 'var(--zst)';
-        const tagCol = b.cheap ? 'c-good' : 'c-bad';
-        return `
-          <div class="vband-item">
-            <div class="vband-top">
-              <span><strong style="color:var(--fg); font-weight:500;">${b.name}</strong> <span class="mono" style="color:${dotCol};">${b.val}${b.unit}</span> <span class="muted" style="font-size:11px;">(${b.basis})</span></span>
-              <span class="mono ${tagCol}" style="font-size:11px;">${b.tag}</span>
-            </div>
-            <div class="vband-track">
-              <div class="vband-rail"></div>
-              <div class="vband-range" style="left:${rL.toFixed(1)}%; width:${rW.toFixed(1)}%;"></div>
-              <div class="vband-med" style="left:${medP.toFixed(1)}%;" title="Median ${b.med}${b.unit}"></div>
-              ${peerP !== null ? `<div class="vband-peer" style="left:${peerP.toFixed(1)}%;" title="Peer median ${b.peer}${b.unit}"></div>` : ''}
-              <div class="vband-dot" style="left:${curP.toFixed(1)}%; background:${dotCol};"></div>
-            </div>
-            <div class="vband-foot mono">
-              <span>Low ${b.low}${b.unit}</span>
-              <span>Med ${b.med}${b.unit}${b.peer && b.peer !== b.med ? ` · Peers ${b.peer}${b.unit}` : ''}</span>
-              <span>High ${b.high}${b.unit}</span>
-            </div>
-          </div>`;
-      }).join('')}
+      <table class="val-tbl">
+        <thead>
+          <tr><th>Metric</th><th>Now</th><th>Peer med</th><th>Own 4Y (med)</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="val-foot">Score compares Forward P/E vs peers and P/E &amp; P/S vs own 4Y median (free Yahoo has no 4Y Forward P/E history).</div>
     </div>`;
 }
 
