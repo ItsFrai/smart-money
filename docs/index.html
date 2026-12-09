@@ -1503,13 +1503,11 @@ function renderValuationBands(s) {
       peerCell = `<span class="sec-txt">${peerVal}${u}</span> <span class="${pCls}" style="font-size:11px;">(${pct > 0 ? '+' : ''}${pct}%)</span>`;
     }
 
-    let histCell = `<span class="muted" title="Peer range: ${b.low}${u}–${b.high}${u} (free Yahoo has no 4Y history for ${b.name})">—</span>`;
+    let histCell = `<span class="muted" title="Peer range: ${b.low}${u}–${b.high}${u} (no 4Y history in free Yahoo)">—</span>`;
     if (is4Y) {
       const hCls = b.cheap ? 'c-good' : 'c-bad';
       const fyTip = (isAnnPe && s.trail_pe) ? ` title="4Y range uses annual FY P/E (current FY P/E ${b.val}${u})"` : '';
       histCell = `<span class="sec-txt"${fyTip}>${b.low}–${b.high}${u}</span> <span class="${hCls}" style="font-size:11px;">(${b.med}${u})</span>`;
-    } else if (b.name === 'PEG ratio' && b.val <= 1.0) {
-      histCell = `<span class="c-good" style="font-size:11px;" title="Peer PEG range ${b.low}–${b.high}${u}">&lt;1.0x bargain</span>`;
     }
 
     return `
