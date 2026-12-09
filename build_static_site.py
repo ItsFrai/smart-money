@@ -51,7 +51,7 @@ def _write_json(path: str, obj: dict) -> None:
         json.dump(_sanitize_json(obj), f, separators=(",", ":"), allow_nan=False)
 
 
-def build_static_site(fetch_earnings: bool = True) -> dict:
+def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) -> dict:
     t0 = time.time()
     os.makedirs(OUT_DCA, exist_ok=True)
 
@@ -98,11 +98,14 @@ def build_static_site(fetch_earnings: bool = True) -> dict:
     }
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 
-    # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs
-    all_tickers = [d["ticker"] for d in state.directory]
-    for etf, _, _ in SECTOR_ETF_MAP:
-        if etf not in all_tickers:
-            all_tickers.append(etf)
+    # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)
+    if screener_only:
+        all_tickers = [s["ticker"] for s in state.screener_payload.get("stocks", [])]
+    else:
+        all_tickers = [d["ticker"] for d in state.directory]
+        for etf, _, _ in SECTOR_ETF_MAP:
+            if etf not in all_tickers:
+                all_tickers.append(etf)
 
     built_dca = 0
     for idx, tkr in enumerate(all_tickers, 1):
@@ -126,4 +129,5 @@ def build_static_site(fetch_earnings: bool = True) -> dict:
 
 if __name__ == "__main__":
     no_net = "--no-news" in sys.argv or "--no-earnings" in sys.argv
-    build_static_site(fetch_earnings=not no_net)
+    scr_only = "--screener-only" in sys.argv
+    build_static_site(fetch_earnings=not no_net, screener_only=scr_only)

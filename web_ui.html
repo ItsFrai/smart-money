@@ -317,9 +317,13 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
 .insp-actions { display: flex; gap: 8px; margin-top: 12px; }
 
 .score-box { margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-.score-row { display: grid; grid-template-columns: 116px 1fr 44px; align-items: center; gap: 10px; font-size: 12px; margin-top: 8px; }
+.score-row { display: grid; grid-template-columns: 124px 1fr 44px; align-items: center; gap: 10px; font-size: 12px; margin-top: 8px; }
 .score-track { height: 6px; border-radius: 4px; background: var(--raised); overflow: hidden; }
 .score-fill { height: 100%; border-radius: 4px; transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hist-strip {
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+  display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 11px; color: var(--fg-2); line-height: 16px;
+}
 
 .val-stack { margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
 .val-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
@@ -1231,11 +1235,14 @@ function renderGuideModal() {
   const ex = (BOOT && BOOT.stocks) ? (BOOT.stocks.find(x => x.ticker === selectedTicker) || BOOT.stocks[0]) : null;
   const exHtml = (ex && ex.score_parts) ? (() => {
     const p = ex.score_parts;
+    const revStr = (ex.eps_rev_up_30d !== null && ex.eps_rev_up_30d !== undefined) ? `, 30d EPS rev +${ex.eps_rev_up_30d}/−${ex.eps_rev_down_30d}` : '';
+    const roicStr = (!ex.is_fin && ex.roic !== null && ex.roic !== undefined) ? `, ROIC ${fmtPct(ex.roic, false, 0)}` : '';
+    const shStr = (ex.share_cagr_3y !== null && ex.share_cagr_3y !== undefined) ? `, Shares ${fmtPct(ex.share_cagr_3y, true, 1)}/yr` : '';
     return `<div class="formula-live">
       <strong style="color:var(--fg);">Live worked example — ${ex.ticker} (Fund ${ex.score}/100 · Tech ${ex.tech_score}/100 → Conviction ${ex.conviction}/100):</strong><br/>
-      Growth <span class="mono" style="color:var(--z3);">${p.growth}/30</span> (Rev ${fmtIntPct(ex.rev_gr, true)}, Fwd EPS ${fmtIntPct(ex.fwd_eps_growth, true)}) +
-      Valuation <span class="mono" style="color:var(--z4);">${p.valuation}/30</span> (Fwd P/E ${fmtNum(ex.fwd_pe, 'x')}, ${fmtIntPct(ex.vs_peers_pe, true)} vs peers, ${fmtIntPct(ex.vs_self_val, true)} vs 4Y) +
-      Health <span class="mono" style="color:var(--z2);">${p.health}/25</span> (${ex.is_fin ? `ROE ${fmtPct(ex.roe)}` : `FCF ${fmtPct(ex.fcf_yield)}, OpMgn ${fmtPct(ex.op_mgn)}, Debt/EB ${fmtNum(ex.net_debt_ebitda, 'x')}`}) +
+      Growth <span class="mono" style="color:var(--z3);">${p.growth}/30</span> (Rev ${fmtIntPct(ex.rev_gr, true)}, Fwd EPS ${fmtIntPct(ex.fwd_eps_growth, true)}${revStr}) +
+      Valuation <span class="mono" style="color:var(--z4);">${p.valuation}/30</span> (Fwd P/E ${fmtNum(ex.fwd_pe, 'x')}, ${fmtIntPct(ex.vs_peers_pe, true)} vs peers, ${fmtIntPct(ex.vs_self_val, true)} vs 4Y P/E+P/FCF+P/S) +
+      Moat &amp; Health <span class="mono" style="color:var(--z2);">${p.health}/25</span> (${ex.is_fin ? `ROE ${fmtPct(ex.roe)}${shStr}` : `FCF ${fmtPct(ex.fcf_yield)}, OpMgn ${fmtPct(ex.op_mgn)}${roicStr}${shStr}, Debt/EB ${fmtNum(ex.net_debt_ebitda, 'x')}`}) +
       Timing <span class="mono" style="color:var(--fg);">${p.timing}/15</span> (${ex.zone}, RSI ${fmtNum(ex.rsi14, '', 0)})${p.penalty ? ` <span class="c-bad">− ${p.penalty} trap penalty</span>` : ''} = <strong class="mono" style="color:var(--z3);">${ex.score}/100</strong>.
     </div>`;
   })() : '';
@@ -1297,24 +1304,28 @@ function renderGuideModal() {
       <div class="formula-grid">
         <div class="formula-card">
           <div class="f-head"><span>A. Growth Power</span><span class="mono" style="color:var(--z3);">0 – 30 pts</span></div>
-          <div class="formula-eq">rev_pts = min(4.2, RevGr × 14)<br/>eps_pts = clamp(CleanFwdEPS × 3.5, 0, 1.4)<br/>Score = round(min(30, (rev_pts + eps_pts) / 5.6 × 30))</div>
-          <div>Maxes out at ≥30% rev growth + ≥40% clean Fwd EPS growth (capped for high-SBC GAAP distortion). Live quarterly slowdowns override stale annual growth.</div>
+          <div class="formula-eq">rev_pts = min(4.2, RevGr × 14)<br/>eps_pts = clamp(CleanFwdEPS × 3.5, 0, 1.4)<br/>analyst = clamp((Up−Dn)/(Up+Dn)×1.5 + Beat4Q, −2, +2)<br/>Score = round(clamp((rev_pts + eps_pts)/5.6 × 28 + analyst, 0, 30))</div>
+          <div>Blends live revenue &amp; clean Fwd EPS growth with 30-day analyst EPS revision momentum and 4-quarter beat streak (catches estimate-cut falling knives).</div>
         </div>
         <div class="formula-card">
           <div class="f-head"><span>B. Valuation Discount (Growth-Gated)</span><span class="mono" style="color:var(--z4);">0 – 30 pts</span></div>
-          <div class="formula-eq">gate = clamp((RevGr − 2%) / 8%, 0.45, 1.0)<br/>cheap = (1.6 / max(FwdPE / (RevGr%+FCF%), 0.36)) × gate<br/>peer = clamp(−vsPeers × 4.0, −1.5, 2.0) × gate<br/>self = clamp(−vsOwn4Y × 3.8, −1.8, 2.2) × gate<br/>Score = round(clamp((cheap + peer + self) / 7.2 × 30, 0, 30))</div>
-          <div>Full 1.0 gate at ≥10% rev growth so steady compounders (INTU/ADBE) get fair credit, while overpriced stocks are penalized honestly.</div>
+          <div class="formula-eq">vsOwn4Y = 45% P/E + 35% Price/FCF + 20% P/S (vs 4Y med)<br/>gate = clamp((RevGr − 2%) / 8%, 0.45, 1.0)<br/>cheap = (1.6 / max(FwdPE / (RevGr%+FCF%), 0.36)) × gate<br/>Score = round(clamp((cheap + peer + self) / 7.2 × 30, 0, 30))</div>
+          <div>Compares Forward P/E vs sub-industry peers AND blends own 4-year P/E, Price/FCF, and Price/Sales ranges. Full 1.0 gate at ≥10% rev growth.</div>
         </div>
         <div class="formula-card">
-          <div class="f-head"><span>C. Cash Flow &amp; Health</span><span class="mono" style="color:var(--z2);">0 – 25 pts</span></div>
-          <div class="formula-eq">Non-Fin: clamp(GAAP_FCF×18,0,2) + OpMgn + FCFMgn + LowDebt<br/>&nbsp;&nbsp;Score = round(min(25, raw / 4.2 × 25))<br/>Financials: ROE formula / 4.0 × 25</div>
-          <div>Uses FX-normalized GAAP Cashflow Statement FCF + live operating margin + net debt/EBITDA. Full 25/25 reachable.</div>
+          <div class="f-head"><span>C. Moat, Cash Flow &amp; Health</span><span class="mono" style="color:var(--z2);">0 – 25 pts</span></div>
+          <div class="formula-eq">Non-Fin: GAAP_FCF + Op/FCFMgn + ROIC(65% now/35% 4Y)<br/>&nbsp;&nbsp;+ 4Y MgnTrend + Buybacks/Dilution + LowDebt (÷5.0 × 25)<br/>Financials: (ROE core + Buybacks/Dilution) ÷ 4.15 × 25</div>
+          <div>Rewards wide-moat ROIC, 4-year margin expansion, and share buybacks while penalizing margin compression and heavy share dilution.</div>
         </div>
         <div class="formula-card">
-          <div class="f-head"><span>D. Technical Timing &amp; Conviction</span><span class="mono" style="color:var(--fg);">1 – 99 pts</span></div>
-          <div class="formula-eq">Tech = ZoneBase(4X:82, 3X:68, 2X:54, 1X:40, LT:22, ST:10)<br/>&nbsp;&nbsp;+ Alignment(+10 if W+M 3X/4X, +5 if 2X, −6 if Trim)<br/>&nbsp;&nbsp;+ OversoldRSI(+6 if ≤32, +3 if ≤38 in buy zones)<br/>Conviction = round(0.60 × Fund + 0.40 × Tech) (cap 42 if Trap)</div>
-          <div>Identical deterministic formula across Screener &amp; DCA Optimizer so numbers never disagree between tabs.</div>
+          <div class="f-head"><span>D. Support &amp; Timing + Traps</span><span class="mono" style="color:var(--fg);">0 – 15 pts</span></div>
+          <div class="formula-eq">dd (0→0.7 for −15%→−50%) + 6m floor (0→0.7) + RSI&lt;52 (0→0.6)<br/>Score = round((dd + floor + rsi) / 2.0 × 15)<br/>Traps: −25 cyclical peak · −18 value/debt/FCF trap (Fund 1–99)</div>
+          <div>Smooth linear timing ramps. Trap checks compare each stock to its own sector medians.</div>
         </div>
+      </div>
+      <div class="formula-card" style="margin-top:10px;">
+        <div class="f-head"><span>Technical Timing &amp; Total Conviction (identical in Screener &amp; DCA Optimizer)</span><span class="mono" style="color:var(--z3);">1 – 99 pts</span></div>
+        <div class="formula-eq">Tech = ZoneBase(4X:82, 3X:68, 2X:54, 1X:40, LT:22, ST:10) + Alignment(+10 if W+M 3X/4X, +5 if 2X, −6 if Trim) + WeeklyRSI(+6 if ≤32, +3 if ≤38 in buy zones)<br/>Conviction = round(0.60 × Fund + 0.40 × Tech) · Capped at 42 if Trap</div>
       </div>
       ${exHtml}
     </details>`;
@@ -1460,9 +1471,35 @@ function renderScoreBreakdown(s) {
   const rows = [
     { lbl: 'Growth power', val: p.growth, max: 30, col: 'var(--z3)' },
     { lbl: 'Valuation discount', val: p.valuation, max: 30, col: 'var(--z4)' },
-    { lbl: 'Cash flow & health', val: p.health, max: 25, col: 'var(--z2)' },
+    { lbl: 'Moat, FCF & health', val: p.health, max: 25, col: 'var(--z2)' },
     { lbl: 'Support & timing', val: p.timing, max: 15, col: 'var(--fg-2)' },
   ];
+
+  const histBits = [];
+  if (!s.is_fin && s.roic !== null && s.roic !== undefined) {
+    const rCls = s.roic >= 20 ? 'c-good' : (s.roic < 10 ? 'c-bad' : 'sec-txt');
+    const medTip = (s.roic_4y_med !== null && s.roic_4y_med !== undefined) ? ` title="4Y median ROIC: ${s.roic_4y_med.toFixed(0)}%"` : '';
+    histBits.push(`<span${medTip}>ROIC <strong class="${rCls}">${s.roic.toFixed(0)}%</strong></span>`);
+  }
+  if (s.op_mgn_trend !== null && s.op_mgn_trend !== undefined) {
+    const mCls = s.op_mgn_trend >= 1 ? 'c-good' : (s.op_mgn_trend <= -2 ? 'c-bad' : 'sec-txt');
+    histBits.push(`<span title="Operating margin change over last 4 fiscal years">4Y Mgn <strong class="${mCls}">${s.op_mgn_trend > 0 ? '+' : ''}${s.op_mgn_trend.toFixed(1)}pt</strong></span>`);
+  }
+  if (s.share_cagr_3y !== null && s.share_cagr_3y !== undefined) {
+    const shCls = s.share_cagr_3y <= -1 ? 'c-good' : (s.share_cagr_3y >= 2.5 ? 'c-bad' : 'sec-txt');
+    const shTip = s.share_cagr_3y < 0 ? 'Net share buybacks per year' : 'Annual share dilution rate';
+    histBits.push(`<span title="${shTip}">Shares <strong class="${shCls}">${s.share_cagr_3y > 0 ? '+' : ''}${s.share_cagr_3y.toFixed(1)}%/yr</strong></span>`);
+  }
+  if (s.eps_rev_up_30d !== null && s.eps_rev_up_30d !== undefined && (s.eps_rev_up_30d + (s.eps_rev_down_30d || 0)) > 0) {
+    const up = s.eps_rev_up_30d, dn = s.eps_rev_down_30d || 0;
+    const eCls = up > dn ? 'c-good' : (dn > up ? 'c-bad' : 'sec-txt');
+    histBits.push(`<span title="30-day analyst EPS estimate revisions (up vs down, current &amp; next FY)">30d EPS <strong class="${eCls}">+${up}/−${dn}</strong></span>`);
+  }
+  if (s.eps_beat_4q !== null && s.eps_beat_4q !== undefined && s.eps_beat_n) {
+    const bCls = s.eps_beat_4q >= 3 ? 'c-good' : (s.eps_beat_4q <= 1 ? 'c-bad' : 'sec-txt');
+    histBits.push(`<span title="Quarters beating consensus EPS estimate">Beats <strong class="${bCls}">${s.eps_beat_4q}/${s.eps_beat_n}</strong></span>`);
+  }
+
   return `
     <div class="score-box lit">
       <div style="display:flex; justify-content:space-between; align-items:baseline;">
@@ -1475,6 +1512,7 @@ function renderScoreBreakdown(s) {
           <div class="score-track"><div class="score-fill" style="width:${((r.val / r.max) * 100).toFixed(0)}%; background:${r.col};"></div></div>
           <span class="num mono sec-txt">${r.val}/${r.max}</span>
         </div>`).join('')}
+      ${histBits.length ? `<div class="hist-strip mono">${histBits.join('')}</div>` : ''}
     </div>`;
 }
 
@@ -1531,7 +1569,7 @@ function renderValuationBands(s) {
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
-      <div class="val-foot">Score compares Forward P/E vs peers and P/E &amp; P/S vs own 4Y median (free Yahoo has no 4Y Forward P/E history).</div>
+      <div class="val-foot">Score compares Forward P/E vs peers and P/E, Price/FCF &amp; P/S vs own 4Y median (free Yahoo has no 4Y Forward P/E history).</div>
     </div>`;
 }
 

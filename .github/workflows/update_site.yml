@@ -42,6 +42,10 @@ jobs:
         if: github.event_name != 'push'
         run: python expand_universe.py
 
+      - name: Fetch 4Y ROIC, dilution, and analyst EPS revisions
+        if: github.event_name != 'push'
+        run: python fetch_history_metrics.py --force
+
       - name: Run Smart Money Screener
         if: github.event_name != 'push'
         run: python smart_money_sniper.py --no-server --no-browser

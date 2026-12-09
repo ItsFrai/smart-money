@@ -1,0 +1,221 @@
+r"""
+Fetch multi-year institutional quality & momentum metrics from free Yahoo Finance
+for Screener candidates and cache daily to c:\Smart_Money\data\history_metrics.pkl:
+  - ROIC & 4Y ROIC trend (NOPAT / Invested Capital from 4Y income_stmt + balance_sheet)
+  - 4Y Share Count CAGR (buybacks < 0 vs dilution > 0 from balance_sheet / income_stmt)
+  - 30-day Analyst EPS Revisions (up vs down for current & next FY from eps_revisions)
+  - 4-Quarter EPS Beat Streak (from earnings_history)
+"""
+
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import os
+import sys
+import time
+import numpy as np
+import pandas as pd
+import yfinance as yf
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+HIST_METRICS_PATH = os.path.join(DATA_DIR, "history_metrics.pkl")
+
+
+def _pick_row(df: pd.DataFrame, candidates: tuple[str, ...]) -> pd.Series | None:
+    if df is None or df.empty:
+        return None
+    idx_map = {str(k).strip().lower(): k for k in df.index}
+    for name in candidates:
+        hit = idx_map.get(name.lower())
+        if hit is not None:
+            s = pd.to_numeric(df.loc[hit], errors="coerce").dropna()
+            if not s.empty:
+                return s
+    return None
+
+
+def _safe_float(v) -> float:
+    try:
+        if v is None:
+            return np.nan
+        f = float(v)
+        return f if np.isfinite(f) else np.nan
+    except Exception:
+        return np.nan
+
+
+def fetch_one_history(ticker: str) -> dict:
+    out = {
+        "ticker": ticker,
+        "roic": np.nan,
+        "roic_4y_med": np.nan,
+        "roic_trend": np.nan,
+        "share_cagr_3y": np.nan,
+        "eps_rev_up_30d": np.nan,
+        "eps_rev_down_30d": np.nan,
+        "eps_beat_4q": np.nan,
+        "eps_beat_n": np.nan,
+    }
+    try:
+        tk = yf.Ticker(ticker)
+
+        # 1. Multi-year ROIC & Share Count CAGR from 4Y annual statements
+        inc = tk.income_stmt
+        bs = tk.balance_sheet
+        if inc is not None and not inc.empty and bs is not None and not bs.empty:
+            ebit_s = _pick_row(inc, ("EBIT", "Operating Income", "Total Operating Income As Reported"))
+            tax_s = _pick_row(inc, ("Tax Provision",))
+            pretax_s = _pick_row(inc, ("Pretax Income",))
+            debt_s = _pick_row(bs, ("Total Debt", "Long Term Debt And Capital Lease Obligation", "Long Term Debt"))
+            eq_s = _pick_row(bs, ("Stockholders Equity", "Common Stock Equity", "Total Equity Gross Minority Interest"))
+            cash_s = _pick_row(bs, ("Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents"))
+
+            if ebit_s is not None and eq_s is not None:
+                # Align common fiscal year-end columns chronologically (oldest -> newest)
+                common_cols = sorted(set(ebit_s.index) & set(eq_s.index))
+                roics = []
+                for col in common_cols:
+                    ebit = _safe_float(ebit_s.get(col))
+                    eq = _safe_float(eq_s.get(col))
+                    debt = _safe_float(debt_s.get(col)) if (debt_s is not None and col in debt_s.index) else 0.0
+                    cash = _safe_float(cash_s.get(col)) if (cash_s is not None and col in cash_s.index) else 0.0
+                    if not np.isfinite(debt):
+                        debt = 0.0
+                    if not np.isfinite(cash):
+                        cash = 0.0
+
+                    # Effective tax rate clamped safely to [0%, 35%] (default 21% if unavailable)
+                    tax_rate = 0.21
+                    if tax_s is not None and pretax_s is not None and col in tax_s.index and col in pretax_s.index:
+                        tx, pt = _safe_float(tax_s.get(col)), _safe_float(pretax_s.get(col))
+                        if np.isfinite(tx) and np.isfinite(pt) and pt > 0:
+                            tax_rate = float(np.clip(tx / pt, 0.0, 0.35))
+
+                    # Invested Capital = Total Debt + Stockholders Equity - Excess Cash (floor at 35% of Equity+Debt for huge-cash tech like NVDA/AAPL)
+                    total_cap = eq + debt
+                    ic_raw = total_cap - cash
+                    if not np.isfinite(ebit) or not np.isfinite(total_cap) or total_cap <= 0:
+                        continue
+                    ic = max(ic_raw, 0.35 * total_cap) if ic_raw > 0 else (0.35 * total_cap)
+                    if ic > 0:
+                        r = float(np.clip((ebit * (1.0 - tax_rate)) / ic, -0.50, 1.25))
+                        roics.append(r)
+
+                if roics:
+                    out["roic"] = roics[-1]
+                    out["roic_4y_med"] = float(np.median(roics))
+                    if len(roics) >= 2:
+                        out["roic_trend"] = float(roics[-1] - roics[0])
+
+            # 2. Multi-year Share Count CAGR (buybacks < 0 vs dilution > 0)
+            sh_s = _pick_row(inc, ("Diluted Average Shares", "Basic Average Shares"))
+            if sh_s is None or len(sh_s) < 2:
+                sh_s = _pick_row(bs, ("Ordinary Shares Number", "Share Issued"))
+            if sh_s is not None and len(sh_s) >= 2:
+                sh_s = sh_s.sort_index()
+                sh_s = sh_s[sh_s > 0]
+                if len(sh_s) >= 2:
+                    dt_span_yrs = max(1.0, (pd.Timestamp(sh_s.index[-1]) - pd.Timestamp(sh_s.index[0])).days / 365.25)
+                    ratio = float(sh_s.iloc[-1] / sh_s.iloc[0])
+                    if np.isfinite(ratio) and ratio > 0.25 and ratio < 4.0:
+                        out["share_cagr_3y"] = float(np.clip(ratio ** (1.0 / dt_span_yrs) - 1.0, -0.25, 0.35))
+
+        # 3. 30-day Analyst EPS Revisions (current FY 0y + next FY +1y)
+        try:
+            rev = tk.eps_revisions
+            if rev is not None and not rev.empty:
+                sub = rev.loc[[k for k in ("0y", "+1y") if k in rev.index]] if any(k in rev.index for k in ("0y", "+1y")) else rev
+                up_col = next((c for c in sub.columns if "up" in str(c).lower() and "30" in str(c).lower()), None)
+                dn_col = next((c for c in sub.columns if "down" in str(c).lower() and "30" in str(c).lower()), None)
+                if up_col and dn_col:
+                    up_v = pd.to_numeric(sub[up_col], errors="coerce").fillna(0).sum()
+                    dn_v = pd.to_numeric(sub[dn_col], errors="coerce").fillna(0).sum()
+                    out["eps_rev_up_30d"] = float(up_v)
+                    out["eps_rev_down_30d"] = float(dn_v)
+        except Exception:
+            pass
+
+        # 4. 4-Quarter EPS Beat Streak
+        try:
+            eh = tk.earnings_history
+            if eh is not None and not eh.empty:
+                act_c = next((c for c in eh.columns if "actual" in str(c).lower()), None)
+                est_c = next((c for c in eh.columns if "estimate" in str(c).lower()), None)
+                if act_c and est_c:
+                    sub_e = eh[[act_c, est_c]].apply(pd.to_numeric, errors="coerce").dropna().tail(4)
+                    if len(sub_e) >= 2:
+                        beats = int((sub_e[act_c] >= sub_e[est_c]).sum())
+                        out["eps_beat_4q"] = float(beats)
+                        out["eps_beat_n"] = float(len(sub_e))
+        except Exception:
+            pass
+
+    except Exception:
+        pass
+    return out
+
+
+def load_or_fetch_history_metrics(
+    tickers: list[str],
+    force: bool = False,
+    max_workers: int = 10,
+    allow_network: bool = True,
+) -> pd.DataFrame:
+    today_str = pd.Timestamp.today().strftime("%Y-%m-%d")
+    cached = pd.DataFrame()
+    if os.path.exists(HIST_METRICS_PATH):
+        try:
+            cached = pd.read_pickle(HIST_METRICS_PATH)
+        except Exception:
+            cached = pd.DataFrame()
+
+    if not force and not cached.empty and os.path.exists(HIST_METRICS_PATH):
+        age_hours = (time.time() - os.path.getmtime(HIST_METRICS_PATH)) / 3600.0
+        if age_hours < 20.0 or not allow_network:
+            fresh = cached.copy()
+            have = set(fresh["ticker"])
+            missing = [t for t in tickers if t not in have] if allow_network else []
+        else:
+            fresh = pd.DataFrame()
+            missing = list(tickers)
+    else:
+        fresh = pd.DataFrame()
+        missing = list(tickers) if allow_network else []
+
+    if not missing:
+        return fresh.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not fresh.empty else pd.DataFrame()
+
+    print(f"Fetching 4Y ROIC, share buyback/dilution & EPS revisions for {len(missing)} stocks...")
+    rows = []
+    done = 0
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        futs = {ex.submit(fetch_one_history, t): t for t in missing}
+        for fut in as_completed(futs):
+            res = fut.result()
+            res["fetched_date"] = today_str
+            rows.append(res)
+            done += 1
+            if done % 100 == 0 or done == len(missing):
+                print(f"  History metrics progress: {done}/{len(missing)}")
+
+    new_df = pd.DataFrame(rows)
+    out_df = pd.concat([fresh, new_df], ignore_index=True) if not fresh.empty else new_df
+    out_df = out_df.drop_duplicates(subset=["ticker"], keep="last")
+    os.makedirs(DATA_DIR, exist_ok=True)
+    out_df.to_pickle(HIST_METRICS_PATH)
+    return out_df.set_index("ticker")
+
+
+if __name__ == "__main__":
+    import json
+    scr_path = os.path.join(BASE_DIR, "results", "screener_data.json")
+    if os.path.exists(scr_path):
+        tk_list = [s["ticker"] for s in json.load(open(scr_path, encoding="utf-8")).get("stocks", [])]
+    else:
+        tk_list = ["NVDA", "INTU", "ADBE", "ASML", "MELI", "HOOD", "NOW"]
+    df = load_or_fetch_history_metrics(tk_list, force="--force" in sys.argv)
+    print(f"Saved {len(df)} tickers -> {HIST_METRICS_PATH}")
+    sample = [t for t in ("NVDA", "INTU", "ADBE", "ASML", "MELI", "HOOD", "NOW", "DAVE") if t in df.index]
+    if sample:
+        print(df.loc[sample, ["roic", "roic_4y_med", "share_cagr_3y", "eps_rev_up_30d", "eps_rev_down_30d", "eps_beat_4q", "eps_beat_n"]].to_string())
