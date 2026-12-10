@@ -45,6 +45,25 @@ def _safe_float(v) -> float:
         return np.nan
 
 
+REQUIRED_COLS = (
+    "roic", "roic_4y_med", "roic_trend", "share_cagr_3y",
+    "eps_rev_up_30d", "eps_rev_down_30d", "eps_beat_4q", "eps_beat_n",
+    "eps_rev_pct_30d_y0", "eps_rev_pct_90d_y0", "eps_rev_pct_30d_y1", "eps_rev_pct_90d_y1",
+    "fwd_rev_g_y0", "fwd_rev_g_y1", "fwd_eps_g_y0", "fwd_eps_g_y1", "fwd_margin_delta_y1",
+)
+
+
+def _find_col(df: pd.DataFrame, candidates: tuple[str, ...]) -> str | None:
+    if df is None or df.empty:
+        return None
+    col_map = {str(c).strip().lower(): c for c in df.columns}
+    for name in candidates:
+        hit = col_map.get(name.lower())
+        if hit is not None:
+            return hit
+    return None
+
+
 def fetch_one_history(ticker: str) -> dict:
     out = {
         "ticker": ticker,
@@ -56,6 +75,15 @@ def fetch_one_history(ticker: str) -> dict:
         "eps_rev_down_30d": np.nan,
         "eps_beat_4q": np.nan,
         "eps_beat_n": np.nan,
+        "eps_rev_pct_30d_y0": np.nan,
+        "eps_rev_pct_90d_y0": np.nan,
+        "eps_rev_pct_30d_y1": np.nan,
+        "eps_rev_pct_90d_y1": np.nan,
+        "fwd_rev_g_y0": np.nan,
+        "fwd_rev_g_y1": np.nan,
+        "fwd_eps_g_y0": np.nan,
+        "fwd_eps_g_y1": np.nan,
+        "fwd_margin_delta_y1": np.nan,
     }
     try:
         tk = yf.Ticker(ticker)
@@ -151,6 +179,61 @@ def fetch_one_history(ticker: str) -> dict:
         except Exception:
             pass
 
+        # 5. EPS Trend Magnitude (tk.eps_trend: 0y & +1y, current vs 30d & 90d ago)
+        try:
+            et = tk.eps_trend
+            if et is not None and not et.empty:
+                c_cur = _find_col(et, ("current",))
+                c_30 = _find_col(et, ("30daysAgo", "30daysago"))
+                c_90 = _find_col(et, ("90daysAgo", "90daysago"))
+                if c_cur:
+                    for period_k, suf in (("0y", "y0"), ("+1y", "y1")):
+                        if period_k not in et.index:
+                            continue
+                        cur_v = _safe_float(et.at[period_k, c_cur])
+                        if not np.isfinite(cur_v):
+                            continue
+                        if c_30:
+                            b30 = _safe_float(et.at[period_k, c_30])
+                            if np.isfinite(b30) and abs(b30) >= 0.05:
+                                out[f"eps_rev_pct_30d_{suf}"] = float(np.clip((cur_v - b30) / abs(b30), -0.50, 0.50))
+                        if c_90:
+                            b90 = _safe_float(et.at[period_k, c_90])
+                            if np.isfinite(b90) and abs(b90) >= 0.05:
+                                out[f"eps_rev_pct_90d_{suf}"] = float(np.clip((cur_v - b90) / abs(b90), -0.60, 0.60))
+        except Exception:
+            pass
+
+        # 6. Consensus Forward Revenue & EPS Growth (0y & +1y)
+        try:
+            re_df = tk.revenue_estimate
+            if re_df is not None and not re_df.empty:
+                g_col = _find_col(re_df, ("growth",))
+                if g_col:
+                    for period_k, out_k in (("0y", "fwd_rev_g_y0"), ("+1y", "fwd_rev_g_y1")):
+                        if period_k in re_df.index:
+                            gv = _safe_float(re_df.at[period_k, g_col])
+                            if np.isfinite(gv):
+                                out[out_k] = float(np.clip(gv, -0.50, 1.50))
+        except Exception:
+            pass
+
+        try:
+            ee_df = tk.earnings_estimate
+            if ee_df is not None and not ee_df.empty:
+                g_col = _find_col(ee_df, ("growth",))
+                if g_col:
+                    for period_k, out_k in (("0y", "fwd_eps_g_y0"), ("+1y", "fwd_eps_g_y1")):
+                        if period_k in ee_df.index:
+                            gv = _safe_float(ee_df.at[period_k, g_col])
+                            if np.isfinite(gv):
+                                out[out_k] = float(np.clip(gv, -0.60, 1.50))
+        except Exception:
+            pass
+
+        if np.isfinite(out["fwd_eps_g_y1"]) and np.isfinite(out["fwd_rev_g_y1"]):
+            out["fwd_margin_delta_y1"] = float(out["fwd_eps_g_y1"] - out["fwd_rev_g_y1"])
+
     except Exception:
         pass
     return out
@@ -170,7 +253,8 @@ def load_or_fetch_history_metrics(
         except Exception:
             cached = pd.DataFrame()
 
-    if not force and not cached.empty and os.path.exists(HIST_METRICS_PATH):
+    has_schema = (not cached.empty) and all(c in cached.columns for c in REQUIRED_COLS)
+    if not force and has_schema and os.path.exists(HIST_METRICS_PATH):
         age_hours = (time.time() - os.path.getmtime(HIST_METRICS_PATH)) / 3600.0
         if age_hours < 20.0 or not allow_network:
             fresh = cached.copy()
@@ -180,24 +264,52 @@ def load_or_fetch_history_metrics(
             fresh = pd.DataFrame()
             missing = list(tickers)
     else:
-        fresh = pd.DataFrame()
+        fresh = cached.copy() if (not force and not allow_network and not cached.empty) else pd.DataFrame()
         missing = list(tickers) if allow_network else []
 
     if not missing:
         return fresh.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not fresh.empty else pd.DataFrame()
 
+    # Fail-fast DNS check before launching thread pool across 341 tickers
+    import socket
+    try:
+        socket.getaddrinfo("query1.finance.yahoo.com", 443)
+    except OSError as e:
+        print(f"  [Abort] DNS/network unreachable ({e}); returning cached history metrics.")
+        return cached.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not cached.empty else pd.DataFrame()
+
     print(f"Fetching 4Y ROIC, share buyback/dilution & EPS revisions for {len(missing)} stocks...")
     rows = []
     done = 0
+    consec_empty = 0
+    aborted = False
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         futs = {ex.submit(fetch_one_history, t): t for t in missing}
         for fut in as_completed(futs):
             res = fut.result()
+            has_any = any(np.isfinite(res.get(c, np.nan)) for c in REQUIRED_COLS)
+            if not has_any:
+                consec_empty += 1
+                if consec_empty >= 3:
+                    # Verify DNS hasn't dropped mid-run
+                    try:
+                        socket.getaddrinfo("query1.finance.yahoo.com", 443)
+                    except OSError:
+                        print("  [Abort] 3 consecutive empty fetches & DNS unreachable; cancelling remaining tasks.")
+                        aborted = True
+                        for f in futs:
+                            f.cancel()
+                        break
+            else:
+                consec_empty = 0
             res["fetched_date"] = today_str
             rows.append(res)
             done += 1
             if done % 100 == 0 or done == len(missing):
                 print(f"  History metrics progress: {done}/{len(missing)}")
+
+    if aborted:
+        return cached.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not cached.empty else pd.DataFrame()
 
     new_df = pd.DataFrame(rows)
     out_df = pd.concat([fresh, new_df], ignore_index=True) if not fresh.empty else new_df

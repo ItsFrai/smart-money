@@ -21,6 +21,7 @@ import pandas as pd
 
 from dca_engine import (
     SECTOR_ETF_MAP,
+    SECTOR_TO_ETF,
     build_dca_chart_payload,
     build_universe_directory,
     compute_market_pulse,
@@ -118,7 +119,8 @@ class AppState:
             self.screener_by_ticker = {s["ticker"]: s for s in self.screener_payload.get("stocks", [])}
             self.directory = build_universe_directory(
                 self.s_open, self.s_high, self.s_low, self.s_close,
-                self.benchmarks, self.val_df, self.sector_map, self.screener_by_ticker
+                self.benchmarks, self.val_df, self.sector_map, self.screener_by_ticker,
+                s_vol=self.s_vol, sector_etfs=self.sector_etfs,
             )
             self.dir_by_ticker = {d["ticker"]: d for d in self.directory}
             self.sectors = compute_sector_radar(self.sector_etfs, self.s_close, self.sector_map, self.directory)
@@ -136,15 +138,21 @@ class AppState:
             scr_tickers = [s["ticker"] for s in self.screener_payload.get("stocks", [])] + self.load_watchlist()
             self.earnings_map = load_or_fetch_earnings_map(scr_tickers, earn_path, allow_network=False)
 
-            # Attach live Weekly & Monthly DCA zones + Technical & Conviction scores + Earnings to each screener stock
+            # Attach live Weekly & Monthly DCA zones + Location, Exhaustion, Tech & Conviction scores + Earnings to each screener stock
             for s in self.screener_payload.get("stocks", []):
                 d = self.dir_by_ticker.get(s["ticker"])
                 s["dca_zone"] = d["dca_zone"] if d else "1X DCA"
                 s["dca_mult"] = d["dca_mult"] if d else 1.0
                 s["dca_zone_m"] = d["dca_zone_m"] if d else "1X DCA"
                 s["dca_mult_m"] = d["dca_mult_m"] if d else 1.0
-                s["tech_score"] = d["tech_score"] if d else 40
+                s["location_score"] = d["location_score"] if d else 18
+                s["exhaustion_score"] = d["exhaustion_score"] if d else 0
+                s["exhaustion_state"] = d["exhaustion_state"] if d else "Neutral"
+                s["exhaustion_signals"] = d["exhaustion_signals"] if d else []
+                s["exhaustion_parts"] = d["exhaustion_parts"] if d else {"div": 0, "vol": 0, "reclaim": 0, "rs": 0}
+                s["tech_score"] = d["tech_score"] if d else 18
                 s["conviction"] = d["conviction"] if d else s["score"]
+                s["conviction_cap_reason"] = d["conviction_cap_reason"] if d else None
                 s["earnings"] = self.earnings_map.get(s["ticker"])
             for d in self.directory:
                 d["earnings"] = self.earnings_map.get(d["ticker"])
@@ -414,7 +422,15 @@ def make_handler(state: AppState):
                     self._send_json({"error": f"Ticker '{ticker}' not found or insufficient price history."}, 404)
                     return
 
-                res = build_dca_chart_payload(ohlcv, ticker=ticker, tf=tf, years=years, stock_meta=meta, val_df=state.val_df)
+                with state.lock:
+                    spy_w = state.benchmarks["close"]["SPY"].dropna().resample("W-FRI").last() if "SPY" in state.benchmarks.get("close", pd.DataFrame()).columns else None
+                    sec_etf_sym = SECTOR_TO_ETF.get(str(meta.get("sector") or ""))
+                    se_c = state.sector_etfs.get("close", pd.DataFrame()) if isinstance(state.sector_etfs, dict) else pd.DataFrame()
+                    sec_w = se_c[sec_etf_sym].dropna().resample("W-FRI").last() if (sec_etf_sym and isinstance(se_c, pd.DataFrame) and sec_etf_sym in se_c.columns) else None
+                res = build_dca_chart_payload(
+                    ohlcv, ticker=ticker, tf=tf, years=years, stock_meta=meta, val_df=state.val_df,
+                    spy_w_close=spy_w, sec_w_close=sec_w,
+                )
                 if not res.get("meta", {}).get("earnings"):
                     e_info = state.earnings_map.get(ticker)
                     if e_info is None and not ticker.endswith("-USD"):

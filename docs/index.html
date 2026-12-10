@@ -158,7 +158,63 @@ body {
 .sec-txt { color: var(--fg-2); }
 .dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; display: inline-block; }
 
-/* Market Pulse Strip (Symmetric Pro 2-Card Layout) */
+/* Compact Collapsible Macro Status Bar (Sentiment · Temperature · 11 Sectors) */
+.macro-bar {
+  margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+}
+.macro-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; min-height: 40px; flex-wrap: wrap; cursor: pointer; user-select: none;
+}
+.macro-strip-left {
+  display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; color: var(--fg-2); flex-wrap: wrap;
+}
+.macro-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px;
+  background: var(--surface); border: 1px solid var(--border); font-size: 12px;
+}
+.macro-drawer {
+  display: none; padding: 12px 14px 14px; border-top: 1px solid var(--border); background: var(--surface);
+}
+.macro-drawer.open { display: block; animation: riseIn 200ms var(--ease-out) both; }
+.macro-drawer .pulse-grid { margin-top: 0; }
+.macro-drawer .sector-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* Exhaustion state pills & 4-signal micro-grid */
+.exh-tag { font-size: 11px; line-height: 14px; font-weight: 500; }
+.exh-exh { color: var(--z3); }
+.exh-stab { color: var(--z4); }
+.exh-knife { color: var(--zst); }
+.exh-neut { color: var(--fg-3); }
+.exh-box {
+  margin-top: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+}
+.exh-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+@media (max-width: 600px) { .exh-pills { grid-template-columns: 1fr; } }
+.exh-sig {
+  padding: 5px 7px; border-radius: 6px; background: var(--card); border: 1px solid var(--border);
+  font-size: 11px; color: var(--fg-3); display: flex; justify-content: space-between; align-items: center; gap: 4px;
+}
+.exh-sig.on {
+  color: var(--fg); border-color: rgba(56, 189, 248, 0.42); background: rgba(56, 189, 248, 0.09);
+}
+.exh-sig.on .exh-pts { color: var(--z3); font-weight: 600; }
+.cap-note {
+  margin-top: 7px; font-size: 11px; color: var(--zlt); padding: 4px 8px; border-radius: 6px;
+  background: rgba(245, 158, 11, 0.09); border: 1px solid rgba(245, 158, 11, 0.30);
+}
+.dir-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.dir-pill {
+  height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--fg-2); font-size: 11px; font-family: inherit; cursor: pointer;
+  transition: border-color 140ms, background-color 140ms, color 140ms;
+}
+.dir-pill:hover { border-color: var(--border-strong); color: var(--fg); }
+.dir-pill.active {
+  background: var(--raised); color: var(--z3); border-color: var(--border-glow); font-weight: 500;
+}
+
+/* Market Pulse Strip (Symmetric Pro 2-Card Layout inside Macro Drawer) */
 .pulse-grid {
   margin-top: 14px; display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -686,21 +742,20 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
     </div>
   </header>
 
-  <!-- Market Pulse: Clean Sentiment Gauge (No Needle Overlap!) + Pro Market Temperature w/ Breakdown -->
-  <section class="pulse-grid" id="marketPulse" aria-label="Market Sentiment and Temperature"></section>
-
-  <!-- Compact 11-Sector Rotation Radar Bar -->
-  <section class="desk-bar lit" id="deskBar" aria-label="11-Sector Rotation Radar">
-    <div class="desk-row" id="deskSectorRow">
-      <div class="desk-side" id="deskSectorSummary">
-        <span style="font-weight:500; color:var(--fg);">11 Sectors</span>
-        <span class="muted">Loading...</span>
+  <!-- Compact Collapsible Macro Status Strip (Sentiment · Regime · 11 Sectors) -->
+  <section class="macro-bar lit" id="macroBar" aria-label="Market Sentiment, Temperature and 11-Sector Radar">
+    <div class="macro-strip" id="macroStripRow">
+      <div class="macro-strip-left" id="macroStripSummary">
+        <span class="muted">Loading macro status...</span>
       </div>
-      <button type="button" class="desk-btn" id="btnDeskSectors">11 Sectors ▾</button>
+      <button type="button" class="desk-btn" id="btnMacroToggle">Macro &amp; 11 Sectors ▾</button>
     </div>
-    <div class="desk-drawer" id="drawerSectors">
-      <div class="desk-drawer-head" id="sectorDrawerMeta"></div>
-      <div class="sector-grid" id="sectorGrid"></div>
+    <div class="macro-drawer" id="macroDrawer">
+      <section class="pulse-grid" id="marketPulse" aria-label="Market Sentiment and Temperature"></section>
+      <div class="sector-wrap">
+        <div class="desk-drawer-head" id="sectorDrawerMeta"></div>
+        <div class="sector-grid" id="sectorGrid"></div>
+      </div>
     </div>
   </section>
 
@@ -718,9 +773,14 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
       <select id="tierSel" class="ctrl-select ease" title="Filter by score tier">
         <option value="ALL">All tiers</option>
         <option value="70">A+ only (70+)</option>
-        <option value="60">A and up (60+)</option>
+        <option value="60">A- and up (60+)</option>
         <option value="50">B and up (50+)</option>
+        <option value="PASS">Pass (&lt;50)</option>
       </select>
+      <div class="seg-group" id="tierBasisSeg" title="Choose whether tier badges and tier filter use Conviction or Fund Score">
+        <button type="button" class="seg-btn ease active" data-basis="conviction">Conv</button>
+        <button type="button" class="seg-btn ease" data-basis="fund">Fund</button>
+      </div>
       <label class="toggle-chip ease" id="lblDeepOnly"><input id="deepOnly" type="checkbox" /><span>3X–4X bargains</span></label>
       <label class="toggle-chip ease" id="lblWlOnly"><input id="wlOnly" type="checkbox" /><span>★ Watchlist</span></label>
       <div class="result-meta mono">
@@ -735,14 +795,11 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
           <thead>
             <tr>
               <th data-k="ticker">Ticker</th>
-              <th class="num" data-k="price">Price / Draw</th>
-              <th class="num" data-k="fwd_pe">Fwd P/E</th>
-              <th class="num" data-k="vs_peers_pe">vs Peers</th>
-              <th class="num" data-k="vs_self_val">vs 4Y</th>
-              <th class="num" data-k="rev_gr">Rev gr</th>
-              <th data-k="dca_zone">Weekly DCA</th>
-              <th class="num" data-k="conviction" title="60% Fundamental + 40% Technical">Conviction</th>
-              <th class="num sorted" data-k="score" title="Fundamental Setup Score (0-100)">Fund Score</th>
+              <th class="num" data-k="price">Price / DD</th>
+              <th class="num" data-k="fwd_pe" title="Forward P/E primary · vs 4Y history & vs Peers below">Valuation</th>
+              <th class="num" data-k="fwd_rev_g_y1" title="Consensus Forward Revenue Growth · 90d EPS Revision % below">Forward</th>
+              <th data-k="exhaustion_score" title="Weekly DCA Zone + Selling Exhaustion state (hover for signals)">DCA &amp; Turn</th>
+              <th class="num sorted" data-k="conviction" title="Geometric Conviction (Fund^0.55 × Tech^0.45) with Trap/Quality/Knife caps · Fund Score below">Conviction</th>
             </tr>
           </thead>
           <tbody id="rowsBody"></tbody>
@@ -819,19 +876,13 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
             <span class="moment-title" id="dirTitle">All assets (weekly)</span>
             <span class="mono muted" style="font-size:11px;" id="dirCount"></span>
           </div>
-          <div style="display:flex; gap:8px;">
-            <input id="dirSearch" class="ctrl-input plain ease" style="flex:1; height:32px;" placeholder="Filter..." autocomplete="off" spellcheck="false" />
-            <select id="dirZoneFilter" class="ctrl-select ease" style="height:32px; font-size:12px;">
-              <option value="ALL">All zones</option>
-              <option value="WL">★ Watchlist</option>
-              <option value="CRYPTO">Crypto (BTC/ETH/SOL)</option>
-              <option value="4X DCA">4X DCA</option>
-              <option value="3X DCA">3X DCA</option>
-              <option value="2X DCA">2X DCA</option>
-              <option value="1X DCA">1X DCA</option>
-              <option value="Light Trim">Light Trim</option>
-              <option value="Strong Trim">Strong Trim</option>
-            </select>
+          <input id="dirSearch" class="ctrl-input plain ease" style="width:100%; height:32px;" placeholder="Filter ticker or name..." autocomplete="off" spellcheck="false" />
+          <div class="dir-pills" id="dirPills" role="group" aria-label="Filter asset directory">
+            <button type="button" class="dir-pill active" data-zf="ALL">All</button>
+            <button type="button" class="dir-pill" data-zf="BUY">Buy (2X–4X)</button>
+            <button type="button" class="dir-pill" data-zf="TRIM">Trim</button>
+            <button type="button" class="dir-pill" data-zf="WL">★ Watchlist</button>
+            <button type="button" class="dir-pill" data-zf="CRYPTO">Crypto</button>
           </div>
         </div>
         <div class="dir-list" id="dirList"></div>
@@ -862,9 +913,11 @@ tbody tr.row-item.active td:first-child { box-shadow: inset 3px 0 0 var(--accent
 <script>
 let BOOT = null;
 let STATIC_MODE = false;
-let sectorDrawerOpen = false;
-let sortKey = 'score';
+let macroDrawerOpen = false;
+let sortKey = 'conviction';
 let sortDir = -1;
+let tierBasis = 'conviction';
+let dirZoneFilter = 'ALL';
 let filteredRows = [];
 let selectedTicker = null;
 let showTraps = false;
@@ -873,6 +926,45 @@ let dcaYears = 5;
 let currentDcaTicker = 'APP';
 let lastDcaData = null;
 let watchlistTickers = [];
+
+function exhMeta(state, score) {
+  if (state === 'Exhausted') return { cls: 'exh-exh', short: 'Exhausted', col: 'var(--z3)' };
+  if (state === 'Stabilizing') return { cls: 'exh-stab', short: 'Stabilizing', col: 'var(--z4)' };
+  if (state === 'Falling Knife') return { cls: 'exh-knife', short: 'Knife', col: 'var(--zst)' };
+  return { cls: 'exh-neut', short: 'Neutral', col: 'var(--fg-3)' };
+}
+
+function renderExhaustionBox(loc, exh, state, parts, signals, tech, capReason) {
+  const em = exhMeta(state, exh);
+  const pt = parts || {};
+  const sigs = Array.isArray(signals) ? signals : [];
+  const pVol = pt.vol ?? (sigs.includes('Vol-Absorb') ? 16 : 0);
+  const pSec = pt.rs_sec ?? (sigs.includes('RS-Sec') ? 10 : 0);
+  const pSpy = pt.rs_spy ?? (sigs.includes('RS-SPY') ? 10 : 0);
+  const items = [
+    { lbl: 'Vol Absorb', pts: pVol, max: 16, tip: 'Weekly volume ≥ 1.5× SMA20 with close in upper half (≥50% bar range) in last 3w (+16)' },
+    { lbl: 'RS vs Sec', pts: pSec, max: 10, tip: 'Weekly relative strength vs Sector ETF 3-week slope ≥ −0.5% (+10; Crypto/ETF: RS-SPY > +1%)' },
+    { lbl: 'RS vs SPY', pts: pSpy, max: 10, tip: 'Weekly relative strength vs SPY no new 4-week low & 3-week slope ≥ −0.5% (+10)' },
+  ];
+  return `
+    <div class="exh-box lit">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;">
+        <span class="moment-title" style="font-size:12px;">Selling Exhaustion &amp; Timing (Tech ${tech ?? '—'}/99)</span>
+        <span class="mono" style="font-size:11px;">
+          <span class="muted">Loc ${loc ?? '—'}/63 + Exh ${exh ?? 0}/36 · </span>
+          <strong style="color:${em.col};">${escHtml(state || 'Neutral')}</strong>
+        </span>
+      </div>
+      <div class="exh-pills mono">
+        ${items.map(it => `
+          <div class="exh-sig${it.pts > 0 ? ' on' : ''}" title="${it.tip}">
+            <span>${it.pts > 0 ? '✓ ' : ''}${it.lbl}</span>
+            <span class="exh-pts">${it.pts}/${it.max}</span>
+          </div>`).join('')}
+      </div>
+      ${capReason ? `<div class="cap-note mono">Cap active: ${escHtml(capReason)}</div>` : ''}
+    </div>`;
+}
 
 const ZONE_COLOR = {
   '4X DCA':      '#c084fc',
@@ -964,7 +1056,7 @@ function earningsChipHtml(earn, compact = false) {
   return `<span class="earn-chip mono ${soon ? 'soon' : ''}" title="${title}">${soon ? '⚠ ' : ''}Earnings ${dtStr} (${dayTxt})</span>`;
 }
 
-function buildActionPlan({ score, isTrap, trapText, zone, zoneM, aligned, isCrypto, isEtf, earnings }) {
+function buildActionPlan({ score, conviction, isTrap, trapText, zone, zoneM, aligned, isCrypto, isEtf, earnings, exhState, exhScore, capReason }) {
   const bearMarket = BOOT && BOOT.pulse && BOOT.pulse.temperature && BOOT.pulse.temperature.status === 'Bearish';
   const trancheNote = bearMarket ? ' Market is Bearish — split into 2–3 tranches over a few weeks.' : '';
   const soonEr = isEarningsSoon(earnings);
@@ -973,6 +1065,7 @@ function buildActionPlan({ score, isTrap, trapText, zone, zoneM, aligned, isCryp
   const z = zone || '1X DCA';
   const deep = z === '4X DCA' || z === '3X DCA';
   const zCol = ZONE_COLOR[z] || '#f4f4f5';
+  const conv = (conviction !== null && conviction !== undefined) ? conviction : score;
 
   if (z === 'Strong Trim') {
     return { badge: 'TRIM', col: 'var(--zst)', main: `${erPrefix}Strong Trim — parabolic, trim 10–15%`, sub: `Extended well above trend (${z}). Take partial profits instead of chasing.${earnNote}` };
@@ -982,31 +1075,38 @@ function buildActionPlan({ score, isTrap, trapText, zone, zoneM, aligned, isCryp
   }
   if (isCrypto || isEtf) {
     const tag = isCrypto ? 'CRYPTO' : 'ETF';
+    const knifeNote = (exhState === 'Falling Knife') ? ` Falling knife (Exh ${exhScore ?? 0}/36, capped ≤64) — scale slowly until sellers exhaust.` : '';
     if (deep) {
-      return { badge: z.split(' ')[0], col: zCol, main: `${z} — technical + support confluence`, sub: `${aligned ? 'Weekly & Monthly aligned. ' : `W: ${z} · M: ${zoneM || z}. `}No fundamental score on ${tag.toLowerCase()} — anchor entries to Vol Demand & Fib .786–.843.${trancheNote}` };
+      return { badge: z.split(' ')[0], col: zCol, main: `${z} — ${exhState || 'technical'} setup`, sub: `${aligned ? 'Weekly & Monthly aligned. ' : `W: ${z} · M: ${zoneM || z}. `}Anchor ${tag.toLowerCase()} entries to Vol Demand & Fib .786–.843.${knifeNote}${trancheNote}` };
     }
-    return { badge: z.split(' ')[0], col: zCol, main: `${z} — ${z === '2X DCA' ? 'buy the dip' : 'steady base add'}`, sub: `${aligned ? 'W+M aligned. ' : ''}Save heavier 3X–4X sizing for deeper resets near Vol Demand / Fib support.` };
+    return { badge: z.split(' ')[0], col: zCol, main: `${z} — ${z === '2X DCA' ? 'buy the dip' : 'steady base add'}`, sub: `${aligned ? 'W+M aligned. ' : ''}Save heavier 3X–4X sizing for deeper resets near Vol Demand / Fib support.${knifeNote}` };
   }
   if (isTrap) {
-    return { badge: 'STOP', col: 'var(--danger)', main: `${erPrefix}Hard stop — skip or tiny starter only`, sub: `Trap alert active${trapText ? ` (${trapText})` : ''}. Even on a ${z} candle, value/balance-sheet traps can stay oversold.${earnNote}` };
+    return { badge: 'STOP', col: 'var(--danger)', main: `${erPrefix}Hard stop — capped at 42 (Trap)`, sub: `Trap alert active${trapText ? ` (${trapText})` : ''}. Even on a ${z} candle, value/estimate-slash traps can keep falling.${earnNote}` };
   }
-  if (score === null || score === undefined) {
-    return { badge: z.split(' ')[0], col: zCol, main: `${erPrefix}${z} — outside quality screener`, sub: `Not in the discounted quality screener. Check the 5-metric Quality Grade above before sizing up.${earnNote}` };
+  if (conv === null || conv === undefined) {
+    return { badge: z.split(' ')[0], col: zCol, main: `${erPrefix}${z} — outside quality screener`, sub: `Not in the discounted quality screener. Check the Quality Grade & Exhaustion signals above before sizing up.${earnNote}` };
   }
-  if (score >= 70) {
-    if (z === '4X DCA') return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}Full 4X green light`, sub: `Top-tier A+ setup (${score}/100) + ${aligned ? 'W+M aligned ' : ''}4X DCA.${trancheNote}${earnNote}` };
-    if (z === '3X DCA') return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}Strong 3X buy`, sub: `A+ quality (${score}/100) in ${aligned ? 'W+M aligned ' : ''}3X buy zone.${trancheNote}${earnNote}` };
-    return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}A+ business — ${z} pace`, sub: `Score ${score}/100 is top-tier; technicals are in ${z}. Accumulate steadily or wait for 3X–4X to size up.${earnNote}` };
+  if (capReason && capReason.includes('Falling knife')) {
+    return { badge: 'A-', col: 'var(--zlt)', main: `${erPrefix}Falling-knife cap (${conv}) — scale in slowly`, sub: `Strong business (Fund ${score}) in ${z}, but sellers haven't exhausted yet (Exh ${exhScore ?? 0}/36). Split tranches or wait for stabilization.${earnNote}` };
   }
-  if (score >= 60) {
-    if (deep) return { badge: 'A-', col: 'var(--z4)', main: `${erPrefix}Solid ${z} buy`, sub: `High-conviction A- setup (${score}/100) in ${aligned ? 'W+M aligned ' : ''}${z}.${trancheNote}${earnNote}` };
-    return { badge: 'A-', col: 'var(--z4)', main: `${erPrefix}A- quality — ${z} pace`, sub: `Strong fundamentals (${score}/100). Add lightly in ${z} or save heavier cash for 3X–4X.${earnNote}` };
+  if (capReason && capReason.includes('Quality floor')) {
+    return { badge: 'PASS', col: 'var(--fg-3)', main: `${erPrefix}Quality floor cap (${conv}) — Fund ${score} < 55`, sub: `Technicals are stretched (${z}), but business score is below 55. Pass or thesis-only starter.${earnNote}` };
   }
-  if (score >= 50) {
-    if (deep) return { badge: 'B', col: 'var(--z2)', main: `${erPrefix}Scale in lighter (2X instead of 4X)`, sub: `Score ${score}/100 (B tier) — check which pillar is dragging the score before full ${z} sizing.${trancheNote}${earnNote}` };
-    return { badge: 'B', col: 'var(--z2)', main: `${erPrefix}Selective — ${z} or wait`, sub: `B-tier score (${score}/100). No rush in ${z}; wait for better valuation or a 3X–4X reset.${earnNote}` };
+  if (conv >= 70) {
+    if (z === '4X DCA') return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}Full 4X green light (Conv ${conv})`, sub: `A+ Conviction (${conv}) with Fund ${score} + ${exhState || 'confirmed'} ${aligned ? 'W+M aligned ' : ''}4X DCA.${trancheNote}${earnNote}` };
+    if (z === '3X DCA') return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}Strong 3X buy (Conv ${conv})`, sub: `A+ Conviction (${conv}) with Fund ${score} + ${exhState || 'confirmed'} ${aligned ? 'W+M aligned ' : ''}3X zone.${trancheNote}${earnNote}` };
+    return { badge: 'A+', col: 'var(--z3)', main: `${erPrefix}A+ Conviction (${conv}) — ${z} pace`, sub: `High business quality (Fund ${score}) + ${exhState || 'healthy'} structure in ${z}.${earnNote}` };
   }
-  return { badge: 'PASS', col: 'var(--fg-3)', main: `${erPrefix}${deep ? "Don't blindly 4X — personal thesis only" : 'Pass or tiny 1X starter only'}`, sub: `Score ${score}/100 (<50). Growth slowed or valuation is still pricey vs peers — only buy if you have a catalyst thesis.${earnNote}` };
+  if (conv >= 60) {
+    if (deep) return { badge: 'A-', col: 'var(--z4)', main: `${erPrefix}Solid ${z} buy (Conv ${conv})`, sub: `A- Conviction (${conv}, Fund ${score}) in ${aligned ? 'W+M aligned ' : ''}${z} (${exhState || 'Stabilizing'}).${trancheNote}${earnNote}` };
+    return { badge: 'A-', col: 'var(--z4)', main: `${erPrefix}A- setup (${conv}) — ${z} pace`, sub: `Strong fundamentals (Fund ${score}). Add lightly in ${z} or save heavier cash for 3X–4X.${earnNote}` };
+  }
+  if (conv >= 50) {
+    if (deep) return { badge: 'B', col: 'var(--z2)', main: `${erPrefix}Scale in lighter — B tier (Conv ${conv})`, sub: `Conviction ${conv} (Fund ${score}, ${exhState || 'Neutral'}). Check weak pillar or wait for stronger exhaustion before full ${z}.${trancheNote}${earnNote}` };
+    return { badge: 'B', col: 'var(--z2)', main: `${erPrefix}Selective — ${z} or wait (Conv ${conv})`, sub: `B-tier Conviction (${conv}, Fund ${score}). Wait for deeper valuation discount or exhaustion confirmation.${earnNote}` };
+  }
+  return { badge: 'PASS', col: 'var(--fg-3)', main: `${erPrefix}${deep ? "Don't blindly 4X — personal thesis only" : 'Pass or tiny 1X starter only'}`, sub: `Conviction ${conv} (Fund ${score}). Growth slowed, estimates cut, or sellers still in control.${earnNote}` };
 }
 
 /* ==================== MARKET PULSE (ANIMATED NEEDLE + SLIDING TEMP MARKER) ==================== */
@@ -1097,49 +1197,76 @@ function renderMarketPulse(pulse) {
   }));
 }
 
-/* ==================== COMPACT 11-SECTOR RADAR BAR ==================== */
-function syncSectorDrawerUi() {
-  const dSec = document.getElementById('drawerSectors');
-  const bSec = document.getElementById('btnDeskSectors');
-  if (dSec) dSec.classList.toggle('open', sectorDrawerOpen);
-  if (bSec) {
-    bSec.classList.toggle('open', sectorDrawerOpen);
-    bSec.textContent = sectorDrawerOpen ? 'Hide 11 sectors ▴' : '11 Sectors ▾';
+/* ==================== COMPACT MACRO STATUS BAR + DRAWER ==================== */
+function syncMacroDrawerUi() {
+  const dr = document.getElementById('macroDrawer');
+  const btn = document.getElementById('btnMacroToggle');
+  if (dr) dr.classList.toggle('open', macroDrawerOpen);
+  if (btn) {
+    btn.classList.toggle('open', macroDrawerOpen);
+    btn.textContent = macroDrawerOpen ? 'Hide macro & sectors ▴' : 'Macro & 11 Sectors ▾';
+  }
+  if (macroDrawerOpen && BOOT && BOOT.pulse) {
+    // Re-trigger smooth needle & marker transition when drawer opens
+    const sc = BOOT.pulse.sentiment.now.score;
+    const angle = -90 + (sc / 100) * 180;
+    const t = BOOT.pulse.temperature;
+    const markerPos = t.status === 'Bullish' ? '83.5%' : (t.status === 'Neutral' ? '50%' : '16.5%');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const ndl = document.getElementById('sentNeedle');
+      if (ndl) ndl.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+      const mk = document.getElementById('tempMarker');
+      if (mk) mk.style.left = markerPos;
+    }));
   }
 }
 
+function renderMacroStrip() {
+  const sumEl = document.getElementById('macroStripSummary');
+  if (!sumEl || !BOOT || !BOOT.pulse) return;
+  const p = BOOT.pulse;
+  const s = p.sentiment.now;
+  const t = p.temperature;
+  const tempCol = t.status === 'Bullish' ? 'var(--z3)' : (t.status === 'Neutral' ? 'var(--zlt)' : 'var(--zst)');
+  const secs = BOOT.sectors || [];
+  const deepCount = secs.filter(x => ['4X DCA', '3X DCA', '2X DCA'].includes(x.dca_zone)).length;
+  const dotsHtml = secs.map(x => `<span class="sector-dot" style="background:${ZONE_COLOR[x.dca_zone] || '#f4f4f5'};" title="${x.etf} (${x.label}): ${x.dca_zone} · ${x.dd52}% off H · ${x.breadth_200d}% >200d"></span>`).join('');
+  const coldest = secs[0];
+
+  sumEl.innerHTML = `
+    <span class="macro-pill mono">
+      <span class="muted">Sentiment</span>
+      <strong style="color:${sentColor(s.score)};">${s.score} ${escHtml(s.label)}</strong>
+      <span class="muted">· VIX ${p.vix}</span>
+    </span>
+    <span class="macro-pill mono">
+      <span class="muted">Regime</span>
+      <strong style="color:${tempCol};">${escHtml(t.status)}</strong>
+      <span class="muted">since ${t.since}</span>
+    </span>
+    ${secs.length ? `
+      <span class="macro-pill mono">
+        <span>11 Sectors</span>
+        <span class="sector-dots">${dotsHtml}</span>
+        <span class="muted">${deepCount}/11 buy${coldest ? ` · coldest <strong style="color:${ZONE_COLOR[coldest.dca_zone]};">${coldest.etf}</strong>` : ''}</span>
+      </span>` : ''}`;
+  syncMacroDrawerUi();
+}
+
 function renderSectorRadar() {
-  const barEl = document.getElementById('deskBar');
-  const sumEl = document.getElementById('deskSectorSummary');
   const metaEl = document.getElementById('sectorDrawerMeta');
   const gridEl = document.getElementById('sectorGrid');
-  if (!barEl || !sumEl || !gridEl || !BOOT || !BOOT.sectors || !BOOT.sectors.length) {
-    if (barEl) barEl.style.display = 'none';
-    return;
-  }
-  barEl.style.display = '';
+  if (!gridEl || !BOOT || !BOOT.sectors || !BOOT.sectors.length) return;
   const secs = BOOT.sectors;
   const activeSec = document.getElementById('sectorSel') ? document.getElementById('sectorSel').value : 'ALL';
   const coldest = secs[0];
   const hottest = secs[secs.length - 1];
-  const deepCount = secs.filter(s => s.dca_zone === '4X DCA' || s.dca_zone === '3X DCA' || s.dca_zone === '2X DCA').length;
 
-  const dotsHtml = secs.map(s => {
-    const zc = ZONE_COLOR[s.dca_zone] || '#f4f4f5';
-    return `<span class="sector-dot" style="background:${zc};" title="${s.etf} (${s.label}): ${s.dca_zone} · ${s.dd52}% off high · ${s.breadth_200d}% >200d"></span>`;
-  }).join('');
-
-  sumEl.innerHTML = `
-    <span style="font-weight:500; color:var(--fg);">11-Sector Radar</span>
-    <span class="sector-dots">${dotsHtml}</span>
-    <span class="mono" style="font-size:11px;">Coldest <strong style="color:${ZONE_COLOR[coldest.dca_zone]};">${coldest.etf} ${coldest.label} (${coldest.dca_zone})</strong></span>
-    <span class="muted">·</span>
-    <span class="mono" style="font-size:11px;">Strongest <strong style="color:var(--fg);">${hottest.etf} ${hottest.label} (${fmtPct(hottest.ret_1m, true, 1)} 1M)</strong></span>
-    <span class="mono muted" style="font-size:11px;">(${deepCount}/11 in buy zones)</span>`;
+  renderMacroStrip();
 
   if (metaEl) {
     metaEl.innerHTML = `
-      <span>Breadth: <strong class="mono" style="color:${ZONE_COLOR[coldest.dca_zone]};">${coldest.etf} ${coldest.breadth_200d}% &gt;200d</strong> vs <strong class="mono" style="color:var(--fg);">${hottest.etf} ${hottest.breadth_200d}% &gt;200d</strong></span>
+      <span>11-Sector Radar · Breadth <strong class="mono" style="color:${ZONE_COLOR[coldest.dca_zone]};">${coldest.etf} ${coldest.breadth_200d}% &gt;200d</strong> vs <strong class="mono" style="color:var(--fg);">${hottest.etf} ${hottest.breadth_200d}% &gt;200d</strong></span>
       <span class="mono muted" style="font-size:11px;">Click a sector to filter screener · Click ETF badge for candles</span>`;
   }
 
@@ -1184,7 +1311,6 @@ function renderSectorRadar() {
       openInDca(btn.dataset.etf);
     });
   });
-  syncSectorDrawerUi();
 }
 
 /* ==================== SCREENER SELECTION FUNNEL FOOTER ==================== */
@@ -1235,15 +1361,20 @@ function renderGuideModal() {
   const ex = (BOOT && BOOT.stocks) ? (BOOT.stocks.find(x => x.ticker === selectedTicker) || BOOT.stocks[0]) : null;
   const exHtml = (ex && ex.score_parts) ? (() => {
     const p = ex.score_parts;
-    const revStr = (ex.eps_rev_up_30d !== null && ex.eps_rev_up_30d !== undefined) ? `, 30d EPS rev +${ex.eps_rev_up_30d}/−${ex.eps_rev_down_30d}` : '';
+    const rev90 = (ex.rev_trend_90d_y1 !== null && ex.rev_trend_90d_y1 !== undefined) ? `, 90d FY+1 EPS rev ${fmtPct(ex.rev_trend_90d_y1, true, 1)}` : '';
+    const fcfNi = (!ex.is_fin && ex.fcf_to_ni !== null && ex.fcf_to_ni !== undefined) ? `, FCF/NI ${ex.fcf_to_ni.toFixed(2)}x` : '';
     const roicStr = (!ex.is_fin && ex.roic !== null && ex.roic !== undefined) ? `, ROIC ${fmtPct(ex.roic, false, 0)}` : '';
     const shStr = (ex.share_cagr_3y !== null && ex.share_cagr_3y !== undefined) ? `, Shares ${fmtPct(ex.share_cagr_3y, true, 1)}/yr` : '';
+    const rawGeo = Math.round(Math.pow(Math.max(ex.score || 1, 1), 0.55) * Math.pow(Math.max(ex.tech_score || 1, 1), 0.45));
+    const capStr = ex.conviction_cap_reason ? ` → capped at <strong style="color:var(--zlt);">${ex.conviction}</strong> (${escHtml(ex.conviction_cap_reason)})` : '';
     return `<div class="formula-live">
-      <strong style="color:var(--fg);">Live worked example — ${ex.ticker} (Fund ${ex.score}/100 · Tech ${ex.tech_score}/100 → Conviction ${ex.conviction}/100):</strong><br/>
-      Growth <span class="mono" style="color:var(--z3);">${p.growth}/30</span> (Rev ${fmtIntPct(ex.rev_gr, true)}, Fwd EPS ${fmtIntPct(ex.fwd_eps_growth, true)}${revStr}) +
-      Valuation <span class="mono" style="color:var(--z4);">${p.valuation}/30</span> (Fwd P/E ${fmtNum(ex.fwd_pe, 'x')}, ${fmtIntPct(ex.vs_peers_pe, true)} vs peers, ${fmtIntPct(ex.vs_self_val, true)} vs 4Y P/E+P/FCF+P/S) +
-      Moat &amp; Health <span class="mono" style="color:var(--z2);">${p.health}/25</span> (${ex.is_fin ? `ROE ${fmtPct(ex.roe)}${shStr}` : `FCF ${fmtPct(ex.fcf_yield)}, OpMgn ${fmtPct(ex.op_mgn)}${roicStr}${shStr}, Debt/EB ${fmtNum(ex.net_debt_ebitda, 'x')}`}) +
-      Timing <span class="mono" style="color:var(--fg);">${p.timing}/15</span> (${ex.zone}, RSI ${fmtNum(ex.rsi14, '', 0)})${p.penalty ? ` <span class="c-bad">− ${p.penalty} trap penalty</span>` : ''} = <strong class="mono" style="color:var(--z3);">${ex.score}/100</strong>.
+      <strong style="color:var(--fg);">Live worked example — ${ex.ticker} (Pure Fund ${ex.score}/99 · Tech ${ex.tech_score}/99 → Conviction ${ex.conviction}/99):</strong><br/>
+      <strong>Fund:</strong> Growth <span class="mono" style="color:var(--z3);">${p.growth}/30</span> (Rev ${fmtIntPct(ex.rev_gr, true)}, Fwd EPS ${fmtIntPct(ex.fwd_eps_growth, true)}) +
+      Valuation <span class="mono" style="color:var(--z4);">${p.valuation}/30</span> (Fwd P/E ${fmtNum(ex.fwd_pe, 'x')}, ${fmtIntPct(ex.vs_peers_pe, true)} peers, ${fmtIntPct(ex.vs_self_val, true)} 4Y) +
+      Moat &amp; Health <span class="mono" style="color:var(--z2);">${p.health}/25</span> (${ex.is_fin ? `ROE ${fmtPct(ex.roe)}${shStr}` : `FCF ${fmtPct(ex.fcf_yield)}${fcfNi}${roicStr}${shStr}`}) +
+      Forward &amp; Rev <span class="mono" style="color:var(--fg);">${p.forward ?? 0}/15</span> (FY+1 Rev ${fmtIntPct(ex.fwd_rev_g_y1 ?? ex.rev_gr, true)}${rev90})${p.penalty ? ` <span class="c-bad">− ${p.penalty} trap</span>` : ''} = <strong class="mono">${ex.score}</strong>.<br/>
+      <strong>Tech:</strong> Location <span class="mono">${ex.location_score ?? '—'}/63</span> (${ex.dca_zone}) + Exhaustion <span class="mono">${ex.exhaustion_score ?? 0}/36</span> (${escHtml(ex.exhaustion_state || 'Neutral')}${ex.exhaustion_signals && ex.exhaustion_signals.length ? ': ' + ex.exhaustion_signals.join(', ') : ''}) = <strong class="mono">${ex.tech_score}</strong>.<br/>
+      <strong>Geometric Conviction:</strong> round(${ex.score}<sup>0.55</sup> × ${ex.tech_score}<sup>0.45</sup>) = <strong class="mono" style="color:var(--z3);">${rawGeo}</strong>${capStr}.
     </div>`;
   })() : '';
 
@@ -1252,12 +1383,13 @@ function renderGuideModal() {
       <h3>Quick Cheat Sheet</h3>
       <div class="cheat-grid">
         <div class="cheat-card">
-          <strong>1. Two Scores → One Conviction</strong><br/>
-          <strong>Fund Score (0–100)</strong> grades business quality &amp; valuation. <strong>Tech Score (0–100)</strong> grades entry timing (Weekly DCA zone, W+M alignment, Weekly RSI). <strong>Conviction</strong> = 60% Fund + 40% Tech (capped at 42 if Trap) — identical across both tabs.
+          <strong>1. Pure Fundamentals × Selling Exhaustion</strong><br/>
+          <strong>Fund Score (1–99)</strong> is 100% business quality, valuation &amp; forward revisions (zero technical double-count). <strong>Tech Score (1–99)</strong> = Location (1–63) + Proven 3-Signal Exhaustion (0–36). <strong>Conviction</strong> = round(Fund<sup>0.55</sup> × Tech<sup>0.45</sup>).
         </div>
         <div class="cheat-card">
-          <strong>2. What to Buy on a 4X DCA Candle</strong><br/>
-          <strong style="color:var(--z3);">70+ A+</strong> = Full 4X green light · <strong style="color:var(--z4);">60–69 A-</strong> = Solid 3X–4X · <strong style="color:var(--z2);">50–59 B</strong> = Scale lighter (2X) · <strong class="muted">&lt;50 Pass</strong> = Thesis only · <strong style="color:var(--danger);">Trap</strong> = Hard stop.
+          <strong>2. Hard Guardrails &amp; Conviction Tiers</strong><br/>
+          <strong style="color:var(--z3);">70+ A+</strong> = Top pitch · <strong style="color:var(--z4);">60–69 A-</strong> = Solid · <strong style="color:var(--z2);">50–59 B</strong> = Selective · <strong class="muted">&lt;50 Pass</strong>.<br/>
+          Hard caps: <strong>Trap ≤ 42</strong> · <strong>Weak Fund (&lt;55) ≤ 49</strong> · <strong>Falling Knife (2X–4X &amp; Exh &lt; 10) ≤ 64</strong>.
         </div>
         <div class="cheat-card">
           <strong>3. Colored Candles &amp; 7-Day Earnings Flag</strong><br/>
@@ -1294,38 +1426,37 @@ function renderGuideModal() {
       <div class="formula-eq" style="margin-top:8px;">
         • Bearish: (SPY &lt; 20w avg AND QQQ &lt; 20w avg) OR (QQQ drawdown ≤ −10% AND QQQ &lt; 20w avg)<br/>
         • Bullish: SPY ≥ 20w avg AND QQQ ≥ 20w avg AND Stocks &gt; 200d ≥ 52%<br/>
-        • Neutral: Any mixed state in between (e.g. SPY above 20w while QQQ or breadth lags)<br/>
-        • "Since &lt;date&gt;": First Friday of the current unbroken streak in this regime
+        • Neutral: Any mixed state in between · "Since &lt;date&gt;": First Friday of the current streak
       </div>
     </div>
 
-    <details class="math-details">
-      <summary>Fundamental, Technical &amp; Conviction score formulas (with live example) ▾</summary>
+    <details class="math-details" open>
+      <summary>Pure Fundamental (A–D), Selling Exhaustion &amp; Geometric Conviction Formulas ▾</summary>
       <div class="formula-grid">
         <div class="formula-card">
           <div class="f-head"><span>A. Growth Power</span><span class="mono" style="color:var(--z3);">0 – 30 pts</span></div>
-          <div class="formula-eq">rev_pts = min(4.2, RevGr × 14)<br/>eps_pts = clamp(CleanFwdEPS × 3.5, 0, 1.4)<br/>analyst = clamp((Up−Dn)/(Up+Dn)×1.5 + Beat4Q, −2, +2)<br/>Score = round(clamp((rev_pts + eps_pts)/5.6 × 28 + analyst, 0, 30))</div>
-          <div>Blends live revenue &amp; clean Fwd EPS growth with 30-day analyst EPS revision momentum and 4-quarter beat streak (catches estimate-cut falling knives).</div>
+          <div class="formula-eq">rev_pts = min(4.2, RevGr × 14)<br/>eps_pts = clamp(CleanFwdEPS × 3.5, 0, 1.4)<br/>Score = round(clamp((rev_pts + eps_pts) / 5.6 × 30, 0, 30))</div>
+          <div>Pure revenue &amp; clean forward EPS growth (analyst revisions scored strictly in Pillar D with zero double-counting).</div>
         </div>
         <div class="formula-card">
           <div class="f-head"><span>B. Valuation Discount (Growth-Gated)</span><span class="mono" style="color:var(--z4);">0 – 30 pts</span></div>
-          <div class="formula-eq">vsOwn4Y = 45% P/E + 35% Price/FCF + 20% P/S (vs 4Y med)<br/>gate = clamp((RevGr − 2%) / 8%, 0.45, 1.0)<br/>cheap = (1.6 / max(FwdPE / (RevGr%+FCF%), 0.36)) × gate<br/>Score = round(clamp((cheap + peer + self) / 7.2 × 30, 0, 30))</div>
-          <div>Compares Forward P/E vs sub-industry peers AND blends own 4-year P/E, Price/FCF, and Price/Sales ranges. Full 1.0 gate at ≥10% rev growth.</div>
+          <div class="formula-eq">vsOwn4Y = 45% P/E + 35% Price/FCF + 20% P/S (vs 4Y med)<br/>gate = clamp((RevGr − 2%) / 8%, 0.45, 1.0)<br/>Score = round(clamp((cheap×gate + peer + self) / 7.2 × 30, 0, 30))</div>
+          <div>Compares Forward P/E vs sub-industry peers AND blends own 4-year P/E, Price/FCF, and Price/Sales ranges.</div>
         </div>
         <div class="formula-card">
           <div class="f-head"><span>C. Moat, Cash Flow &amp; Health</span><span class="mono" style="color:var(--z2);">0 – 25 pts</span></div>
-          <div class="formula-eq">Non-Fin: GAAP_FCF + Op/FCFMgn + ROIC(65% now/35% 4Y)<br/>&nbsp;&nbsp;+ 4Y MgnTrend + Buybacks/Dilution + LowDebt (÷5.0 × 25)<br/>Financials: (ROE core + Buybacks/Dilution) ÷ 4.15 × 25</div>
-          <div>Rewards wide-moat ROIC, 4-year margin expansion, and share buybacks while penalizing margin compression and heavy share dilution.</div>
+          <div class="formula-eq">Non-Fin: FCF_Yld + Op/FCFMgn + ROIC + 4Y MgnTrend<br/>&nbsp;&nbsp;+ Buybacks + LowDebt + FCF/NI (+0.30 ≥0.90 | −0.45 &lt;0.65)<br/>Financials: (ROE core + Buybacks/Dilution) ÷ 4.15 × 25</div>
+          <div>Rewards wide-moat ROIC, strong cash conversion (FCF/NI), expanding margins &amp; buybacks while penalizing dilution/leverage.</div>
         </div>
         <div class="formula-card">
-          <div class="f-head"><span>D. Support &amp; Timing + Traps</span><span class="mono" style="color:var(--fg);">0 – 15 pts</span></div>
-          <div class="formula-eq">dd (0→0.7 for −15%→−50%) + 6m floor (0→0.7) + RSI&lt;52 (0→0.6)<br/>Score = round((dd + floor + rsi) / 2.0 × 15)<br/>Traps: −25 cyclical peak · −18 value/debt/FCF trap (Fund 1–99)</div>
-          <div>Smooth linear timing ramps. Trap checks compare each stock to its own sector medians.</div>
+          <div class="f-head"><span>D. Forward Consensus &amp; Revisions + Traps</span><span class="mono" style="color:var(--fg);">0 – 15 pts</span></div>
+          <div class="formula-eq">RevTrend (0–7): 50% 90d FY+1 + 30% 30d FY+1 + 20% 90d FY0<br/>Durability (0–5): FY+1 Rev (0–2.5) + FY+1 EPS (0–2.5)<br/>MarginDir + Beats (0–3): FY+1 OpLev (0–1.5) + 4Q Beats (0–1.5)<br/>Traps: −25 cyclical · −18 value/debt/90d EPS cut ≤−12%</div>
+          <div>100% forward-looking business trajectory &amp; Wall Street revision magnitude; catches estimate-slash value traps.</div>
         </div>
       </div>
       <div class="formula-card" style="margin-top:10px;">
-        <div class="f-head"><span>Technical Timing &amp; Total Conviction (identical in Screener &amp; DCA Optimizer)</span><span class="mono" style="color:var(--z3);">1 – 99 pts</span></div>
-        <div class="formula-eq">Tech = ZoneBase(4X:82, 3X:68, 2X:54, 1X:40, LT:22, ST:10) + Alignment(+10 if W+M 3X/4X, +5 if 2X, −6 if Trim) + WeeklyRSI(+6 if ≤32, +3 if ≤38 in buy zones)<br/>Conviction = round(0.60 × Fund + 0.40 × Tech) · Capped at 42 if Trap</div>
+        <div class="f-head"><span>Technical Score (Location 1–63 + Institutional 3-Signal Exhaustion 0–36) &amp; Geometric Conviction</span><span class="mono" style="color:var(--z3);">1 – 99 pts</span></div>
+        <div class="formula-eq">Location (1–63) = ZoneBase(4X:50, 3X:41, 2X:31, 1X:20, LT:9, ST:2) + Alignment(+8/+5/−5) + WeeklyRSI(+5 ≤32, +2 ≤38)<br/>Exhaustion (0–36, causal) = Vol-Absorb (+16: vol ≥1.5×SMA20 &amp; close ≥50% bar range in last 3w) + RS-Sec (+10: 3w slope ≥−0.5%) + RS-SPY (+10: no new 4w low &amp; 3w slope ≥−0.5%)<br/>&nbsp;&nbsp;States: ≥20 Exhausted · 10–19 Stabilizing · &lt;10 (in 2X–4X) Falling Knife · Capped ≤10 if not pulled back<br/>Tech = clip(Location + Exhaustion, 1, 99) · Conviction = round(Fund<sup>0.55</sup> × Tech<sup>0.45</sup>)<br/>Hard Caps: Trap ≤ 42 · Fund &lt; 55 ≤ 49 · Falling Knife (2X–4X &amp; Exh &lt; 10) ≤ 64</div>
       </div>
       ${exHtml}
     </details>`;
@@ -1361,7 +1492,8 @@ async function bootstrap() {
   }
 
   const m = BOOT.macro;
-  document.getElementById('headerMeta').textContent = `${BOOT.directory.length.toLocaleString()} tickers · As of ${m.as_of}${STATIC_MODE ? ' · Daily static edition' : ''}`;
+  const updTs = BOOT.loaded_at || m.as_of;
+  document.getElementById('headerMeta').textContent = `${BOOT.directory.length.toLocaleString()} tickers · Last updated ${updTs} (close ${m.as_of})${STATIC_MODE ? ' · Static' : ''}`;
   document.getElementById('idxStrip').innerHTML = `
     <span>SPY <strong style="color:var(--fg);">$${m.spy_px.toFixed(0)}</strong> <span class="${m.spy_vs200 >= 0 ? 'c-good' : 'c-bad'}">${fmtPct(m.spy_vs200, true)}</span></span>
     <span class="muted">·</span>
@@ -1369,6 +1501,7 @@ async function bootstrap() {
 
   renderMarketPulse(BOOT.pulse);
   renderSectorRadar();
+  renderMacroStrip();
   renderFunnelStrip();
 
   const sel = document.getElementById('sectorSel');
@@ -1381,7 +1514,7 @@ async function bootstrap() {
   renderDirectoryList();
 }
 
-/* ==================== TAB 1: SCREENER ==================== */
+/* ==================== TAB 1: SCREENER (6-COLUMN DECLUTTERED + CONVICTION TIERS) ==================== */
 function renderScreenerTable() {
   if (!BOOT) return;
   const q = document.getElementById('qSearch').value.trim().toLowerCase();
@@ -1397,7 +1530,12 @@ function renderScreenerTable() {
     const isTrap = !!(s.cyclical_trap || s.value_trap);
     if (!showTraps && isTrap) return false;
     if (sec !== 'ALL' && s.sector !== sec) return false;
-    if (minTier !== 'ALL' && (isTrap || s.score < Number(minTier))) return false;
+    const basisVal = tierBasis === 'fund' ? s.score : (s.conviction ?? s.score);
+    if (minTier === 'PASS') {
+      if (isTrap || basisVal >= 50) return false;
+    } else if (minTier !== 'ALL') {
+      if (isTrap || basisVal < Number(minTier)) return false;
+    }
     if (deepOnly && !['3X DCA', '4X DCA'].includes(s.dca_zone)) return false;
     if (wlOnly && !watchlistTickers.includes(s.ticker)) return false;
     if (q && !`${s.ticker} ${s.short_name} ${s.sector} ${s.industry}`.toLowerCase().includes(q)) return false;
@@ -1405,18 +1543,22 @@ function renderScreenerTable() {
   });
 
   filteredRows.sort((a, b) => {
-    const va = a[sortKey], vb = b[sortKey];
+    const getVal = (row, k) => {
+      if (k === 'fwd_rev_g_y1') return row.fwd_rev_g_y1 ?? row.rev_gr;
+      return row[k];
+    };
+    const va = getVal(a, sortKey), vb = getVal(b, sortKey);
     if (va === null || va === undefined) return 1;
     if (vb === null || vb === undefined) return -1;
     if (typeof va === 'string') return va.localeCompare(vb) * sortDir;
     const diff = (va - vb) * sortDir;
-    return diff !== 0 ? diff : ((b.raw_score || 0) - (a.raw_score || 0));
+    return diff !== 0 ? diff : ((b.score || 0) - (a.score || 0));
   });
 
   document.getElementById('countMeta').textContent = `${filteredRows.length} stocks`;
   const body = document.getElementById('rowsBody');
   if (!filteredRows.length) {
-    body.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:32px; color:var(--fg-3);">No stocks match current filters</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--fg-3);">No stocks match current filters</td></tr>`;
     return;
   }
   if (!selectedTicker || !filteredRows.some(r => r.ticker === selectedTicker)) {
@@ -1425,14 +1567,37 @@ function renderScreenerTable() {
 
   body.classList.remove('rows-enter');
   body.innerHTML = filteredRows.map((s, idx) => {
-    const peerCls = s.vs_peers_pe === null ? 'muted' : (s.vs_peers_pe <= -10 ? 'c-good' : (s.vs_peers_pe > 15 ? 'c-bad' : 'sec-txt'));
-    const selfCls = s.vs_self_val === null ? 'muted' : (s.vs_self_val <= -15 ? 'c-good' : (s.vs_self_val > 15 ? 'c-bad' : 'sec-txt'));
     const isTrap = !!(s.cyclical_trap || s.value_trap);
     const flagTxt = s.cyclical_trap ? '<span class="flag-mark mono">cyc</span>' : (s.value_trap ? '<span class="flag-mark mono">trap</span>' : '');
     const erTxt = earningsChipHtml(s.earnings, true);
     const starTxt = watchlistTickers.includes(s.ticker) ? '<span class="star-mark">★</span>' : '';
     const zCol = ZONE_COLOR[s.dca_zone] || '#f4f4f5';
-    const tr = scoreTier(s.score, isTrap);
+
+    // Valuation sub-line: vs 4Y & vs Peers
+    const selfTxt = (s.vs_self_val !== null && s.vs_self_val !== undefined)
+      ? `<span class="${s.vs_self_val <= -15 ? 'c-good' : (s.vs_self_val > 15 ? 'c-bad' : 'px-sub')}">4Y ${fmtIntPct(s.vs_self_val, true)}</span>` : '';
+    const peerTxt = (s.vs_peers_pe !== null && s.vs_peers_pe !== undefined)
+      ? `<span class="${s.vs_peers_pe <= -10 ? 'c-good' : (s.vs_peers_pe > 15 ? 'c-bad' : 'px-sub')}">P ${fmtIntPct(s.vs_peers_pe, true)}</span>` : '';
+    const valSub = [selfTxt, peerTxt].filter(Boolean).join(' · ') || '—';
+
+    // Forward column: Consensus Fwd Rev Gr primary + 90d EPS Rev % directional secondary
+    const fwdRev = (s.fwd_rev_g_y1 !== null && s.fwd_rev_g_y1 !== undefined) ? s.fwd_rev_g_y1 : s.rev_gr;
+    const rev90 = s.rev_trend_90d_y1;
+    const rev90Html = (rev90 !== null && rev90 !== undefined)
+      ? `<span class="px-sub ${rev90 >= 2 ? 'c-good' : (rev90 <= -3 ? 'c-bad' : '')}" title="90-day FY+1 consensus EPS revision">90d ${fmtPct(rev90, true, 1)}</span>`
+      : `<span class="px-sub">EPS ${fmtIntPct(s.fwd_eps_g_y1 ?? s.fwd_eps_growth, true)}</span>`;
+
+    // DCA & Turn column: Weekly zone pill + Exhaustion state (tooltip lists triggered signals)
+    const em = exhMeta(s.exhaustion_state, s.exhaustion_score);
+    const sigTip = (s.exhaustion_signals && s.exhaustion_signals.length)
+      ? `Exhaustion ${s.exhaustion_score}/36 (${s.exhaustion_state}): ${s.exhaustion_signals.join(' · ')}`
+      : `Exhaustion ${s.exhaustion_score ?? 0}/36 (${s.exhaustion_state || 'Neutral'}) — no signals active`;
+
+    // Conviction column: Hero score + tier badge (Conviction or Fund basis), Fund XX underneath, tooltip shows cap reason
+    const basisScore = tierBasis === 'fund' ? s.score : (s.conviction ?? s.score);
+    const tr = scoreTier(basisScore, isTrap);
+    const capTip = s.conviction_cap_reason ? `Capped: ${s.conviction_cap_reason}` : `Fund ${s.score} · Tech ${s.tech_score} (Loc ${s.location_score} + Exh ${s.exhaustion_score})`;
+
     const delay = idx < 18 ? ` style="animation-delay:${idx * 16}ms"` : '';
     return `
       <tr class="row-item ${s.ticker === selectedTicker ? 'active' : ''}" data-t="${s.ticker}"${delay}>
@@ -1443,13 +1608,20 @@ function renderScreenerTable() {
           </div>
         </td>
         <td class="num mono"><div class="px-cell"><span>$${s.price.toFixed(2)}</span><span class="px-sub">${fmtPct(s.off_52wh, false, 0)}</span></div></td>
-        <td class="num mono">${fmtNum(s.fwd_pe, 'x')}</td>
-        <td class="num mono ${peerCls}">${fmtIntPct(s.vs_peers_pe, true)}</td>
-        <td class="num mono ${selfCls}">${fmtIntPct(s.vs_self_val, true)}</td>
-        <td class="num mono ${s.rev_gr >= 15 ? 'c-good' : 'sec-txt'}">${fmtIntPct(s.rev_gr, true)}</td>
-        <td><span class="zone-cell" style="color:${zCol};"><span class="dot" style="background:${zCol};"></span><span>${s.dca_zone}</span></span></td>
-        <td class="num mono"><div class="px-cell"><span style="font-weight:500; color:${(s.conviction || 0) >= 70 ? 'var(--z3)' : 'var(--fg-2)'};">${s.conviction ?? '—'}</span><span class="px-sub">Tech ${s.tech_score ?? '—'}</span></div></td>
-        <td class="num mono"><span class="score-cell"><span class="tier-badge" style="color:${tr.col};" title="${tr.label}">${tr.grade}</span><span style="font-weight:500; color:${tr.col};">${s.score}</span></span></td>
+        <td class="num mono"><div class="px-cell"><span>${fmtNum(s.fwd_pe, 'x')}</span><span class="px-sub">${valSub}</span></div></td>
+        <td class="num mono"><div class="px-cell"><span class="${(fwdRev ?? 0) >= 15 ? 'c-good' : 'sec-txt'}">${fmtIntPct(fwdRev, true)}</span>${rev90Html}</div></td>
+        <td title="${escHtml(sigTip)}">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <span class="zone-cell" style="color:${zCol};"><span class="dot" style="background:${zCol};"></span><span>${s.dca_zone}</span></span>
+            <span class="exh-tag mono ${em.cls}">${em.short} ${s.exhaustion_score ?? 0}/36</span>
+          </div>
+        </td>
+        <td class="num mono" title="${escHtml(capTip)}">
+          <div class="px-cell">
+            <span class="score-cell"><span class="tier-badge" style="color:${tr.col};">${tr.grade}</span><strong style="font-size:14px; color:${tr.col};">${s.conviction ?? '—'}</strong>${s.conviction_cap_reason ? '<span style="color:var(--zlt); font-size:10px; margin-left:3px;">▾</span>' : ''}</span>
+            <span class="px-sub">Fund ${s.score}</span>
+          </div>
+        </td>
       </tr>`;
   }).join('');
   void body.offsetWidth;
@@ -1467,12 +1639,12 @@ function selectScreenerStock(ticker) {
 }
 
 function renderScoreBreakdown(s) {
-  const p = s.score_parts || { growth: 0, valuation: 0, health: 0, timing: 0, penalty: 0 };
+  const p = s.score_parts || { growth: 0, valuation: 0, health: 0, forward: 0, penalty: 0 };
   const rows = [
     { lbl: 'Growth power', val: p.growth, max: 30, col: 'var(--z3)' },
     { lbl: 'Valuation discount', val: p.valuation, max: 30, col: 'var(--z4)' },
     { lbl: 'Moat, FCF & health', val: p.health, max: 25, col: 'var(--z2)' },
-    { lbl: 'Support & timing', val: p.timing, max: 15, col: 'var(--fg-2)' },
+    { lbl: 'Forward & revisions', val: p.forward ?? p.timing ?? 0, max: 15, col: 'var(--fg-2)' },
   ];
 
   const histBits = [];
@@ -1480,6 +1652,10 @@ function renderScoreBreakdown(s) {
     const rCls = s.roic >= 20 ? 'c-good' : (s.roic < 10 ? 'c-bad' : 'sec-txt');
     const medTip = (s.roic_4y_med !== null && s.roic_4y_med !== undefined) ? ` title="4Y median ROIC: ${s.roic_4y_med.toFixed(0)}%"` : '';
     histBits.push(`<span${medTip}>ROIC <strong class="${rCls}">${s.roic.toFixed(0)}%</strong></span>`);
+  }
+  if (!s.is_fin && s.fcf_to_ni !== null && s.fcf_to_ni !== undefined) {
+    const cCls = s.fcf_to_ni >= 0.90 ? 'c-good' : (s.fcf_to_ni < 0.65 ? 'c-bad' : 'sec-txt');
+    histBits.push(`<span title="Annual Free Cash Flow / Net Income cash conversion ratio">FCF/NI <strong class="${cCls}">${s.fcf_to_ni.toFixed(2)}x</strong></span>`);
   }
   if (s.op_mgn_trend !== null && s.op_mgn_trend !== undefined) {
     const mCls = s.op_mgn_trend >= 1 ? 'c-good' : (s.op_mgn_trend <= -2 ? 'c-bad' : 'sec-txt');
@@ -1490,10 +1666,9 @@ function renderScoreBreakdown(s) {
     const shTip = s.share_cagr_3y < 0 ? 'Net share buybacks per year' : 'Annual share dilution rate';
     histBits.push(`<span title="${shTip}">Shares <strong class="${shCls}">${s.share_cagr_3y > 0 ? '+' : ''}${s.share_cagr_3y.toFixed(1)}%/yr</strong></span>`);
   }
-  if (s.eps_rev_up_30d !== null && s.eps_rev_up_30d !== undefined && (s.eps_rev_up_30d + (s.eps_rev_down_30d || 0)) > 0) {
-    const up = s.eps_rev_up_30d, dn = s.eps_rev_down_30d || 0;
-    const eCls = up > dn ? 'c-good' : (dn > up ? 'c-bad' : 'sec-txt');
-    histBits.push(`<span title="30-day analyst EPS estimate revisions (up vs down, current &amp; next FY)">30d EPS <strong class="${eCls}">+${up}/−${dn}</strong></span>`);
+  if (s.rev_trend_90d_y1 !== null && s.rev_trend_90d_y1 !== undefined) {
+    const eCls = s.rev_trend_90d_y1 >= 2 ? 'c-good' : (s.rev_trend_90d_y1 <= -3 ? 'c-bad' : 'sec-txt');
+    histBits.push(`<span title="90-day FY+1 consensus EPS revision magnitude">90d EPS <strong class="${eCls}">${fmtPct(s.rev_trend_90d_y1, true, 1)}</strong></span>`);
   }
   if (s.eps_beat_4q !== null && s.eps_beat_4q !== undefined && s.eps_beat_n) {
     const bCls = s.eps_beat_4q >= 3 ? 'c-good' : (s.eps_beat_4q <= 1 ? 'c-bad' : 'sec-txt');
@@ -1503,7 +1678,7 @@ function renderScoreBreakdown(s) {
   return `
     <div class="score-box lit">
       <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <span class="moment-title" style="font-size:12px;">Score breakdown (${s.score}/100)</span>
+        <span class="moment-title" style="font-size:12px;">Pure Fundamental Breakdown (${s.score}/99)</span>
         ${p.penalty > 0 ? `<span class="mono c-bad" style="font-size:11px;">-${p.penalty} trap penalty</span>` : `<button type="button" class="btn-link" onclick="openGuideModal()">Formula</button>`}
       </div>
       ${rows.map(r => `
@@ -1586,12 +1761,14 @@ function renderInspector(s) {
   const inWl = watchlistTickers.includes(s.ticker);
   const aligned = s.dca_zone === s.dca_zone_m;
   const isTrap = !!(s.cyclical_trap || s.value_trap);
-  const tr = scoreTier(s.score, isTrap);
+  const heroScore = tierBasis === 'fund' ? s.score : (s.conviction ?? s.score);
+  const tr = scoreTier(heroScore, isTrap);
   const earn = s.earnings || null;
   const plan = buildActionPlan({
-    score: s.score, isTrap, trapText: s.val_reason || s.cyc_reason,
+    score: s.score, conviction: s.conviction, isTrap, trapText: s.val_reason || s.cyc_reason,
     zone: s.dca_zone, zoneM: s.dca_zone_m, aligned, isCrypto: false, isEtf: false,
-    earnings: earn,
+    earnings: earn, exhState: s.exhaustion_state, exhScore: s.exhaustion_score,
+    capReason: s.conviction_cap_reason,
   });
   const earnChip = earningsChipHtml(earn, false);
   const healthTxt = s.is_fin
@@ -1610,8 +1787,8 @@ function renderInspector(s) {
           <div class="insp-sub">${s.short_name} · ${s.industry || s.sector}</div>
         </div>
         <div style="text-align:right;">
-          <div class="mono" style="font-size:21px; font-weight:500; color:${tr.col};"><span class="tier-badge" style="color:${tr.col};">${tr.grade}</span>${s.score}<span class="muted" style="font-size:12px;">/100</span></div>
-          <div class="insp-triad mono">Fund ${s.score} · Tech ${s.tech_score ?? '—'} · Conv <strong style="color:${(s.conviction || 0) >= 70 ? 'var(--z3)' : 'var(--fg)'};">${s.conviction ?? s.score}</strong></div>
+          <div class="mono" style="font-size:21px; font-weight:500; color:${tr.col};"><span class="tier-badge" style="color:${tr.col};">${tr.grade}</span>${s.conviction ?? s.score}<span class="muted" style="font-size:12px;">/99</span></div>
+          <div class="insp-triad mono">Fund ${s.score} · Tech ${s.tech_score ?? '—'} · ${escHtml(s.exhaustion_state || 'Neutral')}</div>
         </div>
       </div>
       <div class="insp-actions">
@@ -1632,6 +1809,7 @@ function renderInspector(s) {
         </div>
       </div>
       ${renderScoreBreakdown(s)}
+      ${renderExhaustionBox(s.location_score, s.exhaustion_score, s.exhaustion_state, s.exhaustion_parts, s.exhaustion_signals, s.tech_score, s.conviction_cap_reason)}
       ${renderValuationBands(s)}
     </div>`;
 }
@@ -1640,7 +1818,7 @@ function renderInspector(s) {
 function renderDirectoryList() {
   if (!BOOT) return;
   const q = document.getElementById('dirSearch').value.trim().toLowerCase();
-  const zf = document.getElementById('dirZoneFilter').value;
+  const zf = dirZoneFilter;
   const isM = dcaTf === 'M';
   document.getElementById('dirTitle').textContent = `All ${BOOT.directory.length} assets (${isM ? 'monthly' : 'weekly'})`;
 
@@ -1648,16 +1826,18 @@ function renderDirectoryList() {
     const z = isM ? d.dca_zone_m : d.dca_zone;
     if (zf === 'WL' && !watchlistTickers.includes(d.ticker)) return false;
     else if (zf === 'CRYPTO' && d.sector !== 'Crypto') return false;
-    else if (zf !== 'ALL' && zf !== 'WL' && zf !== 'CRYPTO' && z !== zf) return false;
+    else if (zf === 'BUY' && !['4X DCA', '3X DCA', '2X DCA'].includes(z)) return false;
+    else if (zf === 'TRIM' && !['Light Trim', 'Strong Trim'].includes(z)) return false;
     if (q && !`${d.ticker} ${d.short_name} ${d.sector} ${d.industry}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  rows.sort((a, b) => ((isM ? b.dca_mult_m : b.dca_mult) - (isM ? a.dca_mult_m : a.dca_mult)) || (a.dd52 - b.dd52));
+  rows.sort((a, b) => ((isM ? b.dca_mult_m : b.dca_mult) - (isM ? a.dca_mult_m : a.dca_mult)) || ((b.conviction || 0) - (a.conviction || 0)) || (a.dd52 - b.dd52));
   document.getElementById('dirCount').textContent = `${rows.length} shown`;
 
   document.getElementById('dirList').innerHTML = rows.slice(0, 120).map(d => {
     const z = isM ? d.dca_zone_m : d.dca_zone;
     const zc = ZONE_COLOR[z] || '#f4f4f5';
+    const em = exhMeta(d.exhaustion_state, d.exhaustion_score);
     return `
       <div class="dir-row ${d.ticker === currentDcaTicker ? 'active' : ''}" onclick="openInDca('${d.ticker}')">
         <div>
@@ -1666,7 +1846,7 @@ function renderDirectoryList() {
         </div>
         <div style="text-align:right;">
           <div class="zone-cell" style="justify-content:flex-end; color:${zc};"><span class="dot" style="background:${zc};"></span><span>${z}</span></div>
-          <div class="mono muted" style="font-size:11px;">${fmtPct(d.dd52, false, 0)} · RSI ${d.w_rsi.toFixed(0)}</div>
+          <div class="mono muted" style="font-size:11px;">${fmtPct(d.dd52, false, 0)} · <span class="${em.cls}">${em.short}</span>${d.conviction ? ` · C${d.conviction}` : ''}</div>
         </div>
       </div>`;
   }).join('');
@@ -1717,16 +1897,23 @@ function updateDcaStarBtn() {
 function renderDcaAction(d, earnings = null) {
   const el = document.getElementById('dcaAction');
   if (!el || !d) return;
-  const c = d.current, meta = d.meta || {}, al = d.alignment || {};
+  const c = d.current, meta = d.meta || {}, al = d.alignment || {}, sc = d.scores || {};
   const isCrypto = d.quality_grade === 'Crypto' || meta.sector === 'Crypto' || d.ticker.endsWith('-USD');
   const isEtf = d.quality_grade === 'ETF / Custom' || meta.sector === 'Index ETF';
   const isTrap = !!(d.trap_warn || meta.cyclical_trap || meta.value_trap);
   const plan = buildActionPlan({
-    score: meta.score, isTrap, trapText: d.trap_warn,
+    score: sc.fundamental ?? meta.score, conviction: sc.conviction ?? meta.conviction,
+    isTrap, trapText: d.trap_warn,
     zone: c.zone, zoneM: al.monthly, aligned: al.aligned,
     isCrypto, isEtf, earnings,
+    exhState: sc.exhaustion_state, exhScore: sc.exhaustion,
+    capReason: sc.conviction_cap_reason,
   });
   const earnHtml = earningsChipHtml(earnings);
+  const exhHtml = renderExhaustionBox(
+    sc.location, sc.exhaustion, sc.exhaustion_state, sc.exhaustion_parts,
+    sc.exhaustion_signals, sc.technical, sc.conviction_cap_reason
+  );
   el.innerHTML = `
     <div class="action-bar lit">
       <div class="action-bar-left">
@@ -1736,13 +1923,16 @@ function renderDcaAction(d, earnings = null) {
         <span class="action-sub">${plan.sub}</span>
       </div>
       ${earnHtml ? `<div>${earnHtml}</div>` : ''}
-    </div>`;
+    </div>
+    ${exhHtml}`;
 }
 
 function renderDcaView(d) {
   const c = d.current, meta = d.meta || {}, sm = d.smart_money_zone, fb = d.fib_zone, al = d.alignment || {};
   const sc = d.scores || { fundamental: meta.score ?? null, technical: meta.tech_score ?? null, conviction: meta.conviction ?? null };
-  const earn = meta.earnings || (BOOT && BOOT.directory ? (BOOT.directory.find(x => x.ticker === d.ticker) || {}).earnings : null) || null;
+  const scrRow = (BOOT && BOOT.stocks) ? BOOT.stocks.find(x => x.ticker === d.ticker) : null;
+  const earn = meta.earnings || (scrRow && scrRow.earnings) || (BOOT && BOOT.directory ? (BOOT.directory.find(x => x.ticker === d.ticker) || {}).earnings : null) || null;
+  const rev90 = meta.rev_trend_90d_y1 ?? (scrRow ? scrRow.rev_trend_90d_y1 : null);
   const tfTxt = d.tf === 'M' ? 'Monthly candles' : 'Weekly candles';
   document.getElementById('dcaChartTitle').innerHTML = `${escHtml(d.ticker)} · ${escHtml(meta.short_name || d.ticker)}${isEarningsSoon(earn) ? ' ' + earningsChipHtml(earn, true) : ''}`;
   document.getElementById('dcaChartSub').textContent = `${tfTxt} · ${d.total_bars} ${d.bar_unit}`;
@@ -1758,8 +1948,9 @@ function renderDcaView(d) {
 
   const zCol = ZONE_COLOR[c.zone] || '#f4f4f5';
   const isTrap = !!(d.trap_warn || meta.cyclical_trap || meta.value_trap);
-  const tr = scoreTier(sc.fundamental, isTrap);
+  const tr = scoreTier(sc.conviction ?? sc.fundamental, isTrap);
   const gradeCol = (d.quality_grade === 'Strong' || d.quality_grade === 'Healthy') ? 'c-good' : ((d.quality_grade === 'Weak' || d.quality_grade === 'Caution') ? 'c-bad' : 'sec-txt');
+  const em = exhMeta(sc.exhaustion_state, sc.exhaustion);
 
   const fibTxt = fb
     ? `Fib .786–.843: $${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}${fb.in_zone ? ' (inside)' : ''}`
@@ -1769,37 +1960,39 @@ function renderDcaView(d) {
        <div class="stat-sub mono">${sm.in_zone ? '<span class="c-good">Inside vol shelf</span>' : `${fmtPct(sm.dist_pct, true)} vs vol shelf`} · ${fibTxt}</div>`
     : `<div class="stat-val mono muted">—</div><div class="stat-sub mono">${fibTxt}</div>`;
 
+  const rev90Chip = (rev90 !== null && rev90 !== undefined)
+    ? ` · 90d EPS <span class="${rev90 >= 2 ? 'c-good' : (rev90 <= -3 ? 'c-bad' : 'sec-txt')}">${fmtPct(rev90, true, 1)}</span>`
+    : '';
+
   let scoreCardHtml = '';
   if (sc.mode === 'combined' && sc.fundamental !== null) {
     scoreCardHtml = `
       <div class="stat-val mono" style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
-        <span style="color:${tr.col};">Fund ${sc.fundamental}</span>
-        <span class="muted" style="font-size:13px;">+</span>
-        <span style="color:${zCol};">Tech ${sc.technical}</span>
-        <span class="muted" style="font-size:13px;">→</span>
-        <span style="color:${sc.conviction >= 70 ? 'var(--z3)' : 'var(--fg)'};">Conv ${sc.conviction}</span>
+        <span class="tier-badge" style="color:${tr.col};">${tr.grade}</span>
+        <span style="color:${tr.col};">Conv ${sc.conviction}</span>
+        <span class="muted" style="font-size:13px;">(Fund ${sc.fundamental} × Tech ${sc.technical})</span>
         ${earningsChipHtml(earn, true)}
       </div>
-      <div class="stat-sub mono"><span class="tier-badge" style="color:${tr.col};">${tr.grade}</span>${meta.fwd_pe ? `${meta.fwd_pe}x Fwd P/E · ` : ''}${d.quality_detail || tr.label}</div>`;
+      <div class="stat-sub mono">${meta.fwd_pe ? `${meta.fwd_pe}x Fwd P/E` : d.quality_grade}${rev90Chip}${sc.conviction_cap_reason ? ` · <span class="c-warn">${escHtml(sc.conviction_cap_reason)}</span>` : ''}</div>`;
   } else if (sc.mode === 'technical_only') {
     scoreCardHtml = `
-      <div class="stat-val mono"><span style="color:${zCol};">Tech ${sc.technical}/100</span> <span class="muted" style="font-size:13px;">· ${d.quality_grade}</span></div>
-      <div class="stat-sub mono">${d.quality_detail || 'Technical timing only (no equity fundamentals)'}</div>`;
+      <div class="stat-val mono"><span style="color:${zCol};">Conv ${sc.conviction ?? sc.technical}/99</span> <span class="muted" style="font-size:13px;">· ${d.quality_grade}</span></div>
+      <div class="stat-sub mono">Loc ${sc.location ?? '—'}/63 + Exh ${sc.exhaustion ?? 0}/36 (${escHtml(sc.exhaustion_state || 'Neutral')})${sc.conviction_cap_reason ? ` · <span class="c-warn">${escHtml(sc.conviction_cap_reason)}</span>` : ''}</div>`;
   } else {
     scoreCardHtml = `
-      <div class="stat-val mono"><span class="${gradeCol}">${d.quality_grade}</span> <span class="muted" style="font-size:13px;">· Tech ${sc.technical ?? '—'}/100</span> ${earningsChipHtml(earn, true)}</div>
-      <div class="stat-sub mono">Not in quality screener${meta.fwd_pe ? ` · ${meta.fwd_pe}x Fwd P/E` : ''}${d.quality_detail ? ` · ${d.quality_detail}` : ''}</div>`;
+      <div class="stat-val mono"><span class="${gradeCol}">${d.quality_grade}</span> <span class="muted" style="font-size:13px;">· Tech ${sc.technical ?? '—'}/99</span> ${earningsChipHtml(earn, true)}</div>
+      <div class="stat-sub mono">Not in quality screener${meta.fwd_pe ? ` · ${meta.fwd_pe}x Fwd P/E` : ''}${rev90Chip}${d.quality_detail ? ` · ${d.quality_detail}` : ''}</div>`;
   }
 
   document.getElementById('dcaSummaryCards').innerHTML = `
     <div class="stat-card lit">
       <div class="stat-lbl">
-        <span>${tfTxt} verdict (Technical)</span>
+        <span>${tfTxt} verdict &amp; turn</span>
         <span style="display:flex; gap:5px; align-items:center;">
           ${al.aligned ? '<span class="align-tag mono">W+M aligned</span>' : `<span class="mono muted" style="font-size:11px;">W: ${al.weekly} · M: ${al.monthly}</span>`}
         </span>
       </div>
-      <div class="stat-val mono" style="color:${zCol};">${c.zone}</div>
+      <div class="stat-val mono" style="display:flex; align-items:baseline; gap:10px;"><span style="color:${zCol};">${c.zone}</span><span style="font-size:14px; color:${em.col};">${escHtml(sc.exhaustion_state || 'Neutral')} ${sc.exhaustion ?? 0}/36</span></div>
       <div class="stat-sub mono">${c.zone_label.split(' · ')[1] || ''} · RSI ${c.rsi}</div>
     </div>
     <div class="stat-card lit">
@@ -1807,7 +2000,7 @@ function renderDcaView(d) {
       ${smHtml}
     </div>
     <div class="stat-card lit">
-      <div class="stat-lbl"><span>Unified Score (Fund + Tech → Conviction)</span></div>
+      <div class="stat-lbl"><span>Geometric Conviction (Fund<sup>0.55</sup> × Tech<sup>0.45</sup>)</span></div>
       ${scoreCardHtml}
     </div>`;
 
@@ -1951,7 +2144,7 @@ async function triggerLiveRefresh() {
 }
 
 const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-document.getElementById('deskSectorRow').addEventListener('click', () => { sectorDrawerOpen = !sectorDrawerOpen; syncSectorDrawerUi(); });
+document.getElementById('macroStripRow').addEventListener('click', () => { macroDrawerOpen = !macroDrawerOpen; syncMacroDrawerUi(); });
 
 /* ==================== WIRE EVENTS ==================== */
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -1964,6 +2157,14 @@ document.getElementById('btnDcaStar').addEventListener('click', () => toggleWatc
 document.getElementById('showFib').addEventListener('change', () => {
   document.getElementById('lblShowFib').classList.toggle('checked', document.getElementById('showFib').checked);
   if (lastDcaData) renderDcaView(lastDcaData);
+});
+document.querySelectorAll('#tierBasisSeg .seg-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    tierBasis = b.dataset.basis;
+    document.querySelectorAll('#tierBasisSeg .seg-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    renderScreenerTable();
+  });
 });
 
 ['qSearch', 'sectorSel', 'tierSel', 'deepOnly', 'wlOnly'].forEach(id => {
@@ -1978,7 +2179,7 @@ document.querySelectorAll('#view-screener thead th[data-k]').forEach(th => {
   th.addEventListener('click', () => {
     const k = th.dataset.k;
     if (sortKey === k) sortDir *= -1;
-    else { sortKey = k; sortDir = ['ticker', 'dca_zone', 'fwd_pe', 'vs_peers_pe', 'vs_self_val'].includes(k) ? 1 : -1; }
+    else { sortKey = k; sortDir = ['ticker', 'fwd_pe'].includes(k) ? 1 : -1; }
     document.querySelectorAll('#view-screener thead th').forEach(x => x.classList.remove('sorted'));
     th.classList.add('sorted');
     renderScreenerTable();
@@ -2141,7 +2342,15 @@ document.querySelectorAll('#dcaYearsSeg .seg-btn').forEach(b => {
     b.classList.add('active'); loadDca();
   });
 });
-['dirSearch', 'dirZoneFilter'].forEach(id => document.getElementById(id).addEventListener('input', renderDirectoryList));
+document.getElementById('dirSearch').addEventListener('input', renderDirectoryList);
+document.querySelectorAll('#dirPills .dir-pill').forEach(p => {
+  p.addEventListener('click', () => {
+    dirZoneFilter = p.dataset.zf;
+    document.querySelectorAll('#dirPills .dir-pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    renderDirectoryList();
+  });
+});
 
 document.addEventListener('keydown', e => {
   const modalOpen = document.getElementById('guideModal').classList.contains('open');

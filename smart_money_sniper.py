@@ -1119,9 +1119,11 @@ renderTable();
 """
 
 
-def run_screener(open_browser: bool = True, start_server: bool = True, force_valuations: bool = False) -> dict:
+def run_screener(open_browser: bool = True, start_server: bool = True, force_valuations: bool = False, offline: bool = False) -> dict:
     os.makedirs(RESULTS_DIR, exist_ok=True)
-    auto_refresh_prices_and_fundamentals()
+    offline = offline or ("--offline" in sys.argv)
+    if not offline:
+        auto_refresh_prices_and_fundamentals()
 
     s_close = pd.read_pickle(os.path.join(DATA_DIR, "sniper_close.pkl"))
     s_vol = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
@@ -1135,7 +1137,13 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
 
     # Upgrade 1: Full equity universe valuations (skip duplicate share classes & crypto!)
     all_tickers = [t for t in s_close.columns if t not in DUPLICATE_SHARE_CLASSES and t not in crypto_set]
-    val_df = load_or_fetch_full_valuations(all_tickers, force=force_valuations)
+    val_pkl = os.path.join(DATA_DIR, "valuations_full.pkl")
+    if offline and os.path.exists(val_pkl):
+        val_df = pd.read_pickle(val_pkl)
+        if "ticker" in val_df.columns:
+            val_df = val_df.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker")
+    else:
+        val_df = load_or_fetch_full_valuations(all_tickers, force=force_valuations)
 
     sector_map = dict(zip(sp_meta["Symbol"], sp_meta["GICS Sector"]))
     sector_map.update({
@@ -1544,7 +1552,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         else:
             vs_self_val = np.nan
 
-        # Historical Moat, Margin Trend, Dilution & Analyst Revision Metrics
+        # Historical Moat, Margin Trend, Dilution, Cash Conversion & Forward Consensus Metrics
         hm = hist_metrics_df.loc[ticker] if (not hist_metrics_df.empty and ticker in hist_metrics_df.index) else {}
         roic_v = float(hm["roic"]) if ("roic" in hm and pd.notna(hm["roic"])) else np.nan
         roic_med = float(hm["roic_4y_med"]) if ("roic_4y_med" in hm and pd.notna(hm["roic_4y_med"])) else np.nan
@@ -1554,7 +1562,24 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         rev_dn = float(hm["eps_rev_down_30d"]) if ("eps_rev_down_30d" in hm and pd.notna(hm["eps_rev_down_30d"])) else np.nan
         beat_4q = float(hm["eps_beat_4q"]) if ("eps_beat_4q" in hm and pd.notna(hm["eps_beat_4q"])) else np.nan
         beat_n = float(hm["eps_beat_n"]) if ("eps_beat_n" in hm and pd.notna(hm["eps_beat_n"])) else np.nan
+        rev_pct_30d_y0 = float(hm["eps_rev_pct_30d_y0"]) if ("eps_rev_pct_30d_y0" in hm and pd.notna(hm["eps_rev_pct_30d_y0"])) else np.nan
+        rev_pct_90d_y0 = float(hm["eps_rev_pct_90d_y0"]) if ("eps_rev_pct_90d_y0" in hm and pd.notna(hm["eps_rev_pct_90d_y0"])) else np.nan
+        rev_pct_30d_y1 = float(hm["eps_rev_pct_30d_y1"]) if ("eps_rev_pct_30d_y1" in hm and pd.notna(hm["eps_rev_pct_30d_y1"])) else np.nan
+        rev_pct_90d_y1 = float(hm["eps_rev_pct_90d_y1"]) if ("eps_rev_pct_90d_y1" in hm and pd.notna(hm["eps_rev_pct_90d_y1"])) else np.nan
+        fwd_rev_y0 = float(hm["fwd_rev_g_y0"]) if ("fwd_rev_g_y0" in hm and pd.notna(hm["fwd_rev_g_y0"])) else np.nan
+        fwd_rev_y1 = float(hm["fwd_rev_g_y1"]) if ("fwd_rev_g_y1" in hm and pd.notna(hm["fwd_rev_g_y1"])) else np.nan
+        fwd_eps_y0 = float(hm["fwd_eps_g_y0"]) if ("fwd_eps_g_y0" in hm and pd.notna(hm["fwd_eps_g_y0"])) else np.nan
+        fwd_eps_y1 = float(hm["fwd_eps_g_y1"]) if ("fwd_eps_g_y1" in hm and pd.notna(hm["fwd_eps_g_y1"])) else np.nan
+        fwd_mgn_d_y1 = float(hm["fwd_margin_delta_y1"]) if ("fwd_margin_delta_y1" in hm and pd.notna(hm["fwd_margin_delta_y1"])) else np.nan
         op_mgn_tr, gross_mgn_tr = mgn_trends.get(ticker, (np.nan, np.nan))
+
+        # Cash conversion (FCF / Net Income) for non-Financials from existing fundamentals.pkl
+        fcf_to_ni = np.nan
+        if not is_fin and not latest_fund.empty and ticker in latest_fund.index:
+            lf_fcf = latest_fund.at[ticker, "fcf"]
+            lf_ni = latest_fund.at[ticker, "net_income"]
+            if pd.notna(lf_fcf) and pd.notna(lf_ni) and float(lf_ni) > 0:
+                fcf_to_ni = float(np.clip(float(lf_fcf) / float(lf_ni), -0.5, 2.0))
 
         # Guard A: Surgical Cyclical / Extended Peak Traps (Extended price + EXPANDED multiple, or extreme spike / Energy low-P/E)
         cyc_reasons = []
@@ -1590,6 +1615,10 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             (np.isfinite(op_m_eff) and op_m_eff < 0.12) or (np.isfinite(best_rg) and best_rg < 0.10)
         ):
             val_reasons.append(f"Wide Trailing/Fwd P/E gap ({trail_pe:.1f}x vs {fwd_pe:.1f}x with thin margin/slow growth)")
+        if np.isfinite(rev_pct_90d_y1) and rev_pct_90d_y1 <= -0.12:
+            val_reasons.append(f"Severe estimate slash ({rev_pct_90d_y1*100:+.1f}% 90d FY+1 EPS rev)")
+        if np.isfinite(fwd_rev_y1) and fwd_rev_y1 < 0.0 and np.isfinite(rev_pct_90d_y1) and rev_pct_90d_y1 < -0.03:
+            val_reasons.append(f"Contracting FY+1 rev ({fwd_rev_y1*100:+.1f}%) with negative EPS rev ({rev_pct_90d_y1*100:+.1f}%)")
         value_trap = len(val_reasons) > 0
         lev_exempt = is_fin or (s_debt_m > 3.0)
 
@@ -1624,20 +1653,10 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         # Full valuation gate at >=10% rev growth (so 10-15% compounders like INTU/ADBE/CRM aren't slashed by 33%!)
         growth_gate = float(np.clip((rg_clean - 0.02) / 0.08, 0.45, 1.0))
 
-        # Pillar A: Growth Power (0-30) — Revenue + Clean Fwd EPS + 30d Analyst EPS Revisions & 4Q Beat Streak
+        # Pillar A: Growth Power (0-30) — Pure Revenue + Clean Fwd EPS growth (no analyst double-counting)
         growth_sc = float(np.clip(rg_clean * 14.0, 0.0, 4.2))
         eps_sc = float(np.clip(np.nan_to_num(fwd_eps_g, nan=0.0) * 3.5, -1.0, 1.4))
-        has_rev = np.isfinite(rev_up) and np.isfinite(rev_dn) and (rev_up + rev_dn) >= 3.0
-        has_beat = np.isfinite(beat_4q) and np.isfinite(beat_n) and beat_n >= 2.0
-        if has_rev or has_beat:
-            rev_nudge = ((rev_up - rev_dn) / (rev_up + rev_dn)) * 1.5 if has_rev else 0.0
-            beat_rate = (beat_4q / beat_n) if has_beat else 0.5
-            beat_nudge = 1.0 if beat_rate >= 0.99 else (0.5 if beat_rate >= 0.75 else (-0.5 if beat_rate <= 0.25 else 0.0))
-            analyst_nudge = float(np.clip(rev_nudge + beat_nudge, -2.0, 2.0))
-            p_growth_f = float(np.clip((growth_sc + max(0.0, eps_sc)) / 5.6 * 28.0 + analyst_nudge, 0.0, 30.0))
-        else:
-            analyst_nudge = 0.0
-            p_growth_f = float(np.clip((growth_sc + max(0.0, eps_sc)) / 5.6 * 30.0, 0.0, 30.0))
+        p_growth_f = float(np.clip((growth_sc + max(0.0, eps_sc)) / 5.6 * 30.0, 0.0, 30.0))
 
         # Pillar B: Valuation Discount (0-30) — growth-gated; blends 4Y P/E + 4Y P/FCF + 4Y P/S + vs Peers
         cheap_sc = ((1.6 / max(pe_to_power, 0.36)) if np.isfinite(pe_to_power) else 0.0) * growth_gate
@@ -1645,7 +1664,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         self_sc = (float(np.clip(-vs_self_val * 3.8, -1.8, 2.2)) if np.isfinite(vs_self_val) else 0.0) * growth_gate
         p_val_f = float(np.clip((cheap_sc + peer_sc + self_sc) / 7.2 * 30.0, 0.0, 30.0))
 
-        # Pillar C: Moat, Cash Flow & Health (0-25) — GAAP FCF + Margins + ROIC + 4Y Margin Trend + Buybacks/Dilution + Debt
+        # Pillar C: Moat, Cash Flow & Health (0-25) — GAAP FCF + Margins + ROIC + 4Y Margin Trend + Buybacks/Dilution + Cash Conversion + Debt
         share_nudge = float(np.clip(-share_cagr * 12.0, -0.50, 0.35)) if np.isfinite(share_cagr) else 0.0
         mgn_nudge = float(np.clip(op_mgn_tr * 5.0, -0.45, 0.35)) if np.isfinite(op_mgn_tr) else 0.0
         if is_fin:
@@ -1657,33 +1676,74 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             fcf_sc = float(np.clip(np.nan_to_num(fcf_y, nan=0.0) * 18.0, -1.5, 1.8))
             qual_sc = float(np.clip(np.nan_to_num(op_m_eff, nan=0.0), 0.0, 0.42) * 2.15 + np.clip(np.nan_to_num(fcf_m, nan=0.0), 0.0, 0.35) * 1.60)
             debt_sc = float(np.clip((1.5 - net_debt_eb) * 0.35, -0.8, 0.50)) if (not lev_exempt and np.isfinite(net_debt_eb)) else 0.0
+            if np.isfinite(fcf_to_ni):
+                conv_nudge = 0.30 if fcf_to_ni >= 0.90 else (0.0 if fcf_to_ni >= 0.65 else -0.45)
+                conv_denom = 0.30
+            else:
+                conv_nudge = 0.0
+                conv_denom = 0.0
             if np.isfinite(roic_v):
                 roic_eff = (0.65 * roic_v + 0.35 * roic_med) if np.isfinite(roic_med) else roic_v
                 roic_sc = float(np.clip(roic_eff * 3.2, -0.3, 1.05))
-                raw_h = max(0.0, fcf_sc) + qual_sc + roic_sc + mgn_nudge + share_nudge + max(-0.4, debt_sc)
-                p_health_f = float(np.clip(raw_h / 5.0 * 25.0, 0.0, 25.0))
+                raw_h = max(0.0, fcf_sc) + qual_sc + roic_sc + mgn_nudge + share_nudge + conv_nudge + max(-0.4, debt_sc)
+                p_health_f = float(np.clip(raw_h / (5.0 + conv_denom) * 25.0, 0.0, 25.0))
             else:
-                raw_h = max(0.0, fcf_sc) + qual_sc + mgn_nudge + share_nudge + max(-0.4, debt_sc)
-                p_health_f = float(np.clip(raw_h / 4.2 * 25.0, 0.0, 25.0))
+                raw_h = max(0.0, fcf_sc) + qual_sc + mgn_nudge + share_nudge + conv_nudge + max(-0.4, debt_sc)
+                p_health_f = float(np.clip(raw_h / (4.2 + conv_denom) * 25.0, 0.0, 25.0))
 
-        # Pillar D: Support & Timing (0-15) — smooth linear ramps, zero binary cliffs, zero anti-value bias
-        dd_pts = float(np.clip((-dd - 0.15) / 0.35, 0.0, 1.0)) * 0.7 if np.isfinite(dd) else 0.0
-        supp_pts = float(np.clip((0.20 - dist_supp) / 0.18, 0.0, 1.0)) * 0.7 if np.isfinite(dist_supp) else 0.0
-        rsi_pts = float(np.clip((52.0 - r14) / 22.0, 0.0, 1.0)) * 0.6 if np.isfinite(r14) else 0.0
-        p_timing_f = float(np.clip((dd_pts + supp_pts + rsi_pts) / 2.0 * 15.0, 0.0, 15.0))
+        # Pillar D: Forward Consensus & Revision Momentum (0-15) — 100% fundamental, zero technical double-counting!
+        # 1. Revision Trend (0-7 pts)
+        rt_parts = []
+        if np.isfinite(rev_pct_90d_y1):
+            rt_parts.append((0.50, rev_pct_90d_y1))
+        if np.isfinite(rev_pct_30d_y1):
+            rt_parts.append((0.30, rev_pct_30d_y1))
+        if np.isfinite(rev_pct_90d_y0):
+            rt_parts.append((0.20, rev_pct_90d_y0))
+        if rt_parts:
+            rev_trend_blend = sum(w * v_rt for w, v_rt in rt_parts) / sum(w for w, _ in rt_parts)
+            rev_trend_pts = float(np.clip((rev_trend_blend + 0.10) / 0.20 * 7.0, 0.0, 7.0))
+        elif np.isfinite(rev_up) and np.isfinite(rev_dn) and (rev_up + rev_dn) >= 3.0:
+            rev_trend_blend = np.nan
+            breadth_r = (rev_up - rev_dn) / (rev_up + rev_dn)
+            rev_trend_pts = float(np.clip((breadth_r + 1.0) / 2.0 * 7.0, 0.0, 7.0))
+        else:
+            rev_trend_blend = np.nan
+            rev_trend_pts = 3.5
+
+        # 2. Forward Multi-Year Growth Durability (0-5 pts)
+        rev_y1_eff = fwd_rev_y1 if np.isfinite(fwd_rev_y1) else best_rg
+        eps_y1_eff = fwd_eps_y1 if np.isfinite(fwd_eps_y1) else fwd_eps_g
+        rev_dur_pts = float(np.clip(rev_y1_eff / 0.15 * 2.5, 0.0, 2.5)) if np.isfinite(rev_y1_eff) else 0.0
+        eps_dur_pts = float(np.clip(eps_y1_eff / 0.20 * 2.5, 0.0, 2.5)) if np.isfinite(eps_y1_eff) else 0.0
+
+        # 3. Forward Margin Direction + Beat Consistency (0-3 pts)
+        if np.isfinite(fwd_mgn_d_y1):
+            fwd_mgn_pts = 1.5 if fwd_mgn_d_y1 >= 0.03 else (0.75 if fwd_mgn_d_y1 >= 0.0 else 0.0)
+        else:
+            fwd_mgn_pts = 0.0
+        beat_rate = (beat_4q / beat_n) if (np.isfinite(beat_4q) and np.isfinite(beat_n) and beat_n > 0) else np.nan
+        if np.isfinite(beat_n) and beat_n >= 3.0 and np.isfinite(beat_rate) and beat_rate >= 0.75:
+            beat_pts = 1.5
+        elif np.isfinite(beat_n) and beat_n >= 2.0 and np.isfinite(beat_rate) and beat_rate >= 0.50:
+            beat_pts = 0.75
+        else:
+            beat_pts = 0.0
+
+        p_forward_f = float(np.clip(rev_trend_pts + rev_dur_pts + eps_dur_pts + fwd_mgn_pts + beat_pts, 0.0, 15.0))
 
         p_growth = int(round(p_growth_f))
         p_val = int(round(p_val_f))
         p_health = int(round(p_health_f))
-        p_timing = int(round(p_timing_f))
+        p_forward = int(round(p_forward_f))
         trap_deduct = (25 if cyclical_trap else 0) + (18 if value_trap else 0)
-        total_score = float(p_growth_f + p_val_f + p_health_f + p_timing_f - trap_deduct)
-        score_100 = int(np.clip(p_growth + p_val + p_health + p_timing - trap_deduct, 1, 99))
+        total_score = float(p_growth_f + p_val_f + p_health_f + p_forward_f - trap_deduct)
+        score_100 = int(np.clip(p_growth + p_val + p_health + p_forward - trap_deduct, 1, 99))
         score_parts = {
             "growth": p_growth,
             "valuation": p_val,
             "health": p_health,
-            "timing": p_timing,
+            "forward": p_forward,
             "penalty": trap_deduct,
         }
 
@@ -1742,6 +1802,17 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             "eps_rev_down_30d": int(round(rev_dn)) if np.isfinite(rev_dn) else None,
             "eps_beat_4q": int(round(beat_4q)) if np.isfinite(beat_4q) else None,
             "eps_beat_n": int(round(beat_n)) if np.isfinite(beat_n) else None,
+            "rev_trend_30d_y0": _r(rev_pct_30d_y0, 100),
+            "rev_trend_90d_y0": _r(rev_pct_90d_y0, 100),
+            "rev_trend_30d_y1": _r(rev_pct_30d_y1, 100),
+            "rev_trend_90d_y1": _r(rev_pct_90d_y1, 100),
+            "rev_trend_blend": _r(rev_trend_blend, 100),
+            "fwd_rev_g_y0": _r(fwd_rev_y0, 100),
+            "fwd_rev_g_y1": _r(fwd_rev_y1, 100),
+            "fwd_eps_g_y0": _r(fwd_eps_y0, 100),
+            "fwd_eps_g_y1": _r(fwd_eps_y1, 100),
+            "fwd_margin_delta_y1": _r(fwd_mgn_d_y1, 100),
+            "fcf_to_ni": _r(fcf_to_ni),
             "hist_pe_low": _r(hist_pe_low),
             "hist_pe_med": _r(hist_pe_med),
             "hist_pe_high": _r(hist_pe_high),

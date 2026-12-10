@@ -19,7 +19,7 @@ import shutil
 import sys
 import time
 
-from dca_engine import SECTOR_ETF_MAP, build_dca_chart_payload
+from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload
 from news_engine import load_or_fetch_earnings_map
 from web_app import AppState, BASE_DIR, DATA_DIR, UI_HTML_PATH
 
@@ -99,6 +99,14 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 
     # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)
+    spy_w = state.benchmarks["close"]["SPY"].dropna().resample("W-FRI").last() if "SPY" in state.benchmarks.get("close", {}) else None
+    se_c = state.sector_etfs.get("close") if isinstance(state.sector_etfs, dict) else None
+    sec_w_map = {}
+    if se_c is not None and not se_c.empty:
+        for gics, etf_sym in SECTOR_TO_ETF.items():
+            if etf_sym in se_c.columns:
+                sec_w_map[gics] = se_c[etf_sym].dropna().resample("W-FRI").last()
+
     if screener_only:
         all_tickers = [s["ticker"] for s in state.screener_payload.get("stocks", [])]
     else:
@@ -114,8 +122,9 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             continue
         meta = dict(meta)
         meta["earnings"] = earn_map.get(tkr)
-        w_pay = build_dca_chart_payload(ohlcv, ticker=tkr, tf="W", years=10.0, stock_meta=meta, val_df=state.val_df)
-        m_pay = build_dca_chart_payload(ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df)
+        sec_w = sec_w_map.get(str(meta.get("sector") or ""))
+        w_pay = build_dca_chart_payload(ohlcv, ticker=tkr, tf="W", years=10.0, stock_meta=meta, val_df=state.val_df, spy_w_close=spy_w, sec_w_close=sec_w)
+        m_pay = build_dca_chart_payload(ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df, spy_w_close=spy_w, sec_w_close=sec_w)
         _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
         built_dca += 1
         if idx % 300 == 0 or idx == len(all_tickers):
