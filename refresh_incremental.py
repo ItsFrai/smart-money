@@ -59,6 +59,8 @@ def _load_earnings() -> dict:
 
 def _recalc_earnings_days(earn_tickers: dict, today: pd.Timestamp) -> None:
     for info in earn_tickers.values():
+        if not isinstance(info, dict):
+            continue
         dt_s = info.get("date")
         if not dt_s:
             continue
@@ -81,7 +83,7 @@ def _select_targets(
     roll_earn: list[str] = []
 
     for tkr, info in earn_tickers.items():
-        if tkr not in eq_set:
+        if tkr not in eq_set or not isinstance(info, dict):
             continue
         dt = pd.to_datetime(info.get("date"), errors="coerce")
         if pd.isna(dt):
