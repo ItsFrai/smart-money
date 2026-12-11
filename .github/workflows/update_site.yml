@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
   schedule:
-    # Mon-Fri at 22:15 UTC (5:15 PM ET after US market close)
+    # Mon-Fri at 22:15 UTC (5:15 PM EST / 6:15 PM EDT after US market close)
     - cron: "15 22 * * 1-5"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -38,7 +38,21 @@ jobs:
         if: github.event_name != 'push'
         run: pip install -r requirements.txt
 
-      - name: Refresh universe prices, fundamentals, and 11 sector ETFs
+      - name: Get cache month key
+        if: github.event_name != 'push'
+        id: cache_key
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache annual fundamentals (avoids 1,525 Yahoo statement scrapes daily)
+        if: github.event_name != 'push'
+        uses: actions/cache@v4
+        with:
+          path: data/fundamentals.pkl
+          key: fundamentals-${{ runner.os }}-${{ steps.cache_key.outputs.month }}
+          restore-keys: |
+            fundamentals-${{ runner.os }}-
+
+      - name: Refresh universe prices, valuations, and 11 sector ETFs
         if: github.event_name != 'push'
         run: python expand_universe.py
 
@@ -53,6 +67,24 @@ jobs:
       - name: Export static GitHub Pages bundle
         if: github.event_name != 'push'
         run: python build_static_site.py
+
+      - name: Verify refreshed bootstrap timestamps
+        if: github.event_name != 'push'
+        run: |
+          python -c "import json; d=json.load(open('docs/data/bootstrap.json')); print('loaded_at:', d.get('loaded_at'), '| as_of:', d.get('macro',{}).get('as_of'), '| stocks:', len(d.get('stocks',[])))"
+
+      - name: Commit refreshed data back to main
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ results/screener_data.json data/earnings_dates.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh Smart Money market data [skip ci]"
+            git push
+          else
+            echo "No data changes to commit."
+          fi
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
