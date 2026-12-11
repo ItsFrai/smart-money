@@ -38,47 +38,51 @@ jobs:
         if: github.event_name != 'push'
         run: pip install -r requirements.txt
 
-      - name: Get cache month key
+      - name: Mark committed metadata caches fresh before OHLCV pull
         if: github.event_name != 'push'
-        id: cache_key
-        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        run: |
+          for f in data/fundamentals.pkl data/valuations_full.pkl data/history_metrics.pkl; do
+            [ -s "$f" ] && touch "$f"
+          done
 
-      - name: Cache annual fundamentals (avoids 1,525 Yahoo statement scrapes daily)
-        if: github.event_name != 'push'
-        uses: actions/cache@v4
-        with:
-          path: data/fundamentals.pkl
-          key: fundamentals-${{ runner.os }}-${{ steps.cache_key.outputs.month }}
-          restore-keys: |
-            fundamentals-${{ runner.os }}-
-
-      - name: Refresh universe prices, valuations, and 11 sector ETFs
+      - name: Refresh daily OHLCV prices, benchmarks, VIX, and 11 sector ETFs
         if: github.event_name != 'push'
         run: python expand_universe.py
 
-      - name: Fetch 4Y ROIC, dilution, and analyst EPS revisions
+      - name: Incremental post-earnings (1-4d) & rolling trickle metadata refresh
         if: github.event_name != 'push'
-        run: python fetch_history_metrics.py --force
+        run: python refresh_incremental.py 40
 
-      - name: Run Smart Money Screener
+      - name: Run Smart Money Screener (live prices + updated metadata)
         if: github.event_name != 'push'
-        run: python smart_money_sniper.py --no-server --no-browser
+        run: python smart_money_sniper.py --no-server --no-browser --offline
 
       - name: Export static GitHub Pages bundle
         if: github.event_name != 'push'
-        run: python build_static_site.py
+        run: python build_static_site.py --no-earnings
 
-      - name: Verify refreshed bootstrap timestamps
+      - name: Verify data quality (abort if degraded)
         if: github.event_name != 'push'
         run: |
-          python -c "import json; d=json.load(open('docs/data/bootstrap.json')); print('loaded_at:', d.get('loaded_at'), '| as_of:', d.get('macro',{}).get('as_of'), '| stocks:', len(d.get('stocks',[])))"
+          python - <<'EOF'
+          import json, sys
+          d = json.load(open("docs/data/bootstrap.json"))
+          stocks = d.get("stocks", [])
+          directory = d.get("directory", [])
+          pe_ok = sum(1 for s in stocks if s.get("fwd_pe") is not None) / max(len(stocks), 1)
+          roic_ok = sum(1 for s in stocks if s.get("roic") is not None) / max(len(stocks), 1)
+          print(f"loaded_at: {d.get('loaded_at')} | as_of: {d.get('macro',{}).get('as_of')} | dir: {len(directory)} | stocks: {len(stocks)} | fwd_pe: {pe_ok:.0%} | roic: {roic_ok:.0%}")
+          if len(directory) < 1450 or len(stocks) < 280 or pe_ok < 0.85 or roic_ok < 0.50:
+              print("ABORT: Data coverage degraded; refusing to overwrite live site.")
+              sys.exit(1)
+          EOF
 
       - name: Commit refreshed data back to main
         if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/ results/screener_data.json data/earnings_dates.json
+          git add docs/ results/screener_data.json data/earnings_dates.json data/fundamentals.pkl data/valuations_full.pkl data/history_metrics.pkl
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh Smart Money market data [skip ci]"
             git push

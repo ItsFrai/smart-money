@@ -4,8 +4,11 @@ __pycache__/
 .agents/
 .hf_space_stage/
 
-# Large local price/fundamental caches (rebuilt automatically by GitHub Actions on daily schedule)
+# Large local price caches (rebuilt daily in ~2 min by GitHub Actions via bulk yf.download)
 data/*.pkl
+!data/fundamentals.pkl
+!data/valuations_full.pkl
+!data/history_metrics.pkl
 data/custom_tickers/
 
 # Local research & legacy backtest artifacts
