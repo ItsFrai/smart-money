@@ -29,8 +29,8 @@ A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GIC
 | `expand_universe.py` | Refreshes daily OHLCV prices (`1,525+` equities + optional `data/custom_tickers.txt`), `benchmarks.pkl`, `sector_etfs.pkl`, `bear_indices.pkl` (`1995–present`), and `macro_assets.pkl`. |
 | `fetch_history_metrics.py` | Fetches 4Y valuation bands, ROIC, margin trends, EPS revisions, and forward consensus growth (`--backfill-missing` for throttled full-universe backfill). |
 | `refresh_incremental.py` | Daily post-earnings (1–4d) and rolling trickle metadata refresh used in GitHub Actions. |
-| `smart_money_sniper.py` | Computes Pure Fundamental Scores, Valuation tables, Trap guards, and Geometric Conviction for all equities. |
-| `dca_engine.py` | Computes Weekly/Monthly DCA zones, continuous Location + Selling Exhaustion, Fib `.786–.843` zones, `score_series`, and `daily_score_series`. |
+| `smart_money_sniper.py` | Computes Pure Fundamental Scores, Valuation tables, and Trap guards for all equities (Conviction is combined with the technical scores in `dca_engine.py`). |
+| `dca_engine.py` | Computes Weekly/Monthly DCA zones, continuous Location + Selling Exhaustion, Geometric Conviction, Fib `.786–.843` zones, `score_series`, and `daily_score_series`. |
 | `macro_pulse.py` | Builds the `Market Pulse` payload (Climate, Temperature, Monthly Bear Signal, Sentiment, VIX, Breadth, Sectors, Cross-Assets). |
 | `build_static_site.py` | Exports `docs/index.html` (synced from `web_ui.html`), `docs/data/bootstrap.json` (`< 1.5 MB`), and per-ticker `docs/data/dca/<TICKER>.json` payloads. |
 | `validate_conviction.py` | Walk-forward A/B validation (`2015–2026`), PIT Conviction monotonicity, 4-regime robustness (`2022` bear test), 1-week score stability, and an honest-edge summary (non-overlapping trades, excess over SPY and over random stocks on the same dates). Its raw-return tables are diagnostics, not performance claims. |

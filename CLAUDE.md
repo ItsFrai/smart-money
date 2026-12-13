@@ -1,0 +1,43 @@
+# SmartMoney: notes for Claude
+
+Personal investing dashboard, planned to become a paid product. Scores are research, not advice.
+
+## Rules
+- Never push to `main` or merge without the owner's OK: `main` deploys the live site.
+- One branch and one pull request per change.
+- Any change to scoring logic needs a test.
+- Robinhood access is read-only. Never place, change or cancel trades.
+
+## Running things
+- Tests: `python -m pytest tests` (or `python -m unittest discover tests` for the stdlib-only scoring tests).
+  Tests use synthetic data and never read `data/`. Install `requirements.txt` first: the fundamentals
+  files are Parquet now, so pandas needs `pyarrow`.
+- `tests/golden/directory.json` pins Universe scores. After an intended scoring change, regenerate it
+  with `UPDATE_GOLDEN=1 python -m pytest tests/test_directory_golden.py` and explain the diff in the PR.
+- The pipeline rewrites tracked data files (`data/*.pkl`, `results/screener_data.json`, `docs/index.html`).
+  Don't commit those from a feature branch. Never edit `data/signal_ledger.csv` by hand.
+
+## Scoring gotchas
+- **Two copies of the history (PIT) Fundamental score.** `dca_engine.compute_pit_fund_for_dates`
+  (charts) and `validate_conviction._build_pit_fund_scores` (backtests) must give identical numbers.
+  Both use the shared `pit_trap_flags` and `pit_quality_cap` helpers; change those, not one copy.
+- **History score is not the live score.** Live uses analyst estimates, leverage and revisions that
+  history doesn't have, so the history line on the chart only approximates the live number
+  (correlation about 0.5 on the full universe). Don't promise users they match.
+- **One A+ rule.** A+ = qualified setup, no trap, Conviction >= 70, Exhaustion >= 10. It is used by the
+  A+ filter, the tier badge (`isFullAplus` in `web_ui.html`), the "New A+" trigger and the signal
+  ledger. A 70+ score that misses the rest shows as "A".
+- **RSI with no down moves is 100, not 50.** Use `dca_engine.rsi_from_wilder_avgs` for any new
+  pandas RSI. Warm-up bars stay at a neutral 50.
+- **Daily RSI in the Universe list must match the chart.** Use `daily_rsi_matrix`, which drops
+  missing days before differencing, like the chart path does.
+- **Bull Div needs confirmed lows.** The latest bar is never a pivot.
+- **Don't key caches on `id()` alone.** Python reuses ids of freed objects; use `_identity_cache_get/put`
+  (weak-reference checked) in `dca_engine.py`.
+- **Fib zone exists twice** (`detect_fib_smart_money_zone` in Python and `computeFibZoneJS` in
+  `web_ui.html`). Change both and compare them on the same candles.
+- **"Shrinking forward EPS" trap.** Trailing EPS is GAAP and forward EPS is adjusted, so a big gap
+  alone is common for growers (AMZN, GOOGL). The trap only fires when estimates are being cut,
+  FY+1 revenue is shrinking, or sales growth is under 3% (`is_shrinking_eps_trap`).
+- **pandas column names.** Don't name DataFrame columns `lt`, `gt`, `pt` etc. and read them as
+  attributes: `df.lt` is the "less than" method, not your column. Use `df["lt"]`.

@@ -62,7 +62,7 @@
   "exhaustion_score": 24,
   "exhaustion_state": "Exhausted",
   "location_score": 51,
-  "new_trigger": true,
+  "new_trigger": false,
   "tech_score": 75
  },
  "T005": {

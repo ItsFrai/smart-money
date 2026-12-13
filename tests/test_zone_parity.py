@@ -33,8 +33,8 @@ def test_live_bar_matches_chart_on_established_tickers(seed):
     assert bad == []
 
 
-@pytest.mark.xfail(strict=True, reason="Known drift: with no down bar yet the chart uses RSI 50, the live bar 100")
 def test_live_bar_matches_chart_when_no_down_bar_yet():
+    # Was a known drift (chart RSI 50 vs live bar 100); fixed by dca_engine.rsi_from_wilder_avgs.
     assert _incremental_mismatches(weekly_ohlcv(0, 60, rally_start=True), "W") == []
 
 

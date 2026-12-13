@@ -202,8 +202,10 @@ class AppState:
                 s["exhaustion_parts"] = d["exhaustion_parts"] if d else {"vol": 0, "rs_sec": 0, "rs_spy": 0}
                 s["exhaustion_capped"] = d["exhaustion_capped"] if d else False
                 s["tech_score"] = d["tech_score"] if d else 20
-                s["conviction"] = d["conviction"] if d else s["score"]
-                s["conviction_cap_reason"] = d["conviction_cap_reason"] if d else None
+                # No directory entry means no price-based scores: show "no conviction" rather than
+                # passing the Fundamental score off as Conviction.
+                s["conviction"] = d["conviction"] if d else None
+                s["conviction_cap_reason"] = d["conviction_cap_reason"] if d else "No price data in the Universe directory"
                 s["new_trigger"] = bool(d.get("new_trigger")) if d else False
                 s["trigger_reason"] = d.get("trigger_reason") if d else None
                 s["daily_rsi"] = d.get("daily_rsi") if d else None
