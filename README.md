@@ -4,6 +4,8 @@
 
 A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GICS sector ETFs, 4 major index ETFs, and 3 cryptos** (`BTC-USD`, `ETH-USD`, `SOL-USD`), auto-updated every weekday after US market close via GitHub Actions.
 
+> **Research, not investment advice.** Scores and DCA zones describe business quality and how far a stock has pulled back. A 2015–2026 backtest (next-day entry, 0.1% cost per side, one open trade per stock) found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or median returns as performance claims; the only performance record is the forward `data/signal_ledger.csv`, reported as excess return over SPY once enough independent entries have matured.
+
 ## Architecture Overview
 
 - **Tab 1 — `Market Pulse` (`macro_pulse.py`):**
@@ -31,7 +33,7 @@ A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GIC
 | `dca_engine.py` | Computes Weekly/Monthly DCA zones, continuous Location + Selling Exhaustion, Fib `.786–.843` zones, `score_series`, and `daily_score_series`. |
 | `macro_pulse.py` | Builds the `Market Pulse` payload (Climate, Temperature, Monthly Bear Signal, Sentiment, VIX, Breadth, Sectors, Cross-Assets). |
 | `build_static_site.py` | Exports `docs/index.html` (synced from `web_ui.html`), `docs/data/bootstrap.json` (`< 1.5 MB`), and per-ticker `docs/data/dca/<TICKER>.json` payloads. |
-| `validate_conviction.py` | Strictly causal walk-forward A/B validation (`2015–2026`), PIT Conviction monotonicity, 4-regime robustness (`2022` bear test), and 1-week score stability audit. |
+| `validate_conviction.py` | Walk-forward A/B validation (`2015–2026`), PIT Conviction monotonicity, 4-regime robustness (`2022` bear test), 1-week score stability, and an honest-edge summary (non-overlapping trades, excess over SPY and over random stocks on the same dates). Its raw-return tables are diagnostics, not performance claims. |
 | `validate_bear_signal.py` | `1995–present` Monthly Bear Signal audit across `^GSPC`, `^NDX`, `^RUT`, and `^DJI` (2000, 2008, 2020, 2022 vs. corrections). |
 
 ## Running Locally (Live Refresh Mode)
