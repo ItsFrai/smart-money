@@ -31,7 +31,7 @@ from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
 from expand_universe import _fetch_one_fundamentals
 from fetch_history_metrics import HIST_METRICS_PATH, REQUIRED_COLS, fetch_one_history
 from fetch_valuations import VAL_FULL_PATH, _fetch_one as fetch_one_valuation
-from news_engine import get_earnings
+from news_engine import fetch_earnings_date, get_earnings
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -76,6 +76,64 @@ def _recalc_earnings_days(earn_tickers: dict, today: pd.Timestamp) -> None:
         if pd.notna(dt):
             info["days"] = int((dt.normalize() - today).days)
             info["soon"] = bool(0 <= info["days"] <= 7)
+
+
+def merge_earnings_entry(old: dict | None, new: dict, today: pd.Timestamp) -> dict:
+    """Store a newly fetched next-earnings entry without losing the report that just happened.
+
+    When the cached date is already in the past and the new date is later, the old date is kept
+    as `last_date`, so the post-earnings refresh can still find stocks whose EPS predates their
+    latest report after the next date has rolled in.
+    """
+    out = dict(new)
+    if isinstance(old, dict):
+        old_dt = pd.to_datetime(old.get("date"), errors="coerce")
+        new_dt = pd.to_datetime(new.get("date"), errors="coerce")
+        if pd.notna(old_dt) and pd.notna(new_dt) and old_dt.normalize() <= today and new_dt > old_dt:
+            out["last_date"] = old_dt.strftime("%Y-%m-%d")
+        elif old.get("last_date") and "last_date" not in out:
+            out["last_date"] = old["last_date"]
+    return out
+
+
+def earnings_from_valuations(
+    val_df: pd.DataFrame,
+    earn_tickers: dict,
+    equities: list[str],
+    today: pd.Timestamp,
+) -> int:
+    """Fill missing earnings dates from the `valuations_full` table's `earnings_ts` (zero network calls).
+
+    `fetch_valuations` already stores Yahoo's earningsTimestamp for every refreshed row, so any
+    upcoming date there is used for tickers the calendar backfill has not reached yet.
+    """
+    if val_df.empty or "earnings_ts" not in val_df.columns or "ticker" not in val_df.columns:
+        return 0
+    eq_set = set(equities)
+    added = 0
+    for _, r in val_df.iterrows():
+        tkr = str(r["ticker"]).strip().upper()
+        if tkr not in eq_set:
+            continue
+        cur = earn_tickers.get(tkr)
+        if isinstance(cur, dict) and cur.get("date"):
+            cur_dt = pd.to_datetime(cur.get("date"), errors="coerce")
+            if pd.notna(cur_dt) and cur_dt.normalize() >= today:
+                continue
+        ts = r.get("earnings_ts")
+        try:
+            ts_f = float(ts)
+        except (TypeError, ValueError):
+            continue
+        if not np.isfinite(ts_f) or ts_f <= 0:
+            continue
+        d = pd.Timestamp(ts_f, unit="s", tz="UTC").tz_convert("America/New_York").tz_localize(None).normalize()
+        if d < today:
+            continue
+        entry = {"date": d.strftime("%Y-%m-%d"), "days": int((d - today).days), "eps_est": None, "source": "valuations"}
+        earn_tickers[tkr] = merge_earnings_entry(cur, entry, today)
+        added += 1
+    return added
 
 
 def _load_actionable_sets(
@@ -181,6 +239,7 @@ def _select_targets(
     top150_conv_set: set[str] | None = None,
     conv_map: dict[str, int] | None = None,
     scr_set: set[str] | None = None,
+    post_earn_catchup_days: int = 14,
 ) -> tuple[list[str], list[str], list[str], list[str]]:
     """
     3-tier priority target selector (zero network calls):
@@ -195,18 +254,21 @@ def _select_targets(
     eq_set = set(equities)
     post_earn: list[str] = []
     roll_earn: list[str] = []
+    last_report: dict[str, pd.Timestamp] = {}
 
     for tkr, info in earn_tickers.items():
         if tkr not in eq_set or not isinstance(info, dict):
             continue
         dt = pd.to_datetime(info.get("date"), errors="coerce")
-        if pd.isna(dt):
-            continue
-        days_since = int((today - dt.normalize()).days)
-        if 1 <= days_since <= 4:
-            post_earn.append(tkr)
-        if days_since >= 3:
-            roll_earn.append(tkr)
+        if pd.notna(dt):
+            days_since = int((today - dt.normalize()).days)
+            if 1 <= days_since <= 4:
+                post_earn.append(tkr)
+            if days_since >= 3:
+                roll_earn.append(tkr)
+        last_dt = pd.to_datetime(info.get("last_date"), errors="coerce")
+        if pd.notna(last_dt):
+            last_report[tkr] = last_dt.normalize()
 
     fetched_map: dict[str, str] = {}
     fetched_age: dict[str, int] = {}
@@ -234,7 +296,20 @@ def _select_targets(
         if scr_set is None:
             scr_set = s_set
 
+    # Tier 1b: reported in the last `post_earn_catchup_days` days but valuations were fetched on or
+    # before the report date (e.g. the next date already rolled in, or a refresh was lost).
     post_set = set(post_earn)
+    for tkr, last_dt in sorted(last_report.items()):
+        if tkr in post_set:
+            continue
+        days_since_last = int((today - last_dt).days)
+        if not (1 <= days_since_last <= post_earn_catchup_days):
+            continue
+        fd = pd.to_datetime(fetched_map.get(tkr), errors="coerce")
+        if pd.isna(fd) or fd.normalize() <= last_dt:
+            post_earn.append(tkr)
+            post_set.add(tkr)
+
     actionable_set = (deep_dca_set | top150_conv_set) & eq_set
 
     # Tier 2: stale (>7d) 3X/4X DCA + Top 150 Conviction stocks, sorted by Top 150 priority then oldest fetched_date, capped at tier2_max
@@ -282,36 +357,44 @@ def _backfill_missing_earnings(
     earn_tickers: dict,
     max_workers: int = 2,
     max_consec_fail: int = 5,
+    fetch_func=fetch_earnings_date,
+    today: pd.Timestamp | None = None,
 ) -> int:
-    """Throttled earnings date backfill with jitter + 5-fail circuit breaker."""
+    """Throttled earnings date backfill with jitter + circuit breaker on consecutive request errors."""
     if not targets:
         return 0
 
-    def _fetch_one_earn(tkr: str) -> tuple[str, dict | None]:
+    def _fetch_one_earn(tkr: str) -> tuple[str, str, dict | None]:
         time.sleep(random.uniform(0.25, 0.45))
         try:
-            res = get_earnings(tkr)
-            return tkr, (res if isinstance(res, dict) and res.get("date") else None)
+            status, res = fetch_func(tkr)
         except Exception:
-            return tkr, None
+            return tkr, "error", None
+        if status == "ok" and not (isinstance(res, dict) and res.get("date")):
+            status = "none"
+        return tkr, status, res
 
     added = 0
     consec_fail = 0
+    if today is None:
+        today = pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         futs = {ex.submit(_fetch_one_earn, t): t for t in targets}
         for fut in as_completed(futs):
-            tkr, res = fut.result()
-            if res is None:
+            tkr, status, res = fut.result()
+            if status == "error":
+                # Only real request failures (rate limits, network) count toward the breaker.
                 consec_fail += 1
                 if consec_fail >= max_consec_fail:
-                    print(f"  [Earnings Backfill Circuit Breaker] {max_consec_fail} consecutive misses; stopping backfill.")
+                    print(f"  [Earnings Backfill Circuit Breaker] {max_consec_fail} consecutive request errors; stopping backfill.")
                     for f in futs:
                         f.cancel()
                     break
                 continue
             consec_fail = 0
-            earn_tickers[tkr] = res
-            added += 1
+            if status == "ok":
+                earn_tickers[tkr] = merge_earnings_entry(earn_tickers.get(tkr), res, today)
+                added += 1
 
     return added
 
@@ -348,7 +431,7 @@ def _refresh_one(
 def main(
     trickle_n: int = 40,
     tier2_max: int = 80,
-    backfill_earnings_n: int = 60,
+    backfill_earnings_n: int = 200,
     max_workers: int = 2,
     dry_run: bool = False,
 ) -> dict:
@@ -453,7 +536,7 @@ def main(
             if res["fund"]:
                 new_funds.extend(res["fund"])
             if isinstance(res["earn"], dict) and res["earn"].get("date"):
-                earn_tickers[tkr] = res["earn"]
+                earn_tickers[tkr] = merge_earnings_entry(earn_tickers.get(tkr), res["earn"], today)
                 earn_updates += 1
 
     # Throttled missing-earnings backfill (up to backfill_earnings_n uncached equities)
@@ -462,8 +545,18 @@ def main(
         earn_tickers,
         max_workers=max_workers,
         max_consec_fail=5,
+        today=today,
     )
     earn_updates += backfill_added
+
+    # Zero-network fill from the earningsTimestamp that valuation refreshes already store
+    if new_vals:
+        v_tmp = pd.DataFrame(new_vals)
+        val_for_earn = pd.concat([val_df, v_tmp], ignore_index=True).drop_duplicates(subset=["ticker"], keep="last") if not val_df.empty else v_tmp
+    else:
+        val_for_earn = val_df
+    from_val = earnings_from_valuations(val_for_earn, earn_tickers, equities, today)
+    earn_updates += from_val
 
     # Safely merge only valid new rows (never clobber existing data)
     if new_vals:
@@ -513,7 +606,7 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("trickle_pos", nargs="?", type=int, default=None, help="Positional trickle count (backward compatible)")
     p.add_argument("--trickle", type=int, default=None, help="Tier 3 rolling trickle count (default 40)")
     p.add_argument("--tier2-max", type=int, default=80, help="Max Tier 2 stale actionable dips per run (default 80)")
-    p.add_argument("--backfill-earnings", type=int, default=60, help="Max missing earnings dates to backfill per run (default 60)")
+    p.add_argument("--backfill-earnings", type=int, default=200, help="Max missing earnings dates to backfill per run (default 200)")
     p.add_argument("--max-workers", type=int, default=2, help="Max worker threads (default 2)")
     p.add_argument("--dry-run", action="store_true", help="Print target tiers without network calls")
     return p.parse_args()

@@ -154,6 +154,49 @@ def classify_zone_scalar(
     return "1X DCA"
 
 
+HIGH_52W_WINDOW_BARS = 252       # trading days in a year (stocks, ETFs, indices)
+HIGH_52W_WINDOW_BARS_24_7 = 365  # crypto trades every day
+HIGH_52W_MIN_BARS = 150
+
+
+def closing_high_drawdown_pct(
+    closes: pd.Series | np.ndarray | list,
+    window: int = HIGH_52W_WINDOW_BARS,
+    min_bars: int = HIGH_52W_MIN_BARS,
+) -> float | None:
+    """The site's single definition of "% off 52-week high", in percent (e.g. -12.3).
+
+    Last close vs the highest *close* of the last `window` bars, on the same
+    split/dividend-adjusted closes the screener uses (`smart_money_sniper`: close /
+    rolling(252, min_periods=150).max() - 1). Display only: the DCA zone engine keeps its
+    own intraday-high `dd_1y`, which feeds scoring and must not change with this.
+    Returns None when there are fewer than `min_bars` valid closes in the window.
+    """
+    arr = np.asarray(closes, dtype=float)
+    if arr.size == 0:
+        return None
+    arr = arr[-int(window):]
+    valid = arr[np.isfinite(arr)]
+    last = arr[-1]
+    if valid.size < min(int(min_bars), int(window)) or not np.isfinite(last):
+        return None
+    hi = float(valid.max())
+    if hi <= 0.0:
+        return None
+    return round((float(last) / hi - 1.0) * 100.0, 1)
+
+
+def _dd52_or(dd52_pct: float | None, fallback_frac: Any, default: float | None = 0.0) -> float | None:
+    """Closing-high drawdown, or the zone engine's dd_1y (a fraction) when history is too short."""
+    if dd52_pct is not None:
+        return dd52_pct
+    try:
+        f = float(fallback_frac)
+    except (TypeError, ValueError):
+        return default
+    return round(f * 100.0, 1) if np.isfinite(f) else default
+
+
 def resample_ohlcv(
     open_s: pd.Series,
     high_s: pd.Series,
@@ -2485,7 +2528,11 @@ def _resolve_fundamentals_as_of(
     fund_df: pd.DataFrame | None,
     is_crypto_or_etf: bool = False,
 ) -> str | None:
-    """Latest fetched_date from valuations_full / history_metrics, falling back to latest fye in fundamentals."""
+    """Oldest fetched_date of valuations_full / history_metrics, falling back to latest fye in fundamentals.
+
+    Uses the *older* of the two dates so the label never claims P/E, EPS or market cap are fresher
+    than they are (a recent analyst-revision fetch alone must not make the page look fresh).
+    """
     if is_crypto_or_etf:
         return None
     dates: list[str] = []
@@ -2499,7 +2546,7 @@ def _resolve_fundamentals_as_of(
     if h_fd:
         dates.append(h_fd)
     if dates:
-        return max(dates)
+        return min(dates)
     g_f = _get_grouped_fundamentals(fund_df).get(ticker)
     if g_f is not None and not g_f.empty and "fye" in g_f.columns:
         fye_s = pd.to_datetime(g_f["fye"], errors="coerce").dropna()
@@ -2698,7 +2745,8 @@ def build_universe_directory(
                 )
                 entries.append({
                     "ticker": etf, "short_name": label, "sector": "Index ETF", "industry": "Broad Market ETF",
-                    "price": round(float(cw["close"]), 2), "dd52": round(float(cw["dd_1y"] * 100), 1),
+                    "price": round(float(cw["close"]), 2),
+                    "dd52": _dd52_or(closing_high_drawdown_pct(etf_daily["close"].values), cw["dd_1y"]),
                     "w_rsi": round(float(cw["rsi"]), 1),
                     "daily_rsi": d_rsi_etf,
                     "rsi_bull_div": rsi_div_etf,
@@ -2790,7 +2838,7 @@ def build_universe_directory(
                 "sector": "Crypto",
                 "industry": "Cryptocurrency",
                 "price": round(float(cw["close"]), 2),
-                "dd52": round(float(cw["dd_1y"] * 100), 1),
+                "dd52": _dd52_or(closing_high_drawdown_pct(cr_df["close"].values, window=HIGH_52W_WINDOW_BARS_24_7), cw["dd_1y"]),
                 "w_rsi": round(float(cw["rsi"]), 1),
                 "daily_rsi": d_rsi_cr,
                 "rsi_bull_div": rsi_div_cr,
@@ -3045,7 +3093,7 @@ def build_universe_directory(
         entries.append({
             "ticker": t, "short_name": short_name, "sector": sec_g, "industry": ind,
             "price": round(px, 2),
-            "dd52": round(dd_val * 100, 1),
+            "dd52": _dd52_or(closing_high_drawdown_pct(s_close[t].values, window=(HIGH_52W_WINDOW_BARS_24_7 if is_crypto else HIGH_52W_WINDOW_BARS)), dd_val),
             "w_rsi": round(float(w_rsi[t]), 1) if np.isfinite(w_rsi[t]) else 50.0,
             "daily_rsi": d_rsi_val,
             "rsi_bull_div": rsi_div_val,
@@ -3143,7 +3191,7 @@ def compute_sector_radar(
             "sector": gics,
             "label": short_lbl,
             "price": round(px, 2),
-            "dd52": round(float(cw["dd_1y"] * 100.0), 1),
+            "dd52": _dd52_or(closing_high_drawdown_pct(cs.values), cw["dd_1y"]),
             "rsi": round(float(cw["rsi"]), 1),
             "dca_zone": str(cw["zone"]),
             "dca_zone_m": str(cm["zone"]),
