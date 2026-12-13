@@ -17,6 +17,7 @@ import time
 from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table, write_table
 import requests
 import yfinance as yf
 
@@ -118,6 +119,17 @@ def _clean_sym(s: str) -> str:
     return s.strip().upper().replace(".", "-")
 
 
+# Tickers end up in the web page, and the index lists come from Wikipedia, which anyone
+# can edit. Only plain ticker shapes get in: index members are 1-6 characters, custom
+# tickers may be longer (e.g. BTC-USD).
+_INDEX_SYM_RE = re.compile(r"^[A-Z0-9-]{1,6}$")
+_CUSTOM_SYM_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,9}$")
+
+
+def _is_index_sym(sym: str) -> bool:
+    return bool(_INDEX_SYM_RE.match(sym or ""))
+
+
 def _norm_idx(df: pd.DataFrame) -> pd.DataFrame:
     idx = pd.to_datetime(df.index)
     if idx.tz is not None:
@@ -175,6 +187,9 @@ def load_custom_tickers(path: str = CUSTOM_TICKERS_PATH) -> list[tuple[str, str,
                 sym = _clean_sym(parts[0]) if parts[0] else ""
                 if not sym:
                     continue
+                if not _CUSTOM_SYM_RE.match(sym):
+                    print(f"Warning: skipping custom ticker {sym!r} (letters, digits and '-' only, up to 10 characters)")
+                    continue
                 is_crypto = sym.endswith("-USD")
                 name = parts[1] if len(parts) >= 2 and parts[1] else sym
                 sec = parts[2] if len(parts) >= 3 and parts[2] else ("Crypto" if is_crypto else "Other")
@@ -193,6 +208,8 @@ def build_universe_meta() -> pd.DataFrame:
     sp = pd.read_csv(os.path.join(DATA_DIR, "sp500_meta.csv"))
     for _, r in sp.iterrows():
         sym = _clean_sym(r["Symbol"])
+        if not _is_index_sym(sym):
+            continue
         rows[sym] = {
             "Symbol": sym,
             "Security": str(r.get("Security") or sym),
@@ -211,7 +228,7 @@ def build_universe_meta() -> pd.DataFrame:
             added_ndx = 0
             for _, r in ndx.iterrows():
                 sym = _clean_sym(r[t_col])
-                if sym and sym not in rows:
+                if sym and sym not in rows and _is_index_sym(sym):
                     rows[sym] = {
                         "Symbol": sym,
                         "Security": str(r[n_col]),
@@ -234,7 +251,7 @@ def build_universe_meta() -> pd.DataFrame:
             added_mid = 0
             for _, r in mid.iterrows():
                 sym = _clean_sym(r[t_col])
-                if sym and sym not in rows:
+                if sym and sym not in rows and _is_index_sym(sym):
                     rows[sym] = {
                         "Symbol": sym,
                         "Security": str(r[n_col]),
@@ -257,7 +274,7 @@ def build_universe_meta() -> pd.DataFrame:
             added_sml = 0
             for _, r in sml.iterrows():
                 sym = _clean_sym(r[t_col])
-                if sym and sym not in rows and re.match(r"^[A-Z0-9-]{1,6}$", sym):
+                if sym and sym not in rows and _is_index_sym(sym):
                     rows[sym] = {
                         "Symbol": sym,
                         "Security": str(r[n_col]),
@@ -453,6 +470,45 @@ def _is_ohlcv_dict_valid(
     return True
 
 
+def _fill_missing_symbols(
+    fields: dict[str, pd.DataFrame],
+    symbols: list[str],
+    end_dt: str,
+    start_dt: str = "2014-06-01",
+) -> dict[str, pd.DataFrame]:
+    """
+    Re-download, one at a time and single-threaded, any symbol whose Close column came back
+    missing or empty from a threaded multi-ticker download.
+
+    yfinance's threaded downloads share one timezone cache and sometimes fail a single symbol
+    with "database is locked" (^VIX on 11 and 13 Dec 2026, SPY on 11 Dec). The batch still
+    "succeeds", so without this the symbol silently becomes all-NaN.
+    """
+    close = fields.get("Close", pd.DataFrame())
+    missing = [s for s in symbols if s not in close.columns or close[s].dropna().empty]
+    if not missing:
+        return fields
+    out = {f: df.copy() for f, df in fields.items()}
+    for sym in missing:
+        print(f"Retrying {sym} on its own (it came back empty from the batch download)...")
+        raw = _yf_download_with_retry(
+            sym, start=start_dt, end=end_dt, interval="1d", auto_adjust=True,
+            threads=False, progress=False, retries=2, sleep_sec=3.0,
+        )
+        clean = _normalize_ohlcv_df(raw, sym)
+        if clean.empty:
+            print(f"Warning: {sym} is still empty after a single-symbol retry")
+            continue
+        for f in OHLCV_COLS:
+            frame = out.get(f, pd.DataFrame())
+            idx = frame.index.union(clean.index) if len(frame.index) else clean.index
+            frame = frame.reindex(idx)
+            frame[sym] = clean[f].reindex(idx)
+            out[f] = frame
+        print(f"Recovered {sym} through {clean.index[-1].date()}")
+    return out
+
+
 def ensure_benchmarks(end_dt: str, expected_latest: pd.Timestamp) -> pd.DatetimeIndex:
     """Ensure benchmarks.pkl includes SPY, QQQ, IWM, DIA, SHY, ^IRX, ^VIX and is fresh."""
     cached = None
@@ -488,10 +544,11 @@ def ensure_benchmarks(end_dt: str, expected_latest: pd.Timestamp) -> pd.Datetime
                 sleep_sec=2.0,
             )
             if b_raw is not None and not b_raw.empty:
-                b_close = _norm_idx(b_raw["Close"])
+                fields = _fill_missing_symbols({f: _norm_idx(b_raw[f]) for f in OHLCV_COLS}, BENCHMARK_SYMS, end_dt)
+                b_close = fields["Close"]
                 if "SPY" in b_close.columns and not b_close["SPY"].dropna().empty:
                     spy_cal = b_close["SPY"].dropna().index
-                    b_obj = {f.lower(): _norm_idx(b_raw[f]).reindex(spy_cal) for f in OHLCV_COLS}
+                    b_obj = {f.lower(): fields[f].reindex(spy_cal) for f in OHLCV_COLS}
                     pd.to_pickle(b_obj, BENCH_PATH)
                     if "^VIX" in b_close.columns:
                         b_close["^VIX"].reindex(spy_cal).ffill().to_pickle(VIX_PATH)
@@ -644,6 +701,15 @@ def main() -> None:
     end_dt = (pd.Timestamp.today() + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
     spy_cal = ensure_benchmarks(end_dt, expected_latest)
+    if len(spy_cal) == 0:
+        # Every price below is aligned to SPY's calendar; an empty one silently discards them all
+        # (seen 11 Dec 2026 when SPY failed with "database is locked").
+        raise SystemExit("ABORT: SPY benchmark history is empty; refusing to rebuild price caches.")
+    if spy_cal[-1].normalize() < expected_latest:
+        print(
+            f"Warning: SPY's latest bar is {spy_cal[-1].date()}, expected {expected_latest.date()}; "
+            "quality_gate.py will block the deploy if the data is still stale."
+        )
     ensure_bear_indices(end_dt, expected_latest)
     ensure_macro_assets(end_dt, expected_latest)
     ensure_crypto_ohlcv(crypto_syms, end_dt, expected_latest)
@@ -722,8 +788,8 @@ def main() -> None:
         print(f"Saved OHLCV caches -> {s_close.shape[1]} total assets through {s_close.index[-1].date()}")
 
     # Incremental fundamentals ONLY for new equities (skip Crypto!)
-    fund_path = os.path.join(DATA_DIR, "fundamentals.pkl")
-    fund_df = pd.read_pickle(fund_path) if os.path.exists(fund_path) else pd.DataFrame()
+    fund_path = FUNDAMENTALS_PATH
+    fund_df = read_table(fund_path)
     have_fund = set(fund_df["ticker"].unique()) if not fund_df.empty else set()
     need_fund = [t for t in equity_syms if t in s_close.columns and t not in have_fund]
     if need_fund:
@@ -740,15 +806,15 @@ def main() -> None:
         if new_rows:
             fund_df = pd.concat([fund_df, pd.DataFrame(new_rows)], ignore_index=True)
             fund_df = fund_df.drop_duplicates(subset=["ticker", "fye"], keep="last").sort_values(["ticker", "fye"])
-            fund_df.to_pickle(fund_path)
-            print(f"Saved fundamentals.pkl -> {fund_df['ticker'].nunique()} equities covered")
+            write_table(fund_df, fund_path)
+            print(f"Saved fundamentals.parquet -> {fund_df['ticker'].nunique()} equities covered")
 
     # Incremental live valuations ONLY for missing equities (avoid unthrottled full scrape when cache exists)
     valid_equities = [t for t in equity_syms if t in s_close.columns]
-    val_path = os.path.join(DATA_DIR, "valuations_full.pkl")
+    val_path = VALUATIONS_PATH
     if os.path.exists(val_path):
         try:
-            cached_val = pd.read_pickle(val_path)
+            cached_val = read_table(val_path)
         except Exception:
             cached_val = pd.DataFrame()
         if not cached_val.empty and "ticker" in cached_val.columns:

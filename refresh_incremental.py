@@ -25,6 +25,7 @@ import time
 
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, read_table, write_table
 
 from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
 from expand_universe import _fetch_one_fundamentals
@@ -35,7 +36,7 @@ from news_engine import fetch_earnings_date, get_earnings
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 RESULTS_DIR = os.path.join(BASE_DIR, "results")
-FUND_PATH = os.path.join(DATA_DIR, "fundamentals.pkl")
+FUND_PATH = FUNDAMENTALS_PATH
 EARN_PATH = os.path.join(DATA_DIR, "earnings_dates.json")
 UNIVERSE_PATH = os.path.join(DATA_DIR, "universe_meta.csv")
 DUPLICATES = {"GOOG", "FOX", "NWS"}
@@ -44,7 +45,7 @@ DUPLICATES = {"GOOG", "FOX", "NWS"}
 def _load_pkl(path: str) -> pd.DataFrame:
     if os.path.exists(path):
         try:
-            df = pd.read_pickle(path)
+            df = read_table(path)
             if isinstance(df, pd.DataFrame):
                 return df.reset_index(drop=True) if df.index.name is None else df.reset_index()
         except Exception:
@@ -101,7 +102,7 @@ def earnings_from_valuations(
     equities: list[str],
     today: pd.Timestamp,
 ) -> int:
-    """Fill missing earnings dates from `valuations_full.pkl` `earnings_ts` (zero network calls).
+    """Fill missing earnings dates from the `valuations_full` table's `earnings_ts` (zero network calls).
 
     `fetch_valuations` already stores Yahoo's earningsTimestamp for every refreshed row, so any
     upcoming date there is used for tickers the calendar backfill has not reached yet.
@@ -562,19 +563,19 @@ def main(
         v_new = pd.DataFrame(new_vals)
         val_df = pd.concat([val_df, v_new], ignore_index=True) if not val_df.empty else v_new
         val_df = val_df.drop_duplicates(subset=["ticker"], keep="last")
-        val_df.to_pickle(VAL_FULL_PATH)
+        write_table(val_df, VAL_FULL_PATH)
 
     if new_hists:
         h_new = pd.DataFrame(new_hists)
         hist_df = pd.concat([hist_df, h_new], ignore_index=True) if not hist_df.empty else h_new
         hist_df = hist_df.drop_duplicates(subset=["ticker"], keep="last")
-        hist_df.to_pickle(HIST_METRICS_PATH)
+        write_table(hist_df, HIST_METRICS_PATH)
 
     if new_funds:
         f_new = pd.DataFrame(new_funds)
         fund_df = pd.concat([fund_df, f_new], ignore_index=True) if not fund_df.empty else f_new
         fund_df = fund_df.drop_duplicates(subset=["ticker", "fye"], keep="last").sort_values(["ticker", "fye"])
-        fund_df.to_pickle(FUND_PATH)
+        write_table(fund_df, FUND_PATH)
 
     _recalc_earnings_days(earn_tickers, today)
     earn_obj = {"as_of": today_str, "tickers": earn_tickers}

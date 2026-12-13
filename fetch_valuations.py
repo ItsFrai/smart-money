@@ -1,6 +1,6 @@
 r"""
 Fetch full-universe valuation, sub-industry, and balance-sheet metrics for all 513 stocks
-from Yahoo Finance and cache daily to c:\Smart_Money\data\valuations_full.pkl.
+from Yahoo Finance and cache daily to data/valuations_full.parquet.
 """
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -9,11 +9,12 @@ import sys
 import time
 import numpy as np
 import pandas as pd
+from data_store import VALUATIONS_PATH, read_table, write_table
 import yfinance as yf
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
-VAL_FULL_PATH = os.path.join(DATA_DIR, "valuations_full.pkl")
+VAL_FULL_PATH = VALUATIONS_PATH
 
 
 def _safe_float(val) -> float:
@@ -130,7 +131,7 @@ def load_or_fetch_full_valuations(tickers: list[str], force: bool = False, max_w
     cached = pd.DataFrame()
     if os.path.exists(VAL_FULL_PATH):
         try:
-            cached = pd.read_pickle(VAL_FULL_PATH)
+            cached = read_table(VAL_FULL_PATH)
         except Exception:
             cached = pd.DataFrame()
 
@@ -174,7 +175,7 @@ def load_or_fetch_full_valuations(tickers: list[str], force: bool = False, max_w
             combined = pd.concat([cached, new_df], ignore_index=True).drop_duplicates(subset=["ticker"], keep="last")
         else:
             combined = new_df
-        combined.to_pickle(VAL_FULL_PATH)
+        write_table(combined, VAL_FULL_PATH)
         return combined.set_index("ticker")
 
     if not cached.empty:
