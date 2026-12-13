@@ -644,6 +644,15 @@ def main() -> None:
     end_dt = (pd.Timestamp.today() + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
     spy_cal = ensure_benchmarks(end_dt, expected_latest)
+    if len(spy_cal) == 0:
+        # Every price below is aligned to SPY's calendar; an empty one silently discards them all
+        # (seen 11 Dec 2026 when SPY failed with "database is locked").
+        raise SystemExit("ABORT: SPY benchmark history is empty; refusing to rebuild price caches.")
+    if spy_cal[-1].normalize() < expected_latest:
+        print(
+            f"Warning: SPY's latest bar is {spy_cal[-1].date()}, expected {expected_latest.date()}; "
+            "quality_gate.py will block the deploy if the data is still stale."
+        )
     ensure_bear_indices(end_dt, expected_latest)
     ensure_macro_assets(end_dt, expected_latest)
     ensure_crypto_ohlcv(crypto_syms, end_dt, expected_latest)
