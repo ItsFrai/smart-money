@@ -56,6 +56,24 @@ jobs:
         if: github.event_name != 'push'
         run: python signal_ledger.py
 
+      - name: Verify no past ledger signal was lost
+        if: github.event_name != 'push'
+        run: |
+          python - <<'EOF'
+          import subprocess, sys
+          from signal_ledger import missing_from_ledger
+
+          prev = subprocess.run(["git", "show", "HEAD:data/signal_ledger.csv"], capture_output=True, text=True)
+          if prev.returncode != 0:
+              print("No committed ledger yet; nothing to compare.")
+              sys.exit(0)
+          lost = missing_from_ledger(prev.stdout)
+          if lost:
+              print(f"ABORT: {len(lost)} committed ledger rows are missing: {lost[:10]}")
+              sys.exit(1)
+          print("Ledger check passed: every committed signal is still present.")
+          EOF
+
       - name: Export static GitHub Pages bundle
         run: python build_static_site.py --no-earnings
 
