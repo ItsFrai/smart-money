@@ -6,7 +6,14 @@
 <title>Smart Money — Market Pulse &amp; Stock Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"></noscript>
+<link rel="icon" href="data:,">
+<script>
+/* GitHub Pages is always static (no /api): skip the 404 probe and start the data download while the page parses. */
+window.ON_STATIC_HOST = /\.github\.io$/.test(location.hostname);
+if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', { cache: 'no-cache' });
+</script>
 <style>
 /* =====================================================================
    SMART MONEY v2.2 — TERMINAL DESIGN SYSTEM & SOLID POPPY 6-COLOR PALETTE
@@ -291,7 +298,10 @@ body {
 @media (max-width: 1120px) {
   .span-4, .span-8 { grid-column: span 6; }
 }
+/* Reserve the approximate filled height so the Top 10 card below doesn't jump when data arrives (CLS). */
+#pulseBento:empty { min-height: 680px; }
 @media (max-width: 760px) {
+  #pulseBento:empty { min-height: 1800px; }
   .bento { grid-template-columns: 1fr; }
   .span-4, .span-6, .span-8, .span-12 { grid-column: span 1; }
 }
@@ -1369,13 +1379,15 @@ function renderMacroBearBanner() {
 /* ==================== BOOTSTRAP & UNIFIED INDEX ==================== */
 async function bootstrap() {
   try {
+    if (window.ON_STATIC_HOST) throw new Error('static host');
     const r = await fetch('/api/bootstrap', { cache: 'no-store' });
     if (!r.ok) throw new Error('no api');
     BOOT = await r.json();
     STATIC_MODE = false;
     document.getElementById('btnRefresh').style.display = 'inline-flex';
   } catch (_) {
-    const r = await fetch('./data/bootstrap.json', { cache: 'no-cache' });
+    const early = window.__bootStatic; window.__bootStatic = null;  // used once; refresh() refetches
+    const r = await (early || fetch('./data/bootstrap.json', { cache: 'no-cache' }));
     BOOT = await r.json();
     STATIC_MODE = true;
     document.getElementById('btnRefresh').style.display = 'none';
