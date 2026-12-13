@@ -4,6 +4,8 @@
 
 A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GICS sector ETFs, 4 major index ETFs, and 3 cryptos** (`BTC-USD`, `ETH-USD`, `SOL-USD`), auto-updated every weekday after US market close via GitHub Actions.
 
+> **Research, not investment advice.** Scores and DCA zones describe business quality and how far a stock has pulled back. A 2015–2026 backtest (next-day entry, 0.1% cost per side, one open trade per stock) found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or median returns as performance claims; the only performance record is the forward `data/signal_ledger.csv`, reported as excess return over SPY once enough independent entries have matured.
+
 ## Architecture Overview
 
 - **Tab 1 — `Market Pulse` (`macro_pulse.py`):**
@@ -31,14 +33,35 @@ A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GIC
 | `dca_engine.py` | Computes Weekly/Monthly DCA zones, continuous Location + Selling Exhaustion, Geometric Conviction, Fib `.786–.843` zones, `score_series`, and `daily_score_series`. |
 | `macro_pulse.py` | Builds the `Market Pulse` payload (Climate, Temperature, Monthly Bear Signal, Sentiment, VIX, Breadth, Sectors, Cross-Assets). |
 | `build_static_site.py` | Exports `docs/index.html` (synced from `web_ui.html`), `docs/data/bootstrap.json` (`< 1.5 MB`), and per-ticker `docs/data/dca/<TICKER>.json` payloads. |
-| `validate_conviction.py` | Strictly causal walk-forward A/B validation (`2015–2026`), PIT Conviction monotonicity, 4-regime robustness (`2022` bear test), and 1-week score stability audit. |
+| `validate_conviction.py` | Walk-forward A/B validation (`2015–2026`), PIT Conviction monotonicity, 4-regime robustness (`2022` bear test), 1-week score stability, and an honest-edge summary (non-overlapping trades, excess over SPY and over random stocks on the same dates). Its raw-return tables are diagnostics, not performance claims. |
 | `validate_bear_signal.py` | `1995–present` Monthly Bear Signal audit across `^GSPC`, `^NDX`, `^RUT`, and `^DJI` (2000, 2008, 2020, 2022 vs. corrections). |
 
 ## Running Locally (Live Refresh Mode)
 
 ```bash
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.lock   # exact, hash-checked versions (same as CI)
 python web_app.py
 ```
 
-Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-demand custom ticker lookups. Add custom symbols via `data/custom_tickers.txt` (one ticker per line, optional `,Name,Sector`).
+Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-demand custom ticker lookups. Add custom symbols via `data/custom_tickers.txt` (one ticker per line, optional `,Name,Sector`; letters, digits and `-` only).
+
+`requirements.txt` lists the direct dependencies; `requirements.lock` pins every package with hashes. After changing `requirements.txt`, regenerate the lock with the command at the top of `requirements.lock`.
+
+### Security notes
+
+- The local server only answers requests addressed to `127.0.0.1`/`localhost`, and only accepts same-origin JSON `POST`s, so other websites can't send it commands. With `HOST=0.0.0.0` it runs read-only (watchlists stay in each browser; refreshes have a cooldown).
+- The tracked metadata tables (`data/fundamentals.parquet`, `valuations_full.parquet`, `history_metrics.parquet`) are Parquet, not pickle, because loading a pickle can run code. Read and write them through `data_store.py`.
+
+## Tests
+
+```bash
+pip install --require-hashes -r requirements.lock
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use seeded synthetic data (`tests/synthetic.py`), so they need no network and no `data/*.pkl` price files. They run on every pull request (`.github/workflows/tests.yml`). The JS parity tests need Node.js and are skipped without it.
+
+- Tests marked `xfail(strict=True)` pin known bugs. When a fix lands, that test starts passing and pytest reports it, so remove the marker in the same pull request.
+- `tests/golden/directory.json` is a snapshot of zones and scores. After an intended scoring change, regenerate it with `UPDATE_GOLDEN=1 pytest tests/test_directory_golden.py` and explain the diff in the pull request.
+- The CI data-quality gate now lives in `quality_gate.py` with the same thresholds as before.

@@ -3,5 +3,6 @@ numpy>=2.2
 yfinance>=1.0
 requests>=2.31
 lxml>=5.0
+pyarrow>=18.0
 html5lib>=1.1
 tzdata>=2024.1

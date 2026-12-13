@@ -6,6 +6,7 @@ import os
 import time
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, read_table, write_table
 import yfinance as yf
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -121,8 +122,8 @@ def main() -> None:
         universe = list(dict.fromkeys(list(close_df.columns) + EXTRA_LEADERS))
 
     # Fetch fundamentals (incremental unless --force)
-    fund_path = os.path.join(DATA_DIR, "fundamentals.pkl")
-    existing_fund = pd.read_pickle(fund_path) if (os.path.exists(fund_path) and not args.force) else pd.DataFrame()
+    fund_path = FUNDAMENTALS_PATH
+    existing_fund = read_table(fund_path) if not args.force else pd.DataFrame()
     cached_tickers = set(existing_fund["ticker"].unique()) if not existing_fund.empty else set()
     to_fetch = [t for t in universe if t not in cached_tickers]
 
@@ -143,7 +144,7 @@ def main() -> None:
 
     fund_all = pd.concat(fund_frames, ignore_index=True) if fund_frames else pd.DataFrame()
     fund_all = fund_all.drop_duplicates(subset=["ticker", "fye"], keep="last").reset_index(drop=True)
-    pd.to_pickle(fund_all, fund_path)
+    write_table(fund_all, fund_path)
 
     with_growth = fund_all.dropna(subset=["rev_growth_yoy"])
     print(f"Total tickers with multi-year YoY growth fundamentals: {with_growth['ticker'].nunique()} / {len(universe)}")

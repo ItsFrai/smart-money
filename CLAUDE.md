@@ -10,7 +10,10 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
 
 ## Running things
 - Tests: `python -m pytest tests` (or `python -m unittest discover tests` for the stdlib-only scoring tests).
-  Tests use synthetic data and never read `data/`.
+  Tests use synthetic data and never read `data/`. Install `requirements.txt` first: the fundamentals
+  files are Parquet now, so pandas needs `pyarrow`.
+- `tests/golden/directory.json` pins Universe scores. After an intended scoring change, regenerate it
+  with `UPDATE_GOLDEN=1 python -m pytest tests/test_directory_golden.py` and explain the diff in the PR.
 - The pipeline rewrites tracked data files (`data/*.pkl`, `results/screener_data.json`, `docs/index.html`).
   Don't commit those from a feature branch. Never edit `data/signal_ledger.csv` by hand.
 

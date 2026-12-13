@@ -20,6 +20,7 @@ import subprocess
 import sys
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table
 import yfinance as yf
 
 from backtest_engine import compute_rsi, compute_sma
@@ -80,7 +81,7 @@ def _norm_idx(df: pd.DataFrame) -> pd.DataFrame:
 
 def auto_refresh_prices_and_fundamentals() -> None:
     """Auto-refresh fundamentals weekly (>7d) and daily prices once per trading day."""
-    fund_path = os.path.join(DATA_DIR, "fundamentals.pkl")
+    fund_path = FUNDAMENTALS_PATH
     close_path = os.path.join(DATA_DIR, "sniper_close.pkl")
     open_path = os.path.join(DATA_DIR, "sniper_open.pkl")
     high_path = os.path.join(DATA_DIR, "sniper_high.pkl")
@@ -310,7 +311,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         
     s_vol = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
     benchmarks = pd.read_pickle(os.path.join(DATA_DIR, "benchmarks.pkl"))
-    fund_df = pd.read_pickle(os.path.join(DATA_DIR, "fundamentals.pkl"))
+    fund_df = read_table(FUNDAMENTALS_PATH)
     sp_meta_path = os.path.join(DATA_DIR, "universe_meta.csv")
     if not os.path.exists(sp_meta_path):
         sp_meta_path = os.path.join(DATA_DIR, "sp500_meta.csv")
@@ -319,9 +320,9 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
 
     # Upgrade 1: Full equity universe valuations (skip duplicate share classes & crypto!)
     all_tickers = [t for t in s_close.columns if t not in DUPLICATE_SHARE_CLASSES and t not in crypto_set]
-    val_pkl = os.path.join(DATA_DIR, "valuations_full.pkl")
-    if offline and os.path.exists(val_pkl):
-        val_df = pd.read_pickle(val_pkl)
+    val_path = VALUATIONS_PATH
+    if offline and os.path.exists(val_path):
+        val_df = read_table(val_path)
         if "ticker" in val_df.columns:
             val_df = val_df.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker")
     else:

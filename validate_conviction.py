@@ -3,11 +3,11 @@ Phase 5 — Strictly Causal Walk-Forward A/B & Ablation Validation Suite
 ======================================================================
 Validates the Smart Money Conviction & Selling Exhaustion upgrade using ONLY
 cached historical OHLCV (`data/sniper_*.pkl`, `data/benchmarks.pkl`,
-`data/sector_etfs.pkl`) and strictly point-in-time `data/fundamentals.pkl`
+`data/sector_etfs.pkl`) and strictly point-in-time `data/fundamentals.parquet`
 (`available_date <= t`).
 
 ZERO LOOKAHEAD & ZERO LIVE-DATA LEAKAGE:
-  - Never loads `valuations_full.pkl` or `history_metrics.pkl`.
+  - Never loads `valuations_full.parquet` or `history_metrics.parquet`.
   - All rolling indicators, causal pivot lows (confirmed strictly at i + k),
     completed month-end alignments, and annual financials (`available_date <= t`)
     use only data known on or before Friday bar `t`.
@@ -29,6 +29,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, read_table
 
 warnings.filterwarnings("ignore")
 
@@ -261,7 +262,7 @@ def _build_pit_fund_scores(
     sector_map: dict[str, str],
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray]]:
     """
-    For each ticker present in `fundamentals.pkl`, compute strictly point-in-time
+    For each ticker present in `fundamentals.parquet`, compute strictly point-in-time
     (available_date <= t) weekly arrays:
       - pit_ok:      passes basic profitable growth pullback filter at t
       - pit_fund_new: Pure Fundamental Score (1-99, Pillars A-D, NO technicals)
@@ -315,7 +316,7 @@ def _build_pit_fund_scores(
         f_old = np.full(nw, np.nan, dtype=float)
         trap_a = np.zeros(nw, dtype=np.bool_)
 
-        # PIT constant-share approximation: data/fundamentals.pkl lacks historical share counts, so
+        # PIT constant-share approximation: data/fundamentals.parquet lacks historical share counts, so
         # price / (NI | Rev | FCF) assumes constant shares; buybacks, dilution, dividends
         # (auto_adjust=True), and ADR FX shifts are an inherent approximation of these PIT multiples.
         pe_proxy = np.full(nw, np.nan, dtype=float)
@@ -341,7 +342,7 @@ def _build_pit_fund_scores(
             fcf_v = fcf[fi]
 
             # Aligned with live smart_money_sniper.py eligibility gate (rev_growth >= 0%,
-            # op_margin >= 15% OR fcf_margin >= 10%; Financials use op_margin >= 15% since PIT fundamentals.pkl has no ROE)
+            # op_margin >= 15% OR fcf_margin >= 10%; Financials use op_margin >= 15% since PIT fundamentals.parquet has no ROE)
             dd_t = dd_arr[t]
             if not (np.isfinite(dd_t) and dd_t <= -0.15 and np.isfinite(ni_v) and ni_v > 0 and np.isfinite(rg) and rg >= 0.0):
                 continue
@@ -483,7 +484,7 @@ def main() -> None:
     s_vol = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
     benchmarks = pd.read_pickle(os.path.join(DATA_DIR, "benchmarks.pkl"))
     sec_etfs = pd.read_pickle(os.path.join(DATA_DIR, "sector_etfs.pkl"))
-    fund_df = pd.read_pickle(os.path.join(DATA_DIR, "fundamentals.pkl"))
+    fund_df = read_table(FUNDAMENTALS_PATH)
 
     meta_p = os.path.join(DATA_DIR, "universe_meta.csv")
     if not os.path.exists(meta_p):
@@ -573,6 +574,24 @@ def main() -> None:
     # Earliest PIT fundamental date
     pit_min_dt = pd.to_datetime(fund_df["available_date"]).min() if not fund_df.empty else pd.Timestamp("2022-01-01")
     test_b_start = max(test_a_start, int(np.searchsorted(w_ns, np.datetime64(pit_min_dt.date()))))
+
+    # Same-date universe baseline: mean forward return of every eligible stock bought the same Friday.
+    # A signal only "picks stocks" if it beats this, not just SPY.
+    univ_fwd: dict[int, np.ndarray] = {}
+    d_close_all = s_close[eq_cols].values.astype(float)
+    for h in (90, 180):
+        arr = np.full(nw, np.nan, dtype=float)
+        for ti in range(nw):
+            d0 = int(d_idx_at_w[ti])
+            d1 = int(fwd_idx[h][ti])
+            if d0 < 0 or d1 <= d0:
+                continue
+            with np.errstate(divide="ignore", invalid="ignore"):
+                r = d_close_all[d1] / d_close_all[d0] - 1.0
+            m = elig_w[ti] & np.isfinite(r)
+            if m.any():
+                arr[ti] = float(np.mean(r[m]))
+        univ_fwd[h] = arr
 
     # Accumulators
     rows_a = []
@@ -753,7 +772,7 @@ def main() -> None:
                     int(tech_sm[ti]), int(loc_sm[ti]), ex_s, st_sm,
                     int(round(pts_vol_sm[ti])), int(round(pts_rs_sec_sm[ti])), int(round(pts_rs_spy_sm[ti])),
                     ex_a, ex_b, ex_c,
-                    *fs,
+                    *fs, j, ti,
                 ))
 
         # --- Collect Test B & B2 + 1-Week Conviction Stability ---
@@ -830,7 +849,7 @@ def main() -> None:
                     old_conv, int(conv_disc_arr[ti]), int(conv_sm_arr[ti]),
                     int(conv_ab_arr["A"][ti]), int(conv_ab_arr["B"][ti]), int(conv_ab_arr["C"][ti]),
                     fn, int(tech_sm[ti]), int(exh_sm[ti]), bool(tr_col[ti]), bool(zc_col[ti] >= 3),
-                    *fs,
+                    *fs, j, ti,
                 ))
 
     df_a = pd.DataFrame(rows_a, columns=[
@@ -839,13 +858,13 @@ def main() -> None:
         "sm_tech", "sm_loc", "sm_exh", "sm_state",
         "pts_vol_sm", "pts_rs_sec_sm", "pts_rs_spy_sm",
         "exh_A", "exh_B", "exh_C",
-        "r60", "r90", "r180", "spy60", "spy90", "spy180", "mae60", "mae90",
+        "r60", "r90", "r180", "spy60", "spy90", "spy180", "mae60", "mae90", "j", "ti",
     ])
     df_b = pd.DataFrame(rows_b, columns=[
         "old_conv", "disc_conv", "sm_conv",
         "conv_A", "conv_B", "conv_C",
         "fund_new", "tech_sm", "exh_sm", "is_trap", "in_buy_zone",
-        "r60", "r90", "r180", "spy60", "spy90", "spy180", "mae60", "mae90",
+        "r60", "r90", "r180", "spy60", "spy90", "spy180", "mae60", "mae90", "j", "ti",
     ])
     df_b2 = df_b[df_b["in_buy_zone"]].copy()
 
@@ -1136,6 +1155,75 @@ def main() -> None:
             else:
                 print(f"{slbl:24s} | {sc_lbl:6s} | {0:9d} |        -        -        -")
         print("-" * len(hdr_3s))
+
+    _print_honest_edge(df_a, df_b, univ_fwd)
+
+
+def _honest_edge_row(df: pd.DataFrame, univ_fwd: dict[int, np.ndarray], h: int, hold_weeks: int) -> dict | None:
+    """
+    One trade per ticker at a time (a new signal counts only after the previous hold has ended),
+    measured as excess over SPY and over the same-date eligible universe. No trading costs.
+    """
+    if df is None or df.empty:
+        return None
+    df = df.sort_values(["j", "ti"])
+    keep = []
+    for _, g in df.groupby("j", sort=False):
+        last = -10**9
+        for idx, ti in zip(g.index, g["ti"].values):
+            if ti - last >= hold_weeks:
+                keep.append(idx)
+                last = ti
+    d = df.loc[keep]
+    r = d[f"r{h}"].astype(float)
+    spy = d[f"spy{h}"].astype(float)
+    uni = pd.Series(univ_fwd[h][d["ti"].values.astype(int)], index=d.index)
+    ok = r.notna() & spy.notna() & uni.notna()
+    if ok.sum() == 0:
+        return None
+    ex = (r - spy)[ok]
+    edge = (r - uni)[ok]
+    return {
+        "n": int(ok.sum()),
+        "weeks": int(d.loc[ok, "ti"].nunique()),
+        "beat": float((ex > 0).mean() * 100.0),
+        "med_ex": float(ex.median() * 100.0),
+        "mean_ex": float(ex.mean() * 100.0),
+        "edge": float(edge.mean() * 100.0),
+    }
+
+
+def _print_honest_edge(df_a: pd.DataFrame, df_b: pd.DataFrame, univ_fwd: dict[int, np.ndarray]) -> None:
+    """
+    The only numbers in this script that speak to whether a signal has an edge. The tables above
+    use raw returns and overlapping 4-week-cooldown samples, which flatter every bucket in a rising
+    market; they are diagnostics, not performance claims (see review 9, signal backtest).
+    """
+    print("\n" + "=" * 124)
+    print("HONEST EDGE SUMMARY — ONE TRADE PER TICKER AT A TIME, EXCESS OVER SPY AND OVER RANDOM STOCKS ON THE SAME DATES")
+    print("=" * 124)
+    hdr = f"{'Bucket':34s} | {'Hold':>4s} | {'N':>6s} {'Weeks':>6s} | {'Beat SPY':>8s} {'Med ex':>7s} {'Mean ex':>8s} | {'Edge vs same-date stocks':>24s}"
+    print(hdr)
+    print("-" * len(hdr))
+    groups = []
+    if df_a is not None and not df_a.empty:
+        groups.append(("Test A: all 3X/4X", df_a))
+        for st in ("Falling Knife", "Stabilizing", "Exhausted"):
+            groups.append((f"Test A: {st}", df_a[df_a["sm_state"] == st]))
+    if df_b is not None and not df_b.empty:
+        cb = df_b["sm_conv"].astype(float)
+        for lbl, m in (("<50", cb < 50), ("50-59", (cb >= 50) & (cb < 60)), ("60-69", (cb >= 60) & (cb < 70)), ("70+ (A+ tier)", cb >= 70)):
+            groups.append((f"Test B: Conviction {lbl}", df_b[m]))
+    for lbl, g in groups:
+        for h, hw in ((90, 13), (180, 26)):
+            r = _honest_edge_row(g, univ_fwd, h, hw)
+            if r is None:
+                continue
+            print(f"{lbl:34s} | {str(h) + 'd':>4s} | {r['n']:6,d} {r['weeks']:6,d} | {r['beat']:7.1f}% {r['med_ex']:+6.1f}% {r['mean_ex']:+7.1f}% | {r['edge']:+23.1f}%")
+    print("-" * len(hdr))
+    print("Read the last column: a signal picks stocks only if it beats random stocks bought the same week.")
+    print("Same-day signals share one market move, so Weeks, not N, is closer to the real sample size.")
+    print("Survivorship: today's constituents only, so every column is still flattered.")
 
 
 if __name__ == "__main__":

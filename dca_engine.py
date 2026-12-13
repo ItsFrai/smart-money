@@ -10,6 +10,7 @@ import weakref
 from typing import Any
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, HISTORY_METRICS_PATH, read_table
 import yfinance as yf
 
 
@@ -66,14 +67,15 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 CUSTOM_CACHE_DIR = os.path.join(DATA_DIR, "custom_tickers")
 
-# Matches dcaoptimizer.com's exact 6-tier structure
+# 6-tier zone labels. Labels describe price location only: the 2015-2026 backtest (review 9)
+# found no zone predicts excess returns, so never phrase them as buy/sell instructions.
 ZONE_META = {
-    "4X DCA":      {"mult": 4.0,   "rank": 5, "label": "4X DCA · Extreme buy / LEAPS"},
-    "3X DCA":      {"mult": 3.0,   "rank": 4, "label": "3X DCA · Strong buy zone"},
-    "2X DCA":      {"mult": 2.0,   "rank": 3, "label": "2X DCA · Buy dip zone"},
-    "1X DCA":      {"mult": 1.0,   "rank": 2, "label": "1X DCA · Base add / hold"},
-    "Light Trim":  {"mult": -0.05, "rank": 1, "label": "Light Trim · Pause buys / trim 5%"},
-    "Strong Trim": {"mult": -0.15, "rank": 0, "label": "Strong Trim · Parabolic / trim 10-15%"},
+    "4X DCA":      {"mult": 4.0,   "rank": 5, "label": "4X DCA · Deepest pullback vs own history"},
+    "3X DCA":      {"mult": 3.0,   "rank": 4, "label": "3X DCA · Deep pullback"},
+    "2X DCA":      {"mult": 2.0,   "rank": 3, "label": "2X DCA · Moderate pullback"},
+    "1X DCA":      {"mult": 1.0,   "rank": 2, "label": "1X DCA · Normal range"},
+    "Light Trim":  {"mult": -0.05, "rank": 1, "label": "Light Trim · Extended above trend"},
+    "Strong Trim": {"mult": -0.15, "rank": 0, "label": "Strong Trim · Parabolic extension"},
 }
 
 # Shared sector overrides for key non-S&P growth leaders (single source of truth across web_app & screener)
@@ -476,10 +478,26 @@ def _load_cached_pickle(filename: str):
         return None
 
 
+def _load_cached_table(path: str):
+    """Load and cache a tracked Parquet table (data_store) by mtime."""
+    if not os.path.exists(path):
+        return None
+    try:
+        mtime = os.path.getmtime(path)
+        cached = _DEFAULT_DATA_CACHE.get(path)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+        obj = read_table(path)
+        _DEFAULT_DATA_CACHE[path] = (mtime, obj)
+        return obj
+    except Exception:
+        return None
+
+
 def _get_grouped_fundamentals(fund_df: pd.DataFrame | None) -> dict[str, pd.DataFrame]:
     """Return {ticker: sorted filings DataFrame}, memoized per DataFrame object (see _IDENTITY_CACHE)."""
     if fund_df is None:
-        fund_df = _load_cached_pickle("fundamentals.pkl")
+        fund_df = _load_cached_table(FUNDAMENTALS_PATH)
     if fund_df is None or not isinstance(fund_df, pd.DataFrame) or fund_df.empty:
         return {}
     cached = _identity_cache_get("grouped_fund", fund_df)
@@ -1198,7 +1216,7 @@ def compute_pit_fund_for_dates(
     w_ns = w_dates.values.astype("datetime64[ns]")
     nw = len(w_ns)
     wf_idx = np.searchsorted(avail, w_ns, side="right") - 1
-    # PIT constant-share approximation: data/fundamentals.pkl lacks historical share counts, so
+    # PIT constant-share approximation: data/fundamentals.parquet lacks historical share counts, so
     # price / (NI | Rev | FCF) assumes constant shares; buybacks, dilution, dividends
     # (auto_adjust=True), and ADR FX shifts are an inherent approximation of these PIT multiples.
     pe_proxy = np.full(nw, np.nan, dtype=float)
@@ -1596,8 +1614,8 @@ def compute_balance_sheet_health(
     is_crypto_or_etf: bool = False,
 ) -> dict:
     """
-    Compute plain-English Balance Sheet Health strictly from cached valuations_full.pkl
-    and fundamentals.pkl fields (respecting ADR fx_to_usd scaling).
+    Compute plain-English Balance Sheet Health strictly from cached valuations_full.parquet
+    and fundamentals.parquet fields (respecting ADR fx_to_usd scaling).
     Returns {"status": "Net Cash" | "Healthy" | "High Debt" | "N/A", "detail": str}.
     """
     if is_crypto_or_etf:
@@ -1698,7 +1716,7 @@ def extract_financials_4y(
 ) -> list[dict]:
     """
     Extract up to the last 4 annual financial periods (year, rev, ni, fcf, margin_pct)
-    strictly from cached data/fundamentals.pkl, applying the same ADR fx_to_usd scaling
+    strictly from cached data/fundamentals.parquet, applying the same ADR fx_to_usd scaling
     used by compute_balance_sheet_health.
     """
     grouped = _get_grouped_fundamentals(fund_df)
@@ -2533,8 +2551,8 @@ def build_dca_chart_payload(
 
 
 def _get_history_fetched_dates() -> dict[str, str]:
-    """Return {ticker: 'YYYY-MM-DD'} from cached data/history_metrics.pkl (cached by mtime)."""
-    path = os.path.join(DATA_DIR, "history_metrics.pkl")
+    """Return {ticker: 'YYYY-MM-DD'} from cached data/history_metrics.parquet (cached by mtime)."""
+    path = HISTORY_METRICS_PATH
     if not os.path.exists(path):
         return {}
     try:
@@ -2543,7 +2561,7 @@ def _get_history_fetched_dates() -> dict[str, str]:
         cached = _DEFAULT_DATA_CACHE.get(cache_key)
         if cached is not None and cached[0] == mtime:
             return cached[1]
-        hm = pd.read_pickle(path)
+        hm = read_table(path)
         out: dict[str, str] = {}
         if isinstance(hm, pd.DataFrame) and not hm.empty and "fetched_date" in hm.columns:
             t_col = hm["ticker"] if "ticker" in hm.columns else hm.index
@@ -2564,7 +2582,7 @@ def _resolve_fundamentals_as_of(
     fund_df: pd.DataFrame | None,
     is_crypto_or_etf: bool = False,
 ) -> str | None:
-    """Latest fetched_date from valuations_full.pkl / history_metrics.pkl, falling back to latest fye in fundamentals.pkl."""
+    """Latest fetched_date from valuations_full / history_metrics, falling back to latest fye in fundamentals."""
     if is_crypto_or_etf:
         return None
     dates: list[str] = []
@@ -2634,11 +2652,11 @@ def _compute_swing_levels(
     )
     z_eff = zone if zone is not None else (str(w_zdf["zone"].iloc[-1]) if "zone" in w_zdf.columns else "1X DCA")
     if (daily_rsi is not None and math.isfinite(daily_rsi) and daily_rsi >= 72.0) or z_eff in ("Light Trim", "Strong Trim"):
-        exit_status = "Extended — Consider Swing Trim"
+        exit_status = "Extended — Above Trend"
     elif dist_to_sma50w_pct is not None and 0.0 < dist_to_sma50w_pct <= 5.0:
         exit_status = "Approaching 50W Resistance"
     elif z_eff in ("3X DCA", "4X DCA"):
-        exit_status = "Deep Discount — Hold Base"
+        exit_status = "Deep Discount Zone"
     else:
         exit_status = "Neutral Structure"
 

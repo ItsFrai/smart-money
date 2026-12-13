@@ -1,0 +1,11 @@
+# Keeps the SHA-pinned actions in .github/workflows up to date with reviewable PRs.
+# Python packages are pinned in requirements.lock; regenerate it with the command at its top.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
