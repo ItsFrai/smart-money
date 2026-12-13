@@ -30,12 +30,12 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 
   --fg: #F1F5F9;
   --fg-2: #B4C0D3;
-  --fg-3: #6E7E98;
+  --fg-3: #8494AE;
 
   /* Solid, Poppy 6-Color DCA Palette */
   --z4: #00FF66;     /* 4X DCA — Solid Neon Emerald */
   --z3: #00D4FF;     /* 3X DCA — Solid Electric Cyan */
-  --z2: #3B82F6;     /* 2X DCA — Solid Bright Cobalt Blue */
+  --z2: #5B9BFF;     /* 2X DCA — Solid Bright Cobalt Blue */
   --z1: #8E9AAF;     /* 1X DCA — Clean Neutral Silver-Gray */
   --zlt: #FACC15;    /* Light Trim / Warning — Solid Canary Yellow */
   --zst: #FF2E4C;    /* Strong Trim / Bear / Danger — Solid Vivid Red */
@@ -868,10 +868,24 @@ tbody tr.row-item.active td { background: var(--raised); }
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   font-size: 11px; color: var(--fg-3);
 }
+
+/* ---- Accessibility (WCAG 2.1 AA) ---- */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctrl-input:focus-visible, .ctrl-select:focus-visible, .sizer-inp:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rail-row:focus-visible, tr.row-item:focus-visible, [data-jump]:focus-visible, th[data-k]:focus-visible { outline-offset: -2px; }
+.chk-pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chk-pill, .q-help { position: relative; }
+.chk-pill::after, .q-help::after { content: ""; position: absolute; inset: -4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+.vix-box { min-width: 0; max-width: 100%; }
 </style>
 </head>
 <body>
-<div class="shell">
+<div class="shell" id="shellRoot">
+  <div id="a11yAnnounce" class="sr-only" role="status" aria-live="polite"></div>
   <!-- Minimal Top Header -->
   <header class="topbar">
     <div class="brand">
@@ -889,11 +903,11 @@ tbody tr.row-item.active td { background: var(--raised); }
       </div>
     </div>
 
-    <nav class="nav-tabs" aria-label="Primary tabs">
-      <button type="button" class="tab-btn active" data-tab="pulse">
+    <nav class="nav-tabs" role="tablist" aria-label="Primary tabs">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="view-pulse" data-tab="pulse">
         <span>Market Pulse</span><span class="tab-k mono">1</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="stocks">
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-stocks" data-tab="stocks">
         <span>Stocks</span><span class="tab-k mono">2</span>
       </button>
     </nav>
@@ -903,7 +917,7 @@ tbody tr.row-item.active td { background: var(--raised); }
         <span class="search-icon" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         </span>
-        <input id="globalSearch" class="ctrl-input" type="text" placeholder="Jump to any ticker..." autocomplete="off" spellcheck="false" />
+        <input id="globalSearch" class="ctrl-input" type="text" role="combobox" aria-label="Jump to any ticker" aria-autocomplete="list" aria-expanded="false" aria-controls="globalSuggest" placeholder="Jump to any ticker..." autocomplete="off" spellcheck="false" />
         <span class="keycap mono">Ctrl K</span>
         <div id="globalSuggest" class="ac-menu" role="listbox" aria-label="Global ticker search"></div>
       </div>
@@ -919,7 +933,8 @@ tbody tr.row-item.active td { background: var(--raised); }
   <div class="stale-banner" id="staleBanner" role="status" hidden></div>
 
   <!-- ======================== TAB 1: MARKET PULSE ======================== -->
-  <section class="view active" id="view-pulse">
+  <main id="main">
+  <section class="view active" id="view-pulse" role="tabpanel">
     <div class="bento" id="pulseBento"></div>
     <div class="card" style="margin-top:14px;">
       <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
@@ -948,7 +963,7 @@ tbody tr.row-item.active td { background: var(--raised); }
   </section>
 
   <!-- ======================== TAB 2: STOCKS ======================== -->
-  <section class="view" id="view-stocks">
+  <section class="view" id="view-stocks" role="tabpanel">
     <div id="macroBearBanner" class="macro-bear-banner" role="status">
       <div class="macro-bear-msg" id="macroBearMsg"></div>
       <button type="button" class="macro-bear-close" id="btnDismissBear" title="Dismiss banner">×</button>
@@ -971,8 +986,8 @@ tbody tr.row-item.active td { background: var(--raised); }
         <button type="button" class="filter-pill" data-f="CRYPTO">Crypto</button>
       </div>
 
-      <select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select>
-      <select id="sortSel" class="ctrl-select">
+      <select id="sectorSel" class="ctrl-select" aria-label="Sector"><option value="ALL">All sectors</option></select>
+      <select id="sortSel" class="ctrl-select" aria-label="Sort by">
         <option value="conviction">Sort: Conviction</option>
         <option value="score">Sort: Quality Score</option>
         <option value="tech_score">Sort: Timing Score</option>
@@ -983,7 +998,7 @@ tbody tr.row-item.active td { background: var(--raised); }
       </select>
 
       <div style="margin-left:auto; display:flex; align-items:center; gap:10px; font-size:12px;" class="mono muted">
-        <span id="stocksCount">0 shown</span>
+        <span id="stocksCount" role="status" aria-live="polite">0 shown</span>
         <button type="button" class="btn-quiet" style="height:28px; padding:0 10px; font-size:11.5px;" id="btnCopyTickers" title="Copy comma-separated tickers for TradingView watchlist import">Copy Tickers</button>
         <button type="button" class="btn-link" id="btnToggleTraps">Show traps</button>
       </div>
@@ -997,9 +1012,9 @@ tbody tr.row-item.active td { background: var(--raised); }
     <div id="stocksChartView" class="chart-lab">
       <aside class="stock-rail">
         <div class="rail-head">
-          <input id="railSearch" class="ctrl-input plain" style="height:30px; font-size:12px;" placeholder="Filter list (/)" autocomplete="off" spellcheck="false" />
+          <input id="railSearch" aria-label="Filter ticker list" class="ctrl-input plain" style="height:30px; font-size:12px;" placeholder="Filter list (/)" autocomplete="off" spellcheck="false" />
         </div>
-        <div class="rail-list" id="railList"></div>
+        <div class="rail-list" id="railList" ></div>
         <div class="trunc-notice mono" id="railTrunc" style="display:none;"></div>
       </aside>
 
@@ -1109,6 +1124,7 @@ tbody tr.row-item.active td { background: var(--raised); }
       <div class="trunc-notice mono" id="tableTrunc" style="display:none;"></div>
     </div>
   </section>
+  </main>
 
   <footer class="foot">
     <span>Smart Money v2.2 · Keys: 1/2 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
@@ -1189,7 +1205,7 @@ let activeWikiSec = 'playbook';
 const ZONE_COLOR = {
   '4X DCA': '#00FF66',
   '3X DCA': '#00D4FF',
-  '2X DCA': '#3B82F6',
+  '2X DCA': '#5B9BFF',
   '1X DCA': '#8E9AAF',
   'Light Trim': '#FACC15',
   'Strong Trim': '#FF2E4C',
@@ -1197,7 +1213,7 @@ const ZONE_COLOR = {
 const ZONE_BG = {
   '4X DCA': 'rgba(0, 255, 102, 0.10)',
   '3X DCA': 'rgba(0, 212, 255, 0.10)',
-  '2X DCA': 'rgba(59, 130, 246, 0.12)',
+  '2X DCA': 'rgba(91, 155, 255, 0.12)',
   '1X DCA': 'rgba(142, 154, 175, 0.10)',
   'Light Trim': 'rgba(250, 204, 21, 0.10)',
   'Strong Trim': 'rgba(255, 46, 76, 0.12)',
@@ -1512,7 +1528,7 @@ async function bootstrap() {
 /* ==================== TAB SWITCHING ==================== */
 function switchTab(tab, fromHash = false, skipLoad = false) {
   activeTab = tab;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.toggle('active', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
   if (!fromHash) syncHash(tab, tab === 'stocks' ? (stocksMode === 'table' ? null : selectedTicker) : null, true);
   if (!skipLoad && tab === 'stocks' && stocksMode === 'chart' && selectedTicker && (!lastChartData || lastChartData.ticker !== selectedTicker)) {
@@ -1672,8 +1688,8 @@ function renderMarketPulse() {
             <circle cx="68" cy="21" r="2.6" fill="#00D4FF"/>
           </g>
           <circle cx="68" cy="66" r="4.5" fill="#F1F5F9"/>
-          <text x="10" y="79" fill="#6E7E98" font-size="8.5" class="mono">FEAR</text>
-          <text x="126" y="79" text-anchor="end" fill="#6E7E98" font-size="8.5" class="mono">GREED</text>
+          <text x="10" y="79" fill="#8494AE" font-size="8.5" class="mono">FEAR</text>
+          <text x="126" y="79" text-anchor="end" fill="#8494AE" font-size="8.5" class="mono">GREED</text>
         </svg>
         <div style="min-width:64px;">
           <div class="mono" style="font-size:26px; line-height:28px; font-weight:700; color:${sentColor(sc)};">${sc}</div>
@@ -2834,9 +2850,9 @@ function buildFinMiniSvg(rows, key, posCol) {
     const v = vals[i];
     const cx = padX + (i + 0.5) * slotW;
     const yr = `'${String(r.year).slice(-2)}`;
-    const yrTxt = `<text x="${cx.toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="#6E7E98" font-size="9" class="mono">${yr}</text>`;
+    const yrTxt = `<text x="${cx.toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="#8494AE" font-size="9" class="mono">${yr}</text>`;
     if (v === null) {
-      return `${yrTxt}<text x="${cx.toFixed(1)}" y="${(zeroY - 4).toFixed(1)}" text-anchor="middle" fill="#6E7E98" font-size="8.5" class="mono">—</text>`;
+      return `${yrTxt}<text x="${cx.toFixed(1)}" y="${(zeroY - 4).toFixed(1)}" text-anchor="middle" fill="#8494AE" font-size="8.5" class="mono">—</text>`;
     }
     const bh = Math.max(3, (Math.abs(v) / span) * chartH);
     const y = v >= 0 ? (zeroY - bh) : zeroY;
@@ -2883,8 +2899,8 @@ function renderFinancials4yCard(rows) {
       </div>
       <div class="fin4y-charts">
         <div class="fin4y-sub">
-          <div class="fin4y-sub-head"><span>Revenue</span><span class="dot" style="background:#3B82F6; width:6px; height:6px;"></span></div>
-          ${buildFinMiniSvg(rows, 'rev', '#3B82F6')}
+          <div class="fin4y-sub-head"><span>Revenue</span><span class="dot" style="background:#5B9BFF; width:6px; height:6px;"></span></div>
+          ${buildFinMiniSvg(rows, 'rev', '#5B9BFF')}
         </div>
         <div class="fin4y-sub">
           <div class="fin4y-sub-head"><span>Net Income</span><span class="dot" style="background:#34D399; width:6px; height:6px;"></span></div>
@@ -3713,9 +3729,19 @@ function openWiki(sectionId = 'playbook') {
   activeWikiSec = WIKI_SECTIONS.some(s => s.id === sectionId) ? sectionId : 'playbook';
   document.getElementById('wikiSearch').value = '';
   renderWiki();
-  document.getElementById('wikiOverlay').classList.add('open');
+  const ov = document.getElementById('wikiOverlay');
+  if (!ov.classList.contains('open')) wikiOpener = document.activeElement;
+  ov.classList.add('open');
+  document.getElementById('shellRoot')?.setAttribute('inert', '');
+  document.getElementById('wikiSearch').focus();
 }
-function closeWiki() { document.getElementById('wikiOverlay').classList.remove('open'); }
+let wikiOpener = null;
+function closeWiki() {
+  document.getElementById('wikiOverlay').classList.remove('open');
+  document.getElementById('shellRoot')?.removeAttribute('inert');
+  if (wikiOpener && wikiOpener.isConnected) wikiOpener.focus();
+  wikiOpener = null;
+}
 
 function renderWiki() {
   const q = (document.getElementById('wikiSearch').value || '').trim().toLowerCase();
@@ -3771,7 +3797,7 @@ function renderGlobalSuggest(rawQ) {
   const menu = document.getElementById('globalSuggest');
   acMatches = rankGlobalMatches(rawQ);
   acIndex = acMatches.length ? 0 : -1;
-  if (!acMatches.length) { menu.classList.remove('open'); return; }
+  if (!acMatches.length) { menu.classList.remove('open'); syncComboA11y(); return; }
   menu.innerHTML = acMatches.map((u, i) => {
     const zc = ZONE_COLOR[u.dca_zone] || '#8E9AAF';
     return `<div class="ac-item ${i === acIndex ? 'active' : ''}" data-t="${u.ticker}" data-idx="${i}">
@@ -3786,6 +3812,7 @@ function renderGlobalSuggest(rawQ) {
     </div>`;
   }).join('');
   menu.classList.add('open');
+  syncComboA11y();
   menu.querySelectorAll('.ac-item').forEach(el => {
     el.addEventListener('mousedown', e => { e.preventDefault(); closeGlobalSuggest(); jumpToTicker(el.dataset.t); });
     el.addEventListener('mouseenter', () => { acIndex = Number(el.dataset.idx); highlightGlobalAc(); });
@@ -3793,10 +3820,19 @@ function renderGlobalSuggest(rawQ) {
 }
 function highlightGlobalAc() {
   document.querySelectorAll('#globalSuggest .ac-item').forEach((el, i) => el.classList.toggle('active', i === acIndex));
+  syncComboA11y();
+}
+function syncComboA11y() {
+  const inp = document.getElementById('globalSearch'), menu = document.getElementById('globalSuggest');
+  const open = menu.classList.contains('open');
+  inp.setAttribute('aria-expanded', open ? 'true' : 'false');
+  menu.querySelectorAll('.ac-item').forEach((el, i) => { el.id = 'acOpt' + i; el.setAttribute('role', 'option'); el.setAttribute('aria-selected', i === acIndex ? 'true' : 'false'); });
+  if (open && acIndex >= 0) inp.setAttribute('aria-activedescendant', 'acOpt' + acIndex); else inp.removeAttribute('aria-activedescendant');
 }
 function closeGlobalSuggest() {
   document.getElementById('globalSuggest').classList.remove('open');
   acIndex = -1;
+  syncComboA11y();
 }
 
 /* ==================== WATCHLIST & LIVE REFRESH ==================== */
@@ -4001,6 +4037,56 @@ document.addEventListener('keydown', e => {
 });
 
 bootstrap();
+
+/* ==================== ACCESSIBILITY ENHANCER (WCAG 2.1 AA) ==================== */
+// Makes click-only elements (rows, tiles, sortable headers) reachable and operable by keyboard,
+// and gives the charts a text alternative. Runs on every DOM change so it covers re-renders.
+(function a11yEnhancer() {
+  const CLICKABLE = '[data-jump], tr.row-item, .rail-row, th[data-k]';
+  function enhance(root) {
+    root.querySelectorAll(CLICKABLE).forEach(el => {
+      if (el.hasAttribute('data-a11y')) return;
+      el.setAttribute('data-a11y', '1');
+      el.tabIndex = 0;
+      if (el.matches('th')) { el.setAttribute('aria-label', 'Sort by ' + el.textContent.trim()); }
+      else if (el.matches('tr')) { el.setAttribute('aria-label', 'Open ' + (el.dataset.jump || el.dataset.t || 'ticker') + ' chart'); }
+      else { el.setAttribute("role", "button"); if (el.matches(".rail-row")) { el.setAttribute('aria-label', (el.dataset.t || '') + ' ' + el.textContent.replace(/\s+/g, ' ').trim()); } }
+    });
+    const ac = document.getElementById('globalSuggest'); if (ac) ac.tabIndex = -1;
+    document.querySelectorAll('.tbl-wrap:not([tabindex])').forEach(w => { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Scrollable table'); });
+    document.querySelectorAll('.ac-menu, .rail-list').forEach(e => { if (!e.hasAttribute('data-a11y')) { e.setAttribute('data-a11y', '1'); } });
+    const bar = document.getElementById('tickerBar');
+    const summary = bar ? bar.textContent.replace(/\s+/g, ' ').trim() : '';
+    [['candleSvg', 'Price chart'], ['scoreSvg', 'Score history chart']].forEach(([id, kind]) => {
+      const svg = document.getElementById(id);
+      if (svg && summary) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', kind + '. ' + summary); }
+    });
+    document.querySelectorAll('svg:not([role]):not([aria-hidden])').forEach(svg => {
+      if (svg.closest('button, .brand-mark')) return;
+      if (svg.getBoundingClientRect().width > 60) { svg.setAttribute('role', 'img'); if (!svg.hasAttribute('aria-label')) svg.setAttribute('aria-label', 'Gauge: ' + (svg.parentElement.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) || 'score')); }
+    });
+  }
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches(CLICKABLE) && e.target === document.activeElement) {
+      e.preventDefault(); e.target.click();
+    }
+    const ov = document.getElementById('wikiOverlay');
+    if (e.key === 'Tab' && ov.classList.contains('open')) {
+      const f = [...ov.querySelectorAll('button, input, select, a[href], [tabindex="0"]')].filter(x => x.offsetParent !== null && !x.disabled);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (!ov.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }, true);
+  let t = null;
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => enhance(document), 60); })
+    .observe(document.body, { childList: true, subtree: true });
+  enhance(document);
+  const live = document.getElementById('a11yAnnounce'), bar = document.getElementById('tickerBar');
+  if (live && bar) { let last = ''; new MutationObserver(() => { const s = (bar.querySelector('.tb-sym')?.textContent || '').trim(); if (s && s !== last) { last = s; live.textContent = 'Loaded ' + bar.textContent.replace(/\s+/g, ' ').trim().slice(0, 140); } }).observe(bar, { childList: true, subtree: true }); }
+})();
 </script>
 </body>
 </html>
