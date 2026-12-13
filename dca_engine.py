@@ -2538,11 +2538,11 @@ def _compute_swing_levels(
     )
     z_eff = zone if zone is not None else (str(w_zdf["zone"].iloc[-1]) if "zone" in w_zdf.columns else "1X DCA")
     if (daily_rsi is not None and math.isfinite(daily_rsi) and daily_rsi >= 72.0) or z_eff in ("Light Trim", "Strong Trim"):
-        exit_status = "Extended — Consider Swing Trim"
+        exit_status = "Extended — Above Trend"
     elif dist_to_sma50w_pct is not None and 0.0 < dist_to_sma50w_pct <= 5.0:
         exit_status = "Approaching 50W Resistance"
     elif z_eff in ("3X DCA", "4X DCA"):
-        exit_status = "Deep Discount — Hold Base"
+        exit_status = "Deep Discount Zone"
     else:
         exit_status = "Neutral Structure"
 
