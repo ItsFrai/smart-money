@@ -453,6 +453,45 @@ def _is_ohlcv_dict_valid(
     return True
 
 
+def _fill_missing_symbols(
+    fields: dict[str, pd.DataFrame],
+    symbols: list[str],
+    end_dt: str,
+    start_dt: str = "2014-06-01",
+) -> dict[str, pd.DataFrame]:
+    """
+    Re-download, one at a time and single-threaded, any symbol whose Close column came back
+    missing or empty from a threaded multi-ticker download.
+
+    yfinance's threaded downloads share one timezone cache and sometimes fail a single symbol
+    with "database is locked" (^VIX on 11 and 13 Dec 2026, SPY on 11 Dec). The batch still
+    "succeeds", so without this the symbol silently becomes all-NaN.
+    """
+    close = fields.get("Close", pd.DataFrame())
+    missing = [s for s in symbols if s not in close.columns or close[s].dropna().empty]
+    if not missing:
+        return fields
+    out = {f: df.copy() for f, df in fields.items()}
+    for sym in missing:
+        print(f"Retrying {sym} on its own (it came back empty from the batch download)...")
+        raw = _yf_download_with_retry(
+            sym, start=start_dt, end=end_dt, interval="1d", auto_adjust=True,
+            threads=False, progress=False, retries=2, sleep_sec=3.0,
+        )
+        clean = _normalize_ohlcv_df(raw, sym)
+        if clean.empty:
+            print(f"Warning: {sym} is still empty after a single-symbol retry")
+            continue
+        for f in OHLCV_COLS:
+            frame = out.get(f, pd.DataFrame())
+            idx = frame.index.union(clean.index) if len(frame.index) else clean.index
+            frame = frame.reindex(idx)
+            frame[sym] = clean[f].reindex(idx)
+            out[f] = frame
+        print(f"Recovered {sym} through {clean.index[-1].date()}")
+    return out
+
+
 def ensure_benchmarks(end_dt: str, expected_latest: pd.Timestamp) -> pd.DatetimeIndex:
     """Ensure benchmarks.pkl includes SPY, QQQ, IWM, DIA, SHY, ^IRX, ^VIX and is fresh."""
     cached = None
@@ -488,10 +527,11 @@ def ensure_benchmarks(end_dt: str, expected_latest: pd.Timestamp) -> pd.Datetime
                 sleep_sec=2.0,
             )
             if b_raw is not None and not b_raw.empty:
-                b_close = _norm_idx(b_raw["Close"])
+                fields = _fill_missing_symbols({f: _norm_idx(b_raw[f]) for f in OHLCV_COLS}, BENCHMARK_SYMS, end_dt)
+                b_close = fields["Close"]
                 if "SPY" in b_close.columns and not b_close["SPY"].dropna().empty:
                     spy_cal = b_close["SPY"].dropna().index
-                    b_obj = {f.lower(): _norm_idx(b_raw[f]).reindex(spy_cal) for f in OHLCV_COLS}
+                    b_obj = {f.lower(): fields[f].reindex(spy_cal) for f in OHLCV_COLS}
                     pd.to_pickle(b_obj, BENCH_PATH)
                     if "^VIX" in b_close.columns:
                         b_close["^VIX"].reindex(spy_cal).ffill().to_pickle(VIX_PATH)
