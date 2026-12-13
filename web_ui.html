@@ -39,6 +39,7 @@
   --exh: #F59E0B;
   --fund: #34D399;
   --rs: #F472B6;
+  --rs-up: #A3E635;
 
   --accent: #00D4FF;
   --grid-line: rgba(255, 255, 255, 0.06);
@@ -253,7 +254,7 @@ body {
 .view.active { display: block; animation: riseIn 160ms var(--ease-out); }
 
 /* =====================================================================
-   CARDS & BENTO GRID (ALIGN-ITEMS: START — ZERO DEAD VOIDS)
+   CARDS & BENTO GRID (ALIGN-ITEMS: STRETCH — FLUSH ROWS, ZERO VOIDS)
    ===================================================================== */
 .card {
   background: var(--card);
@@ -277,7 +278,11 @@ body {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
+}
+.bento > .card {
+  display: flex;
+  flex-direction: column;
 }
 .span-4 { grid-column: span 4; }
 .span-6 { grid-column: span 6; }
@@ -317,8 +322,8 @@ body {
 .mini-sub { font-size: 10.5px; color: var(--fg-2); }
 
 .breadth-block {
-  margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 8px;
+  margin-top: auto; padding-top: 13px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 10px;
 }
 .breadth-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; margin-bottom: 4px; }
 .bar-track { height: 6px; border-radius: 999px; background: var(--raised); overflow: hidden; }
@@ -329,13 +334,16 @@ body {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px;
 }
 .bear-state-big { font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; }
-.bear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; flex: 1; align-content: stretch; }
 .bear-tile {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 10px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0;
+}
+.bear-tile-title {
+  font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .bear-foot {
-  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+  margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--border);
   font-size: 11px; color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -346,7 +354,7 @@ body {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
   padding: 7px 11px; min-width: 96px; flex-shrink: 0;
 }
-.comp-list { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+.comp-list { margin-top: auto; padding-top: 11px; display: flex; flex-direction: column; gap: 6px; }
 .comp-row { display: grid; grid-template-columns: 118px 1fr 28px; align-items: center; gap: 8px; font-size: 11px; }
 
 /* Segmented Controls */
@@ -362,24 +370,34 @@ body {
 .seg-btn:hover { color: var(--fg); }
 .seg-btn.active { background: var(--raised); color: var(--fg); font-weight: 600; }
 
-/* 11 Sectors & Index DCA Zones */
+/* 11 Sectors + Avg (Exact 4x3 Grid) & Index DCA Zones */
 .sector-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1;
 }
+@media (max-width: 1120px) { .sector-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px)  { .sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sec-tile {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 5px;
-  transition: border-color 140ms, background 140ms;
+  padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+  min-width: 0; transition: border-color 140ms, background 140ms;
 }
 .sec-tile:hover { border-color: var(--border-accent); background: rgba(0, 212, 255, 0.05); }
+.sec-tile.is-avg {
+  border-style: dashed; border-color: rgba(0, 212, 255, 0.28); background: rgba(0, 212, 255, 0.035);
+}
+.sec-tile.is-avg:hover { border-style: solid; border-color: var(--border-accent); background: rgba(0, 212, 255, 0.08); }
 
-.idx-zone-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.idx-zone-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; flex: 1; align-content: stretch; }
 .idx-zone-tile {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
-  transition: border-color 140ms, background 140ms;
+  padding: 11px 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+  min-width: 0; transition: border-color 140ms, background 140ms;
 }
 .idx-zone-tile:hover { border-color: var(--border-accent); background: rgba(0, 212, 255, 0.05); }
+.idx-zone-foot {
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+  font-size: 10.5px; color: var(--fg-3); display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
 
 /* =====================================================================
    TABLES
@@ -541,11 +559,11 @@ tbody tr.row-item.active td { background: var(--raised); }
 }
 .chk-pill.fund-toggle input { accent-color: var(--fund); }
 .chk-pill.rs-toggle.checked {
-  border-color: rgba(244, 114, 182, 0.55);
-  color: var(--rs);
-  background: rgba(244, 114, 182, 0.10);
+  border-color: rgba(163, 230, 53, 0.50);
+  color: var(--rs-up);
+  background: rgba(163, 230, 53, 0.09);
 }
-.chk-pill.rs-toggle input { accent-color: var(--rs); }
+.chk-pill.rs-toggle input { accent-color: var(--rs-up); }
 .chk-pill.is-disabled { opacity: 0.42; pointer-events: none; }
 
 .ledger-pill {
@@ -573,13 +591,20 @@ tbody tr.row-item.active td { background: var(--raised); }
 .score-panel-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 
 /* =====================================================================
-   2x2 ANALYSIS GRID BELOW CHARTS (ALIGN-ITEMS: START)
+   2-COLUMN MASONRY ANALYSIS GRID BELOW CHARTS (ZERO VERTICAL VOIDS)
    ===================================================================== */
 .fv-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
+}
+.fv-grid.is-tech-only { align-items: stretch; }
+.fv-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 @media (max-width: 920px) { .fv-grid { grid-template-columns: 1fr; } }
 
@@ -623,8 +648,8 @@ tbody tr.row-item.active td { background: var(--raised); }
 .exh-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 @media (max-width: 560px) { .exh-pills { grid-template-columns: 1fr; } }
 .exh-sig {
-  padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border);
-  font-size: 11px; color: var(--fg-3); display: flex; flex-direction: column; gap: 3px;
+  padding: 7px 9px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border);
+  font-size: 10.5px; color: var(--fg-3); display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
 }
 .exh-sig.on {
   color: var(--fg); border-color: rgba(0, 212, 255, 0.40); background: rgba(0, 212, 255, 0.08);
@@ -632,7 +657,7 @@ tbody tr.row-item.active td { background: var(--raised); }
 .exh-sig.gated {
   color: var(--fg-2); border-color: rgba(142, 154, 175, 0.30); background: rgba(142, 154, 175, 0.05);
 }
-.exh-sig-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.exh-sig-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; white-space: nowrap; }
 .exh-pts { font-weight: 600; color: var(--fg-3); }
 .exh-sig.on .exh-pts { color: var(--z3); }
 .exh-sig.gated .exh-pts { color: var(--fg-2); }
@@ -1019,14 +1044,14 @@ tbody tr.row-item.active td { background: var(--raised); }
                   <button type="button" class="seg-btn" data-dw="365">1Y</button>
                 </div>
                 <label class="chk-pill fund-toggle checked" id="lblShowFund" title="Toggle historical Quality (Fund) score line"><input id="showFund" type="checkbox" checked /><span>Fund</span></label>
-                <label class="chk-pill rs-toggle checked" id="lblShowRsSpy" title="Toggle causal relative strength vs S&amp;P 500 (RS/SPY, scaled to visible window min–max)"><input id="showRsSpy" type="checkbox" checked /><span>RS/SPY</span></label>
+                <label class="chk-pill rs-toggle checked" id="lblShowRsSpy" title="Toggle causal Weekly/Monthly RS/SPY line (turns solid lime when stabilizing/beating SPY; fades to dashed rose when lagging SPY)"><input id="showRsSpy" type="checkbox" checked /><span>RS/SPY</span></label>
               </div>
               <div class="chart-ctrl-grp mono" style="font-size:11px; gap:10px;">
                 <span style="color:var(--conv);">— Conv</span>
                 <span style="color:var(--fund);">— Fund</span>
                 <span style="color:var(--tech);">-- Tech</span>
                 <span style="color:var(--exh);">— Exh</span>
-                <span id="rsLegendItem" style="color:var(--rs);">╌ RS/SPY</span>
+                <span id="rsLegendItem" title="Solid electric lime = stabilizing or beating SPY (buy-friendly relative strength); dashed rose = lagging SPY"><span style="color:var(--rs-up); font-weight:700;">—</span><span class="muted">/</span><span style="color:var(--rs);">╌</span> <span style="color:var(--fg-2);">RS/SPY</span></span>
                 <button type="button" class="q-help" data-wiki="conviction" title="Learn how historical scores work">?</button>
               </div>
             </div>
@@ -1497,7 +1522,7 @@ function renderMarketPulse() {
 
   // 2. Monthly Bear Signal (Compact 2x2 + at most ONE short muted live-pace line)
   const bCol = bearColor(bs.status);
-  const idxNames = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'Russell 2000', DIA: 'Dow 30' };
+  const idxNames = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'R2K · info', DIA: 'Dow 30' };
   const diffItems = ['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => ({ sym, b: bs[sym] || {} })).filter(x => x.b.preview_state && x.b.state && x.b.preview_state !== x.b.state);
   let bearPaceLine = '';
   if (diffItems.length) {
@@ -1526,13 +1551,15 @@ function renderMarketPulse() {
         ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
           const b = bs[sym] || {};
           const c = bearColor(b.state);
-          const infoTag = sym === 'IWM' ? ' <span class="muted" style="font-weight:500; font-size:9.5px;" title="Informational only — small-cap whipsaws do not trigger aggregate BEAR/WARNING">(info)</span>' : '';
-          return `<div class="bear-tile">
+          const tileTip = sym === 'IWM'
+            ? 'Russell 2000 — Informational only; small-cap whipsaws do not trigger aggregate BEAR/WARNING'
+            : `${sym} (${idxNames[sym]}) monthly 10M SMA signal`;
+          return `<div class="bear-tile" title="${escHtml(tileTip)}">
             <div style="min-width:0;">
-              <div class="mono" style="font-size:12.5px; font-weight:700;">${sym} <span class="muted" style="font-weight:400; font-size:10px;">${idxNames[sym]}</span>${infoTag}</div>
+              <div class="mono bear-tile-title">${sym} <span class="muted" style="font-weight:400; font-size:10px;">${idxNames[sym]}</span></div>
               <div class="mono muted" style="font-size:10.5px; margin-top:2px;">${isNum(b.months_in_state) ? `${b.months_in_state}mo` : '—'} · ${fmtPct(b.vs_sma10_pct, true, 1)}</div>
             </div>
-            <span class="pill mono" style="color:${c};">${escHtml(b.state || '—')}</span>
+            <span class="pill mono" style="color:${c}; flex-shrink:0;">${escHtml(b.state || '—')}</span>
           </div>`;
         }).join('')}
       </div>
@@ -1633,6 +1660,10 @@ function renderMarketPulse() {
           </div>`;
         }).join('')}
       </div>
+      <div class="idx-zone-foot mono">
+        <span>Weekly &amp; Monthly index DCA bands</span>
+        <span style="color:var(--z3);">Click any card →</span>
+      </div>
     </div>`;
 
   wrap.innerHTML = regimeCard + bearCard + fearVolCard + sectorsCard + idxZonesCard;
@@ -1657,7 +1688,14 @@ function renderPulseSectors() {
   const key = sectorReturnMode === 'ytd' ? 'ret_ytd' : 'ret_1m';
   list.sort((a, b) => (b[key] ?? -999) - (a[key] ?? -999));
 
-  grid.innerHTML = list.map((s, idx) => {
+  const validRets = list.map(s => s[key]).filter(isNum);
+  const avgRet = validRets.length ? (validRets.reduce((a, b) => a + b, 0) / validRets.length) : null;
+  const validBr = list.map(s => s.breadth_200d).filter(isNum);
+  const avgBr = validBr.length ? (validBr.reduce((a, b) => a + b, 0) / validBr.length) : 0;
+  const dipCnt = list.filter(s => ['2X DCA', '3X DCA', '4X DCA'].includes(s.dca_zone)).length;
+  const avgCls = isNum(avgRet) ? (avgRet >= 0 ? 'c-good' : 'c-bad') : 'muted';
+
+  const sectorTilesHtml = list.map((s, idx) => {
     const ret = s[key];
     const zc = ZONE_COLOR[s.dca_zone] || '#8E9AAF';
     const rCls = isNum(ret) ? (ret >= 0 ? 'c-good' : 'c-bad') : 'muted';
@@ -1666,12 +1704,12 @@ function renderPulseSectors() {
       : (idx >= list.length - 3 ? '<span class="mono c-bad" style="font-size:9px; font-weight:700;">LAG</span>' : '');
     return `<div class="sec-tile" data-sec="${escHtml(s.sector)}" title="Filter Stocks tab by ${escHtml(s.sector)}">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-        <span style="font-size:12px; font-weight:600; color:var(--fg);">${escHtml(s.label)}</span>
-        <span class="mono muted" style="font-size:10px;">${s.etf} ${tag}</span>
+        <span style="font-size:12px; font-weight:600; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(s.label)}</span>
+        <span class="mono muted" style="font-size:10px; flex-shrink:0;">${s.etf} ${tag}</span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
         <span class="mono ${rCls}" style="font-size:13.5px; font-weight:700;">${fmtPct(ret, true, 1)}</span>
-        <span class="mono" style="font-size:10.5px; font-weight:600; color:${zc}; display:inline-flex; align-items:center; gap:4px;">${zoneDotHtml(s.dca_zone)}${escHtml(s.dca_zone)}</span>
+        <span class="mono" style="font-size:10.5px; font-weight:600; color:${zc}; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">${zoneDotHtml(s.dca_zone)}${escHtml(s.dca_zone)}</span>
       </div>
       <div class="bar-track" style="height:4px;">
         <div class="bar-fill" style="width:${s.breadth_200d || 0}%; background:${(s.breadth_200d || 0) >= 52 ? 'var(--z4)' : 'var(--zst)'};"></div>
@@ -1679,10 +1717,26 @@ function renderPulseSectors() {
     </div>`;
   }).join('');
 
+  const avgTileHtml = list.length ? `<div class="sec-tile is-avg" data-sec="ALL" title="Equal-weight average across all ${list.length} S&amp;P sectors · Click to browse all sectors in Stocks">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+      <span style="font-size:12px; font-weight:600; color:var(--z3);">All ${list.length} Avg</span>
+      <span class="mono muted" style="font-size:9.5px; font-weight:600;">EW BENCH</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+      <span class="mono ${avgCls}" style="font-size:13.5px; font-weight:700;">${fmtPct(avgRet, true, 1)}</span>
+      <span class="mono sec-txt" style="font-size:10px; white-space:nowrap;">${dipCnt}/${list.length} in 2X–4X</span>
+    </div>
+    <div class="bar-track" style="height:4px;">
+      <div class="bar-fill" style="width:${avgBr.toFixed(0)}%; background:var(--z3);"></div>
+    </div>
+  </div>` : '';
+
+  grid.innerHTML = sectorTilesHtml + avgTileHtml;
+
   grid.querySelectorAll('.sec-tile').forEach(tile => {
     tile.addEventListener('click', () => {
       document.getElementById('sectorSel').value = tile.dataset.sec;
-      activeFilter = 'ALL';
+      activeFilter = tile.dataset.sec === 'ALL' ? 'SETUPS' : 'ALL';
       syncFilterPills();
       applyStocksFilter();
       setStocksMode('table');
@@ -2442,20 +2496,27 @@ function renderScoreChart(d) {
     return;
   }
 
-  const W = 880, H = 152, padL = 12, padR = 66, padT = 12, padB = 22;
+  const W = 880, H = 216, padL = 12, padR = 68, padT = 14, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const slotW = plotW / series.length;
   const xAt = i => padL + (i + 0.5) * slotW;
   const yAt = v => padT + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
 
+  // Subtle horizontal tier backdrop bands (A+ 70-100 emerald tint, <50 quiet base)
+  const y70 = yAt(70), y50 = yAt(50), yBase = H - padB;
+  const tierBandsSvg = `
+    <rect x="${padL}" y="${padT}" width="${plotW.toFixed(1)}" height="${(y70 - padT).toFixed(1)}" fill="rgba(0,255,102,0.045)"/>
+    <rect x="${padL}" y="${y50.toFixed(1)}" width="${plotW.toFixed(1)}" height="${(yBase - y50).toFixed(1)}" fill="rgba(255,255,255,0.014)"/>`;
+
   const yLines = [
-    { v: 70, lbl: '70 A+', col: 'rgba(0,255,102,0.36)', txtCol: '#00FF66' },
-    { v: 50, lbl: '50 Pass', col: 'rgba(250,204,21,0.32)', txtCol: '#FACC15' },
-    { v: 20, lbl: '20', col: 'var(--grid-line)', txtCol: 'var(--fg-3)' },
+    { v: 85, lbl: '85', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '2 4' },
+    { v: 70, lbl: '70 A+', col: 'rgba(0,255,102,0.38)', txtCol: '#00FF66', dash: '4 3' },
+    { v: 50, lbl: '50 Pass', col: 'rgba(250,204,21,0.34)', txtCol: '#FACC15', dash: '4 3' },
+    { v: 20, lbl: '20', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '2 3' },
   ].map(l => {
     const y = yAt(l.v).toFixed(1);
-    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${l.col}" stroke-dasharray="${l.v >= 50 ? '4 3' : '2 3'}" stroke-width="1"/>
-            <text x="${W - padR + 7}" y="${(Number(y) + 3).toFixed(1)}" fill="${l.txtCol}" font-size="10" class="mono">${l.lbl}</text>`;
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${l.col}" stroke-dasharray="${l.dash}" stroke-width="1"/>
+            <text x="${W - padR + 7}" y="${(Number(y) + 3.5).toFixed(1)}" fill="${l.txtCol}" font-size="10" class="mono">${l.lbl}</text>`;
   }).join('');
 
   // Subtle vertical dashed divider + tiny muted Live tag at PIT -> Live fundamental transition
@@ -2472,8 +2533,8 @@ function renderScoreChart(d) {
     const roomRight = (W - padR) - divX >= 28;
     const lblX = roomRight ? (divX + 4) : (divX - 4);
     const lblAnchor = roomRight ? 'start' : 'end';
-    pitLiveSvg = `<line x1="${divX.toFixed(1)}" y1="${padT}" x2="${divX.toFixed(1)}" y2="${H - padB}" stroke="rgba(241,245,249,0.30)" stroke-dasharray="3 3" stroke-width="1"/>
-                  <text x="${lblX.toFixed(1)}" y="${padT + 8}" text-anchor="${lblAnchor}" fill="var(--fg-3)" font-size="8.5" class="mono">${roomRight ? 'Live' : 'PIT | Live'}</text>`;
+    pitLiveSvg = `<line x1="${divX.toFixed(1)}" y1="${padT}" x2="${divX.toFixed(1)}" y2="${H - padB}" stroke="rgba(241,245,249,0.32)" stroke-dasharray="3 3" stroke-width="1"/>
+                  <text x="${lblX.toFixed(1)}" y="${padT + 9}" text-anchor="${lblAnchor}" fill="var(--fg-3)" font-size="9" class="mono">${roomRight ? 'Live' : 'PIT | Live'}</text>`;
   }
 
   const buildPath = key => {
@@ -2486,12 +2547,33 @@ function renderScoreChart(d) {
     }
     return p;
   };
+  const buildAreaPath = key => {
+    let out = '';
+    let seg = [];
+    const flush = () => {
+      if (seg.length < 2) { seg = []; return; }
+      const firstX = seg[0][0], lastX = seg[seg.length - 1][0];
+      out += `M${firstX.toFixed(1)},${yBase.toFixed(1)} `;
+      for (const [sx, sy] of seg) out += `L${sx.toFixed(1)},${sy.toFixed(1)} `;
+      out += `L${lastX.toFixed(1)},${yBase.toFixed(1)} Z `;
+      seg = [];
+    };
+    for (let i = 0; i < series.length; i++) {
+      const v = series[i][key];
+      if (!isNum(v)) { flush(); continue; }
+      seg.push([xAt(i), yAt(Number(v))]);
+    }
+    flush();
+    return out;
+  };
   const convPath = buildPath('conv');
+  const convArea = buildAreaPath('conv');
   const fundPath = showFundLine ? buildPath('fund') : '';
   const techPath = buildPath('tech');
   const exhPath = buildPath('exh');
 
-  // Causal RS/SPY line (synced mode only, scaled cleanly to plot height without distorting 0-100 score axis)
+  // Causal RS/SPY line (synced Weekly/Monthly mode, scaled independently to plot height)
+  // Dynamic 2-state coloring: solid electric lime when stabilizing/beating SPY vs dashed rose when lagging SPY
   let baseRs = null;
   if (!isDaily) {
     for (let i = 0; i < series.length; i++) {
@@ -2503,46 +2585,88 @@ function renderScoreChart(d) {
   const finiteRs = rsNorm.filter(v => v !== null);
   const hasRsSpy = finiteRs.length >= 2;
 
+  const rsState = new Array(series.length).fill(null);
+  if (hasRsSpy) {
+    for (let i = 0; i < rsNorm.length; i++) {
+      const cur = rsNorm[i];
+      if (cur === null) continue;
+      let prev = null;
+      const lbStart = Math.max(0, i - 3);
+      for (let j = lbStart; j < i; j++) {
+        if (rsNorm[j] !== null) { prev = rsNorm[j]; break; }
+      }
+      if (prev === null || prev <= 0) {
+        rsState[i] = 'down';
+        continue;
+      }
+      let low4 = cur;
+      for (let j = lbStart; j <= i; j++) {
+        if (rsNorm[j] !== null && rsNorm[j] < low4) low4 = rsNorm[j];
+      }
+      const slope = (cur / prev) - 1.0;
+      const holdingLow = cur >= low4 * 1.003;
+      rsState[i] = (slope >= 0.0 || (slope >= -0.01 && holdingLow)) ? 'up' : 'down';
+    }
+  }
+
   const rsToggleEl = document.getElementById('lblShowRsSpy');
   const rsLegEl = document.getElementById('rsLegendItem');
   if (rsToggleEl) rsToggleEl.classList.toggle('is-disabled', !hasRsSpy);
   if (rsLegEl) rsLegEl.style.opacity = hasRsSpy ? '1' : '0.32';
 
-  let rsPath = '';
+  let rsDownPath = '', rsUpPath = '';
+  let yRsAtFn = null;
   if (hasRsSpy && showRsSpyLine) {
     const rsMin = Math.min(...finiteRs);
     const rsMax = Math.max(...finiteRs);
     const rsSpan = rsMax - rsMin;
-    const yRsAt = v => rsSpan > 1e-6
-      ? (padT + 4) + (1 - (v - rsMin) / rsSpan) * (plotH - 8)
+    yRsAtFn = v => rsSpan > 1e-6
+      ? (padT + 8) + (1 - (v - rsMin) / rsSpan) * (plotH - 16)
       : (padT + plotH / 2);
-    let pen = false;
-    for (let i = 0; i < rsNorm.length; i++) {
-      if (rsNorm[i] === null) { pen = false; continue; }
-      rsPath += `${pen ? 'L' : 'M'}${xAt(i).toFixed(1)},${yRsAt(rsNorm[i]).toFixed(1)} `;
-      pen = true;
+    let lastUpIdx = -2, lastDownIdx = -2;
+    for (let i = 1; i < rsNorm.length; i++) {
+      if (rsNorm[i] === null || rsNorm[i - 1] === null) continue;
+      const x0 = xAt(i - 1).toFixed(1), y0 = yRsAtFn(rsNorm[i - 1]).toFixed(1);
+      const x1 = xAt(i).toFixed(1), y1 = yRsAtFn(rsNorm[i]).toFixed(1);
+      if (rsState[i] === 'up') {
+        rsUpPath += (lastUpIdx === i - 1) ? `L${x1},${y1} ` : `M${x0},${y0} L${x1},${y1} `;
+        lastUpIdx = i;
+      } else {
+        rsDownPath += (lastDownIdx === i - 1) ? `L${x1},${y1} ` : `M${x0},${y0} L${x1},${y1} `;
+        lastDownIdx = i;
+      }
     }
   }
 
   const tickPos = [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
-  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 5}" text-anchor="${k === 0 ? 'start' : (k === 4 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="10" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
+  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === 4 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="10.5" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
 
   wrap.innerHTML = `
-    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:150px; display:block; cursor:crosshair;">
-      ${yLines}${pitLiveSvg}
-      ${rsPath ? `<path d="${rsPath}" fill="none" stroke="#F472B6" stroke-dasharray="3 2.5" stroke-width="1.4" opacity="0.86"/>` : ''}
-      ${exhPath ? `<path d="${exhPath}" fill="none" stroke="#F59E0B" stroke-width="1.4" opacity="0.88"/>` : ''}
-      ${techPath ? `<path d="${techPath}" fill="none" stroke="#A78BFA" stroke-dasharray="4 3" stroke-width="1.45" opacity="0.90"/>` : ''}
-      ${fundPath ? `<path d="${fundPath}" fill="none" stroke="#34D399" stroke-width="1.65" opacity="0.92"/>` : ''}
-      ${convPath ? `<path d="${convPath}" fill="none" stroke="#00D4FF" stroke-width="2.15"/>` : ''}
-      <line id="sGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="rgba(241,245,249,0.40)" stroke-width="1" opacity="0"/>
-      <circle id="sDot" cx="0" cy="0" r="3.6" fill="#00D4FF" opacity="0"/>
+    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:216px; display:block; cursor:crosshair;">
+      <defs>
+        <linearGradient id="scoreConvGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#00D4FF" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#00D4FF" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      ${tierBandsSvg}${yLines}${pitLiveSvg}
+      ${convArea ? `<path d="${convArea}" fill="url(#scoreConvGrad)"/>` : ''}
+      ${rsDownPath ? `<path d="${rsDownPath}" fill="none" stroke="#F472B6" stroke-dasharray="3 2.5" stroke-width="1.35" opacity="0.52"/>` : ''}
+      ${rsUpPath ? `<path d="${rsUpPath}" fill="none" stroke="#A3E635" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>` : ''}
+      ${exhPath ? `<path d="${exhPath}" fill="none" stroke="#F59E0B" stroke-width="1.45" stroke-linejoin="round" opacity="0.86"/>` : ''}
+      ${techPath ? `<path d="${techPath}" fill="none" stroke="#A78BFA" stroke-dasharray="4 3" stroke-width="1.5" opacity="0.88"/>` : ''}
+      ${fundPath ? `<path d="${fundPath}" fill="none" stroke="#34D399" stroke-width="1.7" stroke-linejoin="round" opacity="0.92"/>` : ''}
+      ${convPath ? `<path d="${convPath}" fill="none" stroke="#00D4FF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      <line id="sGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="rgba(241,245,249,0.42)" stroke-width="1" opacity="0"/>
+      <circle id="sRsDot" cx="0" cy="0" r="3.4" fill="#A3E635" stroke="#090C12" stroke-width="1" opacity="0"/>
+      <circle id="sDot" cx="0" cy="0" r="4.0" fill="#00D4FF" stroke="#090C12" stroke-width="1.2" opacity="0"/>
       ${xTicks}
     </svg>`;
 
   const sSvg = document.getElementById('scoreSvg');
   const sGx = document.getElementById('sGuideX');
   const sDot = document.getElementById('sDot');
+  const sRsDot = document.getElementById('sRsDot');
 
   const modeLbl = fm => fm === 'live' ? 'Latest fundamentals' : (fm === 'tech_only' ? 'Technical only' : 'Historical data (as of date)');
   const liveFundFallback = (d.scores && isNum(d.scores.fundamental)) ? d.scores.fundamental : ((d.meta && isNum(d.meta.score)) ? d.meta.score : null);
@@ -2557,8 +2681,11 @@ function renderScoreChart(d) {
     const fundVal = isNum(pt.fund) ? pt.fund : (pt.fund_mode === 'live' ? liveFundFallback : null);
     const fundSpan = pt.fund_mode !== 'tech_only' ? ` · <span style="color:#34D399; font-weight:600;">Fund ${isNum(fundVal) ? fundVal : '—'}</span>` : '';
     const rsVal = rsNorm[idx];
+    const isRsUp = rsState[idx] === 'up';
+    const rsCol = isRsUp ? '#A3E635' : '#F472B6';
+    const rsTag = isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'Buy-Friendly' : 'Beating SPY') : 'Lagging SPY';
     const rsSpan = (hasRsSpy && isNum(rsVal))
-      ? ` · <span style="color:#F472B6;">RS/SPY ${rsVal.toFixed(1)} (${rsVal - 100 >= 0 ? '+' : ''}${(rsVal - 100).toFixed(1)}%)</span>`
+      ? ` · <span style="color:${rsCol}; font-weight:${isRsUp ? '600' : '500'};">RS/SPY ${rsVal.toFixed(1)} (${rsVal - 100 >= 0 ? '+' : ''}${(rsVal - 100).toFixed(1)}% · ${rsTag})</span>`
       : '';
     const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? ' · Conv/Fund start ~2022 (Yahoo filing limit)' : '';
     rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit} · <strong style="color:#00D4FF;">Conv ${pt.conv ?? '—'}${dConvStr}</strong>${fundSpan} · <span style="color:#A78BFA;">Tech ${pt.tech ?? '—'}${dTechStr}</span> · Loc ${pt.loc ?? '—'}/63 · <span style="color:#F59E0B;">Exh ${pt.exh ?? 0}/36</span>${rsSpan}</span><span class="muted">${modeLbl(pt.fund_mode)}${modeShift}${pre2022Note}</span>`;
@@ -2568,6 +2695,7 @@ function renderScoreChart(d) {
   const highlightIdx = idx => {
     if (idx < 0 || idx >= series.length) {
       sGx.setAttribute('opacity', '0'); sDot.setAttribute('opacity', '0');
+      if (sRsDot) sRsDot.setAttribute('opacity', '0');
       showScoreIdx(series.length - 1);
       return;
     }
@@ -2578,6 +2706,14 @@ function renderScoreChart(d) {
       sDot.setAttribute('cx', cx); sDot.setAttribute('cy', yAt(Number(v)).toFixed(1)); sDot.setAttribute('opacity', '1');
     } else {
       sDot.setAttribute('opacity', '0');
+    }
+    if (sRsDot && yRsAtFn && showRsSpyLine && isNum(rsNorm[idx])) {
+      sRsDot.setAttribute('cx', cx);
+      sRsDot.setAttribute('cy', yRsAtFn(rsNorm[idx]).toFixed(1));
+      sRsDot.setAttribute('fill', rsState[idx] === 'up' ? '#A3E635' : '#F472B6');
+      sRsDot.setAttribute('opacity', '1');
+    } else if (sRsDot) {
+      sRsDot.setAttribute('opacity', '0');
     }
     showScoreIdx(idx);
   };
@@ -2778,7 +2914,7 @@ function renderAnalysisGrid(d) {
   const exhItems = [
     { lbl: 'Dip Buying Vol', pts: gatedParts.vol ?? 0, raw: rawParts.vol ?? 0, max: wVol },
     { lbl: 'Beating Sector', pts: gatedParts.rs_sec ?? 0, raw: rawParts.rs_sec ?? 0, max: wSec },
-    { lbl: 'Beating S&P 500', pts: gatedParts.rs_spy ?? 0, raw: rawParts.rs_spy ?? 0, max: wSpy },
+    { lbl: 'Beating SPY', pts: gatedParts.rs_spy ?? 0, raw: rawParts.rs_spy ?? 0, max: wSpy },
   ];
   const showDipGateNote = isNum(locVal) && locVal < 40 && (rawExhSum > 0 || sc.exhaustion_capped);
   const isKnifeDip = sc.exhaustion_state === 'Falling Knife';
@@ -2955,9 +3091,10 @@ function renderAnalysisGrid(d) {
       </div>`;
   }
 
+  wrap.classList.toggle('is-tech-only', isTechOnly);
   wrap.innerHTML = isTechOnly
     ? (timingCard + valCard)
-    : (qualityCard + timingCard + fin4yCard + valCard);
+    : `<div class="fv-col">${qualityCard}${fin4yCard}</div><div class="fv-col">${timingCard}${valCard}</div>`;
 
   wirePositionSizer(d);
 }
@@ -3345,7 +3482,7 @@ Live example (${escHtml(exTkr)}): round(${exFund}^0.55 × ${exTech}^0.45) = ${ra
         <p><strong class="c-z4">● 4X DCA</strong> (Extreme buy) · <strong class="c-z3">● 3X DCA</strong> (Strong buy) · <strong class="c-z2">● 2X DCA</strong> (Dip buy) · <strong class="c-z1">● 1X DCA</strong> (Base pace) · <strong class="c-lt">● Light Trim</strong> (Overheated) · <strong class="c-st">● Strong Trim</strong> (Parabolic).<br/>
         <strong>50W / 12M SMA (Dashed Line):</strong> Primary structural anchor used to gauge stretch and overhead resistance.<br/>
         <strong>Volume Histogram (Bottom Strip):</strong> Plots real weekly/monthly volume; bars ≥<strong>1.5×</strong> their 20-bar average light up in emerald/cyan to expose institutional absorption spikes (compact volume &amp; spike multiple also appear in the hover readout).<br/>
-        <strong>RS/SPY Line (Score History):</strong> Pink dashed toggleable line tracking causal relative strength vs. S&amp;P 500 (normalized to <code>100</code> at window start and independently scaled to plot height so the <code>0–100</code> score axis is never distorted).<br/>
+        <strong>RS/SPY Line (Score History — Weekly / Monthly):</strong> Toggleable causal relative strength vs. S&amp;P 500 (normalized to <code>100</code> at window start, independently scaled to plot height). Automatically turns <strong style="color:var(--rs-up);">solid electric lime</strong> when stabilizing or outperforming SPY (3-bar RS slope ≥ 0 or curling off its 4-bar RS low — buy-friendly during dips) and fades to <strong style="color:var(--rs);">dashed rose</strong> while lagging SPY.<br/>
         <strong>Vol Demand Shelf &amp; Fib .786–.843:</strong> Cyan volume-weighted institutional demand band and purple unbroken deep-retracement Fib pocket. Toggle <strong>A+ Dots</strong> for past 70+ entries and keep <strong>Log</strong> ON for multi-year views.</p>
       </div>
       <div class="wiki-card">
