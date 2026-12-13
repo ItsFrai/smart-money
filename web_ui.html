@@ -564,6 +564,10 @@ tbody tr.row-item.active td { background: var(--raised); }
   background: rgba(163, 230, 53, 0.09);
 }
 .chk-pill.rs-toggle input { accent-color: var(--rs-up); }
+.chk-pill.tech-toggle.checked { border-color: rgba(167, 139, 250, 0.55); color: var(--tech); background: rgba(167, 139, 250, 0.10); }
+.chk-pill.tech-toggle input { accent-color: var(--tech); }
+.chk-pill.exh-toggle.checked { border-color: rgba(245, 158, 11, 0.55); color: var(--exh); background: rgba(245, 158, 11, 0.10); }
+.chk-pill.exh-toggle input { accent-color: var(--exh); }
 .chk-pill.is-disabled { opacity: 0.42; pointer-events: none; }
 
 .ledger-pill {
@@ -852,6 +856,81 @@ tbody tr.row-item.active td { background: var(--raised); }
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   font-size: 11px; color: var(--fg-3);
 }
+
+/* ==================== UX REVIEW FIXES (disclaimer, phone layouts, states) ==================== */
+.disc-banner {
+  display: none; align-items: flex-start; gap: 12px; margin: 0 0 14px 0; padding: 11px 14px;
+  background: rgba(250, 204, 21, 0.07); border: 1px solid rgba(250, 204, 21, 0.38); border-radius: 10px;
+  font-size: 12.5px; line-height: 18px; color: var(--fg-2);
+}
+.disc-banner.open { display: flex; }
+.disc-banner strong { color: var(--fg); }
+.disc-banner-txt { flex: 1; min-width: 0; }
+.disc-banner-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) { .disc-banner { flex-direction: column; } .disc-banner-actions { justify-content: flex-start; } }
+.disc-note { padding: 10px 16px; font-size: 11.5px; line-height: 16px; color: var(--fg-3); border-top: 1px solid var(--border); }
+.disc-note button, .disc-link { background: none; border: none; padding: 0; color: var(--z3); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.score-disc { margin-top: 7px; font-size: 11px; color: var(--fg-3); }
+.disc-backdrop {
+  position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(4, 6, 10, 0.72); backdrop-filter: blur(3px);
+}
+.disc-backdrop.open { display: flex; }
+.disc-dialog {
+  width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; background: var(--card);
+  border: 1px solid var(--border-strong); border-radius: 14px; padding: 20px 22px;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78); font-size: 13px; line-height: 20px; color: var(--fg-2);
+}
+.disc-dialog h2 { margin: 0 0 10px 0; font-size: 16px; color: var(--fg); }
+.disc-dialog p { margin: 0 0 14px 0; }
+
+/* Pulse: plain-language summary of the market cards */
+.pulse-summary { font-size: 13.5px; line-height: 21px; color: var(--fg-2); }
+.pulse-summary strong { color: var(--fg); }
+.pulse-summary .muted { font-size: 12px; }
+
+/* Loading skeleton while bootstrap.json downloads */
+.skel { background: linear-gradient(90deg, var(--surface) 0%, var(--raised) 50%, var(--surface) 100%); background-size: 200% 100%; animation: skelShimmer 1.3s linear infinite; border-radius: 8px; }
+@keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+.skel-card { min-height: 190px; }
+.load-status { font-size: 12.5px; color: var(--fg-2); padding: 4px 2px 12px; }
+.load-error { color: var(--danger); }
+
+/* Chart load errors */
+.chart-err { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--fg-2); font-size: 12.5px; }
+.chart-err .c-bad { font-weight: 600; }
+
+/* ETF / crypto: don't stretch the short right-hand card to the timing card's height */
+.fv-grid.is-tech-only > .card { align-self: start; }
+
+/* Phones and small tablets: tables become stacked cards so every column stays visible */
+@media (max-width: 820px) {
+  .card-table thead { display: none; }
+  .card-table tbody tr.row-item {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 6px 10px;
+    padding: 11px 14px; border-bottom: 1px solid var(--border);
+  }
+  .card-table tbody tr.row-item td { display: block; padding: 0; border: none; height: auto; text-align: left; background: none !important; white-space: normal; }
+  .card-table tbody tr.row-item td.cell-main { grid-column: 1 / -1; }
+  .card-table tbody tr.row-item td.cell-wide { grid-column: span 2; }
+  .card-table td[data-label]::before {
+    content: attr(data-label); display: block; font-family: 'Inter', sans-serif; font-size: 9.5px; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); margin-bottom: 2px;
+  }
+  .card-table .px-cell { align-items: flex-start; }
+  .card-table tbody tr.row-item.active { background: var(--raised); }
+}
+
+/* Wiki on phones: horizontal topic chips, fixed-height search */
+.wiki-side > * { flex-shrink: 0; }
+#wikiSearch { min-height: 32px; }
+@media (max-width: 720px) {
+  .wiki-shell { grid-template-columns: minmax(0, 1fr); }
+  .wiki-side { min-width: 0; max-height: none; overflow: visible; padding: 12px 14px; gap: 8px; }
+  .wiki-nav { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+  .wiki-nav-btn { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; font-size: 12.5px; border-color: var(--border); }
+}
 </style>
 </head>
 <body>
@@ -901,9 +980,25 @@ tbody tr.row-item.active td { background: var(--raised); }
     </div>
   </header>
 
+  <div class="disc-banner" id="discBanner" role="region" aria-label="Research disclaimer">
+    <div class="disc-banner-txt"><strong>Research, not advice.</strong> Scores come from an automated model and third-party data that may be delayed or wrong. They are the same for every user and don't consider your goals or finances. Historical results are hypothetical.</div>
+    <div class="disc-banner-actions">
+      <button type="button" class="btn-link" id="btnDiscMore">Read full disclaimer</button>
+      <button type="button" class="btn-quiet" id="btnDiscOk" style="height:28px; padding:0 12px; font-size:12px;">Got it</button>
+    </div>
+  </div>
+
   <!-- ======================== TAB 1: MARKET PULSE ======================== -->
   <section class="view active" id="view-pulse">
-    <div class="bento" id="pulseBento"></div>
+    <div class="load-status mono" id="loadStatus" role="status">Loading market data…</div>
+    <div class="bento" id="pulseBento">
+      <div class="card span-12 skel" style="min-height:64px;"></div>
+      <div class="card span-4 skel skel-card"></div>
+      <div class="card span-4 skel skel-card"></div>
+      <div class="card span-4 skel skel-card"></div>
+      <div class="card span-8 skel skel-card"></div>
+      <div class="card span-4 skel skel-card"></div>
+    </div>
     <div class="card" style="margin-top:14px;">
       <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
         <div class="card-title">Top 10 Highest-Conviction Dips <button type="button" class="q-help" data-wiki="conviction" title="Learn about Conviction">?</button></div>
@@ -913,7 +1008,7 @@ tbody tr.row-item.active td { background: var(--raised); }
         </div>
       </div>
       <div class="tbl-wrap">
-        <table>
+        <table class="card-table">
           <thead>
             <tr>
               <th>Ticker</th>
@@ -927,6 +1022,7 @@ tbody tr.row-item.active td { background: var(--raised); }
           <tbody id="top10Body"></tbody>
         </table>
       </div>
+      <div class="disc-note">Research, not advice. Scores come from an automated model and third-party data that may be delayed or wrong. Historical results are hypothetical. <button type="button" data-disc-open>Full disclaimer</button></div>
     </div>
   </section>
 
@@ -1044,13 +1140,15 @@ tbody tr.row-item.active td { background: var(--raised); }
                   <button type="button" class="seg-btn" data-dw="365">1Y</button>
                 </div>
                 <label class="chk-pill fund-toggle checked" id="lblShowFund" title="Toggle historical Quality (Fund) score line"><input id="showFund" type="checkbox" checked /><span>Fund</span></label>
+                <label class="chk-pill tech-toggle" id="lblShowTech" title="Show the historical Timing (Tech) score line"><input id="showTech" type="checkbox" /><span>Tech</span></label>
+                <label class="chk-pill exh-toggle" id="lblShowExh" title="Show the historical Selling Exhaustion score line"><input id="showExh" type="checkbox" /><span>Exh</span></label>
                 <label class="chk-pill rs-toggle checked" id="lblShowRsSpy" title="Toggle causal Weekly/Monthly RS/SPY line (turns solid lime when stabilizing/beating SPY; fades to dashed rose when lagging SPY)"><input id="showRsSpy" type="checkbox" checked /><span>RS/SPY</span></label>
               </div>
               <div class="chart-ctrl-grp mono" style="font-size:11px; gap:10px;">
                 <span style="color:var(--conv);">— Conv</span>
-                <span style="color:var(--fund);">— Fund</span>
-                <span style="color:var(--tech);">-- Tech</span>
-                <span style="color:var(--exh);">— Exh</span>
+                <span id="fundLegendItem" style="color:var(--fund);">— Fund</span>
+                <span id="techLegendItem" style="color:var(--tech); display:none;">-- Tech</span>
+                <span id="exhLegendItem" style="color:var(--exh); display:none;">— Exh</span>
                 <span id="rsLegendItem" title="Solid electric lime = stabilizing or beating SPY (buy-friendly relative strength); dashed rose = lagging SPY"><span style="color:var(--rs-up); font-weight:700;">—</span><span class="muted">/</span><span style="color:var(--rs);">╌</span> <span style="color:var(--fg-2);">RS/SPY</span></span>
                 <button type="button" class="q-help" data-wiki="conviction" title="Learn how historical scores work">?</button>
               </div>
@@ -1059,6 +1157,7 @@ tbody tr.row-item.active td { background: var(--raised); }
               <div class="plot-readout mono" id="scoreReadout">—</div>
               <div id="scoreSvgWrap"></div>
             </div>
+            <div class="score-disc">Research, not advice. Scores come from an automated model and third-party data that may be delayed or wrong. Historical results are hypothetical. <button type="button" class="disc-link" data-disc-open>Full disclaimer</button></div>
           </div>
         </div>
 
@@ -1074,7 +1173,7 @@ tbody tr.row-item.active td { background: var(--raised); }
         <span class="mono muted" style="font-size:11px;">Click any row to open Chart View</span>
       </div>
       <div class="tbl-wrap">
-        <table>
+        <table class="card-table">
           <thead>
             <tr>
               <th data-k="ticker">Ticker</th>
@@ -1097,6 +1196,15 @@ tbody tr.row-item.active td { background: var(--raised); }
     <span>Smart Money v2.2 · Keys: 1/2 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
     <span class="mono" id="footMeta"></span>
   </footer>
+</div>
+
+<!-- Full research disclaimer -->
+<div class="disc-backdrop" id="discOverlay" role="dialog" aria-modal="true" aria-labelledby="discTitle">
+  <div class="disc-dialog">
+    <h2 id="discTitle">Research, not advice</h2>
+    <p>SmartMoney is a research and education tool, not investment advice. Scores, zones and rankings are produced by an automated model from third-party data that may be delayed, incomplete or wrong. They are the same for every user and don't consider your goals, finances or risk tolerance. SmartMoney is not a registered investment adviser, broker-dealer or financial planner, and nothing here is a recommendation or an offer to buy or sell any security. Historical and backtested results are hypothetical, exclude trading costs and taxes, and do not guarantee future results. Investing involves risk, including loss of principal.</p>
+    <button type="button" class="btn-quiet" id="btnDiscClose">Close</button>
+  </div>
 </div>
 
 <!-- Searchable 2-Pane Wiki Overlay -->
@@ -1143,6 +1251,9 @@ let scoreMode = 'synced';
 let dailyWindow = 90;
 let showFundLine = true;
 let showRsSpyLine = true;
+let showTechLine = false;
+let lastChartWrapW = 0;
+let showExhLine = false;
 let sizerOpen = false;
 let lastChartData = null;
 let dcaCache = new Map();
@@ -1366,6 +1477,28 @@ function renderMacroBearBanner() {
   el.style.display = 'flex';
 }
 
+/* ==================== RESEARCH DISCLAIMER ==================== */
+const DISC_ACK_KEY = 'sm_disclaimer_ack_v1';
+function initDisclaimerBanner() {
+  let acked = false;
+  try { acked = localStorage.getItem(DISC_ACK_KEY) === '1'; } catch (_) {}
+  document.getElementById('discBanner').classList.toggle('open', !acked);
+}
+function openDisclaimer() { document.getElementById('discOverlay').classList.add('open'); }
+function closeDisclaimer() { document.getElementById('discOverlay').classList.remove('open'); }
+
+/* First-load progress and failure messages (bootstrap.json is ~1.3 MB) */
+function showBootError() {
+  const st = document.getElementById('loadStatus');
+  if (st) {
+    st.innerHTML = '<span class="load-error">Couldn\'t load market data. Check your connection.</span> <button type="button" class="btn-link" id="btnBootRetry">Try again</button>';
+    st.style.display = 'block';
+    const b = document.getElementById('btnBootRetry');
+    if (b) b.addEventListener('click', () => { st.textContent = 'Loading market data…'; bootstrap(); });
+  }
+  document.getElementById('headerMeta').textContent = 'Market data unavailable';
+}
+
 /* ==================== BOOTSTRAP & UNIFIED INDEX ==================== */
 async function bootstrap() {
   try {
@@ -1375,11 +1508,19 @@ async function bootstrap() {
     STATIC_MODE = false;
     document.getElementById('btnRefresh').style.display = 'inline-flex';
   } catch (_) {
-    const r = await fetch('./data/bootstrap.json', { cache: 'no-cache' });
-    BOOT = await r.json();
+    try {
+      const r = await fetch('./data/bootstrap.json', { cache: 'no-cache' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      BOOT = await r.json();
+    } catch (err) {
+      showBootError();
+      return;
+    }
     STATIC_MODE = true;
     document.getElementById('btnRefresh').style.display = 'none';
   }
+  const loadStatusEl = document.getElementById('loadStatus');
+  if (loadStatusEl) loadStatusEl.style.display = 'none';
 
   if (STATIC_MODE || (BOOT && BOOT.cloud)) {
     try {
@@ -1439,6 +1580,8 @@ function switchTab(tab, fromHash = false, skipLoad = false) {
   if (!fromHash) syncHash(tab, tab === 'stocks' ? (stocksMode === 'table' ? null : selectedTicker) : null, true);
   if (!skipLoad && tab === 'stocks' && stocksMode === 'chart' && selectedTicker && (!lastChartData || lastChartData.ticker !== selectedTicker)) {
     loadTicker(selectedTicker);
+  } else if (tab === 'stocks' && stocksMode === 'chart') {
+    redrawChartsIfWidthChanged();
   }
 }
 
@@ -1666,7 +1809,7 @@ function renderMarketPulse() {
       </div>
     </div>`;
 
-  wrap.innerHTML = regimeCard + bearCard + fearVolCard + sectorsCard + idxZonesCard;
+  wrap.innerHTML = buildPulseSummaryCard(p, diffItems) + regimeCard + bearCard + fearVolCard + sectorsCard + idxZonesCard;
   renderPulseSectors();
 
   wrap.querySelectorAll('[data-jump]').forEach(el => {
@@ -1679,6 +1822,44 @@ function renderMarketPulse() {
       renderPulseSectors();
     });
   });
+}
+
+/* One plain-language line that reconciles the short-term (Climate/Trend) and long-term (Monthly Bear) cards */
+function buildPulseSummaryCard(p, diffItems) {
+  const cl = p.climate || {}, tm = p.temperature || {}, bs = p.bear_signal || {}, sn = (p.sentiment && p.sentiment.now) || {};
+  const climateTxt = {
+    Storm: 'stormy (high volatility and falling prices)',
+    Chop: 'choppy (no clear direction)',
+    Calm: 'calm (low volatility)',
+  }[cl.state];
+  const trendTxt = { Bearish: 'below', Neutral: 'near', Bullish: 'above' }[tm.status];
+  const bearTxt = {
+    CLEAR: 'intact',
+    WARNING: 'weakening (warning)',
+    BEAR: 'broken (bear signal)',
+  }[bs.status];
+  const parts = [];
+  if (climateTxt) {
+    parts.push(`<strong>Short term:</strong> ${climateTxt}${trendTxt ? `, with major indexes mostly ${trendTxt} their 20-week averages` : ''}.`);
+  }
+  if (bearTxt) {
+    const mo = bs.as_of_month ? ` at the ${escHtml(monthShortFromIso(bs.as_of_month))} close` : '';
+    parts.push(`<strong>Long-term trend${mo}:</strong> ${bearTxt}.`);
+  }
+  const rank = { CLEAR: 0, WARNING: 1, BEAR: 2 };
+  const worse = (diffItems || []).filter(x => (rank[x.b.preview_state] ?? 0) > (rank[x.b.state] ?? 0));
+  if (worse.length) {
+    const toBear = worse.filter(x => x.b.preview_state === 'BEAR').map(x => x.sym);
+    const toWarn = worse.filter(x => x.b.preview_state === 'WARNING').map(x => x.sym);
+    const segs = [];
+    if (toBear.length) segs.push(`${toBear.join(' and ')} toward a bear signal`);
+    if (toWarn.length) segs.push(`${toWarn.join(' and ')} toward a warning`);
+    const mo = monthShortFromIso((worse[0].b.preview_date) || p.as_of);
+    parts.push(`So far in ${escHtml(mo)}, ${segs.join(', ')}. That only becomes official at month-end.`);
+  }
+  if (isNum(sn.score) && sn.label) parts.push(`<span class="muted">Sentiment: ${escHtml(sn.label)} (${sn.score}/100).</span>`);
+  if (!parts.length) return '';
+  return `<div class="card span-12"><div class="pulse-summary">${parts.join(' ')}</div></div>`;
 }
 
 function renderPulseSectors() {
@@ -1772,12 +1953,12 @@ function renderTop10Setups() {
     const ex = exhStyle(s.exhaustion_state);
     const tr = tierOf(s.conviction, false);
     return `<tr class="row-item" data-jump="${s.ticker}">
-      <td><div class="tkr-cell"><span class="tkr-sym">${s.ticker} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)}</span><span class="tkr-sub">${escHtml(s.industry || s.sector)}</span></div></td>
-      <td class="num mono"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
-      <td class="num mono">${fmtNum(s.fwd_pe, 'x')}</td>
-      <td>${zonePillHtml(s.dca_zone)} <span class="mono ${ex.cls}" style="font-size:11px; margin-left:6px;">${ex.short} ${s.exhaustion_score ?? 0}/36</span></td>
-      <td class="num mono sec-txt">${s.score ?? '—'}</td>
-      <td class="num mono"><span class="tier-badge" style="color:${tr.col}; margin-right:6px;">${tr.grade}</span><strong style="color:${tr.col};">${s.conviction ?? '—'}</strong></td>
+      <td class="cell-main"><div class="tkr-cell"><span class="tkr-sym">${s.ticker} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)}</span><span class="tkr-sub">${escHtml(s.industry || s.sector)}</span></div></td>
+      <td class="num mono" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
+      <td class="num mono" data-label="Fwd P/E">${fmtNum(s.fwd_pe, 'x')}</td>
+      <td class="cell-wide" data-label="Zone &amp; selling">${zonePillHtml(s.dca_zone)} <span class="mono ${ex.cls}" style="font-size:11px; margin-left:6px;">${ex.short} ${s.exhaustion_score ?? 0}/36</span></td>
+      <td class="num mono sec-txt" data-label="Quality">${s.score ?? '—'}</td>
+      <td class="num mono" data-label="Conviction"><span class="tier-badge" style="color:${tr.col}; margin-right:6px;">${tr.grade}</span><strong style="color:${tr.col};">${s.conviction ?? '—'}</strong></td>
     </tr>`;
   }).join('');
 
@@ -1819,6 +2000,8 @@ function setStocksMode(mode, skipLoad = false) {
   document.getElementById('stocksTableView').style.display = mode === 'table' ? 'block' : 'none';
   if (!skipLoad && mode === 'chart' && activeTab === 'stocks' && selectedTicker && (!lastChartData || lastChartData.ticker !== selectedTicker)) {
     loadTicker(selectedTicker);
+  } else if (mode === 'chart' && activeTab === 'stocks') {
+    redrawChartsIfWidthChanged();
   }
 }
 
@@ -1868,6 +2051,17 @@ function applyStocksFilter() {
   syncSortUI();
   renderRailList();
   renderStocksTable();
+}
+
+/* After a filter change, select the new list's first ticker if the charted one is no longer in it */
+function followFilterSelection() {
+  if (!filteredStocks.length || filteredStocks.some(x => x.ticker === selectedTicker)) return;
+  selectedTicker = filteredStocks[0].ticker;
+  renderRailList();
+  if (activeTab === 'stocks' && stocksMode === 'chart') {
+    syncHash('stocks', selectedTicker, true);
+    loadTicker(selectedTicker);
+  }
 }
 
 function renderRailList() {
@@ -1937,16 +2131,16 @@ function renderStocksTable() {
       : '';
 
     return `<tr class="row-item ${s.ticker === selectedTicker ? 'active' : ''}" data-t="${s.ticker}">
-      <td><div class="tkr-cell">
+      <td class="cell-main"><div class="tkr-cell">
         <span class="tkr-sym">${star}${s.ticker} ${flagTxt} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)} ${noteBadge}</span>
         <span class="tkr-sub">${escHtml(s.short_name || s.industry || s.sector)}</span>
       </div></td>
-      <td class="num mono"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
-      <td>${zonePillHtml(s.dca_zone)}</td>
-      <td title="${escHtml(knifeTip)}"><span class="mono ${ex.cls}" style="font-size:12px; font-weight:600;">${ex.short}</span> <span class="mono muted" style="font-size:11px;">${s.exhaustion_score ?? 0}/36</span></td>
-      <td class="num mono sec-txt">${isNum(s.score) ? s.score : '—'}</td>
-      <td class="num mono c-tech">${isNum(s.tech_score) ? s.tech_score : '—'}</td>
-      <td class="num mono"><span class="tier-badge" style="color:${tr.col}; margin-right:6px;">${tr.grade}</span><strong style="color:${tr.col};">${s.conviction ?? '—'}</strong></td>
+      <td class="num mono" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
+      <td data-label="DCA zone">${zonePillHtml(s.dca_zone)}</td>
+      <td data-label="Selling" title="${escHtml(knifeTip)}"><span class="mono ${ex.cls}" style="font-size:12px; font-weight:600;">${ex.short}</span> <span class="mono muted" style="font-size:11px;">${s.exhaustion_score ?? 0}/36</span></td>
+      <td class="num mono sec-txt" data-label="Quality">${isNum(s.score) ? s.score : '—'}</td>
+      <td class="num mono c-tech" data-label="Timing">${isNum(s.tech_score) ? s.tech_score : '—'}</td>
+      <td class="num mono" data-label="Conviction"><span class="tier-badge" style="color:${tr.col}; margin-right:6px;">${tr.grade}</span><strong style="color:${tr.col};">${s.conviction ?? '—'}</strong></td>
     </tr>`;
   }).join('');
 
@@ -2252,7 +2446,7 @@ async function loadTicker(ticker) {
     }
   } catch (err) {
     if ((err && err.name === 'AbortError') || seq !== loadSeq) return;
-    document.getElementById('candleReadout').innerHTML = `<span class="c-bad">${escHtml(err.message || err)}</span>`;
+    renderChartLoadError(tk, err);
     return;
   }
 
@@ -2261,6 +2455,47 @@ async function loadTicker(ticker) {
   renderTickerBar(data);
   renderSyncedCharts(data);
   renderAnalysisGrid(data);
+}
+
+/* Failed per-ticker load: plain message + Retry, and clear the previous ticker's charts so they can't be mistaken for this one */
+function renderChartLoadError(tk, err) {
+  const raw = String((err && err.message) || err || '');
+  let msg;
+  if (/not found/i.test(raw)) msg = `There's no chart data for ${tk} yet.`;
+  else if (/insufficient|history/i.test(raw)) msg = `${tk} doesn't have enough price history to chart yet.`;
+  else msg = `Couldn't load ${tk}'s chart. Check your connection and try again.`;
+  const canRetry = !/not found|insufficient|history/i.test(raw);
+  lastChartData = null;
+  const u = UNIVERSE_BY_TK.get(tk);
+  const bar = document.getElementById('tickerBar');
+  if (bar) {
+    bar.innerHTML = u
+      ? `<div class="mono" style="display:flex; gap:10px; align-items:baseline; flex-wrap:wrap;"><strong style="font-size:17px;">${escHtml(tk)}</strong><span class="sec-txt" style="font-family:Inter, sans-serif;">${escHtml(u.short_name || '')}</span><strong>${fmtPrice(u.price)}</strong>${zonePillHtml(u.dca_zone)}</div>`
+      : `<div class="mono"><strong style="font-size:17px;">${escHtml(tk)}</strong></div>`;
+  }
+  document.getElementById('candleReadout').innerHTML = `<div class="chart-err"><span class="c-bad">${escHtml(msg)}</span>${canRetry ? '<button type="button" class="btn-quiet" id="btnChartRetry" style="height:28px; padding:0 12px; font-size:12px;">Retry</button>' : ''}</div>`;
+  document.getElementById('candleSvgWrap').innerHTML = '';
+  document.getElementById('scoreSvgWrap').innerHTML = '';
+  document.getElementById('scoreReadout').textContent = '—';
+  const fv = document.getElementById('fvPanel');
+  if (fv) fv.innerHTML = '';
+  const rb = document.getElementById('btnChartRetry');
+  if (rb) rb.addEventListener('click', () => { dcaCache.delete(tk); loadTicker(tk); });
+}
+
+/* Draw charts at their real pixel width so text and candles stay readable on phones */
+function chartDrawWidth(wrapId) {
+  const el = document.getElementById(wrapId);
+  const w = el ? Math.round(el.clientWidth) : 0;
+  if (wrapId === 'candleSvgWrap') lastChartWrapW = w;
+  return w >= 200 ? Math.min(w, 1600) : 880;
+}
+/* Charts drawn while hidden fall back to 880 wide; redraw once they are visible */
+function redrawChartsIfWidthChanged() {
+  if (!lastChartData) return;
+  const el = document.getElementById('candleSvgWrap');
+  const w = el ? el.clientWidth : 0;
+  if (w && Math.abs(w - lastChartWrapW) >= 8) renderSyncedCharts(lastChartData);
 }
 
 /* ==================== STRUCTURED 2-TIER TICKER BAR ==================== */
@@ -2342,7 +2577,7 @@ function renderSyncedCharts(d) {
   const showFib = document.getElementById('showFib').checked;
   const showAplus = document.getElementById('showAplus').checked;
   const useLog = document.getElementById('chkLogScale').checked;
-  const W = 880, H = 292, padL = 12, padR = 66, padT = 16, padB = 24;
+  const W = chartDrawWidth('candleSvgWrap'), H = 292, padL = 12, padR = 66, padT = 16, padB = 24;
   const highs = cs.map(x => x.h), lows = cs.map(x => x.l);
   const mas = cs.map(x => x.ma).filter(v => v !== null);
   const sm = d.smart_money_zone, fb = d.fib_zone;
@@ -2352,7 +2587,7 @@ function renderSyncedCharts(d) {
   if (showFib && fb) { minV = Math.max(1e-6, Math.min(minV, fb.low * 0.96)); maxV = Math.max(maxV, fb.high * 1.04); }
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const slotW = plotW / cs.length;
-  const bodyW = Math.max(2.2, Math.min(13, slotW * 0.68));
+  const bodyW = Math.min(13, Math.max(slotW * 0.68, Math.min(2.2, slotW * 0.9)));
   const xAt = i => padL + (i + 0.5) * slotW;
   const minT = useLog ? Math.log(Math.max(minV, 1e-6)) : minV;
   const maxT = useLog ? Math.log(Math.max(maxV, 1e-6)) : maxV;
@@ -2422,8 +2657,8 @@ function renderSyncedCharts(d) {
       apSvg += `<circle cx="${cx.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.2" fill="#00FF66" stroke="#090C12" stroke-width="1"/>`;
     }
   }
-  const tickPos = [0, Math.floor(cs.length * 0.25), Math.floor(cs.length * 0.5), Math.floor(cs.length * 0.75), cs.length - 1];
-  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === 4 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="10.5" class="mono">${displayDate(cs[idx].d).slice(0, 7)}</text>`).join('');
+  const tickPos = W < 560 ? [0, Math.floor(cs.length * 0.5), cs.length - 1] : [0, Math.floor(cs.length * 0.25), Math.floor(cs.length * 0.5), Math.floor(cs.length * 0.75), cs.length - 1];
+  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="10.5" class="mono">${displayDate(cs[idx].d).slice(0, 7)}</text>`).join('');
 
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:288px; display:block; cursor:crosshair;">
@@ -2496,7 +2731,7 @@ function renderScoreChart(d) {
     return;
   }
 
-  const W = 880, H = 216, padL = 12, padR = 68, padT = 14, padB = 24;
+  const W = chartDrawWidth('scoreSvgWrap'), H = 216, padL = 12, padR = 68, padT = 14, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const slotW = plotW / series.length;
   const xAt = i => padL + (i + 0.5) * slotW;
@@ -2569,8 +2804,17 @@ function renderScoreChart(d) {
   const convPath = buildPath('conv');
   const convArea = buildAreaPath('conv');
   const fundPath = showFundLine ? buildPath('fund') : '';
-  const techPath = buildPath('tech');
-  const exhPath = buildPath('exh');
+  const techPath = showTechLine ? buildPath('tech') : '';
+  const exhPath = showExhLine ? buildPath('exh') : '';
+  const hasFund = series.some(pt => pt.fund_mode !== 'tech_only' && (isNum(pt.fund) || pt.fund_mode === 'live'));
+  const fundToggleEl = document.getElementById('lblShowFund');
+  if (fundToggleEl) fundToggleEl.classList.toggle('is-disabled', !hasFund);
+  const fundLegEl = document.getElementById('fundLegendItem');
+  if (fundLegEl) fundLegEl.style.display = (hasFund && showFundLine) ? '' : 'none';
+  const techLegEl = document.getElementById('techLegendItem');
+  if (techLegEl) techLegEl.style.display = showTechLine ? '' : 'none';
+  const exhLegEl = document.getElementById('exhLegendItem');
+  if (exhLegEl) exhLegEl.style.display = showExhLine ? '' : 'none';
 
   // Causal RS/SPY line (synced Weekly/Monthly mode, scaled independently to plot height)
   // Dynamic 2-state coloring: solid electric lime when stabilizing/beating SPY vs dashed rose when lagging SPY
@@ -2638,8 +2882,8 @@ function renderScoreChart(d) {
     }
   }
 
-  const tickPos = [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
-  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === 4 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="10.5" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
+  const tickPos = W < 560 ? [0, Math.floor(series.length * 0.5), series.length - 1] : [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
+  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="10.5" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
 
   wrap.innerHTML = `
     <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:216px; display:block; cursor:crosshair;">
@@ -2914,7 +3158,7 @@ function renderAnalysisGrid(d) {
   const exhItems = [
     { lbl: 'Dip Buying Vol', pts: gatedParts.vol ?? 0, raw: rawParts.vol ?? 0, max: wVol },
     { lbl: 'Beating Sector', pts: gatedParts.rs_sec ?? 0, raw: rawParts.rs_sec ?? 0, max: wSec },
-    { lbl: 'Beating SPY', pts: gatedParts.rs_spy ?? 0, raw: rawParts.rs_spy ?? 0, max: wSpy },
+    { lbl: (d.ticker === 'SPY' ? 'SPY vs itself' : 'Beating SPY'), pts: gatedParts.rs_spy ?? 0, raw: rawParts.rs_spy ?? 0, max: wSpy },
   ];
   const showDipGateNote = isNum(locVal) && locVal < 40 && (rawExhSum > 0 || sc.exhaustion_capped);
   const isKnifeDip = sc.exhaustion_state === 'Falling Knife';
@@ -2932,7 +3176,7 @@ function renderAnalysisGrid(d) {
     let rrText = '—';
     let rrCls = 'muted';
     if (sl.at_stop) {
-      rrText = 'At stop (<1.5%)';
+      rrText = 'Stop too close (<1.5%)';
       rrCls = 'c-lt';
     } else if (isNum(rrVal)) {
       rrText = rrVal > 10 ? '>10:1' : `${rrVal.toFixed(1)}:1`;
@@ -3029,7 +3273,7 @@ function renderAnalysisGrid(d) {
       ${swingHtml}
       ${rsiDiv ? '<div class="info-note" style="border-color:rgba(52,211,153,0.40); color:var(--fund);">✓ <strong>Daily 14d RSI Bullish Divergence</strong> active — price printed a lower 30d swing low while Daily RSI held a higher low.</div>' : ''}
       ${showDipGateNote ? `<div class="info-note"><strong>Dip-Gate Active (${dipGatePct}%):</strong> Location is ${locVal}/63 (shallow pullback or 1X/Trim), so raw Exhaustion (${rawExhSum}/36) scales smoothly to ${exhVal}/36. Deep 3X–4X dips (Loc ≥40) receive 100%.</div>` : ''}
-      ${isKnifeDip ? '<div class="cap-alert"><strong>Still Falling (Capped ≤68 while Exh &lt;10):</strong> High Quality + deep DCA dip does <strong>not</strong> mean the business broke — selling pressure simply hasn\'t cooled yet. Scale in small (Tranche 1) and save heavier size as gated Exhaustion crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).</div>' : (sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : '')}
+      ${isKnifeDip ? '<div class="cap-alert"><strong>Still Falling (Capped ≤68 while Exh &lt;10):</strong> ' + (isTechOnly ? 'A deep DCA dip' : 'High Quality + deep DCA dip') + ' does <strong>not</strong> mean the business broke — selling pressure simply hasn\'t cooled yet. Scale in small (Tranche 1) and save heavier size as gated Exhaustion crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).</div>' : (sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : '')}
       ${(d.trap_warn || m.val_reason || m.cyc_reason) ? `<div class="trap-alert mono">Trap alert: ${escHtml(d.trap_warn || m.val_reason || m.cyc_reason)}</div>` : ''}
     </div>`;
 
@@ -3680,7 +3924,13 @@ function renderGlobalSuggest(rawQ) {
   const menu = document.getElementById('globalSuggest');
   acMatches = rankGlobalMatches(rawQ);
   acIndex = acMatches.length ? 0 : -1;
-  if (!acMatches.length) { menu.classList.remove('open'); return; }
+  if (!acMatches.length) {
+    const q = (rawQ || '').trim();
+    if (!q) { menu.classList.remove('open'); return; }
+    menu.innerHTML = `<div class="ac-item" style="cursor:default; color:var(--fg-3);">No ticker matches “${escHtml(q)}”</div>`;
+    menu.classList.add('open');
+    return;
+  }
   menu.innerHTML = acMatches.map((u, i) => {
     const zc = ZONE_COLOR[u.dca_zone] || '#8E9AAF';
     return `<div class="ac-item ${i === acIndex ? 'active' : ''}" data-t="${u.ticker}" data-idx="${i}">
@@ -3750,9 +4000,9 @@ document.addEventListener('click', e => {
 
 document.querySelectorAll('#stocksModeSeg .seg-btn').forEach(b => b.addEventListener('click', () => setStocksMode(b.dataset.mode)));
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
-  activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter();
+  activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter(); followFilterSelection();
 }));
-document.getElementById('sectorSel').addEventListener('change', applyStocksFilter);
+document.getElementById('sectorSel').addEventListener('change', () => { applyStocksFilter(); followFilterSelection(); });
 document.getElementById('sortSel').addEventListener('change', e => {
   sortKey = e.target.value;
   sortDir = ['ticker', 'fwd_pe', 'dd52'].includes(sortKey) ? 1 : -1;
@@ -3769,7 +4019,7 @@ document.getElementById('tableSearch').addEventListener('input', e => {
   if (rs && rs.value !== e.target.value) rs.value = e.target.value;
   applyStocksFilter();
 });
-document.getElementById('btnToggleTraps').addEventListener('click', () => { showTraps = !showTraps; applyStocksFilter(); });
+document.getElementById('btnToggleTraps').addEventListener('click', () => { showTraps = !showTraps; applyStocksFilter(); followFilterSelection(); });
 document.getElementById('btnCopyTickers').addEventListener('click', async () => {
   const btn = document.getElementById('btnCopyTickers');
   const list = activeFilter === 'WL' ? watchlistTickers : filteredStocks.map(x => x.ticker);
@@ -3841,6 +4091,16 @@ document.getElementById('showFund').addEventListener('change', e => {
   document.getElementById('lblShowFund').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderScoreChart(lastChartData);
 });
+document.getElementById('showTech').addEventListener('change', e => {
+  showTechLine = e.target.checked;
+  document.getElementById('lblShowTech').classList.toggle('checked', e.target.checked);
+  if (lastChartData) renderScoreChart(lastChartData);
+});
+document.getElementById('showExh').addEventListener('change', e => {
+  showExhLine = e.target.checked;
+  document.getElementById('lblShowExh').classList.toggle('checked', e.target.checked);
+  if (lastChartData) renderScoreChart(lastChartData);
+});
 document.getElementById('showRsSpy').addEventListener('change', e => {
   showRsSpyLine = e.target.checked;
   document.getElementById('lblShowRsSpy').classList.toggle('checked', e.target.checked);
@@ -3878,7 +4138,7 @@ gInp.addEventListener('keydown', e => {
     e.preventDefault();
     const pick = (open && acIndex >= 0 && acMatches[acIndex]) ? acMatches[acIndex].ticker : gInp.value.trim().toUpperCase();
     closeGlobalSuggest();
-    if (pick) { gInp.blur(); jumpToTicker(pick); }
+    if (pick && (acMatches.length || UNIVERSE_BY_TK.has(pick))) { gInp.blur(); jumpToTicker(pick); }
   } else if (e.key === 'Escape') { closeGlobalSuggest(); gInp.blur(); }
 });
 document.addEventListener('mousedown', e => { if (!e.target.closest('#globalSearchWrap')) closeGlobalSuggest(); });
@@ -3909,6 +4169,33 @@ document.addEventListener('keydown', e => {
   }
 });
 
+document.getElementById('btnDiscOk').addEventListener('click', () => {
+  try { localStorage.setItem(DISC_ACK_KEY, '1'); } catch (_) {}
+  document.getElementById('discBanner').classList.remove('open');
+});
+document.getElementById('btnDiscMore').addEventListener('click', openDisclaimer);
+document.getElementById('btnDiscClose').addEventListener('click', closeDisclaimer);
+document.getElementById('discOverlay').addEventListener('click', e => { if (e.target.id === 'discOverlay') closeDisclaimer(); });
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('[data-disc-open]')) openDisclaimer();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('discOverlay').classList.contains('open')) closeDisclaimer();
+});
+
+/* Redraw charts at the new width after a resize or phone rotation */
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const el = document.getElementById('candleSvgWrap');
+    const w = el ? el.clientWidth : 0;
+    if (!lastChartData || !w || Math.abs(w - lastChartWrapW) < 8) return;
+    renderSyncedCharts(lastChartData);
+  }, 160);
+});
+
+initDisclaimerBanner();
 bootstrap();
 </script>
 </body>
