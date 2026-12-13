@@ -148,10 +148,13 @@ def resample_completed_monthly(
 
 def compute_monthly_bear_states(monthly_close: pd.Series) -> pd.DataFrame:
     """
-    Strictly causal Monthly Bear Market Signal on completed month-end closes:
-      - CLEAR:   Monthly close >= 10-month SMA
-      - WARNING: Monthly close < 10-month SMA (1st month below, or drawdown > -10%)
-      - BEAR:    2+ consecutive completed monthly closes < 10-month SMA AND
+    Strictly causal Monthly Bear Market Signal on completed month-end closes
+    with a 1.0% downside deadband around the 10-month SMA (prevents knife-edge flips):
+      - Below trend: Monthly close < 10-month SMA * 0.99 (increments consec_below)
+      - Exit to CLEAR: Monthly close >= 10-month SMA * 1.00 (resets consec_below & in_bear)
+      - Deadband [0.99 * SMA10, 1.00 * SMA10): holds prior state without triggering new flip
+      - WARNING: 1st confirmed close below 0.99 * 10M SMA (or drawdown > -10%)
+      - BEAR:    2+ consecutive completed monthly closes < 0.99 * 10M SMA AND
                  trailing 12-month drawdown <= -10%. Remains BEAR until a completed
                  monthly close >= 10-month SMA.
     """
@@ -174,9 +177,10 @@ def compute_monthly_bear_states(monthly_close: pd.Series) -> pd.DataFrame:
             states.append("CLEAR")
             continue
 
-        if m.iat[i] < s10:
+        px = m.iat[i]
+        if px < s10 * 0.99:
             consec_below += 1
-        else:
+        elif px >= s10:
             consec_below = 0
             in_bear = False
 
@@ -322,14 +326,19 @@ def _eval_bear_signal(bear_indices: dict | None) -> dict:
             "preview_note": p_note,
         }
 
-    vals = list(proxy_states.values())
-    n_bear = sum(1 for v in vals if v == "BEAR")
-    n_warn = sum(1 for v in vals if v == "WARNING")
+    # Keep IWM (^RUT) in payload as informational only so small-cap whipsaws cannot trigger aggregate BEAR/WARNING
     spy_st = proxy_states.get("SPY")
+    qqq_st = proxy_states.get("QQQ")
+    dia_st = proxy_states.get("DIA")
 
-    if n_bear >= 2 or spy_st == "BEAR":
+    if spy_st == "BEAR" or (qqq_st == "BEAR" and dia_st == "BEAR"):
         agg = "BEAR"
-    elif n_bear >= 1 or n_warn >= 2 or spy_st == "WARNING":
+    elif (
+        spy_st == "WARNING"
+        or qqq_st == "BEAR"
+        or dia_st == "BEAR"
+        or (qqq_st == "WARNING" and dia_st == "WARNING")
+    ):
         agg = "WARNING"
     else:
         agg = "CLEAR"

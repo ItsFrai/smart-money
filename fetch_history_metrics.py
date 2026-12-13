@@ -121,8 +121,10 @@ def fetch_one_history(ticker: str) -> dict:
                         if np.isfinite(tx) and np.isfinite(pt) and pt > 0:
                             tax_rate = float(np.clip(tx / pt, 0.0, 0.35))
 
-                    # Invested Capital = Total Debt + Stockholders Equity - Excess Cash (floor at 35% of Equity+Debt for huge-cash tech like NVDA/AAPL)
-                    total_cap = eq + debt
+                    # Invested Capital = Total Debt + max(Stockholders Equity, 0) - Excess Cash
+                    # Flooring negative equity prevents buyback-induced ROIC blowups (e.g. MCK/SBUX)
+                    eq_eff = max(eq, 0.0) if np.isfinite(eq) else np.nan
+                    total_cap = eq_eff + debt
                     ic_raw = total_cap - cash
                     if not np.isfinite(ebit) or not np.isfinite(total_cap) or total_cap <= 0:
                         continue

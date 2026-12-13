@@ -21,6 +21,7 @@ import time
 
 from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload
 from news_engine import load_or_fetch_earnings_map
+from signal_ledger import summarize_ledger
 from web_app import AppState, BASE_DIR, DATA_DIR, UI_HTML_PATH
 
 DOCS_DIR = os.path.join(BASE_DIR, "docs")
@@ -36,8 +37,8 @@ LEAN_STOCK_KEYS = (
     "fwd_eps_g_y1", "fwd_eps_growth", "rev_trend_90d_y1", "roe", "pb_ratio",
     "fcf_yield", "net_debt_ebitda", "roic", "roic_4y_med", "fcf_to_ni", "op_mgn",
     "op_mgn_trend", "share_cagr_3y", "eps_rev_up_30d", "eps_rev_down_30d",
-    "eps_beat_4q", "eps_beat_n", "score", "score_parts", "val_bands",
-    "cyclical_trap", "value_trap", "cyc_reason", "val_reason", "peer_group",
+    "eps_beat_4q", "eps_beat_n", "score", "score_cap_reason", "score_parts", "val_bands",
+    "cyclical_trap", "value_trap", "capex_cycle", "cyc_reason", "val_reason", "peer_group",
     "supp_6m", "qualified_setup", "setup_note",
     "dca_zone", "dca_mult", "dca_zone_m", "dca_mult_m", "location_score",
     "exhaustion_score", "exhaustion_state", "exhaustion_signals", "exhaustion_parts",
@@ -161,6 +162,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         "universe": state.screener_payload.get("universe", {}),
         "stocks": lean_stocks,
         "directory": lean_dir,
+        "ledger": summarize_ledger(),
         "watchlist": state.load_watchlist(),
         "refresh": {"running": False, "message": "Static daily build", "last_finished": state.loaded_at},
     }

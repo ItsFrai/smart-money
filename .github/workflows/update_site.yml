@@ -52,6 +52,10 @@ jobs:
       - name: Run Smart Money Screener (live prices + updated metadata)
         run: python smart_money_sniper.py --no-server --no-browser --offline
 
+      - name: Update Live Forward Signal Ledger (zero-survivorship)
+        if: github.event_name != 'push'
+        run: python signal_ledger.py
+
       - name: Export static GitHub Pages bundle
         run: python build_static_site.py --no-earnings
 
@@ -114,7 +118,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html data/fundamentals.pkl data/valuations_full.pkl data/history_metrics.pkl data/earnings_dates.json results/screener_data.json
+          git add docs/index.html data/fundamentals.pkl data/valuations_full.pkl data/history_metrics.pkl data/earnings_dates.json data/signal_ledger.csv results/screener_data.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh Smart Money market data [skip ci]"
             git push

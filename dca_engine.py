@@ -672,6 +672,9 @@ def compute_falling_knife_cap(exh_score: int, in_buy_zone: bool) -> int:
     return int(round(70.0 + ((float(exh_score) - 10.0) / 6.0) * 29.0))
 
 
+EXH_WEIGHTS: tuple[int, int, int] = (12, 12, 12)  # (Vol-Absorb, RS-Sec, RS-SPY), sum = 36
+
+
 def _apportion_gated_parts(
     vol_f: float,
     rs_sec_f: float,
@@ -680,12 +683,12 @@ def _apportion_gated_parts(
     target_total: int,
 ) -> dict[str, int]:
     """Scale raw sub-scores by dip_gate via largest-remainder apportionment so sum(parts) == target_total."""
-    caps = (16, 10, 10)
+    caps = EXH_WEIGHTS
     g = _fclip(float(dip_gate), 0.0, 1.0)
     scaled = (
-        _fclip(float(vol_f) * g, 0.0, 16.0),
-        _fclip(float(rs_sec_f) * g, 0.0, 10.0),
-        _fclip(float(rs_spy_f) * g, 0.0, 10.0),
+        _fclip(float(vol_f) * g, 0.0, float(caps[0])),
+        _fclip(float(rs_sec_f) * g, 0.0, float(caps[1])),
+        _fclip(float(rs_spy_f) * g, 0.0, float(caps[2])),
     )
     floors = [int(math.floor(x)) for x in scaled]
     fracs = [scaled[i] - floors[i] for i in range(3)]
@@ -721,13 +724,13 @@ def compute_continuous_exhaustion_from_arrays(
     dip_gate: float = 1.0,
 ) -> dict:
     """
-    Continuous 3-Signal Selling Pressure Exhaustion Score (0-36 pts, base weights A: 16 / 10 / 10):
-      1. Vol-Absorb (0-16): True Range close position (0.45 -> 0.78) * vol ratio (1.15x -> 1.60x SMA20),
+    Continuous 3-Signal Selling Pressure Exhaustion Score (0-36 pts, weights EXH_WEIGHTS = 12 / 12 / 12):
+      1. Vol-Absorb (0-12): True Range close position (0.45 -> 0.78) * vol ratio (1.15x -> 1.60x SMA20),
                             with 3-week decay (1.0x / 0.75x / 0.50x) and floor-break invalidation
                             (prior bar zeroed if current_close < bar.low).
-      2. RS-Sec (0-10):     Linear ramp on 3w RS-vs-Sector slope: 10 * clip((slope + 0.02) / 0.03, 0, 1)
-                            (Crypto/ETFs without sector ETF: 10 * clip((slope_spy + 0.005) / 0.025, 0, 1)).
-      3. RS-SPY (0-10):     10 * clip((slope_3w_spy + 0.02) / 0.03, 0, 1) * low_weight, where
+      2. RS-Sec (0-12):     Linear ramp on 3w RS-vs-Sector slope: 12 * clip((slope + 0.02) / 0.03, 0, 1)
+                            (Crypto/ETFs without sector ETF: 12 * clip((slope_spy + 0.005) / 0.025, 0, 1)).
+      3. RS-SPY (0-12):     12 * clip((slope_3w_spy + 0.02) / 0.03, 0, 1) * low_weight, where
                             low_weight = 0.5 + 0.5 * clip((rs_now / max(rs_4w_low, 1e-9) - 1) / 0.02, 0, 1).
     Returns both `raw_parts` and `gated_parts` (scaled by `dip_gate` so sum(gated_parts) == score).
     States: >=20 Exhausted, 10-19 Stabilizing, <10 in 2X-4X Falling Knife, else Neutral.
@@ -745,6 +748,7 @@ def compute_continuous_exhaustion_from_arrays(
         if sec_w_close is not None and len(sec_w_close) >= WEEKLY_EXH_TAIL:
             sec_w_close = sec_w_close[-WEEKLY_EXH_TAIL:]
 
+    w_vol_max, w_sec_max, w_spy_max = float(EXH_WEIGHTS[0]), float(EXH_WEIGHTS[1]), float(EXH_WEIGHTS[2])
     nw = len(w_close)
     pts_vol_f = 0.0
     best_absorb_low: float | None = None
@@ -793,7 +797,7 @@ def compute_continuous_exhaustion_from_arrays(
                 tr_rng = 1e-9
             tr_cpos = (cl_i - tr_low) / tr_rng
             cpos_f = _fclip((tr_cpos - 0.45) / 0.33, 0.0, 1.0)
-            bar_sc = 16.0 * vol_f * cpos_f * decay
+            bar_sc = w_vol_max * vol_f * cpos_f * decay
             if bar_sc > pts_vol_f:
                 pts_vol_f = bar_sc
                 if lo_i > 0.0:
@@ -814,9 +818,9 @@ def compute_continuous_exhaustion_from_arrays(
                 rs_4w_low = 1e-9
             slope_f = _fclip((slope_3w_spy + 0.02) / 0.03, 0.0, 1.0)
             low_weight = 0.5 + 0.5 * _fclip((r3 / rs_4w_low - 1.0) / 0.02, 0.0, 1.0)
-            pts_rs_spy_f = 10.0 * slope_f * low_weight
+            pts_rs_spy_f = w_spy_max * slope_f * low_weight
             if is_crypto_or_etf or sec_w_close is None or len(sec_w_close) != nw:
-                pts_rs_sec_f = 10.0 * _fclip((slope_3w_spy + 0.005) / 0.025, 0.0, 1.0)
+                pts_rs_sec_f = w_sec_max * _fclip((slope_3w_spy + 0.005) / 0.025, 0.0, 1.0)
 
     if (not is_crypto_or_etf) and sec_w_close is not None and len(sec_w_close) == nw and nw >= 4:
         c0, c1, c2, c3 = float(w_close[-4]), float(w_close[-3]), float(w_close[-2]), float(w_close[-1])
@@ -825,7 +829,7 @@ def compute_continuous_exhaustion_from_arrays(
                 and math.isfinite(e0) and math.isfinite(e1) and math.isfinite(e2) and math.isfinite(e3)
                 and e0 > 0.0 and e1 > 0.0 and e2 > 0.0 and e3 > 0.0 and c0 > 0.0):
             slope_3w_sec = (c3 / e3) / (c0 / e0) - 1.0
-            pts_rs_sec_f = 10.0 * _fclip((slope_3w_sec + 0.02) / 0.03, 0.0, 1.0)
+            pts_rs_sec_f = w_sec_max * _fclip((slope_3w_sec + 0.02) / 0.03, 0.0, 1.0)
 
     pts_vol_i = int(round(pts_vol_f))
     pts_rs_sec_i = int(round(pts_rs_sec_f))
@@ -866,6 +870,7 @@ def compute_continuous_exhaustion_from_arrays(
         "raw_parts": raw_parts,
         "gated_parts": gated_parts,
         "raw_parts_f": raw_parts_f,
+        "exh_weights": list(EXH_WEIGHTS),
         "exhaustion_capped": bool(eff_gate < 1.0 and raw_score > gated_score),
         "absorb_low": best_absorb_low,
     }
@@ -1093,6 +1098,7 @@ def compute_technical_and_conviction(
         "exhaustion_parts_raw": raw_parts_clean,
         "gated_parts": gated_parts,
         "raw_parts": raw_parts_clean,
+        "exh_weights": list(EXH_WEIGHTS),
         "exhaustion_capped": exh_capped,
         "conviction": conv,
         "conviction_cap_reason": cap_reason,
@@ -1197,23 +1203,19 @@ def compute_pit_fund_for_dates(
             conv_den = 0.30 if np.isfinite(fcf_to_ni) else 0.0
             fil_h[fi] = float(np.clip((fcf_proxy + qual_sc + mgn_nudge + conv_nudge) / (3.35 + conv_den) * 25.0, 0.0, 25.0))
 
-        # Pillar D (Live neutral Revision=3.5 + RevDur 2.5 + EpsDur 2.5 + MgnDir 1.5 + neutral Beats 0.75)
+        # Pillar D (orthogonal to Pillar A: neutral Revision 4.5 + rev accel nudge + Margin Direction 0-3 + neutral Beats 1.5; full 0-15 scale)
         rg_hist = rev_g[: fi + 1]
         rg_hist = rg_hist[np.isfinite(rg_hist)]
         acc = 0.0
         if len(rg_hist) >= 2:
-            acc = 0.75 if rg_hist[-1] >= rg_hist[-2] - 0.02 else (-0.75 if rg_hist[-1] < rg_hist[-2] - 0.10 else 0.0)
-        rev_dur = float(np.clip(rg_c / 0.15 * 2.5, 0.0, 2.5))
-        eps_dur = float(np.clip((ng if np.isfinite(ng) else 0.0) / 0.20 * 2.5, 0.0, 2.5)) if np.isfinite(ng) else 1.25
-        mgn_dir = (1.5 if om_tr >= 0.02 else (0.75 if om_tr >= 0.0 else 0.0)) if np.isfinite(om_tr) else 0.75
-        fil_d[fi] = float(np.clip(3.5 + acc + rev_dur + eps_dur + mgn_dir + 0.75, 0.0, 13.0))
+            acc = 1.5 if rg_hist[-1] >= rg_hist[-2] - 0.02 else (-1.5 if rg_hist[-1] < rg_hist[-2] - 0.10 else 0.0)
+        mgn_dir = (3.0 if om_tr >= 0.03 else (1.5 if om_tr >= 0.0 else 0.0)) if np.isfinite(om_tr) else 1.5
+        fil_d[fi] = float(np.clip(4.5 + acc + mgn_dir + 1.5, 0.0, 15.0))
 
         is_tr = False
         if np.isfinite(om_tr) and om_tr <= -0.08:
             is_tr = True
         if (not is_fin) and np.isfinite(fcf_to_ni) and fcf_to_ni < 0.25 and (not np.isfinite(fm) or fm < 0.03):
-            is_tr = True
-        if np.isfinite(ng) and ng <= -0.35:
             is_tr = True
         fil_trap[fi] = is_tr
 
@@ -1227,7 +1229,7 @@ def compute_pit_fund_for_dates(
             continue
         wi = int(t_widx[i])
         lo_w = max(0, wi - 208)
-        growth_gate = float(np.clip((fil_rg[fi] - 0.02) / 0.08, 0.45, 1.0))
+        growth_gate = float(np.clip(0.70 + 0.30 * (fil_rg[fi] / 0.10), 0.50, 1.00))
         sv_parts = []
         for wt, arr_v in ((0.45, pe_proxy), (0.35, pf_proxy), (0.20, ps_proxy)):
             cur_v = arr_v[wi]
@@ -1244,8 +1246,8 @@ def compute_pit_fund_for_dates(
         vs_3y_px = (float(w_close[wi]) / float(np.median(px_3y)) - 1.0) if (len(px_3y) >= 26 and np.isfinite(w_close[wi])) else 0.0
         self_sc = float(np.clip(-vs_self * 3.8, -1.8, 2.2)) * growth_gate
         stretch_pen = float(np.clip((vs_3y_px - 0.35) * 2.2, 0.0, 2.2)) if vs_self > -0.15 else 0.0
-        cheap_base = (1.65 * growth_gate) - stretch_pen
-        pts_v = float(np.clip((cheap_base + self_sc * 1.45) / 7.2 * 30.0, 0.0, 26.0))
+        cheap_base = 1.65 - stretch_pen
+        pts_v = float(np.clip((cheap_base + self_sc * 1.45) / 7.2 * 30.0, 0.0, 30.0))
         is_tr = bool(fil_trap[fi])
         pen = -18.0 if is_tr else 0.0
         out_trap[i] = is_tr
@@ -1549,6 +1551,8 @@ def compute_balance_sheet_health(
     """
     if is_crypto_or_etf:
         return {"status": "N/A", "detail": "Non-equity asset"}
+    if is_fin:
+        return {"status": "N/A", "detail": "Financial institution (graded on ROE)"}
 
     def _get(obj: Any, key: str) -> float:
         if obj is None:
@@ -1587,46 +1591,49 @@ def compute_balance_sheet_health(
     else:
         fcf = _get(val_row, "fcf_live")
 
+    # 1. Net Cash check (cash > debt or negative Net Debt / EBITDA)
+    if math.isfinite(cash) and math.isfinite(debt) and cash > debt:
+        return {"status": "Net Cash", "detail": f"{_fmt_usd_compact(cash - debt)} net cash"}
+    if math.isfinite(nd_eb) and nd_eb < 0.0:
+        return {"status": "Net Cash", "detail": f"Net Cash ({nd_eb:.1f}x EBITDA)"}
+
+    # 2. Primary solvency gate for non-Financials: Net Debt / EBITDA
+    if math.isfinite(nd_eb):
+        if nd_eb <= 3.0:
+            return {"status": "Healthy", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
+        if nd_eb > 3.5:
+            return {"status": "High Debt", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
+        # Tie-breaker for 3.0 < nd_eb <= 3.5: nd_fcf <= 4.0 or dte < 80
+        nd_fcf = (
+            (debt - cash) / fcf
+            if (math.isfinite(cash) and math.isfinite(debt) and math.isfinite(fcf) and fcf > 0.0)
+            else float("nan")
+        )
+        if (math.isfinite(nd_fcf) and nd_fcf <= 4.0) or (math.isfinite(dte) and dte < 80.0):
+            return {"status": "Healthy", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
+        return {"status": "High Debt", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
+
+    # 3. Fallback when Net Debt / EBITDA is unavailable: Net Debt / FCF, then D/E
     if math.isfinite(cash) and math.isfinite(debt):
         net_debt = debt - cash
-        if cash > debt:
-            return {"status": "Net Cash", "detail": f"{_fmt_usd_compact(cash - debt)} net cash"}
-        if math.isfinite(fcf) and fcf > 0:
+        if math.isfinite(fcf) and fcf > 0.0:
             nd_fcf = net_debt / fcf
             if nd_fcf <= 3.0:
                 return {"status": "Healthy", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
             if nd_fcf > 4.0:
                 return {"status": "High Debt", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
-            if (math.isfinite(dte) and dte < 80.0) or (math.isfinite(nd_eb) and nd_eb <= 2.5):
+            if math.isfinite(dte) and dte < 80.0:
                 return {"status": "Healthy", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
             return {"status": "High Debt", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
-        if math.isfinite(fcf) and fcf <= 0 and net_debt > 0:
+        if math.isfinite(fcf) and fcf <= 0.0 and net_debt > 0.0:
             material = (
-                (math.isfinite(mcap) and mcap > 0 and (net_debt / mcap) > 0.05)
+                (math.isfinite(mcap) and mcap > 0.0 and (net_debt / mcap) > 0.05)
                 or net_debt > 5e7
                 or (math.isfinite(dte) and dte > 80.0)
             )
             if material:
                 return {"status": "High Debt", "detail": f"{_fmt_usd_compact(net_debt)} net debt · Neg FCF"}
             return {"status": "Healthy", "detail": f"{_fmt_usd_compact(net_debt)} net debt (low)"}
-        if is_fin:
-            return {"status": "N/A", "detail": "Financial institution (graded on ROE)"}
-        if math.isfinite(dte):
-            st = "Healthy" if dte <= 80.0 else "High Debt"
-            return {"status": st, "detail": f"Debt/Equity {dte:.0f}%"}
-        if math.isfinite(nd_eb):
-            st = "Healthy" if nd_eb <= 3.0 else "High Debt"
-            return {"status": st, "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
-        return {"status": "N/A", "detail": "Balance sheet data unavailable"}
-
-    if is_fin:
-        return {"status": "N/A", "detail": "Financial institution (graded on ROE)"}
-    if math.isfinite(nd_eb):
-        if nd_eb < 0:
-            return {"status": "Net Cash", "detail": f"Net Cash ({nd_eb:.1f}x EBITDA)"}
-        if nd_eb <= 3.0:
-            return {"status": "Healthy", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
-        return {"status": "High Debt", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
     if math.isfinite(dte):
         st = "Healthy" if dte <= 80.0 else "High Debt"
         return {"status": st, "detail": f"Debt/Equity {dte:.0f}%"}
@@ -2073,6 +2080,24 @@ def build_dca_chart_payload(
     view_dates_str = view_df.index.strftime("%Y-%m-%d").tolist()
     view_zn_arr = view_df["zone"].astype(str).values
     view_ten_arr = view_df["tension"].astype(float).values
+    view_c_arr = view_df["close"].astype(float).values
+
+    # Strictly causal RS vs SPY normalized to 100.0 at first valid bar of view_df (None for SPY or missing)
+    rs_spy_list: list[float | None] = [None] * n_view
+    if ticker.upper() != "SPY" and spy_d_close is not None and not spy_d_close.empty:
+        spy_view_vals = _align_series_ns(spy_d_close, view_ns)
+        if spy_view_vals is not None and len(spy_view_vals) == n_view:
+            base_rs: float | None = None
+            for i in range(n_view):
+                vc_i = float(view_c_arr[i])
+                sp_i = float(spy_view_vals[i])
+                if math.isfinite(vc_i) and math.isfinite(sp_i) and vc_i > 0.0 and sp_i > 0.0:
+                    r_i = vc_i / sp_i
+                    if base_rs is None:
+                        base_rs = r_i
+                    if base_rs > 0.0:
+                        rs_spy_list[i] = round(float((r_i / base_rs) * 100.0), 1)
+
     for i in range(n_view):
         d_str = view_dates_str[i]
         if i == n_view - 1:
@@ -2084,6 +2109,7 @@ def build_dca_chart_payload(
                 "tech": int(scores["technical"]),
                 "fund": int(scores["fundamental"]) if scores["fundamental"] is not None else None,
                 "conv": int(scores["conviction"]) if scores["conviction"] is not None else None,
+                "rs_spy": rs_spy_list[i],
                 "fund_mode": f_mode,
             })
             continue
@@ -2149,6 +2175,7 @@ def build_dca_chart_payload(
             "tech": int(sc_i["technical"]),
             "fund": int(sc_i["fundamental"]) if sc_i["fundamental"] is not None else None,
             "conv": int(sc_i["conviction"]) if sc_i["conviction"] is not None else None,
+            "rs_spy": rs_spy_list[i],
             "fund_mode": f_mode,
         })
 
@@ -2314,7 +2341,14 @@ def build_dca_chart_payload(
     meta["fundamentals_as_of"] = _resolve_fundamentals_as_of(
         ticker=ticker, val_df=val_df, fund_df=fund_df, is_crypto_or_etf=is_crypto_or_etf,
     )
-    meta["swing_levels"] = _compute_swing_levels(w_zdf, absorb_low=exhaustion.get("absorb_low"))
+    tf_ma_cur = float(cur["ma_trend"]) if ("ma_trend" in cur and math.isfinite(float(cur["ma_trend"]))) else None
+    meta["swing_levels"] = _compute_swing_levels(
+        w_zdf,
+        absorb_low=exhaustion.get("absorb_low"),
+        tf_ma=tf_ma_cur,
+        daily_rsi=daily_rsi,
+        zone=cur_zone,
+    )
 
     ma_lbl = "12-month avg" if tf_clean == "M" else "50-week avg"
     tf_lbl = "Monthly" if tf_clean == "M" else "Weekly"
@@ -2323,6 +2357,7 @@ def build_dca_chart_payload(
         f"{cur['vs_ma']*100:+.1f}% vs {ma_lbl}, {tf_lbl.lower()} RSI {cur['rsi']:.0f})."
     )
 
+    view_vol_arr = view_df["volume"].values if "volume" in view_df.columns else np.zeros(len(view_df), dtype=float)
     candles = [
         {
             "d": d_s,
@@ -2330,17 +2365,19 @@ def build_dca_chart_payload(
             "h": round(float(vh), 2) if math.isfinite(vh) else None,
             "l": round(float(vl), 2) if math.isfinite(vl) else None,
             "c": round(float(vc), 2) if math.isfinite(vc) else None,
+            "v": int(round(float(vv))) if math.isfinite(vv) else 0,
             "ma": round(float(vma), 2) if math.isfinite(vma) else None,
             "rsi": round(float(vr), 1) if math.isfinite(vr) else None,
             "dd": round(float(vd * 100.0), 1) if math.isfinite(vd) else None,
             "z": str(vz),
         }
-        for d_s, vo, vh, vl, vc, vma, vr, vd, vz in zip(
+        for d_s, vo, vh, vl, vc, vv, vma, vr, vd, vz in zip(
             view_dates_str,
             view_df["open"].values,
             view_df["high"].values,
             view_df["low"].values,
             view_df["close"].values,
+            view_vol_arr,
             view_df["ma_trend"].values,
             view_df["rsi"].values,
             view_df["dd_1y"].values,
@@ -2446,8 +2483,14 @@ def _resolve_fundamentals_as_of(
     return None
 
 
-def _compute_swing_levels(w_zdf: pd.DataFrame, absorb_low: float | None = None) -> dict | None:
-    """Strictly causal structural swing reference levels from recent weekly bars."""
+def _compute_swing_levels(
+    w_zdf: pd.DataFrame,
+    absorb_low: float | None = None,
+    tf_ma: float | None = None,
+    daily_rsi: float | None = None,
+    zone: str | None = None,
+) -> dict | None:
+    """Strictly causal structural swing reference levels with volatility-aware stop floor & exit status."""
     if w_zdf is None or w_zdf.empty:
         return None
     close = float(w_zdf["close"].iloc[-1])
@@ -2464,19 +2507,47 @@ def _compute_swing_levels(w_zdf: pd.DataFrame, absorb_low: float | None = None) 
     else:
         inv_px = low_4w
 
-    sma50w = float(w_zdf["ma_trend"].iloc[-1]) if "ma_trend" in w_zdf.columns else math.nan
+    sma50w_w = float(w_zdf["ma_trend"].iloc[-1]) if "ma_trend" in w_zdf.columns else math.nan
     hi_12w = float(np.nanmax(w_highs))
-    res_px = sma50w if (math.isfinite(sma50w) and sma50w > close) else hi_12w
+    res_px = sma50w_w if (math.isfinite(sma50w_w) and sma50w_w > close) else hi_12w
 
-    stop_dist = round((close - inv_px) / close * 100.0, 1)
-    upside_pct = round((res_px - close) / close * 100.0, 1)
-    rr_ratio = round(upside_pct / stop_dist, 1) if (stop_dist > 0.0 and upside_pct > 0.0) else None
+    ann_vol = (
+        float(w_zdf["ann_vol"].iloc[-1])
+        if ("ann_vol" in w_zdf.columns and math.isfinite(float(w_zdf["ann_vol"].iloc[-1])))
+        else 0.32
+    )
+    raw_stop = (close - inv_px) / close
+    eff_stop = max(raw_stop, 0.5 * ann_vol / math.sqrt(52.0), 0.03)
+    at_stop = bool(raw_stop < 0.015)
+    upside = (res_px - close) / close
+    rr_ratio = None if (at_stop or upside <= 0.0) else round(min(upside / eff_stop, 25.0), 1)
+
+    sma_ref = float(tf_ma) if (tf_ma is not None and math.isfinite(tf_ma) and tf_ma > 0.0) else sma50w_w
+    dist_to_sma50w_pct = (
+        round((sma_ref - close) / close * 100.0, 1)
+        if (math.isfinite(sma_ref) and sma_ref > 0.0)
+        else None
+    )
+    z_eff = zone if zone is not None else (str(w_zdf["zone"].iloc[-1]) if "zone" in w_zdf.columns else "1X DCA")
+    if (daily_rsi is not None and math.isfinite(daily_rsi) and daily_rsi >= 72.0) or z_eff in ("Light Trim", "Strong Trim"):
+        exit_status = "Extended — Consider Swing Trim"
+    elif dist_to_sma50w_pct is not None and 0.0 < dist_to_sma50w_pct <= 5.0:
+        exit_status = "Approaching 50W Resistance"
+    elif z_eff in ("3X DCA", "4X DCA"):
+        exit_status = "Deep Discount — Hold Base"
+    else:
+        exit_status = "Neutral Structure"
+
     return {
         "invalidation_price": round(inv_px, 2),
-        "stop_distance_pct": stop_dist,
+        "stop_distance_pct": round(raw_stop * 100.0, 1),
+        "at_stop": at_stop,
         "resistance_price": round(res_px, 2),
-        "upside_to_res_pct": upside_pct,
+        "upside_to_res_pct": round(upside * 100.0, 1),
         "rr_ratio": rr_ratio,
+        "sma50w": round(sma_ref, 2) if (math.isfinite(sma_ref) and sma_ref > 0.0) else None,
+        "dist_to_sma50w_pct": dist_to_sma50w_pct,
+        "exit_status": exit_status,
     }
 
 

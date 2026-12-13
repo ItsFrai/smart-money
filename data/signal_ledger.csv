@@ -1,0 +1,11 @@
+entry_date,ticker,entry_price,conviction,fund_score,tech_score,exh_score,dca_zone,bear_state,spy_entry,r60,r90,r180,r365,spy60,spy90,spy180,spy365,mae90,status
+2026-12-11,RSI,12.8,79,77,82,24,4X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,KLIC,57.86,78,85,70,24,3X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,STRL,286.42,78,79,77,24,4X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,SE,73.3,77,81,73,24,3X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,RDDT,94.78,76,80,71,20,3X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,DAVE,238.34,74,88,60,22,2X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,FIX,1098.47,72,72,71,23,3X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,AGX,306.24,71,70,73,24,3X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,MKSI,198.93,70,72,67,24,3X DCA,CLEAR,705.29,,,,,,,,,,open
+2026-12-11,VRT,172.29,70,78,61,15,3X DCA,CLEAR,705.29,,,,,,,,,,open

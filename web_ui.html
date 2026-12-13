@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* =====================================================================
-   SMART MONEY v2.1 — TERMINAL DESIGN SYSTEM & SOLID POPPY 6-COLOR PALETTE
+   SMART MONEY v2.2 — TERMINAL DESIGN SYSTEM & SOLID POPPY 6-COLOR PALETTE
    ===================================================================== */
 :root {
   color-scheme: dark;
@@ -38,6 +38,7 @@
   --tech: #A78BFA;
   --exh: #F59E0B;
   --fund: #34D399;
+  --rs: #F472B6;
 
   --accent: #00D4FF;
   --grid-line: rgba(255, 255, 255, 0.06);
@@ -539,6 +540,22 @@ tbody tr.row-item.active td { background: var(--raised); }
   background: rgba(52, 211, 153, 0.10);
 }
 .chk-pill.fund-toggle input { accent-color: var(--fund); }
+.chk-pill.rs-toggle.checked {
+  border-color: rgba(244, 114, 182, 0.55);
+  color: var(--rs);
+  background: rgba(244, 114, 182, 0.10);
+}
+.chk-pill.rs-toggle input { accent-color: var(--rs); }
+.chk-pill.is-disabled { opacity: 0.42; pointer-events: none; }
+
+.ledger-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 9px; border-radius: 6px;
+  background: rgba(0, 255, 102, 0.08); border: 1px solid rgba(0, 255, 102, 0.34);
+  color: var(--z4); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background 140ms, border-color 140ms;
+}
+.ledger-pill:hover { background: rgba(0, 255, 102, 0.16); border-color: rgba(0, 255, 102, 0.60); }
 
 .plot-box {
   background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
@@ -621,18 +638,49 @@ tbody tr.row-item.active td { background: var(--raised); }
 .exh-sig.gated .exh-pts { color: var(--fg-2); }
 .exh-raw { font-size: 9.5px; color: var(--fg-3); }
 
-/* Swing Levels Strip */
+/* Swing Levels Strip & 1R Position Sizer */
 .swing-strip {
-  margin-top: 10px; padding: 8px 10px; border-radius: var(--radius-sm);
+  margin-top: 10px; padding: 9px 11px; border-radius: var(--radius-sm);
   background: var(--surface); border: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 6px;
+  display: flex; flex-direction: column; gap: 7px;
 }
-.swing-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.swing-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .swing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 560px) { .swing-grid { grid-template-columns: 1fr; } }
 .swing-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .swing-k { font-size: 9.5px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
 .swing-v { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.swing-sub {
+  font-size: 10.5px; color: var(--fg-3); padding-top: 5px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.sizer-box {
+  margin-top: 2px; padding-top: 7px; border-top: 1px solid var(--border);
+}
+.sizer-box summary {
+  cursor: pointer; color: var(--z3); font-size: 11px; font-weight: 600; user-select: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; list-style: none;
+}
+.sizer-box summary::-webkit-details-marker { display: none; }
+.sizer-inputs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px;
+}
+.sizer-field { display: flex; flex-direction: column; gap: 3px; }
+.sizer-field label { font-size: 9.5px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.sizer-inp {
+  width: 100%; height: 28px; padding: 0 8px; border-radius: 6px;
+  background: var(--card); border: 1px solid var(--border); color: var(--fg);
+  font-size: 12px; font-family: 'JetBrains Mono', monospace;
+}
+.sizer-inp:focus { border-color: var(--border-accent); outline: none; }
+.sizer-out {
+  margin-top: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px;
+}
+@media (max-width: 560px) { .sizer-out { grid-template-columns: 1fr; } }
+.sizer-kv { display: flex; flex-direction: column; gap: 1px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.sizer-kv-k { font-size: 9.5px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.sizer-kv-v { font-size: 12px; font-weight: 600; color: var(--fg); }
+.sizer-note { margin-top: 6px; font-size: 10.5px; color: var(--zlt); line-height: 15px; }
 
 #candleSvg, #scoreSvg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 
@@ -750,6 +798,29 @@ tbody tr.row-item.active td { background: var(--raised); }
 .gloss-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
 .gloss-item:last-child { border-bottom: none; }
 .gloss-term { font-weight: 600; color: var(--fg); }
+.wiki-callout {
+  background: rgba(250, 204, 21, 0.08); border: 1px solid rgba(250, 204, 21, 0.42);
+  border-radius: 9px; padding: 11px 14px; margin-bottom: 10px; font-size: 12.5px; line-height: 19px; color: var(--fg);
+}
+.wiki-arch-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px;
+}
+@media (max-width: 680px) { .wiki-arch-grid { grid-template-columns: 1fr; } }
+.wiki-arch {
+  background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border-strong);
+  border-radius: 9px; padding: 11px 13px; font-size: 12px; line-height: 18px;
+}
+.wiki-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; }
+.wiki-tbl th {
+  text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-strong);
+  color: var(--fg-3); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; cursor: default;
+}
+.wiki-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; white-space: normal; height: auto; }
+.wiki-tbl tr:last-child td { border-bottom: none; }
+.wiki-ledger-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+@media (max-width: 620px) { .wiki-ledger-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wiki-ledger-tkr { color: var(--z3); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: none; padding: 0; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+.wiki-ledger-tkr:hover { color: var(--z4); }
 
 .foot {
   margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border);
@@ -809,9 +880,12 @@ tbody tr.row-item.active td { background: var(--raised); }
   <section class="view active" id="view-pulse">
     <div class="bento" id="pulseBento"></div>
     <div class="card" style="margin-top:14px;">
-      <div class="card-head">
+      <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
         <div class="card-title">Top 10 Highest-Conviction Dips <button type="button" class="q-help" data-wiki="conviction" title="Learn about Conviction">?</button></div>
-        <button type="button" class="btn-link" id="btnViewAllSetups">Open all in Stocks →</button>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="View Live Zero-Survivorship Signal Ledger in Wiki"></button>
+          <button type="button" class="btn-link" id="btnViewAllSetups">Open all in Stocks →</button>
+        </div>
       </div>
       <div class="tbl-wrap">
         <table>
@@ -945,12 +1019,14 @@ tbody tr.row-item.active td { background: var(--raised); }
                   <button type="button" class="seg-btn" data-dw="365">1Y</button>
                 </div>
                 <label class="chk-pill fund-toggle checked" id="lblShowFund" title="Toggle historical Quality (Fund) score line"><input id="showFund" type="checkbox" checked /><span>Fund</span></label>
+                <label class="chk-pill rs-toggle checked" id="lblShowRsSpy" title="Toggle causal relative strength vs S&amp;P 500 (RS/SPY, scaled to visible window min–max)"><input id="showRsSpy" type="checkbox" checked /><span>RS/SPY</span></label>
               </div>
               <div class="chart-ctrl-grp mono" style="font-size:11px; gap:10px;">
                 <span style="color:var(--conv);">— Conv</span>
                 <span style="color:var(--fund);">— Fund</span>
                 <span style="color:var(--tech);">-- Tech</span>
                 <span style="color:var(--exh);">— Exh</span>
+                <span id="rsLegendItem" style="color:var(--rs);">╌ RS/SPY</span>
                 <button type="button" class="q-help" data-wiki="conviction" title="Learn how historical scores work">?</button>
               </div>
             </div>
@@ -993,7 +1069,7 @@ tbody tr.row-item.active td { background: var(--raised); }
   </section>
 
   <footer class="foot">
-    <span>Smart Money v2.1 · Keys: 1/2 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
+    <span>Smart Money v2.2 · Keys: 1/2 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
     <span class="mono" id="footMeta"></span>
   </footer>
 </div>
@@ -1041,6 +1117,8 @@ let logScale = true;
 let scoreMode = 'synced';
 let dailyWindow = 90;
 let showFundLine = true;
+let showRsSpyLine = true;
+let sizerOpen = false;
 let lastChartData = null;
 let dcaCache = new Map();
 let loadSeq = 0;
@@ -1129,6 +1207,21 @@ function fmtDollarShort(v) {
   if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(a >= 1e8 ? 0 : 1)}M`;
   if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(0)}K`;
   return `${sign}$${a.toFixed(0)}`;
+}
+function fmtVolShort(v) {
+  if (!isNum(v) || Number(v) <= 0) return '';
+  const a = Math.abs(Number(v));
+  if (a >= 1e9) return `${(a / 1e9).toFixed(a >= 1e10 ? 1 : 2)}B`;
+  if (a >= 1e6) return `${(a / 1e6).toFixed(a >= 1e8 ? 0 : 1)}M`;
+  if (a >= 1e3) return `${(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`;
+  return `${Math.round(a)}`;
+}
+function fmtDollarExact(v) {
+  if (!isNum(v)) return '—';
+  const n = Number(v);
+  const sign = n < 0 ? '−' : '';
+  const a = Math.abs(n);
+  return `${sign}$${a.toLocaleString('en-US', { maximumFractionDigits: a >= 100 ? 0 : 2 })}`;
 }
 
 function tierOf(score, isTrap) {
@@ -1303,6 +1396,7 @@ async function bootstrap() {
 
   renderMarketPulse();
   renderMacroBearBanner();
+  renderLedgerPill();
   renderTop10Setups();
   applyStocksFilter();
 
@@ -1432,9 +1526,10 @@ function renderMarketPulse() {
         ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
           const b = bs[sym] || {};
           const c = bearColor(b.state);
+          const infoTag = sym === 'IWM' ? ' <span class="muted" style="font-weight:500; font-size:9.5px;" title="Informational only — small-cap whipsaws do not trigger aggregate BEAR/WARNING">(info)</span>' : '';
           return `<div class="bear-tile">
             <div style="min-width:0;">
-              <div class="mono" style="font-size:12.5px; font-weight:700;">${sym} <span class="muted" style="font-weight:400; font-size:10px;">${idxNames[sym]}</span></div>
+              <div class="mono" style="font-size:12.5px; font-weight:700;">${sym} <span class="muted" style="font-weight:400; font-size:10px;">${idxNames[sym]}</span>${infoTag}</div>
               <div class="mono muted" style="font-size:10.5px; margin-top:2px;">${isNum(b.months_in_state) ? `${b.months_in_state}mo` : '—'} · ${fmtPct(b.vs_sma10_pct, true, 1)}</div>
             </div>
             <span class="pill mono" style="color:${c};">${escHtml(b.state || '—')}</span>
@@ -1594,6 +1689,16 @@ function renderPulseSectors() {
       switchTab('stocks');
     });
   });
+}
+
+function renderLedgerPill() {
+  const btn = document.getElementById('btnLedgerStatus');
+  if (!btn) return;
+  const lg = BOOT && BOOT.ledger;
+  if (!lg) { btn.style.display = 'none'; return; }
+  const total = Number(lg.total_logged || 0);
+  btn.textContent = total > 0 ? `Live Ledger: ${total} tracked` : 'Live Ledger: Ready';
+  btn.style.display = 'inline-flex';
 }
 
 function renderTop10Setups() {
@@ -2137,6 +2242,9 @@ function renderTickerBar(d) {
     const bsTint = bs.status === 'Net Cash' ? 'is-good' : (bs.status === 'High Debt' ? 'is-bad' : 'is-info');
     sigChips.push(`<span class="sig-chip mono ${bsTint}" title="${escHtml(bs.detail || bs.status)}">${escHtml(bs.status)}</span>`);
   }
+  if (m.capex_cycle) {
+    sigChips.push(`<span class="sig-chip mono is-warn" title="High-margin profitable grower with temporarily negative FCF driven by heavy growth reinvestment CapEx (exempt from distressed cash-burn Trap)">CapEx Cycle</span>`);
+  }
   if (isNewTrig && trigReas) {
     sigChips.push(`<span class="sig-chip mono is-good" title="New 5-day signal crossing">${escHtml(trigReas)}</span>`);
   }
@@ -2226,6 +2334,7 @@ function renderSyncedCharts(d) {
   // Optional bottom ~18% volume histogram strip when candle volume `v` is present
   let volHistSvg = '';
   const hasCandleVol = cs.some(c => isNum(c.v) && Number(c.v) > 0);
+  const volRatios = new Array(cs.length).fill(0);
   if (hasCandleVol) {
     const vols = cs.map(c => (isNum(c.v) && Number(c.v) > 0) ? Number(c.v) : 0);
     const maxVol = Math.max(...vols, 1);
@@ -2237,8 +2346,10 @@ function renderSyncedCharts(d) {
       if (i >= 20) runSum -= vols[i - 20];
       const avg20 = runSum / Math.min(20, i + 1);
       if (vols[i] <= 0) continue;
+      const ratio = avg20 > 0 ? (vols[i] / avg20) : 0;
+      volRatios[i] = ratio;
       const vh = Math.max(1.5, (vols[i] / maxVol) * volMaxH);
-      const isSpike = avg20 > 0 && vols[i] >= 1.5 * avg20;
+      const isSpike = ratio >= 1.5;
       const isBuyBar = cs[i].z === '3X DCA' || cs[i].z === '4X DCA' || cs[i].c >= cs[i].o;
       const fill = isSpike ? (isBuyBar ? 'rgba(0,255,102,0.34)' : 'rgba(0,212,255,0.36)') : 'rgba(142,154,175,0.18)';
       volHistSvg += `<rect x="${(xAt(i) - bodyW / 2).toFixed(1)}" y="${(baseY - vh).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${vh.toFixed(1)}" fill="${fill}"/>`;
@@ -2278,7 +2389,14 @@ function renderSyncedCharts(d) {
 
   const showCandleIdx = idx => {
     const c = cs[idx], col = ZONE_COLOR[c.z] || '#8E9AAF';
-    cRd.innerHTML = `<span>${displayDate(c.d)} · O $${c.o.toFixed(2)} · H $${c.h.toFixed(2)} · L $${c.l.toFixed(2)} · C <strong style="color:var(--fg);">$${c.c.toFixed(2)}</strong> · RSI ${c.rsi}${useLog ? ' · Log' : ''}</span><span style="color:${col}; font-weight:700;">${c.z} (${fmtPct(c.dd)} Off H)</span>`;
+    const vTxt = fmtVolShort(c.v);
+    const vRatio = volRatios[idx] || 0;
+    const volBit = vTxt
+      ? (vRatio >= 1.5
+        ? ` · <span style="color:var(--z3); font-weight:600;">Vol ${vTxt} (${vRatio.toFixed(1)}×)</span>`
+        : ` · Vol ${vTxt}`)
+      : '';
+    cRd.innerHTML = `<span>${displayDate(c.d)} · O $${c.o.toFixed(2)} · H $${c.h.toFixed(2)} · L $${c.l.toFixed(2)} · C <strong style="color:var(--fg);">$${c.c.toFixed(2)}</strong>${volBit} · RSI ${c.rsi}${useLog ? ' · Log' : ''}</span><span style="color:${col}; font-weight:700;">${c.z} (${fmtPct(c.dd)} Off H)</span>`;
   };
   showCandleIdx(cs.length - 1);
 
@@ -2373,12 +2491,46 @@ function renderScoreChart(d) {
   const techPath = buildPath('tech');
   const exhPath = buildPath('exh');
 
+  // Causal RS/SPY line (synced mode only, scaled cleanly to plot height without distorting 0-100 score axis)
+  let baseRs = null;
+  if (!isDaily) {
+    for (let i = 0; i < series.length; i++) {
+      const rv = series[i].rs_spy;
+      if (isNum(rv) && Number(rv) > 0) { baseRs = Number(rv); break; }
+    }
+  }
+  const rsNorm = series.map(pt => (!isDaily && baseRs && isNum(pt.rs_spy) && Number(pt.rs_spy) > 0) ? ((Number(pt.rs_spy) / baseRs) * 100.0) : null);
+  const finiteRs = rsNorm.filter(v => v !== null);
+  const hasRsSpy = finiteRs.length >= 2;
+
+  const rsToggleEl = document.getElementById('lblShowRsSpy');
+  const rsLegEl = document.getElementById('rsLegendItem');
+  if (rsToggleEl) rsToggleEl.classList.toggle('is-disabled', !hasRsSpy);
+  if (rsLegEl) rsLegEl.style.opacity = hasRsSpy ? '1' : '0.32';
+
+  let rsPath = '';
+  if (hasRsSpy && showRsSpyLine) {
+    const rsMin = Math.min(...finiteRs);
+    const rsMax = Math.max(...finiteRs);
+    const rsSpan = rsMax - rsMin;
+    const yRsAt = v => rsSpan > 1e-6
+      ? (padT + 4) + (1 - (v - rsMin) / rsSpan) * (plotH - 8)
+      : (padT + plotH / 2);
+    let pen = false;
+    for (let i = 0; i < rsNorm.length; i++) {
+      if (rsNorm[i] === null) { pen = false; continue; }
+      rsPath += `${pen ? 'L' : 'M'}${xAt(i).toFixed(1)},${yRsAt(rsNorm[i]).toFixed(1)} `;
+      pen = true;
+    }
+  }
+
   const tickPos = [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
   const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 5}" text-anchor="${k === 0 ? 'start' : (k === 4 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="10" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
 
   wrap.innerHTML = `
     <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:150px; display:block; cursor:crosshair;">
       ${yLines}${pitLiveSvg}
+      ${rsPath ? `<path d="${rsPath}" fill="none" stroke="#F472B6" stroke-dasharray="3 2.5" stroke-width="1.4" opacity="0.86"/>` : ''}
       ${exhPath ? `<path d="${exhPath}" fill="none" stroke="#F59E0B" stroke-width="1.4" opacity="0.88"/>` : ''}
       ${techPath ? `<path d="${techPath}" fill="none" stroke="#A78BFA" stroke-dasharray="4 3" stroke-width="1.45" opacity="0.90"/>` : ''}
       ${fundPath ? `<path d="${fundPath}" fill="none" stroke="#34D399" stroke-width="1.65" opacity="0.92"/>` : ''}
@@ -2404,8 +2556,12 @@ function renderScoreChart(d) {
     const pxBit = (isDaily && isNum(pt.c)) ? ` · $${Number(pt.c).toFixed(2)}` : '';
     const fundVal = isNum(pt.fund) ? pt.fund : (pt.fund_mode === 'live' ? liveFundFallback : null);
     const fundSpan = pt.fund_mode !== 'tech_only' ? ` · <span style="color:#34D399; font-weight:600;">Fund ${isNum(fundVal) ? fundVal : '—'}</span>` : '';
+    const rsVal = rsNorm[idx];
+    const rsSpan = (hasRsSpy && isNum(rsVal))
+      ? ` · <span style="color:#F472B6;">RS/SPY ${rsVal.toFixed(1)} (${rsVal - 100 >= 0 ? '+' : ''}${(rsVal - 100).toFixed(1)}%)</span>`
+      : '';
     const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? ' · Conv/Fund start ~2022 (Yahoo filing limit)' : '';
-    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit} · <strong style="color:#00D4FF;">Conv ${pt.conv ?? '—'}${dConvStr}</strong>${fundSpan} · <span style="color:#A78BFA;">Tech ${pt.tech ?? '—'}${dTechStr}</span> · Loc ${pt.loc ?? '—'}/63 · <span style="color:#F59E0B;">Exh ${pt.exh ?? 0}/36</span></span><span class="muted">${modeLbl(pt.fund_mode)}${modeShift}${pre2022Note}</span>`;
+    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit} · <strong style="color:#00D4FF;">Conv ${pt.conv ?? '—'}${dConvStr}</strong>${fundSpan} · <span style="color:#A78BFA;">Tech ${pt.tech ?? '—'}${dTechStr}</span> · Loc ${pt.loc ?? '—'}/63 · <span style="color:#F59E0B;">Exh ${pt.exh ?? 0}/36</span>${rsSpan}</span><span class="muted">${modeLbl(pt.fund_mode)}${modeShift}${pre2022Note}</span>`;
   };
   showScoreIdx(series.length - 1);
 
@@ -2582,7 +2738,12 @@ function renderAnalysisGrid(d) {
     const fundAsOf = m.fundamentals_as_of ? `<span class="card-meta mono" style="font-size:10px;" title="Latest fundamental data trickle-refresh date">Fundamentals as of ${escHtml(m.fundamentals_as_of)}</span>` : '';
     const rightMeta = sp.penalty > 0
       ? `<span class="mono c-danger" style="font-size:11px; font-weight:600;">−${sp.penalty} trap penalty</span>`
-      : `<span class="card-meta mono">${escHtml(m.sector || '')}</span>`;
+      : (sp.cap_deduct > 0
+        ? `<span class="mono c-warn" style="font-size:11px; font-weight:600;" title="${escHtml(m.score_cap_reason || 'Quality ceiling applied')}">−${sp.cap_deduct} quality cap</span>`
+        : `<span class="card-meta mono">${escHtml(m.sector || '')}</span>`);
+    const capexNote = m.capex_cycle
+      ? '<div class="info-note" style="border-color:rgba(245,158,11,0.36);"><strong style="color:var(--exh);">CapEx Cycle:</strong> Free cash flow is temporarily negative from heavy reinvestment CapEx while operating margins (≥15%), net income, and revenue growth stay strong — exempt from distressed cash-burn Trap penalty.</div>'
+      : '';
 
     qualityCard = `
       <div class="card">
@@ -2602,6 +2763,7 @@ function renderAnalysisGrid(d) {
           <div class="moat-pill"><span class="moat-pill-lbl">${roicLbl}</span><span class="moat-pill-val mono ${roicCls}">${roicVal}</span></div>
           <div class="moat-pill"><span class="moat-pill-lbl">90d Analyst Revisions</span><span class="moat-pill-val mono ${rev90Cls}">${rev90Val}</span></div>
         </div>
+        ${capexNote}
         ${moreItems.length ? `<details class="more-metrics"><summary><span>More Quality Metrics</span>${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</summary><div class="more-metrics-grid">${moreItems.join('')}</div></details>` : ''}
       </div>`;
   }
@@ -2612,10 +2774,11 @@ function renderAnalysisGrid(d) {
   const dipGateFrac = isNum(locVal) ? Math.max(0, Math.min(1, (locVal - 20) / 20)) : 1;
   const dipGatePct = Math.round(dipGateFrac * 100);
   const rawExhSum = (rawParts.vol ?? 0) + (rawParts.rs_sec ?? 0) + (rawParts.rs_spy ?? 0);
+  const [wVol, wSec, wSpy] = (Array.isArray(sc.exh_weights) && sc.exh_weights.length === 3) ? sc.exh_weights : [12, 12, 12];
   const exhItems = [
-    { lbl: 'Dip Buying Vol', pts: gatedParts.vol ?? 0, raw: rawParts.vol ?? 0, max: 16 },
-    { lbl: 'Beating Sector', pts: gatedParts.rs_sec ?? 0, raw: rawParts.rs_sec ?? 0, max: 10 },
-    { lbl: 'Beating S&P 500', pts: gatedParts.rs_spy ?? 0, raw: rawParts.rs_spy ?? 0, max: 10 },
+    { lbl: 'Dip Buying Vol', pts: gatedParts.vol ?? 0, raw: rawParts.vol ?? 0, max: wVol },
+    { lbl: 'Beating Sector', pts: gatedParts.rs_sec ?? 0, raw: rawParts.rs_sec ?? 0, max: wSec },
+    { lbl: 'Beating S&P 500', pts: gatedParts.rs_spy ?? 0, raw: rawParts.rs_spy ?? 0, max: wSpy },
   ];
   const showDipGateNote = isNum(locVal) && locVal < 40 && (rawExhSum > 0 || sc.exhaustion_capped);
   const isKnifeDip = sc.exhaustion_state === 'Falling Knife';
@@ -2630,12 +2793,38 @@ function renderAnalysisGrid(d) {
       : '—';
     const upStr = isNum(sl.upside_to_res_pct) ? fmtPct(sl.upside_to_res_pct, true, 1) : '—';
     const rrVal = isNum(sl.rr_ratio) ? Number(sl.rr_ratio) : null;
-    const rrCls = isNum(rrVal) ? (rrVal >= 2 ? 'c-z4' : (rrVal >= 1.2 ? 'c-z3' : 'sec-txt')) : 'muted';
+    let rrText = '—';
+    let rrCls = 'muted';
+    if (sl.at_stop) {
+      rrText = 'At stop (<1.5%)';
+      rrCls = 'c-lt';
+    } else if (isNum(rrVal)) {
+      rrText = rrVal > 10 ? '>10:1' : `${rrVal.toFixed(1)}:1`;
+      rrCls = rrVal >= 2 ? 'c-z4' : (rrVal >= 1.2 ? 'c-z3' : 'sec-txt');
+    }
+
+    const exSt = sl.exit_status || 'Neutral Structure';
+    const exStCls = exSt.includes('Deep Discount')
+      ? 'is-good'
+      : (exSt.includes('Approaching') ? 'is-info' : (exSt.includes('Extended') ? 'is-warn' : ''));
+    const smaLbl = d.tf === 'M' ? '12M SMA' : '50W SMA';
+    const smaSubHtml = (isNum(sl.sma50w) || isNum(sl.dist_to_sma50w_pct))
+      ? `<div class="swing-sub mono"><span>${smaLbl}: ${fmtPrice(sl.sma50w)}</span><span>${isNum(sl.dist_to_sma50w_pct) ? `${fmtPct(sl.dist_to_sma50w_pct, true, 1)} to ${smaLbl}` : '—'}</span></div>`
+      : '';
+
+    let savedAcct = 10000, savedRisk = 1.0;
+    try {
+      const a = Number(localStorage.getItem('sm_acct_size'));
+      const r = Number(localStorage.getItem('sm_risk_pct'));
+      if (isNum(a) && a >= 100) savedAcct = a;
+      if (isNum(r) && r > 0 && r <= 25) savedRisk = r;
+    } catch (_) {}
+
     swingHtml = `
       <div class="swing-strip">
         <div class="swing-strip-head">
           <span class="mini-lbl">Swing Levels</span>
-          <span class="mono muted" style="font-size:10px;">Weekly structure</span>
+          <span class="sig-chip mono ${exStCls}" title="Structural swing exit guidance">${escHtml(exSt)}</span>
         </div>
         <div class="swing-grid mono">
           <div class="swing-cell">
@@ -2648,9 +2837,24 @@ function renderAnalysisGrid(d) {
           </div>
           <div class="swing-cell">
             <span class="swing-k">R:R Ratio</span>
-            <span class="swing-v ${rrCls}">${isNum(rrVal) ? `${rrVal.toFixed(1)}:1` : '—'}</span>
+            <span class="swing-v ${rrCls}">${rrText}</span>
           </div>
         </div>
+        ${smaSubHtml}
+        <details class="sizer-box" id="swingSizerDetails" ${sizerOpen ? 'open' : ''}>
+          <summary><span>▸ 1R Position Sizer</span><span class="mono muted" id="sizerSummaryTag" style="font-size:10px;"></span></summary>
+          <div class="sizer-inputs">
+            <div class="sizer-field">
+              <label for="sizerAcct">Account Size ($)</label>
+              <input id="sizerAcct" class="sizer-inp" type="number" min="100" step="500" value="${savedAcct}" />
+            </div>
+            <div class="sizer-field">
+              <label for="sizerRisk">Risk per Trade (%)</label>
+              <input id="sizerRisk" class="sizer-inp" type="number" min="0.1" max="10" step="0.25" value="${savedRisk}" />
+            </div>
+          </div>
+          <div id="sizerOutput"></div>
+        </details>
       </div>`;
   }
 
@@ -2754,37 +2958,338 @@ function renderAnalysisGrid(d) {
   wrap.innerHTML = isTechOnly
     ? (timingCard + valCard)
     : (qualityCard + timingCard + fin4yCard + valCard);
+
+  wirePositionSizer(d);
+}
+
+function computePositionSizerStats(d, acctRaw, riskPctRaw) {
+  const c = (d && d.current) || {};
+  const sl = (d && d.meta && d.meta.swing_levels) || {};
+  const px = Number(c.price);
+  const invPx = Number(sl.invalidation_price);
+  const resPx = Number(sl.resistance_price);
+  const acct = Math.max(100, isNum(acctRaw) && Number(acctRaw) > 0 ? Number(acctRaw) : 10000);
+  const riskPct = Math.max(0.05, Math.min(25, isNum(riskPctRaw) && Number(riskPctRaw) > 0 ? Number(riskPctRaw) : 1.0));
+
+  const bearStatus = (BOOT && BOOT.pulse && BOOT.pulse.bear_signal && BOOT.pulse.bear_signal.status) || 'CLEAR';
+  const macroMult = bearStatus === 'BEAR' ? 0.35 : (bearStatus === 'WARNING' ? 0.60 : 1.0);
+
+  const rawStopPct = isNum(sl.stop_distance_pct)
+    ? Number(sl.stop_distance_pct)
+    : (isNum(px) && px > 0 && isNum(invPx) ? ((px - invPx) / px) * 100 : 3.0);
+  const volSafeApplied = Boolean(sl.at_stop || rawStopPct < 1.5);
+  const effStopPct = volSafeApplied ? Math.max(rawStopPct, 3.0) : rawStopPct;
+  const maxRiskUsd = acct * (riskPct / 100);
+  const stopPerShare = (isNum(px) && px > 0) ? px * (effStopPct / 100) : 0;
+
+  const rawShares = stopPerShare > 0 ? (maxRiskUsd / stopPerShare) : 0;
+  const rawPosUsd = (isNum(px) && px > 0) ? (rawShares * px) : 0;
+  const cashCapped = rawPosUsd > acct;
+  const posUsd = cashCapped ? acct : rawPosUsd;
+  const exactShares = (isNum(px) && px > 0) ? (posUsd / px) : 0;
+  const shares = exactShares >= 10 ? Math.floor(exactShares) : (exactShares >= 1 ? Number(exactShares.toFixed(2)) : Number(exactShares.toFixed(4)));
+  const finalPosUsd = (isNum(px) && px > 0) ? Math.min(acct, shares * px) : 0;
+  const posPct = acct > 0 ? (finalPosUsd / acct) * 100 : 0;
+  const macroTrancheUsd = finalPosUsd * macroMult;
+  const estGainUsd = (isNum(resPx) && isNum(px) && resPx > px) ? (shares * (resPx - px)) : null;
+
+  return {
+    acct, riskPct, bearStatus, macroMult, rawStopPct, effStopPct, volSafeApplied,
+    maxRiskUsd, shares, finalPosUsd, posPct, cashCapped, macroTrancheUsd, estGainUsd,
+  };
+}
+
+function wirePositionSizer(d) {
+  const details = document.getElementById('swingSizerDetails');
+  const acctInp = document.getElementById('sizerAcct');
+  const riskInp = document.getElementById('sizerRisk');
+  const outEl = document.getElementById('sizerOutput');
+  const tagEl = document.getElementById('sizerSummaryTag');
+  if (!details || !acctInp || !riskInp || !outEl) return;
+
+  const renderSizer = () => {
+    const aVal = Number(acctInp.value);
+    const rVal = Number(riskInp.value);
+    try {
+      if (isNum(aVal) && aVal >= 100) localStorage.setItem('sm_acct_size', String(aVal));
+      if (isNum(rVal) && rVal > 0 && rVal <= 25) localStorage.setItem('sm_risk_pct', String(rVal));
+    } catch (_) {}
+
+    const s = computePositionSizerStats(d, aVal, rVal);
+    if (tagEl) {
+      tagEl.textContent = `${fmtDollarExact(s.macroTrancheUsd)} paced (${s.bearStatus} ${s.macroMult}×)`;
+    }
+    const shareStr = s.shares >= 10 ? s.shares.toLocaleString('en-US') : String(s.shares);
+    const gainHtml = isNum(s.estGainUsd)
+      ? `<span class="c-good">+${fmtDollarExact(s.estGainUsd)}</span>`
+      : '<span class="muted">At/above res</span>';
+    const notes = [];
+    if (s.volSafeApplied) notes.push(`3.0% vol-safe stop floor applied (price near stop).`);
+    if (s.cashCapped) notes.push(`Capped at 100% cash (no margin/leverage).`);
+
+    outEl.innerHTML = `
+      <div class="sizer-out mono">
+        <div class="sizer-kv"><span class="sizer-kv-k">Max Risk (${s.riskPct.toFixed(2).replace(/\.00$/, '')}%)</span><span class="sizer-kv-v c-st">${fmtDollarExact(s.maxRiskUsd)}</span></div>
+        <div class="sizer-kv"><span class="sizer-kv-k">Suggested Shares</span><span class="sizer-kv-v">${shareStr} sh</span></div>
+        <div class="sizer-kv"><span class="sizer-kv-k">Position Size</span><span class="sizer-kv-v">${fmtDollarExact(s.finalPosUsd)} <span class="muted">(${s.posPct.toFixed(1)}%)</span></span></div>
+        <div class="sizer-kv"><span class="sizer-kv-k">Macro-Paced Tranche</span><span class="sizer-kv-v c-z3">${fmtDollarExact(s.macroTrancheUsd)} <span class="muted">(${s.bearStatus} ${s.macroMult}×)</span></span></div>
+        <div class="sizer-kv" style="grid-column:1 / -1;"><span class="sizer-kv-k">Est. Gain at Resistance</span><span class="sizer-kv-v">${gainHtml}</span></div>
+      </div>
+      ${notes.length ? `<div class="sizer-note">${notes.join(' ')}</div>` : ''}`;
+  };
+
+  details.addEventListener('toggle', () => { sizerOpen = details.open; });
+  acctInp.addEventListener('input', renderSizer);
+  riskInp.addEventListener('input', renderSizer);
+  renderSizer();
 }
 
 /* ==================== SEARCHABLE 2-PANE WIKI ==================== */
+function renderWikiLedgerCard() {
+  const lg = (BOOT && BOOT.ledger) || null;
+  if (!lg || !lg.total_logged) {
+    return `
+      <div class="wiki-card" id="wikiLedgerAnchor">
+        <h4>Live Forward Signal Ledger (Zero-Survivorship Audit)</h4>
+        <p>Every newly qualified, trap-free <strong>A+ (Conv ≥70, Gated Exh ≥10)</strong> setup is appended automatically to <code>data/signal_ledger.csv</code> (20-trading-day cooldown per ticker) with forward returns backfilled causally as 60d / 90d / 180d / 365d horizons mature.</p>
+        <p class="mono muted" style="font-size:11.5px;">Status: Ready — awaiting first logged A+ signal.</p>
+      </div>`;
+  }
+
+  const hasAnyHorizon = [lg.win_60d, lg.win_90d, lg.win_180d, lg.win_365d].some(isNum);
+  const statusBanner = (lg.closed_count === 0)
+    ? `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · First 60d results mature <strong style="color:var(--z4);">${escHtml(lg.first_60d_date || '—')}</strong></div>`
+    : `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · <strong style="color:var(--z4);">${lg.closed_count}</strong> closed · <strong>${lg.open_count}</strong> open</div>`;
+
+  const horizonGrid = hasAnyHorizon ? `
+    <div class="wiki-ledger-grid mono">
+      ${[
+        ['60d', lg.win_60d, lg.med_60d],
+        ['90d', lg.win_90d, lg.med_90d],
+        ['180d', lg.win_180d, lg.med_180d],
+        ['365d', lg.win_365d, lg.med_365d],
+      ].map(([lbl, w, med]) => `
+        <div class="mini-box">
+          <span class="mini-lbl">${lbl} Horizon</span>
+          <span class="mini-val ${isNum(w) ? (w >= 55 ? 'c-z4' : 'sec-txt') : 'muted'}">${isNum(w) ? `${Number(w).toFixed(1)}% win` : 'Pending'}</span>
+          <span class="mini-sub">${isNum(med) ? `Med ${fmtPct(med, true, 1)}` : 'Maturing'}</span>
+        </div>`).join('')}
+    </div>` : '';
+
+  const recent = Array.isArray(lg.recent) ? lg.recent.slice(0, 10) : [];
+  const fmtRetCell = v => isNum(v)
+    ? `<span class="${Number(v) >= 0 ? 'c-good' : 'c-bad'}">${fmtPct(v, true, 1)}</span>`
+    : '<span class="muted">—</span>';
+
+  const recentTbl = recent.length ? `
+    <div class="tbl-wrap" style="margin-top:6px;">
+      <table class="wiki-tbl mono">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Ticker</th>
+            <th class="num">Entry</th>
+            <th class="num">Conv</th>
+            <th>Zone</th>
+            <th>Bear</th>
+            <th class="num">60d</th>
+            <th class="num">90d</th>
+            <th class="num">180d</th>
+            <th class="num">365d</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${recent.map(r => `
+            <tr>
+              <td class="muted">${escHtml(r.entry_date || '—')}</td>
+              <td><button type="button" class="wiki-ledger-tkr" data-wiki-jump="${escHtml(r.ticker)}">${escHtml(r.ticker)}</button></td>
+              <td class="num">${fmtPrice(r.entry_price)}</td>
+              <td class="num c-z4" style="font-weight:700;">${r.conviction ?? '—'}</td>
+              <td style="color:${ZONE_COLOR[r.dca_zone] || 'var(--fg-2)'};">${escHtml(r.dca_zone || '—')}</td>
+              <td style="color:${bearColor(r.bear_state)};">${escHtml(r.bear_state || '—')}</td>
+              <td class="num">${fmtRetCell(r.r60)}</td>
+              <td class="num">${fmtRetCell(r.r90)}</td>
+              <td class="num">${fmtRetCell(r.r180)}</td>
+              <td class="num">${fmtRetCell(r.r365)}</td>
+              <td class="muted">${escHtml(r.status || 'open')}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : '';
+
+  return `
+    <div class="wiki-card" id="wikiLedgerAnchor">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <h4 style="margin:0;">Live Forward Signal Ledger (Zero-Survivorship Audit)</h4>
+        <span class="mono muted" style="font-size:11px;">Logged: <strong style="color:var(--fg);">${lg.total_logged}</strong> · Open: ${lg.open_count} · Closed: ${lg.closed_count}</span>
+      </div>
+      ${statusBanner}
+      ${horizonGrid}
+      <p style="font-size:11.5px; color:var(--fg-3); margin-bottom:4px;">Recent logged A+ setups (click any ticker to inspect chart):</p>
+      ${recentTbl}
+    </div>`;
+}
+
 const WIKI_SECTIONS = [
   {
     id: 'playbook',
     title: '30-Second Playbook',
-    keywords: 'start how to use guide playbook buy sell workflow steps qualified dips url hash link copy tickers new triggers',
+    keywords: 'start how to use guide playbook buy sell workflow daily weekly steps qualified dips new triggers volume rs spy swing levels 1r sizer copy tickers url hash',
     render: () => `
       <h3>30-Second Playbook</h3>
       <div class="wiki-tldr">
-        <strong>In 1 Sentence:</strong> Smart Money finds profitable, growing businesses on deep pullbacks and shows whether selling pressure has cooled.<br/>
-        <strong>How to use it:</strong> Check Market Pulse for pacing → filter <em>Qualified Dips</em> or <em>New Triggers (5d)</em> → inspect Chart, Score History (including the emerald <strong>Fund</strong> line), and <strong>4-Year Financials</strong> before sizing in.
+        <strong>In 1 Sentence:</strong> Smart Money finds profitable, growing businesses on deep pullbacks, proves whether institutional buyers are absorbing supply, and sizes each entry cleanly to 1R risk.<br/>
+        <strong>Daily / Weekly Routine:</strong> Check <strong>Market Pulse</strong> pacing → scan <strong>Qualified Dips</strong> &amp; <strong>New Triggers (5d)</strong> → verify <strong>Chart + Volume + RS/SPY</strong> → size with <strong>Swing Levels &amp; 1R Sizer</strong>.
       </div>
       <div class="wiki-card">
-        <h4>1. Check Market Pulse first</h4>
-        <p>Read <strong>Market Regime</strong>, <strong>Monthly Bear Signal</strong>, and <strong>Fear &amp; Volatility</strong> to set your pacing. In <em>Storm</em> or <em>Bear Warning/Market</em> regimes, stagger buys into tranches and prioritize confirmed <strong>Selling Exhausted</strong> dips.</p>
+        <h4>Step 1 — Set Your Macro Pacing on Market Pulse</h4>
+        <p>Read <strong>Market Regime</strong> (Climate + Trend + Breadth), <strong>Monthly Bear Signal</strong> (<code>CLEAR / WARNING / BEAR</code>), and <strong>Fear &amp; Volatility</strong>. In <strong>CLEAR</strong> markets deploy normal tranches (<code>1.0×</code>); in <strong>WARNING</strong> scale to <code>50–65%</code> (<code>0.60×</code>); in <strong>BEAR</strong> stay patient at <code>25–35%</code> (<code>0.35×</code>) and demand confirmed <strong>Selling Exhausted</strong> dips.</p>
       </div>
       <div class="wiki-card">
-        <h4>2. Filter for Qualified Dips or New Triggers (5d)</h4>
-        <p><strong>Qualified Dips</strong> shows profitable, growing, trap-free stocks down ≥15% Off 1Y High. Click <strong>New Triggers (5d)</strong> to find fresh crossings into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days. Use <strong>Copy Tickers</strong> for TradingView, or bookmark/share any chart via URL (<code>#t=NVDA</code>).</p>
+        <h4>Step 2 — Filter Qualified Dips &amp; New Triggers (5d)</h4>
+        <p>Start on <strong>Qualified Dips</strong> (down ≥15% Off 1Y High, profitable, growing, strong margins, zero Traps). Click <strong>New Triggers (5d)</strong> for fresh 5-trading-day crossings into <code>A+ (70+)</code>, <code>3X–4X DCA</code>, or <code>Selling Exhausted</code>, or click <strong>A+ (70+)</strong> for the cleanest pitches. Use <strong>Copy Tickers</strong> to paste straight into TradingView or bookmark/share any chart via URL (<code>#t=NVDA</code>).</p>
       </div>
       <div class="wiki-card">
-        <h4>3. Confirm on the Chart, Score History &amp; 4-Year Financials</h4>
-        <p>Keep <strong>Log</strong> scale ON for 5Y/10Y/Monthly charts, toggle <strong>A+ Dots</strong> to check past 70+ entries, check the dashed <strong>50W / 12M SMA</strong> baseline, toggle the emerald <strong>Fund</strong> line in Score History, verify <strong>Daily RSI</strong> / <strong>Bull Div</strong> and <strong>Balance Sheet</strong>, and watch for <strong>⚠ Earnings</strong> (≤7d).</p>
+        <h4>Step 3 — Confirm Visual Proof on the Chart, Volume &amp; RS/SPY</h4>
+        <p>Keep <strong>Log</strong> scale ON for 5Y/10Y/Monthly charts. Look for <strong>3X/4X DCA</strong> candles with highlighted <strong>Volume Histogram spikes (≥1.5×)</strong> defending lows, check the pink dashed <strong>RS/SPY</strong> line turning flat/up in Score History, verify the emerald <strong>Fund</strong> line &amp; <strong>4-Year Financials</strong> haven't cracked, and check the Ticker Bar for <strong>Net Cash/Healthy</strong>, <strong>Bull Div</strong>, <strong>CapEx Cycle</strong>, or <strong>⚠ Earnings (≤7d)</strong>.</p>
+      </div>
+      <div class="wiki-card">
+        <h4>Step 4 — Check Swing Levels &amp; Size with the 1R Sizer</h4>
+        <p>Review <strong>Invalidation / Stop</strong>, <strong>Nearest Resistance</strong>, <strong>R:R Ratio</strong>, and the <strong>Exit Status</strong> pill inside the Timing card. Open the <strong>1R Position Sizer</strong> to compute exact shares, dollar position size (never exceeding 100% cash), and your macro-paced tranche before placing an order.</p>
       </div>`,
   },
   {
+    id: 'guide3x4x',
+    title: '3X / 4X Buying Guide & Examples',
+    keywords: '3x 4x buying guide checklist examples archetype green light tranche starter yellow flag skip hard pass trap exhaustion entry trigger never exit whipsaw falling knife',
+    render: () => `
+      <h3>3X / 4X Buying Guide &amp; Real Archetypes</h3>
+      <div class="wiki-tldr">
+        <strong>In 1 Sentence:</strong> Not every 3X or 4X candle is a buy — combine business durability, balance-sheet safety, and selling exhaustion to separate rare institutional bargains from value traps.<br/>
+        <strong>Core Habit:</strong> Run the 6-point checklist below on every deep dip before committing capital.
+      </div>
+      <div class="wiki-card">
+        <h4>6-Point 3X / 4X Buy Checklist</h4>
+        <p><strong>1. No Trap + Qualified:</strong> Confirm zero <code>Trap</code> banner and ideally <code>Qualified Dips</code> pass (<code>qualified_setup = True</code>).<br/>
+        <strong>2. Quality ≥ 70:</strong> Check Pillars A–D, 4-Year Financials, and the emerald <strong>Fund</strong> line — revenue and margins should be compounding, not rolling over.<br/>
+        <strong>3. Balance Sheet Safety:</strong> Prefer <strong class="c-z4">Net Cash</strong> or <strong class="c-z3">Healthy</strong> (Net Debt ≤3× EBITDA). Avoid <strong class="c-st">High Debt</strong> during deep drawdowns.<br/>
+        <strong>4. Selling Status Sizing:</strong> <strong class="c-z4">Selling Exhausted (20+)</strong> = core macro-paced tranche · <strong class="c-z3">Stabilizing (10–19)</strong> = starter/build · <strong class="c-lt">Still Falling (&lt;10)</strong> = Tranche 1 nibble only (25–33% max).<br/>
+        <strong>5. Swing Levels &amp; R:R:</strong> Confirm clean upside to 50W SMA / resistance (ideally <code>R:R ≥ 2:1</code>), watch for <code>At stop (&lt;1.5%)</code>, and size via the <strong>1R Position Sizer</strong>.<br/>
+        <strong>6. Event &amp; Dilution Check:</strong> Avoid full sizing right into <strong class="c-lt">⚠ Earnings (≤7d)</strong> and check <strong>More Quality Metrics</strong> for <strong class="c-exh">High Dilution (&gt;3%/yr)</strong>.</p>
+      </div>
+      <div class="wiki-callout">
+        <strong>Golden Rule: "Exhaustion is an ENTRY trigger, never an EXIT signal."</strong><br/>
+        When a stock's Exhaustion drops from <strong>20 → 0</strong> after you buy, do <em>not</em> reflexively sell! There are 3 completely different reasons Exhaustion resets to 0:<br/>
+        <strong>1. Good Bounce (Most Common):</strong> Your buy worked! Price rallied out of 3X/4X, so Location dropped and the dip-gate dialed Exhaustion back toward 0.<br/>
+        <strong>2. Noisy Sideways Wobble:</strong> The 3-week absorption spike aged past 3 weeks or relative strength paused while price bases sideways — trend structure is intact.<br/>
+        <strong>3. Bad Floor-Break:</strong> Price closed below the absorption bar's weekly low (invalidating the floor). Manage true downside risk using <strong>Swing Levels Invalidation / Stop</strong> and <strong>Exit Status</strong> — never an Exhaustion reset.
+      </div>
+      <h4 style="margin:12px 0 8px 0;">4 Concrete Archetype Examples</h4>
+      <div class="wiki-arch-grid">
+        <div class="wiki-arch" style="border-left-color:var(--z4);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <strong class="c-z4">1. Green Light (Core Buy)</strong>
+            <span class="mono c-z4" style="font-weight:700;">A+ Conv 79</span>
+          </div>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 84 · 3X/4X DCA · Selling Exhausted (24/36) · Net Cash · R:R 3.1:1 · Earnings in 42d</p>
+          <p>High-margin compounder down −28% Off 1Y High with a 1.9× weekly absorption candle, RS/SPY curling higher, and zero traps. <strong>Action:</strong> Deploy full macro-paced core tranche sized by the 1R Sizer.</p>
+        </div>
+        <div class="wiki-arch" style="border-left-color:var(--z3);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <strong class="c-z3">2. Tranche 1 Starter Only</strong>
+            <span class="mono c-z3" style="font-weight:700;">A- Conv 66</span>
+          </div>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 91 · 4X DCA · Still Falling (Exh 4/36, capped ≤68) · Net Cash · Bull Div</p>
+          <p>Elite business on an extreme washout with early daily Bull Div, but weekly selling pressure has not cooled yet. <strong>Action:</strong> Nibble 25–33% max as Tranche 1; save heavy size for Exhaustion ≥10–20.</p>
+        </div>
+        <div class="wiki-arch" style="border-left-color:var(--zlt);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <strong class="c-lt">3. Yellow Flag / Skip (Not Qualified)</strong>
+            <span class="mono c-lt" style="font-weight:700;">B Conv 54</span>
+          </div>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 56 (thin-margin cap ≤60) · 4X DCA · Thin margins · Still Falling (Exh 3/36)</p>
+          <p>Deep pullback, not a broken Trap, but low operating/FCF margins fail the Qualified Dips gate (<code>qualified_setup = False</code>). <strong>Action:</strong> Skip unless you have a deep personal thesis.</p>
+        </div>
+        <div class="wiki-arch" style="border-left-color:var(--zst);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <strong class="c-st">4. Hard Pass (Trap Capped ≤42)</strong>
+            <span class="mono c-st" style="font-weight:700;">Trap Conv 42</span>
+          </div>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">4X DCA · Selling Exhausted (22/36) · Value/Cyclical Trap (High Debt or −16% 90d EPS slash)</p>
+          <p>Even with a textbook 4X candle and Exhausted 20+ bounce signal, deteriorating earnings, excess leverage vs sector, or distressed cash burn triggers the Trap hard cap. <strong>Action:</strong> Zero dollars.</p>
+        </div>
+      </div>`,
+  },
+  {
+    id: 'fundamentals',
+    title: 'Quality, 4Y Financials & The 3 Gates',
+    keywords: 'fundamental quality growth valuation moat roic 50 50 fcf margin dilution buybacks forward revisions orthogonal thin margin cap 60 trap financials 4y balance sheet net cash high debt three gates qualified dips capex cycle fundamentals as of freshness',
+    render: () => `
+      <h3>Quality Score (Pillars A–D), 4Y Financials &amp; The 3 Gates</h3>
+      <div class="wiki-tldr">
+        <strong>In 1 Sentence:</strong> Quality (1–99) grades business durability, valuation discount, moat, and analyst revisions with zero chart technicals mixed in.<br/>
+        <strong>How to use it:</strong> Pair Quality 70+ with <strong>4-Year Financials</strong>, the <strong>Fundamentals as of</strong> date, and the 3 independent safety gates below.
+      </div>
+      <div class="wiki-card">
+        <h4>Four Orthogonal Fundamental Pillars (v2.2 Math)</h4>
+        <p><strong>A. Growth Power (0–30):</strong> Revenue growth + clean forward EPS growth (no analyst revision double-counting).<br/>
+        <strong>B. Valuation Discount (0–30):</strong> Growth+FCF power ratio (not double-gated) + peer P/E discount &amp; 4-year P/E, P/FCF, and P/S bands scaled by a <strong>softened growth gate (0.50–1.00)</strong>.<br/>
+        <strong>C. Moat &amp; Health (0–25):</strong> GAAP FCF yield, Op/FCF margins, <strong>50/50 ROIC blend</strong> (50% latest ROIC + 50% 4Y median ROIC), 4Y margin trend, buybacks vs. dilution (<strong>High Dilution</strong> badge above +3%/yr), FCF/NI cash conversion, and low leverage (Financials graded on ROE &amp; buybacks).<br/>
+        <strong>D. Forward &amp; Revisions (0–15, orthogonal to Pillar A):</strong> <strong>Revision Trend (0–9)</strong> + <strong>Forward Margin Delta (0–3)</strong> + <strong>4Q Beat Consistency (0–3)</strong>.<br/>
+        <strong>Thin-Margin Quality Cap (≤60):</strong> Non-financials with both Operating Margin &lt;10% and FCF Margin &lt;8% are capped at Quality ≤60 so low-margin names cannot masquerade as elite compounders.</p>
+      </div>
+      <div class="wiki-card">
+        <h4>The 3 Independent Safety Gates (Why They Differ)</h4>
+        <div class="tbl-wrap">
+          <table class="wiki-tbl">
+            <thead>
+              <tr>
+                <th>Gate</th>
+                <th>Exact Rule</th>
+                <th>What It Does &amp; Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="c-z3">1. Balance Sheet Pill</strong></td>
+                <td class="mono">Net Cash (cash &gt; debt)<br/>Healthy (Net Debt/EBITDA ≤3.0×)<br/>High Debt (&gt;3.5× or neg FCF + debt)</td>
+                <td>Solvency badge in Ticker Bar. Informational warning — does <em>not</em> by itself ban a stock or cap Conviction.</td>
+              </tr>
+              <tr>
+                <td><strong class="c-z4">2. Qualified Dips Gate</strong></td>
+                <td class="mono">Price &gt;$5 · Liq ≥$10M/d · Off 1Y H ≤−15% · NI &gt;0 · RevGr ≥0% · OpM ≥15% or FCFM ≥10% (Fin: ROE ≥10%) · Val cap</td>
+                <td>Controls the default <strong>Qualified Dips</strong> list. A solid thin-margin contractor (e.g., 7% OpM) fails <em>Qualified</em> (<code>Thin margins</code>) without being a broken <em>Trap</em>.</td>
+              </tr>
+              <tr>
+                <td><strong class="c-st">3. Trap Hard Cap (≤42)</strong></td>
+                <td class="mono">Cyclical peak (−25) or Value Trap (−18): leverage &gt; max(3.5×, sector+1.5×), distressed neg FCF burn, Fwd EPS &lt;−10%, sharp rev decel, or 90d EPS slash ≤−12%</td>
+                <td>Hard-caps Conviction at <strong>≤42 (Trap)</strong> and hides the ticker from clean filters by default.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:9px;"><strong style="color:var(--exh);">CapEx Cycle Exception:</strong> When a high-margin, profitable grower (<code>OpM ≥15%</code>, positive Net Income, <code>RevGr ≥5%</code>, manageable debt) temporarily shows negative Free Cash Flow because of heavy growth reinvestment (e.g., AI datacenter buildouts like <code>ORCL</code>), Smart Money tags it <strong style="color:var(--exh);">CapEx Cycle</strong> instead of penalizing it as distressed cash burn.</p>
+      </div>
+      <div class="wiki-card">
+        <h4>4-Year Financials &amp; Data Freshness</h4>
+        <p><strong>4-Year Financials:</strong> Displays up to 4 annual USD periods of <strong>Revenue</strong>, <strong>Net Income</strong>, <strong>Free Cash Flow</strong>, and yearly <strong>Net Margin %</strong> (or <strong>Op Margin %</strong> fallback; ADR-adjusted; hidden on Crypto/ETFs).<br/>
+        <strong>Fundamentals as of:</strong> Shown in the Quality card header so you always see the exact trickle-refresh date of each ticker's valuation and filing snapshot.</p>
+      </div>
+      <details class="wiki-details">
+        <summary>Show exact v2.2 Quality formulas</summary>
+        <div class="wiki-eq">A. Growth (0–30): round(clamp((min(4.2, RevGr×14) + max(0, clamp(CleanFwdEPS×3.5, −1.0, 1.4))) / 5.6 × 30, 0, 30))<br/>
+B. Valuation (0–30): gate = clamp(0.70 + 0.30 × (RevGr / 0.10), 0.50, 1.00); Score = round(clamp((cheap_sc + peer_sc×gate + self_sc×gate) / 7.2 × 30, 0, 30))<br/>
+C. Moat &amp; Health (0–25): FCF + Margins + ROIC(50% latest / 50% 4Y med) + 4Y MgnTrend + Buybacks/Dilution + LowDebt + FCF/NI nudge (+0.30 ≥0.90 | −0.45 &lt;0.65)<br/>
+D. Forward &amp; Revisions (0–15): RevTrend(0–9: 50% 90d FY+1 + 30% 30d FY+1 + 20% 90d FY0) + FwdMarginDelta(0–3) + 4Q Beats(0–3)<br/>
+Thin-Margin Cap: non-Financials with OpM &lt;10% AND FCFM &lt;8% → min(Quality, 60)<br/>
+Traps: −25 cyclical peak · −18 value / excess debt / distressed neg FCF / 90d EPS slash ≤−12%</div>
+      </details>`,
+  },
+  {
     id: 'conviction',
-    title: 'Conviction & Guardrail Caps',
-    keywords: 'conviction geometric score tier cap trap quality floor falling knife still falling smooth ramp pit live divider fund line daily earnings a+ dots survivorship bias',
+    title: 'Conviction, Guardrails & Live Ledger',
+    keywords: 'conviction geometric score tier cap trap quality floor falling knife still falling smooth ramp pit live divider fund line daily earnings a+ dots survivorship bias horizon sweet spot live signal ledger forward audit',
     render: () => {
       const ex = (lastChartData && lastChartData.meta) || UNIVERSE.find(u => u.qualified_setup) || UNIVERSE[0];
       const sc = (lastChartData && lastChartData.scores) || null;
@@ -2795,168 +3300,183 @@ const WIKI_SECTIONS = [
       const exCap = (sc && sc.conviction_cap_reason) || (ex && ex.conviction_cap_reason) || 'None';
       const rawGeo = Math.round(Math.pow(Math.max(exFund, 1), 0.55) * Math.pow(Math.max(exTech, 1), 0.45));
       return `
-        <h3>Conviction &amp; Guardrail Caps</h3>
+        <h3>Conviction, Guardrails &amp; Live Signal Ledger</h3>
         <div class="wiki-tldr">
-          <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down.<br/>
-          <strong>How to use it:</strong> Deploy full size on <strong>70+ A+</strong> setups; on high-quality <strong>Still Falling</strong> dips (capped ≤68 while Exh &lt;10), scale in small (Tranche 1) and save heavier size as Exh crosses 10+.
+          <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down, protected by 3 hard guardrails and audited forward in the Live Signal Ledger.<br/>
+          <strong>Sweet Spot Horizon:</strong> Smart Money is built for <strong>6–12+ month</strong> swing/core compounding (historical backtest medians: <code>4X DCA +21.6%</code> at 12m, <code>A+ +22.5%</code> at 180d).
         </div>
         <div class="wiki-card">
-          <h4>How to read tiers</h4>
-          <p><strong class="c-z4">70+ (A+)</strong> = Highest-conviction pitch (requires Qualified Dip, trap-free, Exh ≥10) · <strong class="c-z3">60–69 (A-)</strong> = Solid accumulation · <strong class="c-z2">50–59 (B)</strong> = Selective / smaller sizing · <strong class="muted">&lt;50 (Pass)</strong> = Thesis only · <strong class="c-danger">Trap</strong> = Hard stop.</p>
+          <h4>Conviction Tiers &amp; Three Protective Guardrails</h4>
+          <p><strong class="c-z4">70+ (A+)</strong> = Highest-conviction pitch (Qualified Dip, trap-free, Exh ≥10) · <strong class="c-z3">60–69 (A-)</strong> = Solid accumulation · <strong class="c-z2">50–59 (B)</strong> = Selective / smaller sizing · <strong class="muted">&lt;50 (Pass)</strong> = Thesis only · <strong class="c-danger">Trap</strong> = Hard stop.</p>
+          <p><strong>1. Trap Hard Cap (≤42):</strong> Cyclical peak, heavy-debt, distressed cash-burn, or severe estimate-slash traps are capped at 42.<br/>
+          <strong>2. Quality Floor:</strong> Weak businesses (Quality &lt;55) have a smoothly rising ceiling from 49 (at Quality 45) to 99 (at Quality 55).<br/>
+          <strong>3. Falling Knife Ramp (Exh &lt;10 → ≤68; Exh 10 → 16 lifts 70 → 99):</strong> In 2X–4X pullbacks, Still Falling dips (Exh &lt;10) stay capped ≤68 (64 at Exh 0 → 68 at Exh 9) so they can never print A+ (70+); once Exhaustion reaches 10–15, the ceiling lifts smoothly 70 → 99 (uncapped at 16+).<br/>
+          <strong>⚠ Earnings Guardrail (≤7d):</strong> Amber pill flags imminent binary event risk.</p>
         </div>
         <div class="wiki-card">
-          <h4>Three protective guardrails + Earnings risk</h4>
-          <p><strong>Trap Hard Cap (≤42):</strong> Cyclical peak, heavy-debt, or severe estimate-slash traps are capped at 42.<br/>
-          <strong>Quality Floor:</strong> Weak businesses (Quality &lt;55) have a smoothly rising ceiling from 49 (at Quality 45) to 99 (at Quality 55).<br/>
-          <strong>Falling Knife Cap (Exh &lt;10 → ≤68; Exh 10 → 16 lifts 70 → 99):</strong> In 2X–4X pullbacks, Falling Knives (gated Exh &lt;10) stay strictly capped ≤68 (64 at Exh 0 → 68 at Exh 9) so they can never print A+ (70+); once Exhaustion reaches 10–15, the ceiling lifts smoothly 70 → 99 (uncapped at 16+).<br/>
-          <strong>⚠ Earnings Guardrail (≤7d):</strong> Stocks reporting within 7 days show an amber warning pill for binary event risk.</p>
+          <h4>Score History, PIT | Live Divider &amp; Survivorship Bias Disclosure</h4>
+          <p>Score History plots <strong style="color:var(--conv);">Conv</strong>, <strong style="color:var(--fund);">Fund</strong>, <strong style="color:var(--tech);">Tech</strong>, <strong style="color:var(--exh);">Exh</strong>, and optional <strong style="color:var(--rs);">RS/SPY</strong>. Historical bars use strictly causal point-in-time filings (<code>PIT</code>, starting ~2022) with zero lookahead; a dashed vertical <strong>PIT | Live</strong> divider marks the switch to the latest live fundamentals snapshot.<br/>
+          <strong>Survivorship Bias Disclosure:</strong> Historical backtests built on free Yahoo Finance data exclude companies delisted between 2015 and 2024, which introduces an estimated <strong>~3–6% upward optimism</strong> in historical win rates. The <strong>Live Signal Ledger</strong> below eliminates survivorship bias going forward by logging every live A+ setup permanently before its future returns occur.</p>
         </div>
-        <div class="wiki-card">
-          <h4>Score History Chart, PIT | Live Divider &amp; Survivorship Bias</h4>
-          <p>The Score History chart plots <strong style="color:var(--conv);">Conv</strong>, <strong style="color:var(--fund);">Fund</strong> (toggleable in header, always shown in hover readout), <strong style="color:var(--tech);">Tech</strong>, and <strong style="color:var(--exh);">Exh</strong>. Historical bars use aligned point-in-time filings (<code>PIT</code>, starting ~2022) with zero lookahead, and a subtle dashed <strong>PIT | Live</strong> vertical divider marks the transition to the latest live fundamentals bar.<br/>
-          <strong>Survivorship Bias Disclosure:</strong> Historical backtests using free Yahoo Finance data exclude companies delisted between 2015 and 2024, which introduces an estimated ~3–6% upward optimism in historical win rates.</p>
-        </div>
+        ${renderWikiLedgerCard()}
         <details class="wiki-details">
-          <summary>Show exact formula &amp; live example (${escHtml(exTkr)})</summary>
+          <summary>Show exact Conviction formula &amp; live example (${escHtml(exTkr)})</summary>
           <div class="wiki-eq">Raw Conviction = round(max(Quality, 1)^0.55 × max(Timing, 1)^0.45)<br/>
 Trap Cap: if Trap → min(Conv, 42)<br/>
 Quality Floor: if Quality &lt; 55 → ceiling = 49 + 50 × clip((Quality − 45) / 10, 0, 1)<br/>
-Falling Knife Cap (in 2X–4X): Exh ≤ 0 → 64; 0 &lt; Exh &lt; 10 → round(64 + (Exh / 9) × 4) (≤68); 10 ≤ Exh &lt; 16 → round(70 + ((Exh − 10) / 6) × 29) (70 → 99); Exh ≥ 16 → 99<br/>
-Crypto / ETFs: Conviction = Timing (with Falling Knife Cap)<br/><br/>
+Falling Knife Ramp (in 2X–4X): Exh ≤ 0 → 64; 0 &lt; Exh &lt; 10 → round(64 + (Exh / 9) × 4) (≤68); 10 ≤ Exh &lt; 16 → round(70 + ((Exh − 10) / 6) × 29) (70 → 99); Exh ≥ 16 → 99<br/>
+Crypto / ETFs: Conviction = Timing (with Falling Knife Ramp)<br/><br/>
 Live example (${escHtml(exTkr)}): round(${exFund}^0.55 × ${exTech}^0.45) = ${rawGeo} → Final Conv ${exConv} (Cap: ${escHtml(exCap)})</div>
         </details>`;
     },
   },
   {
-    id: 'fundamentals',
-    title: 'Quality & 4Y Financials',
-    keywords: 'fundamental quality growth valuation moat roic fcf margin dilution buybacks forward revisions trap financials 4y balance sheet net cash high debt fundamentals as of freshness',
-    render: () => `
-      <h3>Quality Score (Pillars A–D) &amp; 4-Year Financials</h3>
-      <div class="wiki-tldr">
-        <strong>In 1 Sentence:</strong> Quality (1–99) grades business durability, valuation discount, moat, and analyst revisions with zero chart technicals mixed in.<br/>
-        <strong>How to use it:</strong> Pair Quality 65+ with the <strong>4-Year Financials</strong> mini charts, the <strong>Fundamentals as of</strong> freshness date, and the <strong>Balance Sheet</strong> pill to confirm steady compounding before buying a dip.
-      </div>
-      <div class="wiki-card">
-        <h4>Four Fundamental Pillars &amp; Freshness</h4>
-        <p><strong>A. Growth Power (0–30):</strong> Durable revenue growth + clean forward EPS growth.<br/>
-        <strong>B. Valuation Discount (0–30):</strong> Forward P/E vs. sub-industry peers + 4-year P/E, P/FCF, and P/S bands (growth-gated).<br/>
-        <strong>C. Moat &amp; Health (0–25):</strong> FCF yield, FCF/NI cash conversion, ROIC, 4-year margin trend, buybacks vs. dilution (<strong>High Dilution</strong> badge above +3%/yr), and low leverage (Financials graded on ROE &amp; buybacks).<br/>
-        <strong>D. Forward &amp; Revisions (0–15):</strong> 30d/90d Wall Street EPS revisions, next-year growth durability, margin leverage, and 4Q beats.<br/>
-        <strong>Fundamentals as of:</strong> Displayed in the Quality card header so you can see the exact trickle-refresh date of each ticker's valuation and filing snapshot.</p>
-      </div>
-      <div class="wiki-card">
-        <h4>4-Year Financials &amp; Balance Sheet Pill</h4>
-        <p><strong>4-Year Financials:</strong> Displays up to 4 annual USD periods of <strong>Revenue</strong>, <strong>Net Income</strong>, <strong>Free Cash Flow</strong>, and yearly <strong>Net Margin %</strong> (or <strong>Op Margin %</strong> when net margin falls back to operating margin; ADR-adjusted; hidden cleanly on Crypto/ETFs).<br/>
-        <strong>Balance Sheet Pill:</strong> Instant solvency check in the Ticker Bar — <strong class="c-z4">Net Cash</strong> (cash &gt; debt), <strong class="c-z3">Healthy</strong> (Net Debt ≤3× FCF), or <strong class="c-st">High Debt</strong> (Net Debt &gt;4× FCF or negative FCF with material debt).</p>
-      </div>
-      <details class="wiki-details">
-        <summary>Show exact formula &amp; live example</summary>
-        <div class="wiki-eq">A. Growth (0–30): round(clamp((min(4.2, RevGr×14) + clamp(CleanFwdEPS×3.5, 0, 1.4)) / 5.6 × 30, 0, 30))<br/>
-B. Valuation (0–30): gate = clamp((RevGr − 2%) / 8%, 0.45, 1.0); Score = round(clamp(((cheap + peer + self) × gate) / 7.2 × 30, 0, 30))<br/>
-C. Moat &amp; Health (0–25): FCF + Margins + ROIC + 4Y MgnTrend + Buybacks/Dilution + LowDebt + FCF/NI nudge (+0.30 ≥0.90 | −0.45 &lt;0.65)<br/>
-D. Forward &amp; Revisions (0–15): RevTrend (0–7) + FY+1 Growth (0–5) + MarginDir &amp; 4Q Beats (0–3)<br/>
-Traps: −25 cyclical peak · −18 value / debt / 90d EPS slash ≤−12%</div>
-      </details>`,
-  },
-  {
     id: 'dca',
-    title: 'DCA Zones & Selling Status',
-    keywords: 'dca candle 4x 3x 2x 1x trim exhaustion dip gate selling status dip buying vol beating sector s&p 500 fib support location log scale a+ dots rsi bull div 50w 12m sma swing levels stop resistance rr',
+    title: 'Charts, DCA Zones & Swing Sizer',
+    keywords: 'dca candle 4x 3x 2x 1x trim exhaustion 12 12 12 dip gate selling status volume histogram absorption spike rs spy line vol demand fib support location log scale a+ dots rsi bull div 50w 12m sma swing levels at stop exit status 1r position sizer',
     render: () => `
-      <h3>DCA Zones, Dip-Gated Exhaustion &amp; Chart Tools</h3>
+      <h3>Charts, DCA Zones, 12/12/12 Exhaustion &amp; 1R Swing Sizer</h3>
       <div class="wiki-tldr">
-        <strong>In 1 Sentence:</strong> Timing (1–99) combines pullback depth (Location 1–63) with dip-gated institutional buying signals (Exhaustion 0–36).<br/>
-        <strong>How to use it:</strong> Look for deep 3X–4X DCA candles shifting from <em>Still Falling</em> to <em>Stabilizing</em> or <em>Selling Exhausted</em>, verified with <strong>Swing Levels</strong>, <strong>Log</strong> scale, and <strong>A+ Dots</strong>.
+        <strong>In 1 Sentence:</strong> Timing (1–99) blends pullback depth (Location 1–63) with balanced dip-gated institutional buying (Exhaustion 0–36), backed by visual volume, RS/SPY, and a built-in 1R Swing Position Sizer.<br/>
+        <strong>How to use it:</strong> Combine 3X–4X candles, volume spikes, turning RS/SPY, and clean Swing Levels R:R before deploying size.
       </div>
       <div class="wiki-card">
-        <h4>Solid Poppy 6-Color DCA Palette + Dashed SMA Baseline</h4>
-        <p><strong class="c-z4">● 4X DCA</strong> (Neon Emerald — deep washout) · <strong class="c-z3">● 3X DCA</strong> (Electric Cyan — strong dip) · <strong class="c-z2">● 2X DCA</strong> (Cobalt Blue — normal dip) · <strong class="c-z1">● 1X DCA</strong> (Silver-Gray — base pace) · <strong class="c-lt">● Light Trim</strong> (Canary Yellow — overheated) · <strong class="c-st">● Strong Trim</strong> (Vivid Red — parabolic).<br/>
-        <strong>Dashed baseline:</strong> <strong>50W SMA</strong> on Weekly charts (<strong>12M SMA</strong> on Monthly charts) — the structural anchor used to measure stretch.</p>
+        <h4>Chart Overlays &amp; Visual Proof</h4>
+        <p><strong class="c-z4">● 4X DCA</strong> (Extreme buy) · <strong class="c-z3">● 3X DCA</strong> (Strong buy) · <strong class="c-z2">● 2X DCA</strong> (Dip buy) · <strong class="c-z1">● 1X DCA</strong> (Base pace) · <strong class="c-lt">● Light Trim</strong> (Overheated) · <strong class="c-st">● Strong Trim</strong> (Parabolic).<br/>
+        <strong>50W / 12M SMA (Dashed Line):</strong> Primary structural anchor used to gauge stretch and overhead resistance.<br/>
+        <strong>Volume Histogram (Bottom Strip):</strong> Plots real weekly/monthly volume; bars ≥<strong>1.5×</strong> their 20-bar average light up in emerald/cyan to expose institutional absorption spikes (compact volume &amp; spike multiple also appear in the hover readout).<br/>
+        <strong>RS/SPY Line (Score History):</strong> Pink dashed toggleable line tracking causal relative strength vs. S&amp;P 500 (normalized to <code>100</code> at window start and independently scaled to plot height so the <code>0–100</code> score axis is never distorted).<br/>
+        <strong>Vol Demand Shelf &amp; Fib .786–.843:</strong> Cyan volume-weighted institutional demand band and purple unbroken deep-retracement Fib pocket. Toggle <strong>A+ Dots</strong> for past 70+ entries and keep <strong>Log</strong> ON for multi-year views.</p>
       </div>
       <div class="wiki-card">
-        <h4>Dip-Gated 3-Signal Selling Exhaustion (16 / 10 / 10)</h4>
-        <p><strong>1. Dip Buying Vol (0–16):</strong> High weekly volume with buyers defending the upper half of True Range over the last 3 weeks (3w decay; invalidated immediately if price breaks that bar's low).<br/>
-        <strong>2. Beating Sector (0–10):</strong> Outperforming or stabilizing vs. its sector ETF over 3 weeks.<br/>
-        <strong>3. Beating S&amp;P 500 (0–10):</strong> Holding above its 4-week relative low vs. SPY with stabilizing 3-week slope.<br/>
-        <strong>Dip-Gate Scaling:</strong> Raw Exhaustion multiplies by <code>dip_gate = clip((Loc − 20) / 20, 0, 1)</code> — deep dips (Loc ≥40, 3X–4X) keep <strong>100%</strong>, mild 2X dips (Loc 30) keep <strong>50%</strong>, and non-dips (Loc ≤20, 1X/Trim) receive <strong>0%</strong>. The 3 sub-pills display dip-gated points that sum cleanly to the headline Exhaustion score (with muted raw context whenever gated).</p>
+        <h4>Balanced 12 / 12 / 12 Dip-Gated Exhaustion (0–36)</h4>
+        <p><strong>1. Dip Buying Vol (0–12):</strong> High weekly volume (1.15×–1.60× SMA20) closing in the upper half of True Range over the last 3 weeks (3w decay 1.0 / 0.75 / 0.50; immediately zeroed if current close breaks below that bar's low).<br/>
+        <strong>2. Beating Sector (0–12):</strong> 3-week relative strength slope stabilizing/improving vs. its sector ETF.<br/>
+        <strong>3. Beating S&amp;P 500 (0–12):</strong> 3-week RS slope vs. SPY weighted by holding above its 4-week relative low.<br/>
+        <strong>Dip-Gate Scaling:</strong> Multiplies raw Exhaustion by <code>clip((Loc − 20) / 20, 0, 1)</code> — deep dips (Loc ≥40) keep <strong>100%</strong>, mild dips (Loc 30) keep <strong>50%</strong>, non-dips (Loc ≤20) get <strong>0%</strong>. The three <code>X/12</code> sub-pills reconcile 1:1 with the headline <code>X/36</code> score.<br/>
+        <strong>Daily RSI (14) &amp; Bull Div:</strong> Wilder 14-day Daily RSI in the Ticker Bar; emerald <strong>Bull Div</strong> triggers when price prints a lower 30d swing low while Daily RSI prints a higher low (+2.5 pts, RSI ≤45).</p>
       </div>
       <div class="wiki-card">
-        <h4>Swing Levels, Daily RSI (14), Bull Div, Log &amp; A+ Dots</h4>
-        <p><strong>Swing Levels:</strong> Weekly structural reference strip in the Timing card showing <strong>Invalidation / Stop</strong> (absorption bar low or 4W low), <strong>Nearest Resistance</strong> (50W SMA above price or 12W high), and implied <strong>R:R Ratio</strong>.<br/>
-        <strong>Daily RSI &amp; Bull Div:</strong> Wilder 14-day Daily RSI in the Ticker Bar; emerald <strong>Bull Div</strong> triggers on a strictly causal 30d bullish divergence (price lower swing low, Daily RSI +2.5 pts higher, RSI ≤45).<br/>
-        <strong>New Triggers (5d):</strong> Highlights fresh 5-day crossings into A+ (70+), 3X–4X DCA, or Selling Exhausted.<br/>
-        <strong>Log Scale &amp; A+ Dots:</strong> Log defaults ON for 5Y/10Y/Monthly charts; A+ Dots marks past 70+ Conviction bars directly on candles.</p>
+        <h4>Swing Levels, Exit Status &amp; Interactive 1R Position Sizer</h4>
+        <p><strong>Invalidation / Stop:</strong> Active absorption bar low (if below price) or 4-week structural low.<br/>
+        <strong>Nearest Resistance &amp; 50W/12M SMA:</strong> Overhead 50W SMA (when above price) or 12-week swing high, with exact SMA distance shown below.<br/>
+        <strong>R:R Ratio &amp; At Stop:</strong> Displays implied reward-to-risk (capped cleanly at <code>&gt;10:1</code>). When price sits within <code>&lt;1.5%</code> of stop, displays <code>At stop (&lt;1.5%)</code> instead of an inflated ratio.<br/>
+        <strong>Exit Status Pill:</strong> Plain-English structural cue — <strong class="c-z4">Deep Discount — Hold Base</strong>, <strong class="c-z3">Approaching 50W Resistance</strong> (within 5% below SMA), <strong class="c-lt">Extended — Consider Swing Trim</strong> (Daily RSI ≥72 or Trim zone), or <strong>Neutral Structure</strong>.<br/>
+        <strong>1R Position Sizer:</strong> Enter Account Size and Risk % (saved in your browser). Automatically applies a <strong>3.0% volatility-safe stop floor</strong> when <code>At stop</code> so tight stops never suggest leverage, caps position size at <strong>100% cash</strong>, and computes your <strong>Macro-Paced Tranche</strong> using the live Monthly Bear Signal multiplier.</p>
       </div>
       <details class="wiki-details">
-        <summary>Show exact formula &amp; smooth ramps</summary>
+        <summary>Show exact Timing &amp; 1R Sizer math</summary>
         <div class="wiki-eq">Location (1–63): Smooth function of weekly tension, monthly tension alignment, and weekly RSI ramp (42 → 28)<br/>
-Partial-Week Parity: Unclosed W-FRI weeks use a rolling synthetic bar (5d equities / 7d crypto) appended to completed W-FRI history<br/>
-Dip Buying Vol (0–16): True Range (tr_high = max(H, prevC), tr_low = min(L, prevC)); vol_f = ramp(1.15× → 1.60× SMA20) × pos_f = ramp(0.45 → 0.78); 3w decay (1.0 / 0.75 / 0.50); zeroed if cur_close &lt; bar.low<br/>
-Beating Sector (0–10): 10 × clip((slope_3w_sec + 0.02) / 0.03, 0, 1)<br/>
-Beating S&amp;P 500 (0–10): 10 × clip((slope_3w_spy + 0.02) / 0.03, 0, 1) × (0.5 + 0.5 × clip((rs_now / rs_4w_low − 1) / 0.02, 0, 1))<br/>
-Dip-Gate: dip_gate = clip((Location − 20) / 20, 0, 1); Exhaustion = round(raw_exh × dip_gate)<br/>
-Timing = clip(round(Location + Exhaustion), 1, 99)</div>
+Dip Buying Vol (0–12): 12 × ramp(vol/SMA20: 1.15× → 1.60×) × ramp(TR_cpos: 0.45 → 0.78) × 3w decay (1.0 / 0.75 / 0.50); zeroed if close &lt; bar.low<br/>
+Beating Sector (0–12): 12 × clip((slope_3w_sec + 0.02) / 0.03, 0, 1)<br/>
+Beating S&amp;P 500 (0–12): 12 × clip((slope_3w_spy + 0.02) / 0.03, 0, 1) × (0.5 + 0.5 × clip((rs_now / rs_4w_low − 1) / 0.02, 0, 1))<br/>
+Dip-Gate: Exhaustion = round(raw_exh × clip((Loc − 20) / 20, 0, 1)); Timing = clip(Loc + Exh, 1, 99)<br/>
+1R Sizer: eff_stop = max(stop_pct, 3.0%) if at_stop else stop_pct; Shares = floor(min(Acct, (Acct × Risk%) / (Price × eff_stop)) / Price); Macro Tranche = Position$ × (CLEAR 1.0× | WARNING 0.60× | BEAR 0.35×)</div>
       </details>`,
   },
   {
     id: 'pulse',
-    title: 'Market Pulse & Bear Signal',
-    keywords: 'market pulse regime climate temperature bear signal fear volatility sentiment vix breadth sectors',
+    title: 'Market Pulse & Macro Pacing',
+    keywords: 'market pulse regime climate temperature bear signal deadband 1% iwm informational macro pacing sizing table clear warning bear fear volatility sentiment vix breadth sectors index dca zones top 10',
     render: () => `
-      <h3>Market Pulse &amp; Monthly Bear Signal</h3>
+      <h3>Market Pulse &amp; Macro Pacing</h3>
       <div class="wiki-tldr">
-        <strong>In 1 Sentence:</strong> Market Pulse tells you whether the broader market is a tailwind or a headwind so you can pace entries smartly.<br/>
-        <strong>How to use it:</strong> When Monthly Bear Signal shows <strong>WARNING</strong> or <strong>BEAR</strong> (also shown as a banner in Stocks), split buys into smaller tranches and focus on 70+ A+ dips.
+        <strong>In 1 Sentence:</strong> Market Pulse tells you whether the broader market is a tailwind or a headwind so you can pace position sizing without guessing tops or bottoms.<br/>
+        <strong>How to use it:</strong> Match every buy tranche to the active Monthly Bear Signal regime in the Macro Pacing Table below.
       </div>
       <div class="wiki-card">
-        <h4>Monthly Bear Signal (1995–Present Validated)</h4>
-        <p>Evaluated strictly on <strong>completed month-end closes</strong> for S&amp;P 500 (<code>^GSPC</code>), Nasdaq-100 (<code>^NDX</code>), Russell 2000 (<code>^RUT</code>), and Dow 30 (<code>^DJI</code>). Unclosed intra-month pace appears only as a single muted footnote.<br/>
-        <strong class="c-z4">CLEAR:</strong> Close ≥ 10-month SMA · <strong class="c-lt">WARNING:</strong> Below 10M SMA (unconfirmed) · <strong class="c-danger">BEAR:</strong> 2+ consecutive closed months below 10M SMA with ≥10% trailing 12M drop.</p>
+        <h4>Monthly Bear Signal (1.0% Deadband + IWM Informational)</h4>
+        <p>Evaluated strictly on <strong>completed month-end closes</strong> (unclosed intra-month pace is shown only as a single muted footnote). Uses a <strong>1.0% downside deadband</strong> around the 10-month SMA to prevent knife-edge whipsaws:<br/>
+        • <strong>Below Trend:</strong> Completed monthly close <code>&lt; 0.99 × 10M SMA</code> increments months below.<br/>
+        • <strong>Exit to CLEAR:</strong> Completed monthly close <code>≥ 1.00 × 10M SMA</code> resets to CLEAR.<br/>
+        • <strong>Deadband [0.99, 1.00):</strong> Holds prior state without triggering a false flip.<br/>
+        • <strong>BEAR Confirmation:</strong> 2+ consecutive closed months <code>&lt; 0.99 × 10M SMA</code> AND trailing 12M drawdown <code>≤ −10%</code>.<br/>
+        • <strong>IWM Informational Only:</strong> Aggregate status is driven by large-cap indices (<code>SPY</code>, <code>QQQ</code>, <code>DIA</code>); Russell 2000 (<code>IWM</code>) is displayed for breadth context only so small-cap whipsaws cannot falsely trigger aggregate BEAR/WARNING.</p>
       </div>
       <div class="wiki-card">
-        <h4>Market Regime &amp; Fear &amp; Volatility</h4>
-        <p><strong>Market Regime:</strong> Combines Climate (Calm / Chop / Storm + spelled-out duration), Trend (Bullish / Neutral / Bearish across SPY/QQQ/IWM), and Market Breadth (% &gt; 200d &amp; 50d SMA).<br/>
-        <strong>Fear &amp; Volatility:</strong> Pairs the 5-factor Sentiment Gauge (0–100 with 1W/1M/1Y history) with synced VIX level and 1-year percentile.</p>
+        <h4>Macro Pacing Sizing Table</h4>
+        <div class="tbl-wrap">
+          <table class="wiki-tbl">
+            <thead>
+              <tr>
+                <th>Bear Signal</th>
+                <th>Recommended Tranche</th>
+                <th>1R Sizer Mult</th>
+                <th>Playbook Posture</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="c-z4 mono">CLEAR</strong></td>
+                <td class="mono">100% normal tranche</td>
+                <td class="mono c-z4">1.00×</td>
+                <td>Full conviction deployment on clean A+ (70+) and 3X/4X Exhausted dips.</td>
+              </tr>
+              <tr>
+                <td><strong class="c-lt mono">WARNING</strong></td>
+                <td class="mono">50–65% tranche</td>
+                <td class="mono c-lt">0.60×</td>
+                <td>Split buys into 2–3 staggered tranches; raise quality bar and watch breadth.</td>
+              </tr>
+              <tr>
+                <td><strong class="c-st mono">BEAR</strong></td>
+                <td class="mono">25–35% tranche</td>
+                <td class="mono c-st">0.35×</td>
+                <td>Preserve dry powder; stagger entries slowly into Selling Exhausted Net-Cash A+ leaders only.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="wiki-card">
+        <h4>Every Tab 1 Card Explained</h4>
+        <p><strong>Market Regime:</strong> Pairs daily Climate (<code>Calm / Chop / Storm</code> + duration), Trend (<code>Bullish / Neutral / Bearish</code> across SPY/QQQ/IWM vs 20w SMA), and % of tracked equities above their 200d &amp; 50d SMAs.<br/>
+        <strong>Fear &amp; Volatility:</strong> 5-factor Sentiment Gauge (0–100 with 1W/1M/1Y anchors) alongside live VIX level and 1Y percentile.<br/>
+        <strong>11 Sectors (1M / YTD):</strong> Click any sector tile to filter Tab 2 to that sector; shows LEAD/LAG tags, DCA zone, and 200d breadth bar.<br/>
+        <strong>Index DCA Zones &amp; Top 10 Dips:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 highest-conviction clean Qualified Dips (with the clickable <strong>Live Ledger</strong> status pill).</p>
       </div>
       <details class="wiki-details">
-        <summary>Show exact formula &amp; regime rules</summary>
+        <summary>Show exact Market Pulse formulas</summary>
         <div class="wiki-eq">Monthly Bear Signal (completed resample("ME")):<br/>
-  BEAR = 2+ consecutive closed months &lt; 10M SMA AND trailing 12M Off-High ≤ −10%<br/>
-  WARNING = closed month &lt; 10M SMA (1st month or Off-High &gt; −10%) | CLEAR = closed month ≥ 10M SMA<br/>
-Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum + 0.12×StocksVsBonds<br/>
-Trend: Bearish if (SPY &lt; 20w AND QQQ &lt; 20w) OR (QQQ Off-High ≤ −10% AND QQQ &lt; 20w); Bullish if SPY ≥ 20w AND QQQ ≥ 20w AND Breadth200d ≥ 52%</div>
+  Below trend if Close &lt; 0.99 × 10M SMA; Reset CLEAR if Close ≥ 1.00 × 10M SMA; [0.99, 1.00) holds prior state<br/>
+  BEAR = 2+ consecutive closed months below AND 12M DD ≤ −10%<br/>
+  Aggregate: BEAR if SPY=BEAR or (QQQ=BEAR &amp; DIA=BEAR); WARNING if SPY=WARN or QQQ=BEAR or DIA=BEAR or (QQQ=WARN &amp; DIA=WARN); IWM informational only<br/>
+Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum + 0.12×StocksVsBonds</div>
       </details>`,
   },
   {
     id: 'glossary',
     title: 'Glossary A–Z',
-    keywords: 'glossary terms definitions off 1y high drawdown fcf ni pit historical roic sma vix breadth dip gate url hash financials swing levels fundamentals as of live divider',
+    keywords: 'glossary terms definitions 1r sizer 4-year financials a+ dots at stop balance sheet breadth bull div capex cycle dip-gated exhaustion 12/12/12 exit status fund line high dilution live signal ledger new triggers 5d off 1y high pit live qualified dips roic rs/spy swing levels trap cap volume histogram',
     render: () => `
       <h3>Glossary A–Z</h3>
       <div class="wiki-tldr">
-        <strong>In 1 Sentence:</strong> Plain-English definitions for every metric, chart tool, and badge in Smart Money.<br/>
-        <strong>How to use it:</strong> Type any term in the left search box to jump straight to it.
+        <strong>In 1 Sentence:</strong> Plain-English definitions for every badge, metric, chart tool, and guardrail in Smart Money v2.2.<br/>
+        <strong>How to use it:</strong> Type any term in the left search box to filter straight to its section.
       </div>
       <div class="wiki-card">
-        <div class="gloss-item"><span class="gloss-term">4-Year Financials:</span> Annual USD Revenue, Net Income, Free Cash Flow, and Net/Op Margin % extracted from cached filings (ADR-adjusted).</div>
+        <div class="gloss-item"><span class="gloss-term">1R Sizer:</span> Interactive position-sizing calculator inside Swing Levels that converts your Account Size, Risk %, stop distance (with a 3.0% volatility-safe floor when At Stop), and Macro Pacing multiplier into exact shares and dollars (capped at 100% cash).</div>
+        <div class="gloss-item"><span class="gloss-term">4-Year Financials:</span> Annual USD Revenue, Net Income, Free Cash Flow, and Net/Op Margin % bar charts extracted from cached filings (ADR-adjusted, hidden on Crypto/ETFs).</div>
         <div class="gloss-item"><span class="gloss-term">A+ Dots:</span> Neon-emerald dots plotted beneath historical chart candles where Conviction reached 70+ (A+).</div>
-        <div class="gloss-item"><span class="gloss-term">Balance Sheet (Net Cash / Healthy / High Debt):</span> Compares cash vs. total debt and Net Debt / Free Cash Flow (ADR currency-adjusted).</div>
-        <div class="gloss-item"><span class="gloss-term">Breadth (&gt;200d / &gt;50d):</span> Percentage of tracked equities trading above their 200-day or 50-day moving average.</div>
-        <div class="gloss-item"><span class="gloss-term">Bull Div (Daily RSI):</span> Strictly causal 30-day bullish divergence where price prints a lower swing low while 14-day Daily RSI prints a higher swing low (RSI ≤45).</div>
-        <div class="gloss-item"><span class="gloss-term">Cash Flow Quality (FCF/NI):</span> Free Cash Flow divided by Net Income — shows how much reported profit turns into real cash.</div>
-        <div class="gloss-item"><span class="gloss-term">Dip-Gated Exhaustion:</span> Multiplies raw Exhaustion by <code>clip((Loc − 20) / 20, 0, 1)</code> so deep dips get 100% and non-dips get 0%.</div>
-        <div class="gloss-item"><span class="gloss-term">Falling Knife Cap:</span> Caps 2X–4X Falling Knives (Exh &lt;10) strictly ≤68, then lifts the ceiling smoothly from 70 → 99 across Exh 10 → 16.</div>
-        <div class="gloss-item"><span class="gloss-term">Fund Line (Score History):</span> Emerald line showing historical point-in-time Quality alongside Conviction and Timing.</div>
-        <div class="gloss-item"><span class="gloss-term">Fundamentals as of:</span> Trickle-refresh date shown in the Quality card header indicating when valuation and filing data were last updated.</div>
-        <div class="gloss-item"><span class="gloss-term">High Dilution Warning:</span> Flags companies expanding their share count faster than +3.0%/yr.</div>
-        <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Assets newly crossing into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
-        <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage decline from the trailing 52-week high.</div>
-        <div class="gloss-item"><span class="gloss-term">PIT | Live Divider:</span> Subtle dashed vertical line on Score History marking where lagged point-in-time filings transition to the latest live fundamentals bar.</div>
-        <div class="gloss-item"><span class="gloss-term">Qualified Dips:</span> Default filter showing equities down ≥15% Off 1Y High that are profitable, growing, and trap-free.</div>
-        <div class="gloss-item"><span class="gloss-term">ROIC:</span> Return on Invested Capital — measures how efficiently a business compounds operating capital.</div>
-        <div class="gloss-item"><span class="gloss-term">Swing Levels:</span> Weekly structural Invalidation/Stop, Nearest Resistance (50W SMA or 12W high), and implied R:R Ratio in the Timing card.</div>
-        <div class="gloss-item"><span class="gloss-term">URL Deep-Links (#t=TICKER):</span> Share or bookmark any ticker directly (e.g., <code>#t=NVDA</code> or <code>#pulse</code>).</div>
+        <div class="gloss-item"><span class="gloss-term">At Stop:</span> Shown in Swing Levels when price sits within <code>&lt;1.5%</code> of its structural invalidation stop; prevents artificial 30:1 R:R distortion and activates the 3.0% vol-safe stop floor in the 1R Sizer.</div>
+        <div class="gloss-item"><span class="gloss-term">Balance Sheet:</span> Ticker Bar solvency pill — <strong class="c-z4">Net Cash</strong> (cash &gt; debt), <strong class="c-z3">Healthy</strong> (Net Debt/EBITDA ≤3.0×), or <strong class="c-st">High Debt</strong> (&gt;3.5× or negative FCF with material debt).</div>
+        <div class="gloss-item"><span class="gloss-term">Breadth:</span> Percentage of tracked equities trading above their 200-day or 50-day simple moving average.</div>
+        <div class="gloss-item"><span class="gloss-term">Bull Div:</span> Strictly causal 30-day Daily 14d RSI bullish divergence — price prints a lower swing low while Daily RSI prints a higher swing low (+2.5 pts, RSI ≤45).</div>
+        <div class="gloss-item"><span class="gloss-term">CapEx Cycle:</span> Amber badge for high-margin profitable growers (<code>OpM ≥15%</code>, positive Net Income, <code>RevGr ≥5%</code>) whose Free Cash Flow is temporarily negative due to heavy growth reinvestment rather than distressed cash burn.</div>
+        <div class="gloss-item"><span class="gloss-term">Dip-Gated Exhaustion (12/12/12):</span> 0–36 score summing Dip Buying Vol (0–12), Beating Sector (0–12), and Beating S&amp;P 500 (0–12), multiplied by <code>clip((Loc − 20) / 20, 0, 1)</code> so deep dips keep 100% and non-dips get 0%.</div>
+        <div class="gloss-item"><span class="gloss-term">Exit Status:</span> Structural guidance pill inside Swing Levels — <em>Deep Discount — Hold Base</em>, <em>Approaching 50W Resistance</em>, <em>Extended — Consider Swing Trim</em>, or <em>Neutral Structure</em>.</div>
+        <div class="gloss-item"><span class="gloss-term">Fund Line:</span> Toggleable emerald line on the Score History chart plotting strictly causal point-in-time Quality alongside Conviction and Timing.</div>
+        <div class="gloss-item"><span class="gloss-term">High Dilution:</span> Warning badge flagging companies expanding their share count faster than <code>+3.0%/yr</code> (3Y CAGR).</div>
+        <div class="gloss-item"><span class="gloss-term">Live Signal Ledger:</span> Append-only, zero-survivorship audit log (<code>data/signal_ledger.csv</code>) recording every live Qualified A+ setup and causally backfilling 60d / 90d / 180d / 365d forward returns as they mature.</div>
+        <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
+        <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage decline from the asset's trailing 52-week high.</div>
+        <div class="gloss-item"><span class="gloss-term">PIT | Live:</span> Subtle dashed vertical divider on Score History marking where lagged point-in-time historical filings transition to the latest live fundamentals snapshot.</div>
+        <div class="gloss-item"><span class="gloss-term">Qualified Dips:</span> Default Screener filter requiring Price &gt;$5, ≥$10M/d liquidity, Off 1Y High ≤−15%, positive Net Income, Rev Growth ≥0%, OpM ≥15% or FCFM ≥10% (Financials: ROE ≥10%), and reasonable valuation.</div>
+        <div class="gloss-item"><span class="gloss-term">ROIC:</span> Return on Invested Capital — scored using a 50/50 blend of latest ROIC and 4-year median ROIC to reward durable capital compounders.</div>
+        <div class="gloss-item"><span class="gloss-term">RS/SPY:</span> Toggleable pink dashed line in Score History plotting causal relative strength vs. S&amp;P 500 (normalized to 100 at window start; scaled cleanly to plot height without distorting the 0–100 score axis).</div>
+        <div class="gloss-item"><span class="gloss-term">Swing Levels:</span> Weekly structural reference box inside Timing &amp; Exhaustion displaying Invalidation/Stop, Nearest Resistance, R:R Ratio, 50W/12M SMA distance, Exit Status, and the 1R Sizer.</div>
+        <div class="gloss-item"><span class="gloss-term">Trap Cap:</span> Hard ceiling capping Conviction at <code>≤42</code> for cyclical peaks, excess sector-relative leverage, distressed negative FCF burn, sharp deceleration, or severe <code>≤−12%</code> 90d EPS slashes.</div>
+        <div class="gloss-item"><span class="gloss-term">Volume Histogram:</span> Bottom ~18% volume bar strip on the candlestick chart; bars ≥1.5× their 20-bar average highlight in emerald/cyan to mark institutional absorption spikes.</div>
       </div>`,
   },
 ];
@@ -2986,7 +3506,15 @@ function renderWiki() {
 
   const cur = WIKI_SECTIONS.find(s => s.id === activeWikiSec) || WIKI_SECTIONS[0];
   document.getElementById('wikiHeading').textContent = cur.title;
-  document.getElementById('wikiBody').innerHTML = cur.render();
+  const body = document.getElementById('wikiBody');
+  body.innerHTML = cur.render();
+  body.querySelectorAll('[data-wiki-jump]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tk = btn.dataset.wikiJump;
+      closeWiki();
+      if (tk) jumpToTicker(tk);
+    });
+  });
 }
 
 /* ==================== GLOBAL SEARCH AUTOCOMPLETE ==================== */
@@ -3175,6 +3703,18 @@ document.getElementById('showFund').addEventListener('change', e => {
   showFundLine = e.target.checked;
   document.getElementById('lblShowFund').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderScoreChart(lastChartData);
+});
+document.getElementById('showRsSpy').addEventListener('change', e => {
+  showRsSpyLine = e.target.checked;
+  document.getElementById('lblShowRsSpy').classList.toggle('checked', e.target.checked);
+  if (lastChartData) renderScoreChart(lastChartData);
+});
+document.getElementById('btnLedgerStatus').addEventListener('click', () => {
+  openWiki('conviction');
+  setTimeout(() => {
+    const el = document.getElementById('wikiLedgerAnchor');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 60);
 });
 window.addEventListener('popstate', () => applyHashRoute(false));
 window.addEventListener('hashchange', () => applyHashRoute(false));

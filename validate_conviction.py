@@ -37,6 +37,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 sys.path.insert(0, BASE_DIR)
 
 from dca_engine import (
+    EXH_WEIGHTS,
     SECTOR_TO_ETF,
     ZONE_NAMES,
     ZONE_PARAMS,
@@ -203,7 +204,8 @@ def _compute_weekly_exhaustion_smooth(
             vol_ratio = np.where(np.isfinite(sma20) & (sma20 > 0) & np.isfinite(w_v), w_v / sma20, 0.0)
         vol_f = np.clip((vol_ratio - 1.15) / 0.45, 0.0, 1.0)
         cpos_f = np.clip((tr_cpos - 0.45) / 0.33, 0.0, 1.0)
-        bar_sc = np.where(np.isfinite(vol_f) & np.isfinite(cpos_f), 16.0 * vol_f * cpos_f, 0.0)
+        w_vol_sel, w_sec_sel, w_spy_sel = float(EXH_WEIGHTS[0]), float(EXH_WEIGHTS[1]), float(EXH_WEIGHTS[2])
+        bar_sc = np.where(np.isfinite(vol_f) & np.isfinite(cpos_f), w_vol_sel * vol_f * cpos_f, 0.0)
 
         for t in range(11, nw):
             cur_c = w_c[t]
@@ -226,9 +228,9 @@ def _compute_weekly_exhaustion_smooth(
                 rs_low = float(np.min(t4))
                 slope_f = float(np.clip((slp + 0.02) / 0.03, 0.0, 1.0))
                 low_w = 0.5 + 0.5 * float(np.clip((float(t4[3]) / max(rs_low, 1e-9) - 1.0) / 0.02, 0.0, 1.0))
-                pts_rs_spy[t] = 10.0 * slope_f * low_w
+                pts_rs_spy[t] = float(EXH_WEIGHTS[2]) * slope_f * low_w
                 if sec_w is None:
-                    pts_rs_sec[t] = 10.0 * float(np.clip((slp + 0.005) / 0.025, 0.0, 1.0))
+                    pts_rs_sec[t] = float(EXH_WEIGHTS[1]) * float(np.clip((slp + 0.005) / 0.025, 0.0, 1.0))
     if sec_w is not None and len(sec_w) == nw:
         with np.errstate(divide="ignore", invalid="ignore"):
             rs_sec = w_c / sec_w
@@ -236,7 +238,7 @@ def _compute_weekly_exhaustion_smooth(
             t4s = rs_sec[t - 3 : t + 1]
             if np.all(np.isfinite(t4s)) and t4s[0] > 0:
                 slp_s = float(t4s[3] / t4s[0] - 1.0)
-                pts_rs_sec[t] = 10.0 * float(np.clip((slp_s + 0.02) / 0.03, 0.0, 1.0))
+                pts_rs_sec[t] = float(EXH_WEIGHTS[1]) * float(np.clip((slp_s + 0.02) / 0.03, 0.0, 1.0))
 
     return pts_vol, pts_rs_sec, pts_rs_spy
 
@@ -353,7 +355,7 @@ def _build_pit_fund_scores(
 
             # Pillar B: Scale-Invariant 4Y Self-Valuation Discount (0-30, strictly causal window [t-208 : t+1])
             lo_w = max(0, t - 208)
-            growth_gate = float(np.clip((rg_c - 0.02) / 0.08, 0.45, 1.0))
+            growth_gate = float(np.clip(0.70 + 0.30 * (rg_c / 0.10), 0.50, 1.00))
             sv_parts = []
             for wt, arr_v in ((0.45, pe_proxy), (0.35, pf_proxy), (0.20, ps_proxy)):
                 cur_v = arr_v[t]
@@ -370,8 +372,8 @@ def _build_pit_fund_scores(
             vs_3y_px = (float(wc[t]) / float(np.median(px_3y)) - 1.0) if (len(px_3y) >= 26 and np.isfinite(wc[t])) else 0.0
             self_sc = float(np.clip(-vs_self * 3.8, -1.8, 2.2)) * growth_gate
             stretch_pen = float(np.clip((vs_3y_px - 0.35) * 2.2, 0.0, 2.2)) if vs_self > -0.15 else 0.0
-            cheap_base = (1.65 * growth_gate) - stretch_pen
-            pts_v = float(np.clip((cheap_base + self_sc * 1.45) / 7.2 * 30.0, 0.0, 26.0))
+            cheap_base = 1.65 - stretch_pen
+            pts_v = float(np.clip((cheap_base + self_sc * 1.45) / 7.2 * 30.0, 0.0, 30.0))
 
             # Pillar C: Moat, Cash Flow & Health (0-25, aligned to Live qual_sc coefficients)
             fcf_to_ni = float(np.clip(fcf_v / ni_v, -0.5, 2.0)) if (not is_fin and np.isfinite(fcf_v) and ni_v > 0) else np.nan
@@ -391,28 +393,24 @@ def _build_pit_fund_scores(
                 conv_den = 0.30 if np.isfinite(fcf_to_ni) else 0.0
                 pts_h = float(np.clip((fcf_proxy + qual_sc + mgn_nudge + conv_nudge) / (3.35 + conv_den) * 25.0, 0.0, 25.0))
 
-            # New Pillar D (Live neutral Revision=3.5 + RevDur 2.5 + EpsDur 2.5 + MgnDir 1.5 + neutral Beats 0.75)
+            # New Pillar D (orthogonal to Pillar A: neutral Revision 4.5 + rev accel + Margin Direction 0-3 + neutral Beats 1.5; full 0-15 scale)
             rg_hist = rev_g[: fi + 1]
             rg_hist = rg_hist[np.isfinite(rg_hist)]
             acc = 0.0
             if len(rg_hist) >= 2:
-                acc = 0.75 if rg_hist[-1] >= rg_hist[-2] - 0.02 else (-0.75 if rg_hist[-1] < rg_hist[-2] - 0.10 else 0.0)
-            rev_dur = float(np.clip(rg_c / 0.15 * 2.5, 0.0, 2.5))
-            eps_dur = float(np.clip((ng if np.isfinite(ng) else 0.0) / 0.20 * 2.5, 0.0, 2.5)) if np.isfinite(ng) else 1.25
-            mgn_dir = (1.5 if om_tr >= 0.02 else (0.75 if om_tr >= 0.0 else 0.0)) if np.isfinite(om_tr) else 0.75
-            pts_d_new = float(np.clip(3.5 + acc + rev_dur + eps_dur + mgn_dir + 0.75, 0.0, 13.0))
+                acc = 1.5 if rg_hist[-1] >= rg_hist[-2] - 0.02 else (-1.5 if rg_hist[-1] < rg_hist[-2] - 0.10 else 0.0)
+            mgn_dir = (3.0 if om_tr >= 0.03 else (1.5 if om_tr >= 0.0 else 0.0)) if np.isfinite(om_tr) else 1.5
+            pts_d_new = float(np.clip(4.5 + acc + mgn_dir + 1.5, 0.0, 15.0))
 
             # Old Pillar D (Support & Timing double-count: RSI + drawdown, 0-15)
             rsi_t = rsi_arr[t] if np.isfinite(rsi_arr[t]) else 50.0
             pts_d_old = float(np.clip(((55.0 - rsi_t) / 25.0) * 7.5 + np.clip((-dd_t - 0.15) / 0.30, 0.0, 1.0) * 7.5, 0.0, 15.0))
 
-            # Strictly causal PIT Trap detection
+            # Strictly causal PIT Trap detection (structural margin collapse + weak cash conversion only)
             is_tr = False
             if np.isfinite(om_tr) and om_tr <= -0.08:
                 is_tr = True
             if (not is_fin) and np.isfinite(fcf_to_ni) and fcf_to_ni < 0.25 and (not np.isfinite(fm) or fm < 0.03):
-                is_tr = True
-            if np.isfinite(ng) and ng <= -0.35:
                 is_tr = True
             pen = -18.0 if is_tr else 0.0
 
@@ -582,11 +580,11 @@ def main() -> None:
     d_conv_disc_smv: list[np.ndarray] = []
     d_conv_sm_smv: list[np.ndarray] = []
 
-    # 3-Way Exhaustion Weight Ablation (A: 16/10/10, B: 10/13/13, C: 0/18/18)
+    # 3-Way Exhaustion Weight Ablation (A: 16/10/10, B: 12/12/12, C: 10/13/13)
     EXH_SCHEMES = [
         ("A", "A. Current (16/10/10)", 16.0, 10.0, 10.0),
-        ("B", "B. RS-Tilted (10/13/13)", 10.0, 13.0, 13.0),
-        ("C", "C. Pure RS (0/18/18)", 0.0, 18.0, 18.0),
+        ("B", "B. Balanced (12/12/12)", 12.0, 12.0, 12.0),
+        ("C", "C. RS-Tilted (10/13/13)", 10.0, 13.0, 13.0),
     ]
     d_tech_ab_smv: dict[str, list[np.ndarray]] = {k: [] for k, _, _, _, _ in EXH_SCHEMES}
     d_conv_ab_smv: dict[str, list[np.ndarray]] = {k: [] for k, _, _, _, _ in EXH_SCHEMES}
@@ -672,9 +670,9 @@ def main() -> None:
         tech_sm = np.clip(loc_sm + exh_sm, 1, 99)
 
         # 3-Way Exhaustion Weight Ablation (normalized [0..1] sub-components -> A/B/C with dip_gate)
-        u_vol = pts_vol_sm / 16.0
-        u_sec = pts_rs_sec_sm / 10.0
-        u_spy = pts_rs_spy_sm / 10.0
+        u_vol = pts_vol_sm / max(float(EXH_WEIGHTS[0]), 1e-9)
+        u_sec = pts_rs_sec_sm / max(float(EXH_WEIGHTS[1]), 1e-9)
+        u_spy = pts_rs_spy_sm / max(float(EXH_WEIGHTS[2]), 1e-9)
         exh_ab: dict[str, np.ndarray] = {}
         tech_ab: dict[str, np.ndarray] = {}
         for sk, _, wv_s, ws_s, wp_s in EXH_SCHEMES:
@@ -791,7 +789,8 @@ def main() -> None:
                         fk_cap_k = compute_falling_knife_cap(ex_k, in_b)
                         ck = min(ck, qf_cap, fk_cap_k)
                     conv_ab_arr[sk][ti] = int(np.clip(ck, 1, 99))
-                conv_sm_arr[ti] = conv_ab_arr["A"][ti]
+                sel_key = "B" if EXH_WEIGHTS == (12, 12, 12) else ("C" if EXH_WEIGHTS == (10, 13, 13) else "A")
+                conv_sm_arr[ti] = conv_ab_arr[sel_key][ti]
 
             consec_c = (conv_disc_arr[test_b_start + 1 :] >= 0) & (conv_disc_arr[test_b_start:-1] >= 0) & np.isfinite(w_ret[test_b_start:])
             if np.any(consec_c):
@@ -955,10 +954,12 @@ def main() -> None:
     )
     print(hdr_ab)
     print("-" * len(hdr_ab))
+    wv_i, ws_i, wp_i = EXH_WEIGHTS
+    print(f"Active Smooth Exhaustion Weights (dca_engine.EXH_WEIGHTS): {wv_i}/{ws_i}/{wp_i} (sum={sum(EXH_WEIGHTS)})")
     for cname, mask in [
-        ("1. Vol-Absorb (0-16 >0)", df_a["pts_vol_sm"] > 0),
-        ("2. RS-Sec (0-10 >=5)", df_a["pts_rs_sec_sm"] >= 5),
-        ("3. RS-SPY (0-10 >=5)", df_a["pts_rs_spy_sm"] >= 5),
+        (f"1. Vol-Absorb (0-{wv_i} >0)", df_a["pts_vol_sm"] > 0),
+        (f"2. RS-Sec (0-{ws_i} >={ws_i // 2})", df_a["pts_rs_sec_sm"] >= (ws_i // 2)),
+        (f"3. RS-SPY (0-{wp_i} >={wp_i // 2})", df_a["pts_rs_spy_sm"] >= (wp_i // 2)),
         ("-> Exhausted (20+)", df_a["sm_exh"] >= 20),
         ("-> High Exh (28+)", df_a["sm_exh"] >= 28),
     ]:
@@ -1040,17 +1041,18 @@ def main() -> None:
             print(f"{lbl:42s} | {0:9d} |        -        -        -")
 
     # =========================================================================
-    # 3-WAY EXHAUSTION WEIGHT ABLATION (A: 16/10/10 vs B: 10/13/13 vs C: 0/18/18)
+    # 3-WAY EXHAUSTION WEIGHT ABLATION (A: 16/10/10 vs B: 12/12/12 vs C: 10/13/13)
     # =========================================================================
     print("\n" + "=" * 124)
-    print("3-WAY EXHAUSTION WEIGHT ABLATION — A: Current (16/10/10) vs B: RS-Tilted (10/13/13) vs C: Pure RS (0/18/18)")
+    print("3-WAY EXHAUSTION WEIGHT ABLATION — A: Current (16/10/10) vs B: Balanced (12/12/12) vs C: RS-Tilted (10/13/13)")
     print("=" * 124)
 
-    # 1. Test A (3X/4X)
-    print("\n[1] Test A (3X/4X | 2015–2026) — Exhaustion State Buckets")
+    # 1. Test A (3X/4X) — BOTH 90d & 180d
+    print("\n[1] Test A (3X/4X | 2015–2026) — Exhaustion State Buckets (90d & 180d)")
     hdr_3a = (
         f"{'Scheme':24s} | {'Bucket':20s} | {'N':>6s} | "
-        f"{'90d Win':>7s} {'90d Med':>7s} {'90d MAE':>7s} | {'180dMed':>7s}"
+        f"{'90d Win':>7s} {'90d Med':>7s} {'90d>SPY':>7s} {'90d MAE':>7s} | "
+        f"{'180dWin':>7s} {'180dMed':>7s} {'180>SPY':>7s}"
     )
     print(hdr_3a)
     print("-" * len(hdr_3a))
@@ -1065,15 +1067,17 @@ def main() -> None:
             m = _agg_metrics(df_a[bmask])
             print(
                 f"{slbl:24s} | {blbl:20s} | {m['n']:6,d} | "
-                f"{_fmt(m['w90']):>7s} {_fmt(m['m90'], True):>7s} {_fmt(m['mae90'], True):>7s} | {_fmt(m['m180'], True):>7s}"
+                f"{_fmt(m['w90']):>7s} {_fmt(m['m90'], True):>7s} {_fmt(m['b90']):>7s} {_fmt(m['mae90'], True):>7s} | "
+                f"{_fmt(m['w180']):>7s} {_fmt(m['m180'], True):>7s} {_fmt(m['b180']):>7s}"
             )
         print("-" * len(hdr_3a))
 
-    # 2. Test B2 (2X-4X Actionable Conviction)
-    print("\n[2] Test B2 (2X–4X Actionable Pullbacks | PIT Conviction)")
+    # 2. Test B2 (2X-4X Actionable Conviction) — BOTH 90d & 180d
+    print("\n[2] Test B2 (2X–4X Actionable Pullbacks | PIT Conviction — 90d & 180d)")
     hdr_3b = (
         f"{'Scheme':24s} | {'Tier':16s} | {'N':>6s} | "
-        f"{'90d Win':>7s} {'90d Med':>7s} {'90d>SPY':>7s} {'90d MAE':>7s} | {'180dMed':>7s}"
+        f"{'90d Win':>7s} {'90d Med':>7s} {'90d>SPY':>7s} {'90d MAE':>7s} | "
+        f"{'180dWin':>7s} {'180dMed':>7s} {'180>SPY':>7s}"
     )
     print(hdr_3b)
     print("-" * len(hdr_3b))
@@ -1082,11 +1086,14 @@ def main() -> None:
         for tlbl, lo_b, hi_b in [
             ("A+ (70+)", 70, 999),
             ("A- (60–69)", 60, 69),
+            ("B  (50–59)", 50, 59),
+            ("<50 (Pass)", 0, 49),
         ]:
             m = _agg_metrics(df_b2[(df_b2[col] >= lo_b) & (df_b2[col] <= hi_b)])
             print(
                 f"{slbl:24s} | {tlbl:16s} | {m['n']:6,d} | "
-                f"{_fmt(m['w90']):>7s} {_fmt(m['m90'], True):>7s} {_fmt(m['b90']):>7s} {_fmt(m['mae90'], True):>7s} | {_fmt(m['m180'], True):>7s}"
+                f"{_fmt(m['w90']):>7s} {_fmt(m['m90'], True):>7s} {_fmt(m['b90']):>7s} {_fmt(m['mae90'], True):>7s} | "
+                f"{_fmt(m['w180']):>7s} {_fmt(m['m180'], True):>7s} {_fmt(m['b180']):>7s}"
             )
         print("-" * len(hdr_3b))
 

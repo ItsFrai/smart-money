@@ -34,6 +34,7 @@ from dca_engine import (
 )
 import macro_pulse
 from news_engine import get_earnings, load_or_fetch_earnings_map
+from signal_ledger import summarize_ledger
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -372,6 +373,7 @@ def make_handler(state: AppState):
                         "universe": state.screener_payload.get("universe", {}),
                         "stocks": state.screener_payload.get("stocks", []),
                         "directory": state.directory,
+                        "ledger": summarize_ledger(),
                         "watchlist": state.load_watchlist(),
                         "refresh": dict(state.refresh_state),
                     }

@@ -317,11 +317,13 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
     def _clean_eps_growth(fwd_eg: float, rg_ref: float, tpe: float, fpe: float) -> float:
         if not np.isfinite(fwd_eg):
             return np.nan
-        # Cap Non-GAAP vs GAAP EPS distortion (e.g. high-SBC SaaS where trailing GAAP EPS is artificially tiny)
-        if np.isfinite(tpe) and np.isfinite(fpe) and fpe > 0 and (tpe / fpe) > 2.0 and fwd_eg > 0:
+        val = float(fwd_eg)
+        # Cap Non-GAAP vs GAAP EPS distortion (high-SBC SaaS or extreme outliers > 60%) before final clip
+        has_pe_gap = bool(np.isfinite(tpe) and np.isfinite(fpe) and fpe > 0 and (tpe / fpe) > 2.0 and val > 0)
+        if has_pe_gap or val > 0.60:
             cap_g = max((rg_ref * 1.5 if np.isfinite(rg_ref) and rg_ref > 0 else 0.15), 0.25)
-            return min(fwd_eg, cap_g)
-        return float(np.clip(fwd_eg, -0.60, 1.00))
+            val = min(val, cap_g)
+        return float(np.clip(val, -0.60, 1.00))
 
     def _live_metrics(t: str, row_v) -> dict:
         px_l = float(last_close_row[t]) if (t in last_close_row.index and pd.notna(last_close_row[t])) else np.nan
@@ -743,7 +745,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         balance_sheet = compute_balance_sheet_health(val_row=v, fund_row=lf_row, is_fin=is_fin, is_crypto_or_etf=False)
         dilution_warning = compute_dilution_warning(share_cagr, is_pct=False)
 
-        # Guard A: Surgical Cyclical / Extended Peak Traps (Extended price + EXPANDED multiple, or extreme spike / Energy low-P/E)
+        # Guard A: Surgical Cyclical / Extended Peak Traps (Extended price + EXPANDED multiple, or extreme spike)
         cyc_reasons = []
         if np.isfinite(vs_3y_price) and vs_3y_price > 1.25 and (
             (np.isfinite(vs_self_ps) and vs_self_ps > 0.15) or (np.isfinite(vs_self_pe) and vs_self_pe > 0.15)
@@ -751,12 +753,11 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             cyc_reasons.append(f"Extended price (+{vs_3y_price*100:.0f}% vs 3Y med) with expanded multiple")
         if best_rg > 1.50:
             cyc_reasons.append(f"Peak cyclical/M&A rev spike (+{best_rg*100:.0f}%)")
-        if sec == "Energy" and np.isfinite(fwd_pe) and fwd_pe < 12.0:
-            cyc_reasons.append("Commodity energy cycle low-P/E risk")
         cyclical_trap = len(cyc_reasons) > 0
 
         # Guard B: Sector-Relative Balance-Sheet, Deceleration & Earnings Value Traps (data-driven, zero overfitting!)
         val_reasons = []
+        capex_cycle = False
         s_fcf_m = sec_fcf_med.get(sec, 0.03)
         s_debt_m = sec_debt_med.get(sec, 1.8)
         debt_limit = max(3.5, s_debt_m + 1.5)
@@ -764,7 +765,16 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         if not is_fin and np.isfinite(net_debt_eb) and net_debt_eb > debt_limit:
             val_reasons.append(f"High leverage ({net_debt_eb:.1f}x vs {sec} med {s_debt_m:.1f}x)")
         if not is_fin and np.isfinite(fcf_y) and fcf_y < fcf_floor:
-            val_reasons.append(f"Negative FCF ({fcf_y*100:.1f}% vs {sec} med {s_fcf_m*100:.1f}%)")
+            distressed_burn = (
+                (not np.isfinite(op_m_eff) or op_m_eff < 0.15)
+                or (not ni_ok)
+                or (not np.isfinite(best_rg) or best_rg < 0.05)
+                or (np.isfinite(net_debt_eb) and net_debt_eb > debt_limit + 1.0)
+            )
+            if distressed_burn:
+                val_reasons.append(f"Negative FCF ({fcf_y*100:.1f}% vs {sec} med {s_fcf_m*100:.1f}%)")
+            else:
+                capex_cycle = True
         if np.isfinite(fwd_eps_g) and fwd_eps_g < -0.10:
             val_reasons.append(f"Shrinking forward EPS ({fwd_eps_g*100:.0f}% vs trailing)")
         if rev_decel:
@@ -773,7 +783,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             val_reasons.append(f"Slow-growth downtrend (Rev {best_rg*100:+.1f}%, {vs_3y_price*100:.0f}% vs 3Y med)")
         if np.isfinite(fcf_y) and fcf_y > 0.25:
             val_reasons.append(f"Anomalous FCF yield ({fcf_y*100:.1f}% — check M&A/divestiture)")
-        if np.isfinite(trail_pe) and np.isfinite(fwd_pe) and (trail_pe / fwd_pe > 3.5) and (
+        if sec != "Real Estate" and np.isfinite(trail_pe) and np.isfinite(fwd_pe) and (trail_pe / fwd_pe > 3.5) and (
             (np.isfinite(op_m_eff) and op_m_eff < 0.12) or (np.isfinite(best_rg) and best_rg < 0.10)
         ):
             val_reasons.append(f"Wide Trailing/Fwd P/E gap ({trail_pe:.1f}x vs {fwd_pe:.1f}x with thin margin/slow growth)")
@@ -825,18 +835,18 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         else:
             setup_note = f"Expensive (Fwd P/E {fwd_pe:.0f}x)"
 
-        # Calibrated Institutional Compounder Score (fixes steady-compounder penalty, /4.6 ceiling bug, and binary timing cliffs)
+        # Calibrated Institutional Compounder Score (orthogonal pillars A/B/C/D, zero quadratic growth double-count)
         rg_clean = best_rg if np.isfinite(best_rg) else 0.0
-        # Full valuation gate at >=10% rev growth (so 10-15% compounders like INTU/ADBE/CRM aren't slashed by 33%!)
-        growth_gate = float(np.clip((rg_clean - 0.02) / 0.08, 0.45, 1.0))
+        # Softened growth gate for peer/self discounts: negative growth -> 0.50, 0% -> 0.70, >=10% -> 1.00
+        growth_gate = float(np.clip(0.70 + 0.30 * (rg_clean / 0.10), 0.50, 1.00))
 
         # Pillar A: Growth Power (0-30) — Pure Revenue + Clean Fwd EPS growth (no analyst double-counting)
         growth_sc = float(np.clip(rg_clean * 14.0, 0.0, 4.2))
         eps_sc = float(np.clip(np.nan_to_num(fwd_eps_g, nan=0.0) * 3.5, -1.0, 1.4))
         p_growth_f = float(np.clip((growth_sc + max(0.0, eps_sc)) / 5.6 * 30.0, 0.0, 30.0))
 
-        # Pillar B: Valuation Discount (0-30) — growth-gated; blends 4Y P/E + 4Y P/FCF + 4Y P/S + vs Peers
-        cheap_sc = ((1.6 / max(pe_to_power, 0.36)) if (np.isfinite(pe_to_power) and pe_to_power > 0) else 0.0) * growth_gate
+        # Pillar B: Valuation Discount (0-30) — cheap_sc already divides by growth+FCF (no double-gate); peer/self softened
+        cheap_sc = (1.6 / max(pe_to_power, 0.36)) if (np.isfinite(pe_to_power) and pe_to_power > 0) else 0.0
         peer_sc = (float(np.clip(-vs_peers_pe * 4.0, -1.5, 2.0)) if np.isfinite(vs_peers_pe) else 0.0) * growth_gate
         self_sc = (float(np.clip(-vs_self_val * 3.8, -1.8, 2.2)) if np.isfinite(vs_self_val) else 0.0) * growth_gate
         p_val_f = float(np.clip((cheap_sc + peer_sc + self_sc) / 7.2 * 30.0, 0.0, 30.0))
@@ -860,7 +870,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 conv_nudge = 0.0
                 conv_denom = 0.0
             if np.isfinite(roic_v):
-                roic_eff = (0.65 * roic_v + 0.35 * roic_med) if np.isfinite(roic_med) else roic_v
+                roic_eff = (0.50 * roic_v + 0.50 * roic_med) if np.isfinite(roic_med) else roic_v
                 roic_sc = float(np.clip(roic_eff * 3.2, -0.3, 1.05))
                 raw_h = max(0.0, fcf_sc) + qual_sc + roic_sc + mgn_nudge + share_nudge + conv_nudge + max(-0.4, debt_sc)
                 p_health_f = float(np.clip(raw_h / (5.0 + conv_denom) * 25.0, 0.0, 25.0))
@@ -868,8 +878,8 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 raw_h = max(0.0, fcf_sc) + qual_sc + mgn_nudge + share_nudge + conv_nudge + max(-0.4, debt_sc)
                 p_health_f = float(np.clip(raw_h / (4.2 + conv_denom) * 25.0, 0.0, 25.0))
 
-        # Pillar D: Forward Consensus & Revision Momentum (0-15) — 100% fundamental, zero technical double-counting!
-        # 1. Revision Trend (0-7 pts)
+        # Pillar D: Forward Consensus & Revision Momentum (0-15) — strictly orthogonal to Pillar A!
+        # 1. Revision Trend (0-9 pts, neutral fallback 4.5)
         rt_parts = []
         if np.isfinite(rev_pct_90d_y1):
             rt_parts.append((0.50, rev_pct_90d_y1))
@@ -879,45 +889,33 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             rt_parts.append((0.20, rev_pct_90d_y0))
         if rt_parts:
             rev_trend_blend = sum(w * v_rt for w, v_rt in rt_parts) / sum(w for w, _ in rt_parts)
-            rev_trend_pts = float(np.clip((rev_trend_blend + 0.10) / 0.20 * 7.0, 0.0, 7.0))
+            rev_trend_pts = float(np.clip((rev_trend_blend + 0.10) / 0.20 * 9.0, 0.0, 9.0))
         elif np.isfinite(rev_up) and np.isfinite(rev_dn) and (rev_up + rev_dn) >= 3.0:
             rev_trend_blend = np.nan
             breadth_r = (rev_up - rev_dn) / (rev_up + rev_dn)
-            rev_trend_pts = float(np.clip((breadth_r + 1.0) / 2.0 * 7.0, 0.0, 7.0))
+            rev_trend_pts = float(np.clip((breadth_r + 1.0) / 2.0 * 9.0, 0.0, 9.0))
         else:
             rev_trend_blend = np.nan
-            rev_trend_pts = 3.5
+            rev_trend_pts = 4.5
 
-        # 2. Forward Multi-Year Growth Durability (0-5 pts) — neutral fallback if small-cap lacks analyst estimates
-        has_analyst_est = (
-            bool(rt_parts)
-            or (np.isfinite(rev_up) and np.isfinite(rev_dn) and (rev_up + rev_dn) >= 3.0)
-            or np.isfinite(fwd_rev_y1)
-            or np.isfinite(fwd_eps_y1)
-            or np.isfinite(fwd_eps_g)
-            or (np.isfinite(beat_n) and beat_n >= 2.0)
-        )
-        rev_y1_eff = fwd_rev_y1 if np.isfinite(fwd_rev_y1) else best_rg
-        eps_y1_eff = fwd_eps_y1 if np.isfinite(fwd_eps_y1) else fwd_eps_g
-        rev_dur_pts = float(np.clip(rev_y1_eff / 0.15 * 2.5, 0.0, 2.5)) if np.isfinite(rev_y1_eff) else (1.25 if not has_analyst_est else 0.0)
-        eps_dur_pts = float(np.clip(eps_y1_eff / 0.20 * 2.5, 0.0, 2.5)) if np.isfinite(eps_y1_eff) else (1.25 if (not np.isfinite(fwd_eps_y1) and not np.isfinite(fwd_eps_g)) else 0.0)
-
-        # 3. Forward Margin Direction + Beat Consistency (0-3 pts)
+        # 2. Forward Margin Delta (0-3 pts: >=+3% -> 3.0, >=0% -> 1.5, <0% -> 0.0, neutral 1.5)
         if np.isfinite(fwd_mgn_d_y1):
-            fwd_mgn_pts = 1.5 if fwd_mgn_d_y1 >= 0.03 else (0.75 if fwd_mgn_d_y1 >= 0.0 else 0.0)
+            fwd_mgn_pts = 3.0 if fwd_mgn_d_y1 >= 0.03 else (1.5 if fwd_mgn_d_y1 >= 0.0 else 0.0)
         else:
-            fwd_mgn_pts = 0.75 if not has_analyst_est else 0.0
+            fwd_mgn_pts = 1.5
+
+        # 3. 4Q Beat Consistency (0-3 pts: >=75% on >=3q -> 3.0, >=50% on >=2q -> 1.5, neutral 1.5)
         beat_rate = (beat_4q / beat_n) if (np.isfinite(beat_4q) and np.isfinite(beat_n) and beat_n > 0) else np.nan
         if np.isfinite(beat_n) and beat_n >= 3.0 and np.isfinite(beat_rate) and beat_rate >= 0.75:
-            beat_pts = 1.5
+            beat_pts = 3.0
         elif np.isfinite(beat_n) and beat_n >= 2.0 and np.isfinite(beat_rate) and beat_rate >= 0.50:
-            beat_pts = 0.75
+            beat_pts = 1.5
         elif not np.isfinite(beat_n) or beat_n < 2.0:
-            beat_pts = 0.75 if not has_analyst_est else 0.0
+            beat_pts = 1.5
         else:
             beat_pts = 0.0
 
-        p_forward_f = float(np.clip(rev_trend_pts + rev_dur_pts + eps_dur_pts + fwd_mgn_pts + beat_pts, 0.0, 15.0))
+        p_forward_f = float(np.clip(rev_trend_pts + fwd_mgn_pts + beat_pts, 0.0, 15.0))
 
         p_growth = int(round(p_growth_f))
         p_val = int(round(p_val_f))
@@ -925,13 +923,30 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         p_forward = int(round(p_forward_f))
         trap_deduct = (25 if cyclical_trap else 0) + (18 if value_trap else 0)
         total_score = float(p_growth_f + p_val_f + p_health_f + p_forward_f - trap_deduct)
-        score_100 = int(np.clip(p_growth + p_val + p_health + p_forward - trap_deduct, 1, 99))
+        raw_int_score = p_growth + p_val + p_health + p_forward - trap_deduct
+        uncapped_score = int(np.clip(raw_int_score, 1, 99))
+        score_100 = uncapped_score
+        score_cap_reason: str | None = None
+        # Prevent thin-margin / weak-health non-qualified leakage (e.g. DY/HPE)
+        if not is_fin:
+            thin_mgn = bool(np.isfinite(op_m_eff) and op_m_eff < 0.12 and (not np.isfinite(fcf_m) or fcf_m < 0.08))
+            weak_health = bool(p_health < 6)
+            if (thin_mgn or weak_health) and score_100 > 60:
+                score_100 = 60
+                if thin_mgn and weak_health:
+                    score_cap_reason = f"Low quality cap <=60 (OpMgn {op_m_eff*100:.1f}%, Health {p_health}/25)"
+                elif thin_mgn:
+                    score_cap_reason = f"Thin margin cap <=60 (OpMgn {op_m_eff*100:.1f}% < 12%, FCF Mgn < 8%)"
+                else:
+                    score_cap_reason = f"Weak health cap <=60 (Health {p_health}/25 < 6)"
+        cap_deduct = int(raw_int_score - score_100) if score_100 < uncapped_score else 0
         score_parts = {
             "growth": p_growth,
             "valuation": p_val,
             "health": p_health,
             "forward": p_forward,
             "penalty": trap_deduct,
+            "cap_deduct": cap_deduct,
         }
 
         def _r(val, mult=1.0):
@@ -1006,7 +1021,9 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             "cyc_reason": "; ".join(cyc_reasons),
             "value_trap": value_trap,
             "val_reason": "; ".join(val_reasons),
+            "capex_cycle": capex_cycle,
             "score": score_100,
+            "score_cap_reason": score_cap_reason,
             "raw_score": round(float(total_score), 2),
             "score_parts": score_parts,
             "val_bands": val_bands,
