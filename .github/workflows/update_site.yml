@@ -60,62 +60,29 @@ jobs:
         if: github.event_name != 'push'
         run: python signal_ledger.py
 
+      - name: Verify no past ledger signal was lost
+        if: github.event_name != 'push'
+        run: |
+          python - <<'EOF'
+          import subprocess, sys
+          from signal_ledger import missing_from_ledger
+
+          prev = subprocess.run(["git", "show", "HEAD:data/signal_ledger.csv"], capture_output=True, text=True)
+          if prev.returncode != 0:
+              print("No committed ledger yet; nothing to compare.")
+              sys.exit(0)
+          lost = missing_from_ledger(prev.stdout)
+          if lost:
+              print(f"ABORT: {len(lost)} committed ledger rows are missing: {lost[:10]}")
+              sys.exit(1)
+          print("Ledger check passed: every committed signal is still present.")
+          EOF
+
       - name: Export static GitHub Pages bundle
         run: python build_static_site.py --no-earnings
 
       - name: Verify data quality (abort if degraded)
-        run: |
-          python - <<'EOF'
-          import json, os, sys
-
-          boot_path = "docs/data/bootstrap.json"
-          size_bytes = os.path.getsize(boot_path)
-          size_mb = size_bytes / (1024 * 1024)
-
-          def _reject_const(c):
-              raise ValueError(f"Invalid strict JSON constant: {c}")
-
-          with open(boot_path, "r", encoding="utf-8") as f:
-              raw = f.read()
-          d = json.loads(raw, parse_constant=_reject_const)
-
-          if "score_series" in raw or "daily_score_series" in raw:
-              print("ABORT: bootstrap.json must not contain score_series or daily_score_series.")
-              sys.exit(1)
-
-          stocks = d.get("stocks", [])
-          directory = d.get("directory", [])
-          qualified = [s for s in stocks if s.get("qualified_setup") is True]
-          pe_ok = sum(1 for s in qualified if s.get("fwd_pe") is not None) / max(len(qualified), 1)
-          roic_ok = sum(1 for s in qualified if s.get("roic") is not None) / max(len(qualified), 1)
-
-          equities_dir = [x for x in directory if x.get("sector") not in ("Crypto", "Index ETF", "Sector ETF")]
-          conv_ok = sum(1 for x in equities_dir if x.get("conviction") is not None) / max(len(equities_dir), 1)
-
-          pulse = d.get("pulse", {})
-          bear = pulse.get("bear_signal", {})
-          bear_ok = all(isinstance(bear.get(k), dict) and bear[k].get("state") in ("CLEAR", "WARNING", "BEAR") for k in ("SPY", "QQQ", "IWM", "DIA"))
-          cross = pulse.get("cross_assets", {})
-          cross_ok = isinstance(cross, dict) and all(isinstance(cross.get(k), dict) and cross[k].get("price") is not None for k in ("^TNX", "^IRX", "DX-Y.NYB", "GLD", "CL=F"))
-
-          print(
-              f"loaded_at: {d.get('loaded_at')} | as_of: {d.get('macro',{}).get('as_of')} | "
-              f"size: {size_mb:.2f}MB ({size_bytes}B) | dir: {len(directory)} | qualified: {len(qualified)} | "
-              f"fwd_pe: {pe_ok:.1%} | roic: {roic_ok:.1%} | eq_conv: {conv_ok:.1%} | bear: {bear_ok} | cross: {cross_ok}"
-          )
-          if (
-              size_bytes >= 2.2 * 1024 * 1024
-              or len(directory) < 1450
-              or len(qualified) < 40
-              or pe_ok < 0.85
-              or roic_ok < 0.50
-              or conv_ok < 0.98
-              or not bear_ok
-              or not cross_ok
-          ):
-              print("ABORT: Data quality gate failed; refusing to overwrite live site.")
-              sys.exit(1)
-          EOF
+        run: python quality_gate.py docs/data/bootstrap.json
 
       - name: Upload refreshed data for the commit job
         if: github.event_name != 'push'

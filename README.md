@@ -49,4 +49,17 @@ Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-
 
 - The local server only answers requests addressed to `127.0.0.1`/`localhost`, and only accepts same-origin JSON `POST`s, so other websites can't send it commands. With `HOST=0.0.0.0` it runs read-only (watchlists stay in each browser; refreshes have a cooldown).
 - The tracked metadata tables (`data/fundamentals.parquet`, `valuations_full.parquet`, `history_metrics.parquet`) are Parquet, not pickle, because loading a pickle can run code. Read and write them through `data_store.py`.
-- Run the tests with `python -m unittest discover -s tests -t .`
+
+## Tests
+
+```bash
+pip install --require-hashes -r requirements.lock
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use seeded synthetic data (`tests/synthetic.py`), so they need no network and no `data/*.pkl` price files. They run on every pull request (`.github/workflows/tests.yml`). The JS parity tests need Node.js and are skipped without it.
+
+- Tests marked `xfail(strict=True)` pin known bugs. When a fix lands, that test starts passing and pytest reports it, so remove the marker in the same pull request.
+- `tests/golden/directory.json` is a snapshot of zones and scores. After an intended scoring change, regenerate it with `UPDATE_GOLDEN=1 pytest tests/test_directory_golden.py` and explain the diff in the pull request.
+- The CI data-quality gate now lives in `quality_gate.py` with the same thresholds as before.
