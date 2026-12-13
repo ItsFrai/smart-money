@@ -3,11 +3,11 @@ Phase 5 — Strictly Causal Walk-Forward A/B & Ablation Validation Suite
 ======================================================================
 Validates the Smart Money Conviction & Selling Exhaustion upgrade using ONLY
 cached historical OHLCV (`data/sniper_*.pkl`, `data/benchmarks.pkl`,
-`data/sector_etfs.pkl`) and strictly point-in-time `data/fundamentals.pkl`
+`data/sector_etfs.pkl`) and strictly point-in-time `data/fundamentals.parquet`
 (`available_date <= t`).
 
 ZERO LOOKAHEAD & ZERO LIVE-DATA LEAKAGE:
-  - Never loads `valuations_full.pkl` or `history_metrics.pkl`.
+  - Never loads `valuations_full.parquet` or `history_metrics.parquet`.
   - All rolling indicators, causal pivot lows (confirmed strictly at i + k),
     completed month-end alignments, and annual financials (`available_date <= t`)
     use only data known on or before Friday bar `t`.
@@ -29,6 +29,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, read_table
 
 warnings.filterwarnings("ignore")
 
@@ -255,7 +256,7 @@ def _build_pit_fund_scores(
     sector_map: dict[str, str],
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray]]:
     """
-    For each ticker present in `fundamentals.pkl`, compute strictly point-in-time
+    For each ticker present in `fundamentals.parquet`, compute strictly point-in-time
     (available_date <= t) weekly arrays:
       - pit_ok:      passes basic profitable growth pullback filter at t
       - pit_fund_new: Pure Fundamental Score (1-99, Pillars A-D, NO technicals)
@@ -309,7 +310,7 @@ def _build_pit_fund_scores(
         f_old = np.full(nw, np.nan, dtype=float)
         trap_a = np.zeros(nw, dtype=np.bool_)
 
-        # PIT constant-share approximation: data/fundamentals.pkl lacks historical share counts, so
+        # PIT constant-share approximation: data/fundamentals.parquet lacks historical share counts, so
         # price / (NI | Rev | FCF) assumes constant shares; buybacks, dilution, dividends
         # (auto_adjust=True), and ADR FX shifts are an inherent approximation of these PIT multiples.
         pe_proxy = np.full(nw, np.nan, dtype=float)
@@ -335,7 +336,7 @@ def _build_pit_fund_scores(
             fcf_v = fcf[fi]
 
             # Aligned with live smart_money_sniper.py eligibility gate (rev_growth >= 0%,
-            # op_margin >= 15% OR fcf_margin >= 10%; Financials use op_margin >= 15% since PIT fundamentals.pkl has no ROE)
+            # op_margin >= 15% OR fcf_margin >= 10%; Financials use op_margin >= 15% since PIT fundamentals.parquet has no ROE)
             dd_t = dd_arr[t]
             if not (np.isfinite(dd_t) and dd_t <= -0.15 and np.isfinite(ni_v) and ni_v > 0 and np.isfinite(rg) and rg >= 0.0):
                 continue
@@ -477,7 +478,7 @@ def main() -> None:
     s_vol = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
     benchmarks = pd.read_pickle(os.path.join(DATA_DIR, "benchmarks.pkl"))
     sec_etfs = pd.read_pickle(os.path.join(DATA_DIR, "sector_etfs.pkl"))
-    fund_df = pd.read_pickle(os.path.join(DATA_DIR, "fundamentals.pkl"))
+    fund_df = read_table(FUNDAMENTALS_PATH)
 
     meta_p = os.path.join(DATA_DIR, "universe_meta.csv")
     if not os.path.exists(meta_p):

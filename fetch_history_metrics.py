@@ -1,6 +1,6 @@
 r"""
 Fetch multi-year institutional quality & momentum metrics from free Yahoo Finance
-for Screener candidates and cache daily to c:\Smart_Money\data\history_metrics.pkl:
+for Screener candidates and cache daily to data/history_metrics.parquet:
   - ROIC & 4Y ROIC trend (NOPAT / Invested Capital from 4Y income_stmt + balance_sheet)
   - 4Y Share Count CAGR (buybacks < 0 vs dilution > 0 from balance_sheet / income_stmt)
   - 30-day Analyst EPS Revisions (up vs down for current & next FY from eps_revisions)
@@ -16,11 +16,12 @@ import sys
 import time
 import numpy as np
 import pandas as pd
+from data_store import HISTORY_METRICS_PATH, read_table, write_table
 import yfinance as yf
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
-HIST_METRICS_PATH = os.path.join(DATA_DIR, "history_metrics.pkl")
+HIST_METRICS_PATH = HISTORY_METRICS_PATH
 
 
 def _pick_row(df: pd.DataFrame, candidates: tuple[str, ...]) -> pd.Series | None:
@@ -252,7 +253,7 @@ def load_or_fetch_history_metrics(
     cached = pd.DataFrame()
     if os.path.exists(HIST_METRICS_PATH):
         try:
-            cached = pd.read_pickle(HIST_METRICS_PATH)
+            cached = read_table(HIST_METRICS_PATH)
         except Exception:
             cached = pd.DataFrame()
 
@@ -318,7 +319,7 @@ def load_or_fetch_history_metrics(
     out_df = pd.concat([fresh, new_df], ignore_index=True) if not fresh.empty else new_df
     out_df = out_df.drop_duplicates(subset=["ticker"], keep="last")
     os.makedirs(DATA_DIR, exist_ok=True)
-    out_df.to_pickle(HIST_METRICS_PATH)
+    write_table(out_df, HIST_METRICS_PATH)
     return out_df.set_index("ticker")
 
 
@@ -330,7 +331,7 @@ def backfill_missing_history_metrics(
     max_consec_fail: int = 5,
 ) -> pd.DataFrame:
     """
-    Throttled one-time backfill for equities missing from data/history_metrics.pkl.
+    Throttled one-time backfill for equities missing from data/history_metrics.parquet.
     Uses 2 workers, ~0.35s jitter per call, checkpoints every 100 tickers, and stops
     on 5 consecutive failures (resetting on any success).
     """
@@ -338,7 +339,7 @@ def backfill_missing_history_metrics(
     cached = pd.DataFrame()
     if os.path.exists(HIST_METRICS_PATH):
         try:
-            cached = pd.read_pickle(HIST_METRICS_PATH)
+            cached = read_table(HIST_METRICS_PATH)
         except Exception:
             cached = pd.DataFrame()
 
@@ -369,7 +370,7 @@ def backfill_missing_history_metrics(
     try:
         socket.getaddrinfo("query1.finance.yahoo.com", 443)
     except OSError as e:
-        print(f"  [Abort] DNS/network unreachable ({e}); keeping cached history_metrics.pkl.")
+        print(f"  [Abort] DNS/network unreachable ({e}); keeping cached history_metrics.parquet.")
         return cached.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not cached.empty else pd.DataFrame()
 
     def _fetch_throttled(tkr: str) -> dict:
@@ -384,7 +385,7 @@ def backfill_missing_history_metrics(
         merged = pd.concat([cur_cached, new_df], ignore_index=True) if not cur_cached.empty else new_df
         merged = merged.drop_duplicates(subset=["ticker"], keep="last")
         os.makedirs(DATA_DIR, exist_ok=True)
-        merged.to_pickle(HIST_METRICS_PATH)
+        write_table(merged, HIST_METRICS_PATH)
         return merged
 
     rows: list[dict] = []

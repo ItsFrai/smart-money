@@ -1362,7 +1362,7 @@ function renderMacroBearBanner() {
   const txt = st === 'BEAR'
     ? 'Monthly Bear Market active — favor patience & staggered entries. Click to view Market Pulse →'
     : 'Monthly Bear Warning active — split buys into smaller tranches. Click to view Market Pulse →';
-  msg.innerHTML = `<span class="pill mono" style="color:${bearColor(st)};">${st}</span><span>${txt}</span>`;
+  msg.innerHTML = `<span class="pill mono" style="color:${bearColor(st)};">${escHtml(st)}</span><span>${txt}</span>`;
   el.style.display = 'flex';
 }
 
@@ -1705,7 +1705,7 @@ function renderPulseSectors() {
     return `<div class="sec-tile" data-sec="${escHtml(s.sector)}" title="Filter Stocks tab by ${escHtml(s.sector)}">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
         <span style="font-size:12px; font-weight:600; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(s.label)}</span>
-        <span class="mono muted" style="font-size:10px; flex-shrink:0;">${s.etf} ${tag}</span>
+        <span class="mono muted" style="font-size:10px; flex-shrink:0;">${escHtml(s.etf)} ${tag}</span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
         <span class="mono ${rCls}" style="font-size:13.5px; font-weight:700;">${fmtPct(ret, true, 1)}</span>
@@ -1771,8 +1771,8 @@ function renderTop10Setups() {
   body.innerHTML = top10.map(s => {
     const ex = exhStyle(s.exhaustion_state);
     const tr = tierOf(s.conviction, false);
-    return `<tr class="row-item" data-jump="${s.ticker}">
-      <td><div class="tkr-cell"><span class="tkr-sym">${s.ticker} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)}</span><span class="tkr-sub">${escHtml(s.industry || s.sector)}</span></div></td>
+    return `<tr class="row-item" data-jump="${escHtml(s.ticker)}">
+      <td><div class="tkr-cell"><span class="tkr-sym">${escHtml(s.ticker)} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)}</span><span class="tkr-sub">${escHtml(s.industry || s.sector)}</span></div></td>
       <td class="num mono"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
       <td class="num mono">${fmtNum(s.fwd_pe, 'x')}</td>
       <td>${zonePillHtml(s.dca_zone)} <span class="mono ${ex.cls}" style="font-size:11px; margin-left:6px;">${ex.short} ${s.exhaustion_score ?? 0}/36</span></td>
@@ -1885,9 +1885,9 @@ function renderRailList() {
     const tr = tierOf(u.conviction, Boolean(u.cyclical_trap || u.value_trap));
     const star = watchlistTickers.includes(u.ticker) ? '<span class="star-mark">★</span>' : '';
     const trig = trigBadgeHtml(u.new_trigger, u.trigger_reason);
-    return `<div class="rail-row ${u.ticker === selectedTicker ? 'active' : ''}" data-t="${u.ticker}">
+    return `<div class="rail-row ${u.ticker === selectedTicker ? 'active' : ''}" data-t="${escHtml(u.ticker)}">
       <div style="min-width:0;">
-        <div class="tkr-sym mono" style="font-size:12.5px;">${star}${zoneDotHtml(u.dca_zone)}<span>${u.ticker}</span>${trig}</div>
+        <div class="tkr-sym mono" style="font-size:12.5px;">${star}${zoneDotHtml(u.dca_zone)}<span>${escHtml(u.ticker)}</span>${trig}</div>
         <div class="mono ${ex.cls}" style="font-size:10px; margin-top:2px;">${ex.short} · ${fmtPct(u.dd52, false, 0)}</div>
       </div>
       <div style="text-align:right; flex-shrink:0;" class="mono">
@@ -1936,9 +1936,9 @@ function renderStocksTable() {
       ? 'High Quality + deep DCA dip does NOT mean the business broke — capped ≤68 while Exh < 10. Scale in small (Tranche 1) and save heavier size as Exh crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).'
       : '';
 
-    return `<tr class="row-item ${s.ticker === selectedTicker ? 'active' : ''}" data-t="${s.ticker}">
+    return `<tr class="row-item ${s.ticker === selectedTicker ? 'active' : ''}" data-t="${escHtml(s.ticker)}">
       <td><div class="tkr-cell">
-        <span class="tkr-sym">${star}${s.ticker} ${flagTxt} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)} ${noteBadge}</span>
+        <span class="tkr-sym">${star}${escHtml(s.ticker)} ${flagTxt} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)} ${noteBadge}</span>
         <span class="tkr-sub">${escHtml(s.short_name || s.industry || s.sector)}</span>
       </div></td>
       <td class="num mono"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
@@ -3058,7 +3058,7 @@ function renderAnalysisGrid(d) {
     const selfDiff = isNum(m.vs_self_val) ? `<span class="${m.vs_self_val <= -15 ? 'c-good' : (m.vs_self_val > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(m.vs_self_val, true)} 4Y</span>` : '';
     const rowsHtml = bands.map(b => {
       const is4Y = (b.basis || '').includes('4Y');
-      const u = b.unit || 'x';
+      const u = escHtml(b.unit || 'x');
       const isAnnPe = b.name === 'Annual P/E';
       const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
       const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
@@ -3169,7 +3169,7 @@ function wirePositionSizer(d) {
         <div class="sizer-kv"><span class="sizer-kv-k">Max Risk (${s.riskPct.toFixed(2).replace(/\.00$/, '')}%)</span><span class="sizer-kv-v c-st">${fmtDollarExact(s.maxRiskUsd)}</span></div>
         <div class="sizer-kv"><span class="sizer-kv-k">Suggested Shares</span><span class="sizer-kv-v">${shareStr} sh</span></div>
         <div class="sizer-kv"><span class="sizer-kv-k">Position Size</span><span class="sizer-kv-v">${fmtDollarExact(s.finalPosUsd)} <span class="muted">(${s.posPct.toFixed(1)}%)</span></span></div>
-        <div class="sizer-kv"><span class="sizer-kv-k">Macro-Paced Tranche</span><span class="sizer-kv-v c-z3">${fmtDollarExact(s.macroTrancheUsd)} <span class="muted">(${s.bearStatus} ${s.macroMult}×)</span></span></div>
+        <div class="sizer-kv"><span class="sizer-kv-k">Macro-Paced Tranche</span><span class="sizer-kv-v c-z3">${fmtDollarExact(s.macroTrancheUsd)} <span class="muted">(${escHtml(s.bearStatus)} ${s.macroMult}×)</span></span></div>
         <div class="sizer-kv" style="grid-column:1 / -1;"><span class="sizer-kv-k">Est. Gain at Resistance</span><span class="sizer-kv-v">${gainHtml}</span></div>
       </div>
       ${notes.length ? `<div class="sizer-note">${notes.join(' ')}</div>` : ''}`;
@@ -3683,9 +3683,9 @@ function renderGlobalSuggest(rawQ) {
   if (!acMatches.length) { menu.classList.remove('open'); return; }
   menu.innerHTML = acMatches.map((u, i) => {
     const zc = ZONE_COLOR[u.dca_zone] || '#8E9AAF';
-    return `<div class="ac-item ${i === acIndex ? 'active' : ''}" data-t="${u.ticker}" data-idx="${i}">
+    return `<div class="ac-item ${i === acIndex ? 'active' : ''}" data-t="${escHtml(u.ticker)}" data-idx="${i}">
       <div class="ac-left">
-        <div class="ac-tkr mono">${u.ticker} ${!u.qualified_setup && u.setup_note ? `<span class="note-tag">${escHtml(u.setup_note)}</span>` : ''}</div>
+        <div class="ac-tkr mono">${escHtml(u.ticker)} ${!u.qualified_setup && u.setup_note ? `<span class="note-tag">${escHtml(u.setup_note)}</span>` : ''}</div>
         <div class="ac-name">${escHtml(u.short_name || '')}</div>
       </div>
       <div class="ac-right mono">

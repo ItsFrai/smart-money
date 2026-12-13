@@ -17,6 +17,7 @@ import time
 from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table, write_table
 import requests
 import yfinance as yf
 
@@ -118,6 +119,17 @@ def _clean_sym(s: str) -> str:
     return s.strip().upper().replace(".", "-")
 
 
+# Tickers end up in the web page, and the index lists come from Wikipedia, which anyone
+# can edit. Only plain ticker shapes get in: index members are 1-6 characters, custom
+# tickers may be longer (e.g. BTC-USD).
+_INDEX_SYM_RE = re.compile(r"^[A-Z0-9-]{1,6}$")
+_CUSTOM_SYM_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,9}$")
+
+
+def _is_index_sym(sym: str) -> bool:
+    return bool(_INDEX_SYM_RE.match(sym or ""))
+
+
 def _norm_idx(df: pd.DataFrame) -> pd.DataFrame:
     idx = pd.to_datetime(df.index)
     if idx.tz is not None:
@@ -175,6 +187,9 @@ def load_custom_tickers(path: str = CUSTOM_TICKERS_PATH) -> list[tuple[str, str,
                 sym = _clean_sym(parts[0]) if parts[0] else ""
                 if not sym:
                     continue
+                if not _CUSTOM_SYM_RE.match(sym):
+                    print(f"Warning: skipping custom ticker {sym!r} (letters, digits and '-' only, up to 10 characters)")
+                    continue
                 is_crypto = sym.endswith("-USD")
                 name = parts[1] if len(parts) >= 2 and parts[1] else sym
                 sec = parts[2] if len(parts) >= 3 and parts[2] else ("Crypto" if is_crypto else "Other")
@@ -193,6 +208,8 @@ def build_universe_meta() -> pd.DataFrame:
     sp = pd.read_csv(os.path.join(DATA_DIR, "sp500_meta.csv"))
     for _, r in sp.iterrows():
         sym = _clean_sym(r["Symbol"])
+        if not _is_index_sym(sym):
+            continue
         rows[sym] = {
             "Symbol": sym,
             "Security": str(r.get("Security") or sym),
@@ -211,7 +228,7 @@ def build_universe_meta() -> pd.DataFrame:
             added_ndx = 0
             for _, r in ndx.iterrows():
                 sym = _clean_sym(r[t_col])
-                if sym and sym not in rows:
+                if sym and sym not in rows and _is_index_sym(sym):
                     rows[sym] = {
                         "Symbol": sym,
                         "Security": str(r[n_col]),
@@ -234,7 +251,7 @@ def build_universe_meta() -> pd.DataFrame:
             added_mid = 0
             for _, r in mid.iterrows():
                 sym = _clean_sym(r[t_col])
-                if sym and sym not in rows:
+                if sym and sym not in rows and _is_index_sym(sym):
                     rows[sym] = {
                         "Symbol": sym,
                         "Security": str(r[n_col]),
@@ -257,7 +274,7 @@ def build_universe_meta() -> pd.DataFrame:
             added_sml = 0
             for _, r in sml.iterrows():
                 sym = _clean_sym(r[t_col])
-                if sym and sym not in rows and re.match(r"^[A-Z0-9-]{1,6}$", sym):
+                if sym and sym not in rows and _is_index_sym(sym):
                     rows[sym] = {
                         "Symbol": sym,
                         "Security": str(r[n_col]),
@@ -722,8 +739,8 @@ def main() -> None:
         print(f"Saved OHLCV caches -> {s_close.shape[1]} total assets through {s_close.index[-1].date()}")
 
     # Incremental fundamentals ONLY for new equities (skip Crypto!)
-    fund_path = os.path.join(DATA_DIR, "fundamentals.pkl")
-    fund_df = pd.read_pickle(fund_path) if os.path.exists(fund_path) else pd.DataFrame()
+    fund_path = FUNDAMENTALS_PATH
+    fund_df = read_table(fund_path)
     have_fund = set(fund_df["ticker"].unique()) if not fund_df.empty else set()
     need_fund = [t for t in equity_syms if t in s_close.columns and t not in have_fund]
     if need_fund:
@@ -740,15 +757,15 @@ def main() -> None:
         if new_rows:
             fund_df = pd.concat([fund_df, pd.DataFrame(new_rows)], ignore_index=True)
             fund_df = fund_df.drop_duplicates(subset=["ticker", "fye"], keep="last").sort_values(["ticker", "fye"])
-            fund_df.to_pickle(fund_path)
-            print(f"Saved fundamentals.pkl -> {fund_df['ticker'].nunique()} equities covered")
+            write_table(fund_df, fund_path)
+            print(f"Saved fundamentals.parquet -> {fund_df['ticker'].nunique()} equities covered")
 
     # Incremental live valuations ONLY for missing equities (avoid unthrottled full scrape when cache exists)
     valid_equities = [t for t in equity_syms if t in s_close.columns]
-    val_path = os.path.join(DATA_DIR, "valuations_full.pkl")
+    val_path = VALUATIONS_PATH
     if os.path.exists(val_path):
         try:
-            cached_val = pd.read_pickle(val_path)
+            cached_val = read_table(val_path)
         except Exception:
             cached_val = pd.DataFrame()
         if not cached_val.empty and "ticker" in cached_val.columns:

@@ -8,8 +8,10 @@ Serves the 2-tab colorblind-safe Jarvis UI:
 
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -18,6 +20,7 @@ import webbrowser
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table
 
 from dca_engine import (
     EXTRA_SECTOR_OVERRIDES,
@@ -40,6 +43,32 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 RESULTS_DIR = os.path.join(BASE_DIR, "results")
 WATCHLIST_PATH = os.path.join(DATA_DIR, "watchlist.json")
+
+# Request guards for the local server (see make_handler).
+MAX_BODY_BYTES = 64 * 1024
+LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "::1"}
+TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,11}$")
+# Charts also cover index and futures symbols such as ^TNX, DX-Y.NYB and CL=F.
+CHART_TICKER_RE = re.compile(r"^\^?[A-Z0-9][A-Z0-9.=\-]{0,11}$")
+
+
+def is_loopback_host(host: str) -> bool:
+    """True when the server only listens on this machine."""
+    h = (host or "").strip().strip("[]").lower()
+    if h in LOCAL_HOSTNAMES:
+        return True
+    try:
+        return ipaddress.ip_address(h).is_loopback
+    except ValueError:
+        return False
+
+
+def _hostname_of(host_header: str) -> str:
+    """'127.0.0.1:8765' -> '127.0.0.1', '[::1]:8765' -> '::1'."""
+    h = (host_header or "").strip().lower()
+    if h.startswith("["):
+        return h[1:h.find("]")] if "]" in h else h
+    return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
 UI_HTML_PATH = os.path.join(BASE_DIR, "web_ui.html")
 
 DEFAULT_WATCHLIST = {
@@ -94,14 +123,13 @@ class AppState:
             vix_p = os.path.join(DATA_DIR, "vix.pkl")
             self.vix_s = pd.read_pickle(vix_p) if os.path.exists(vix_p) else None
 
-            val_path = os.path.join(DATA_DIR, "valuations_full.pkl")
+            val_path = VALUATIONS_PATH
             if os.path.exists(val_path):
-                self.val_df = pd.read_pickle(val_path).drop_duplicates(subset=["ticker"], keep="last").set_index("ticker")
+                self.val_df = read_table(val_path).drop_duplicates(subset=["ticker"], keep="last").set_index("ticker")
             else:
                 self.val_df = pd.DataFrame()
 
-            fund_path = os.path.join(DATA_DIR, "fundamentals.pkl")
-            self.fund_df = pd.read_pickle(fund_path) if os.path.exists(fund_path) else pd.DataFrame()
+            self.fund_df = read_table(FUNDAMENTALS_PATH)
 
             bear_path = os.path.join(DATA_DIR, "bear_indices.pkl")
             self.bear_indices = pd.read_pickle(bear_path) if os.path.exists(bear_path) else {}
@@ -261,9 +289,11 @@ class AppState:
     def save_watchlist(self, tickers: list[str]) -> list[str]:
         clean = []
         seen = set()
+        if not isinstance(tickers, list):
+            tickers = []
         for raw in tickers:
             t = str(raw).upper().strip()
-            if t and t not in seen:
+            if t and TICKER_RE.match(t) and t not in seen:
                 seen.add(t)
                 clean.append(t)
         os.makedirs(DATA_DIR, exist_ok=True)
@@ -322,7 +352,18 @@ def _sanitize_json(obj):
     return obj
 
 
-def make_handler(state: AppState):
+def make_handler(state: AppState, local_only: bool = True):
+    """Build the request handler.
+
+    local_only=True (the default, server bound to 127.0.0.1): requests must name a
+    local host, which blocks DNS-rebinding pages from reaching the API.
+    local_only=False (HOST=0.0.0.0 or similar): anyone on the network can reach the
+    server, so it runs read-only: no shared watchlist writes, and refreshes keep
+    the cloud-mode cooldown with force_valuations ignored.
+
+    Every POST must be JSON from the same origin and at most MAX_BODY_BYTES, so a
+    web page you happen to visit can't send commands to the server.
+    """
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
             return
@@ -345,7 +386,38 @@ def make_handler(state: AppState):
             self.end_headers()
             self.wfile.write(raw)
 
+        def _host_ok(self) -> bool:
+            if not local_only:
+                return True
+            if is_loopback_host(_hostname_of(self.headers.get("Host", ""))):
+                return True
+            self._send_json({"error": "Forbidden host"}, 403)
+            return False
+
+        def _post_ok(self) -> bool:
+            ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if ctype != "application/json":
+                self._send_json({"error": "Content-Type must be application/json"}, 415)
+                return False
+            origin = self.headers.get("Origin")
+            if origin is not None:
+                o = urlparse(origin)
+                if o.netloc.lower() != (self.headers.get("Host") or "").strip().lower():
+                    self._send_json({"error": "Cross-origin request refused"}, 403)
+                    return False
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                self._send_json({"error": "Bad Content-Length"}, 400)
+                return False
+            if length < 0 or length > MAX_BODY_BYTES:
+                self._send_json({"error": "Request body too large"}, 413)
+                return False
+            return True
+
         def do_GET(self):
+            if not self._host_ok():
+                return
             parsed = urlparse(self.path)
             path = parsed.path
             qs = parse_qs(parsed.query)
@@ -383,7 +455,15 @@ def make_handler(state: AppState):
             if path == "/api/dca":
                 ticker = (qs.get("ticker", ["NVDA"])[0] or "NVDA").upper().strip()
                 tf = (qs.get("tf", ["W"])[0] or "W").upper().strip()
-                years = float(qs.get("years", ["5"])[0])
+                if not CHART_TICKER_RE.match(ticker):
+                    self._send_json({"error": "Invalid ticker."}, 400)
+                    return
+                if tf not in ("W", "M"):
+                    tf = "W"
+                try:
+                    years = min(max(float(qs.get("years", ["5"])[0]), 1.0), 30.0)
+                except ValueError:
+                    years = 5.0
 
                 ohlcv, meta = state.get_ohlcv_and_meta(ticker)
                 if ohlcv is None or len(ohlcv) < 30:
@@ -423,6 +503,8 @@ def make_handler(state: AppState):
             self._send_json({"error": "Not found"}, 404)
 
         def do_POST(self):
+            if not self._host_ok() or not self._post_ok():
+                return
             parsed = urlparse(self.path)
             path = parsed.path
             length = int(self.headers.get("Content-Length", "0") or "0")
@@ -432,13 +514,20 @@ def make_handler(state: AppState):
             except Exception:
                 data = {}
 
+            if not isinstance(data, dict):
+                data = {}
+
             if path == "/api/watchlist":
+                if not local_only:
+                    self._send_json({"error": "Read-only on a network host; your watchlist is kept in this browser."}, 403)
+                    return
                 tickers = state.save_watchlist(data.get("tickers", []))
                 self._send_json({"tickers": tickers})
                 return
 
             if path == "/api/refresh":
-                self._send_json(state.trigger_refresh(force_valuations=bool(data.get("force_valuations", False))))
+                force = bool(data.get("force_valuations", False)) and local_only
+                self._send_json(state.trigger_refresh(force_valuations=force))
                 return
 
             self._send_json({"error": "Not found"}, 404)
@@ -483,10 +572,17 @@ def serve_app(port: int | None = None, open_browser: bool = True, host: str | No
     bind_host = host or os.environ.get("HOST", "127.0.0.1")
     req_port = int(port if port is not None else os.environ.get("PORT", "8765"))
     state = AppState()
+    local_only = is_loopback_host(bind_host)
+    if not local_only:
+        # Reachable from other machines: browsers keep their own watchlists and
+        # refreshes get the cloud cooldown (see make_handler).
+        state.cloud_mode = True
+        print(f"[security] Listening on {bind_host}: anyone who can reach this address can view the app. "
+              "Running read-only (no shared watchlist writes, refresh cooldown on).")
     if os.environ.get("AUTO_REFRESH_DAILY") == "1":
         _start_daily_refresh_loop(state)
     chosen_port = find_open_port(req_port) if bind_host == "127.0.0.1" else req_port
-    server = ThreadingHTTPServer((bind_host, chosen_port), make_handler(state))
+    server = ThreadingHTTPServer((bind_host, chosen_port), make_handler(state, local_only=local_only))
     url = f"http://{bind_host}:{chosen_port}"
     print(f"\nSmart Money Web App running at: {url} (cloud={state.cloud_mode})")
     print("Press Ctrl+C to stop the server.\n")

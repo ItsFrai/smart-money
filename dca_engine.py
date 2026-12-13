@@ -9,6 +9,7 @@ import os
 from typing import Any
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, HISTORY_METRICS_PATH, read_table
 import yfinance as yf
 
 
@@ -472,10 +473,26 @@ def _load_cached_pickle(filename: str):
         return None
 
 
+def _load_cached_table(path: str):
+    """Load and cache a tracked Parquet table (data_store) by mtime."""
+    if not os.path.exists(path):
+        return None
+    try:
+        mtime = os.path.getmtime(path)
+        cached = _DEFAULT_DATA_CACHE.get(path)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+        obj = read_table(path)
+        _DEFAULT_DATA_CACHE[path] = (mtime, obj)
+        return obj
+    except Exception:
+        return None
+
+
 def _get_grouped_fundamentals(fund_df: pd.DataFrame | None) -> dict[str, pd.DataFrame]:
     """Return {ticker: sorted filings DataFrame} cached by object identity/length."""
     if fund_df is None:
-        fund_df = _load_cached_pickle("fundamentals.pkl")
+        fund_df = _load_cached_table(FUNDAMENTALS_PATH)
     if fund_df is None or not isinstance(fund_df, pd.DataFrame) or fund_df.empty:
         return {}
     cache_key = f"_grouped_fund_{id(fund_df)}_{len(fund_df)}"
@@ -1144,7 +1161,7 @@ def compute_pit_fund_for_dates(
     w_ns = w_dates.values.astype("datetime64[ns]")
     nw = len(w_ns)
     wf_idx = np.searchsorted(avail, w_ns, side="right") - 1
-    # PIT constant-share approximation: data/fundamentals.pkl lacks historical share counts, so
+    # PIT constant-share approximation: data/fundamentals.parquet lacks historical share counts, so
     # price / (NI | Rev | FCF) assumes constant shares; buybacks, dilution, dividends
     # (auto_adjust=True), and ADR FX shifts are an inherent approximation of these PIT multiples.
     pe_proxy = np.full(nw, np.nan, dtype=float)
@@ -1545,8 +1562,8 @@ def compute_balance_sheet_health(
     is_crypto_or_etf: bool = False,
 ) -> dict:
     """
-    Compute plain-English Balance Sheet Health strictly from cached valuations_full.pkl
-    and fundamentals.pkl fields (respecting ADR fx_to_usd scaling).
+    Compute plain-English Balance Sheet Health strictly from cached valuations_full.parquet
+    and fundamentals.parquet fields (respecting ADR fx_to_usd scaling).
     Returns {"status": "Net Cash" | "Healthy" | "High Debt" | "N/A", "detail": str}.
     """
     if is_crypto_or_etf:
@@ -1647,7 +1664,7 @@ def extract_financials_4y(
 ) -> list[dict]:
     """
     Extract up to the last 4 annual financial periods (year, rev, ni, fcf, margin_pct)
-    strictly from cached data/fundamentals.pkl, applying the same ADR fx_to_usd scaling
+    strictly from cached data/fundamentals.parquet, applying the same ADR fx_to_usd scaling
     used by compute_balance_sheet_health.
     """
     grouped = _get_grouped_fundamentals(fund_df)
@@ -2436,8 +2453,8 @@ def build_dca_chart_payload(
 
 
 def _get_history_fetched_dates() -> dict[str, str]:
-    """Return {ticker: 'YYYY-MM-DD'} from cached data/history_metrics.pkl (cached by mtime)."""
-    path = os.path.join(DATA_DIR, "history_metrics.pkl")
+    """Return {ticker: 'YYYY-MM-DD'} from cached data/history_metrics.parquet (cached by mtime)."""
+    path = HISTORY_METRICS_PATH
     if not os.path.exists(path):
         return {}
     try:
@@ -2446,7 +2463,7 @@ def _get_history_fetched_dates() -> dict[str, str]:
         cached = _DEFAULT_DATA_CACHE.get(cache_key)
         if cached is not None and cached[0] == mtime:
             return cached[1]
-        hm = pd.read_pickle(path)
+        hm = read_table(path)
         out: dict[str, str] = {}
         if isinstance(hm, pd.DataFrame) and not hm.empty and "fetched_date" in hm.columns:
             t_col = hm["ticker"] if "ticker" in hm.columns else hm.index
@@ -2467,7 +2484,7 @@ def _resolve_fundamentals_as_of(
     fund_df: pd.DataFrame | None,
     is_crypto_or_etf: bool = False,
 ) -> str | None:
-    """Latest fetched_date from valuations_full.pkl / history_metrics.pkl, falling back to latest fye in fundamentals.pkl."""
+    """Latest fetched_date from valuations_full / history_metrics, falling back to latest fye in fundamentals."""
     if is_crypto_or_etf:
         return None
     dates: list[str] = []

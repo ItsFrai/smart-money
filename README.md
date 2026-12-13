@@ -37,8 +37,16 @@ A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GIC
 ## Running Locally (Live Refresh Mode)
 
 ```bash
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.lock   # exact, hash-checked versions (same as CI)
 python web_app.py
 ```
 
-Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-demand custom ticker lookups. Add custom symbols via `data/custom_tickers.txt` (one ticker per line, optional `,Name,Sector`).
+Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-demand custom ticker lookups. Add custom symbols via `data/custom_tickers.txt` (one ticker per line, optional `,Name,Sector`; letters, digits and `-` only).
+
+`requirements.txt` lists the direct dependencies; `requirements.lock` pins every package with hashes. After changing `requirements.txt`, regenerate the lock with the command at the top of `requirements.lock`.
+
+### Security notes
+
+- The local server only answers requests addressed to `127.0.0.1`/`localhost`, and only accepts same-origin JSON `POST`s, so other websites can't send it commands. With `HOST=0.0.0.0` it runs read-only (watchlists stay in each browser; refreshes have a cooldown).
+- The tracked metadata tables (`data/fundamentals.parquet`, `valuations_full.parquet`, `history_metrics.parquet`) are Parquet, not pickle, because loading a pickle can run code. Read and write them through `data_store.py`.
+- Run the tests with `python -m unittest discover -s tests -t .`
