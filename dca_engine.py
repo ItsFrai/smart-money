@@ -1771,7 +1771,14 @@ def compute_daily_rsi_and_bull_div(
             p1 = pivots[idx_a]
             if (p2 - p1) < 5:
                 continue
-            if seg_l[p2] <= seg_l[p1] * 1.01 and seg_r[p2] >= seg_r[p1] + 2.5:
+            # Ensure p2 is a genuine swing/double low (not a higher low after a deeper washout,
+            # and not already invalidated by a >1% breakdown after p2)
+            span_min = float(np.nanmin(seg_l[p1:]))
+            if (
+                seg_l[p2] <= seg_l[p1] * 1.01
+                and seg_l[p2] <= span_min * 1.01
+                and seg_r[p2] >= seg_r[p1] + 2.5
+            ):
                 bull_div = True
                 break
         if bull_div:
