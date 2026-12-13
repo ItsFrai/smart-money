@@ -21,6 +21,7 @@ import time
 
 from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload
 from news_engine import load_or_fetch_earnings_map
+from market_calendar import holiday_list
 from signal_ledger import summarize_ledger
 from web_app import AppState, BASE_DIR, DATA_DIR, UI_HTML_PATH
 
@@ -165,6 +166,8 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         "ledger": summarize_ledger(),
         "watchlist": state.load_watchlist(),
         "refresh": {"running": False, "message": "Static daily build", "last_finished": state.loaded_at},
+        # NYSE closures so the browser can tell when `as_of` has fallen behind (late-data banner).
+        "market_holidays": holiday_list([time.gmtime().tm_year - 1, time.gmtime().tm_year, time.gmtime().tm_year + 1]),
     }
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 
