@@ -74,25 +74,53 @@ def _safe_int(val: Any) -> int | None:
     return int(round(f)) if f is not None else None
 
 
+class LedgerReadError(RuntimeError):
+    """The ledger file exists but cannot be read safely. Never treat this as an empty ledger."""
+
+
+class LedgerShrinkError(RuntimeError):
+    """A save would leave fewer rows than the ledger already holds."""
+
+
+# Columns a readable ledger must already have; later columns may be added as NaN.
+_LEDGER_KEY_COLUMNS = ("entry_date", "ticker")
+
+
 def _load_ledger_df(path: str = LEDGER_PATH) -> pd.DataFrame:
-    if os.path.exists(path) and os.path.getsize(path) > 0:
-        try:
-            df = pd.read_csv(path, dtype={"entry_date": str, "ticker": str, "dca_zone": str, "bear_state": str, "status": str})
-            for col in LEDGER_COLUMNS:
-                if col not in df.columns:
-                    df[col] = np.nan
-            return df[LEDGER_COLUMNS].copy()
-        except Exception:
-            pass
-    return pd.DataFrame(columns=LEDGER_COLUMNS)
+    """
+    Load the ledger. A missing or empty file is a new, empty ledger. Any file that exists
+    but cannot be parsed raises LedgerReadError, so a bad line can never be mistaken for
+    "no signals yet" and saved over the real history.
+    """
+    if not os.path.exists(path) or os.path.getsize(path) == 0:
+        return pd.DataFrame(columns=LEDGER_COLUMNS)
+    try:
+        df = pd.read_csv(path, dtype={"entry_date": str, "ticker": str, "dca_zone": str, "bear_state": str, "status": str})
+    except Exception as e:
+        raise LedgerReadError(f"Cannot read signal ledger {path}: {e}. Fix the file by hand; it was not changed.") from e
+    missing = [c for c in _LEDGER_KEY_COLUMNS if c not in df.columns]
+    if missing:
+        raise LedgerReadError(f"Signal ledger {path} is missing columns {missing}; it was not changed.")
+    for col in LEDGER_COLUMNS:
+        if col not in df.columns:
+            df[col] = np.nan
+    return df[LEDGER_COLUMNS].copy()
 
 
-def _save_ledger_df(df: pd.DataFrame, path: str = LEDGER_PATH) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def _save_ledger_df(df: pd.DataFrame, path: str = LEDGER_PATH, min_rows: int = 0) -> None:
+    """
+    Write the ledger atomically (temp file, then rename), refusing to drop rows.
+    `min_rows` is the row count that was loaded; saving fewer raises LedgerShrinkError.
+    """
+    if len(df) < min_rows:
+        raise LedgerShrinkError(f"Refusing to save signal ledger with {len(df)} rows; it held {min_rows}.")
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     out = df[LEDGER_COLUMNS].copy()
     if not out.empty:
         out = out.sort_values(["entry_date", "conviction", "ticker"], ascending=[True, False, True]).reset_index(drop=True)
-    out.to_csv(path, index=False)
+    tmp_path = f"{path}.tmp"
+    out.to_csv(tmp_path, index=False)
+    os.replace(tmp_path, path)
 
 
 def _backfill_forward_returns(
@@ -264,6 +292,7 @@ def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
     spy_entry = round(float(spy_s.reindex(s_close.index).ffill().iloc[-1]), 2) if not spy_s.empty else None
 
     df = _load_ledger_df(path)
+    rows_loaded = len(df)
 
     # Track the most recent logged trading-day index per ticker for 20-trading-day deduplication
     last_logged_pos: dict[str, int] = {}
@@ -333,7 +362,7 @@ def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
         df = pd.concat([df, pd.DataFrame(new_rows, columns=LEDGER_COLUMNS)], ignore_index=True)
 
     updated_fwd = _backfill_forward_returns(df, s_close, spy_s)
-    _save_ledger_df(df, path)
+    _save_ledger_df(df, path, min_rows=rows_loaded)
 
     return {
         "entry_date": entry_date_str,
@@ -343,6 +372,22 @@ def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
         "total": len(df),
         "added_tickers": [r["ticker"] for r in new_rows],
     }
+
+
+def missing_from_ledger(previous_csv: str, path: str = LEDGER_PATH) -> list[str]:
+    """
+    Return the "entry_date ticker" keys present in `previous_csv` (the committed ledger text)
+    but absent from the ledger at `path`. An empty list means no past signal was lost.
+    Used by CI before it commits the refreshed ledger.
+    """
+    import io
+
+    if not previous_csv.strip():
+        return []
+    prev = pd.read_csv(io.StringIO(previous_csv), dtype=str)
+    cur = _load_ledger_df(path)
+    have = set(zip(cur["entry_date"].astype(str), cur["ticker"].astype(str)))
+    return [f"{d} {t}" for d, t in zip(prev["entry_date"].astype(str), prev["ticker"].astype(str)) if (d, t) not in have]
 
 
 def summarize_ledger(path: str = LEDGER_PATH) -> dict[str, Any]:
