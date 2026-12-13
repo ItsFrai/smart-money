@@ -18,12 +18,12 @@ import json
 import os
 import subprocess
 import sys
-import webbrowser
 import numpy as np
 import pandas as pd
 import yfinance as yf
 
 from backtest_engine import compute_rsi, compute_sma
+from dca_engine import EXTRA_SECTOR_OVERRIDES, compute_balance_sheet_health, compute_dilution_warning
 from fetch_valuations import load_or_fetch_full_valuations
 from sniper_backtest import build_point_in_time_fundamentals
 
@@ -267,858 +267,6 @@ def compute_historical_self_bands(
     return bands
 
 
-def build_dashboard_html(payload: dict, standalone_local: bool = True) -> str:
-    """
-    Build Unslop-crafted interactive HTML dashboard.
-    Direction: Quiet, exact, skeptical institutional desk ledger.
-    4px spacing grid, quiet graphite chrome, sentence case, tabular mono figures,
-    two focused visual moments (interactive 9m chart + 4Y historical valuation band).
-    """
-    data_json = json.dumps(payload, separators=(",", ":"))
-    if standalone_local:
-        theme_css = """
-        :root {
-          --bg: #141415;
-          --surface: #0f0f10;
-          --card: #19191b;
-          --raised: #232325;
-          --border: rgba(237, 237, 237, 0.08);
-          --border-strong: rgba(237, 237, 237, 0.15);
-          --fg: #ededed;
-          --fg-2: #a1a1a6;
-          --fg-3: #85858b;
-          --accent: #d4a359;
-          --pos: #4cc38a;
-          --neg: #e5484d;
-          --warn: #e5a93b;
-          --top-hl: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-          --grid-line: rgba(237, 237, 237, 0.07);
-        }
-        """
-        fonts_tag = """<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">"""
-        tailwind_tag = ""
-    else:
-        theme_css = """
-        :root {
-          --bg: var(--background);
-          --surface: color-mix(in srgb, var(--foreground) 3%, var(--card));
-          --card: var(--card);
-          --raised: color-mix(in srgb, var(--primary) 10%, var(--card));
-          --border: var(--border);
-          --border-strong: var(--card-border);
-          --fg: var(--foreground);
-          --fg-2: var(--muted-foreground);
-          --fg-3: var(--muted-foreground);
-          --accent: var(--primary);
-          --pos: var(--success);
-          --neg: var(--error);
-          --warn: var(--warning);
-          --top-hl: inset 0 1px 0 color-mix(in srgb, var(--foreground) 8%, transparent);
-          --grid-line: var(--border);
-        }
-        """
-        fonts_tag = ""
-        tailwind_tag = '<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>'
-
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Smart Money Screener — {payload['macro']['as_of']}</title>
-{fonts_tag}
-{tailwind_tag}
-<style>
-{theme_css}
-*, *::before, *::after {{ box-sizing: border-box; }}
-html, body {{ margin: 0; padding: 0; background: var(--bg); color: var(--fg); }}
-body {{
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 400;
-  -webkit-font-smoothing: antialiased;
-}}
-.mono {{ font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }}
-.num {{ font-variant-numeric: tabular-nums; text-align: right; }}
-.ease {{ transition: color 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }}
-
-.shell {{ max-width: 1520px; margin: 0 auto; padding: 24px; }}
-
-/* Top bar */
-.topbar {{
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 16px; min-height: 44px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
-}}
-.brand {{ display: flex; align-items: center; gap: 12px; }}
-.brand-mark {{
-  width: 24px; height: 24px; border-radius: 6px; background: var(--card); border: 1px solid var(--border-strong);
-  display: grid; place-items: center; color: var(--accent);
-}}
-.brand-title {{ font-size: 18px; line-height: 24px; font-weight: 500; margin: 0; letter-spacing: 0; }}
-.brand-meta {{ font-size: 12px; line-height: 16px; color: var(--fg-3); margin-top: 2px; }}
-
-.top-actions {{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }}
-.regime-tag {{
-  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
-  border-radius: 8px; background: var(--card); border: 1px solid var(--border);
-  font-size: 13px; color: var(--fg);
-}}
-.dot {{ width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }}
-.dot-pos {{ background: var(--pos); }}
-.dot-warn {{ background: var(--warn); }}
-.dot-neg {{ background: var(--neg); }}
-.dot-muted {{ background: var(--fg-3); }}
-
-.btn-quiet {{
-  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
-  border-radius: 8px; background: var(--card); border: 1px solid var(--border);
-  color: var(--fg-2); font-size: 13px; font-family: inherit; cursor: pointer;
-}}
-.btn-quiet:hover {{ background: var(--raised); color: var(--fg); border-color: var(--border-strong); }}
-.btn-quiet:focus-visible, input:focus-visible, select:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
-
-/* Macro strip */
-.macro-section {{ margin-top: 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }}
-@media (max-width: 960px) {{ .macro-section {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
-.stat-card {{
-  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-  padding: 16px 20px; display: flex; flex-direction: column; gap: 8px;
-}}
-.stat-lbl {{ font-size: 12px; line-height: 16px; color: var(--fg-3); }}
-.stat-val {{ font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; }}
-.stat-sub {{ font-size: 12px; line-height: 16px; color: var(--fg-2); }}
-
-.desk-note {{
-  margin-top: 12px; padding: 12px 16px; border-radius: 8px; background: var(--card);
-  border: 1px solid var(--border); font-size: 13px; line-height: 20px; color: var(--fg-2);
-  display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-}}
-
-/* Collapsible Validation Proof Drawer */
-.proof-drawer {{
-  margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-  padding: 20px; display: none;
-}}
-.proof-drawer.open {{ display: block; }}
-.proof-head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }}
-.proof-title {{ font-size: 15px; font-weight: 500; margin: 0; }}
-.proof-sub {{ font-size: 12px; color: var(--fg-3); }}
-
-/* Toolbar */
-.toolbar {{
-  margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-}}
-.search-wrap {{
-  position: relative; flex: 1; min-width: 220px; max-width: 340px;
-}}
-.search-icon {{
-  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
-  color: var(--fg-3); pointer-events: none; display: flex;
-}}
-.search-input {{
-  width: 100%; height: 36px; padding: 0 36px 0 36px; border-radius: 8px;
-  background: var(--card); border: 1px solid var(--border); color: var(--fg);
-  font-size: 13px; font-family: inherit;
-}}
-.search-input::placeholder {{ color: var(--fg-3); }}
-.keycap {{
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  height: 20px; min-width: 20px; padding: 0 6px; border-radius: 4px;
-  border: 1px solid var(--border-strong); background: var(--raised);
-  color: var(--fg-3); font-size: 11px; line-height: 18px; text-align: center;
-  pointer-events: none;
-}}
-.ctrl-select {{
-  height: 36px; padding: 0 12px; border-radius: 8px;
-  background: var(--card); border: 1px solid var(--border); color: var(--fg);
-  font-size: 13px; font-family: inherit; cursor: pointer;
-}}
-.toggle-chip {{
-  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px;
-  border-radius: 8px; background: var(--card); border: 1px solid var(--border);
-  font-size: 13px; color: var(--fg-2); cursor: pointer; user-select: none;
-}}
-.toggle-chip input {{ accent-color: var(--accent); margin: 0; cursor: pointer; }}
-.toggle-chip.checked {{ color: var(--fg); border-color: var(--border-strong); }}
-.result-meta {{ margin-left: auto; font-size: 12px; color: var(--fg-3); }}
-
-/* Main Split Workspace */
-.workspace {{
-  margin-top: 16px; display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(380px, 1fr);
-  gap: 16px; align-items: start;
-}}
-@media (max-width: 1120px) {{ .workspace {{ grid-template-columns: 1fr; }} }}
-
-.panel {{
-  background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
-}}
-.tbl-scroll {{ overflow-x: auto; }}
-table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
-thead th {{
-  text-align: left; height: 40px; padding: 0 12px; border-bottom: 1px solid var(--border);
-  color: var(--fg-3); font-weight: 400; font-size: 12px; white-space: nowrap;
-  cursor: pointer; user-select: none;
-}}
-thead th.num {{ text-align: right; }}
-thead th:hover {{ color: var(--fg); }}
-thead th.sorted {{ color: var(--fg); font-weight: 500; }}
-
-tbody td {{
-  height: 44px; padding: 0 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
-  color: var(--fg);
-}}
-tbody tr:last-child td {{ border-bottom: none; }}
-tbody tr.row-item {{ cursor: pointer; }}
-tbody tr.row-item:hover td {{ background: rgba(237, 237, 237, 0.03); }}
-tbody tr.row-item.active td {{
-  background: var(--raised);
-  box-shadow: var(--top-hl);
-}}
-tbody tr.row-item.active td:first-child {{
-  box-shadow: inset 2px 0 0 var(--accent), var(--top-hl);
-}}
-
-.tkr-cell {{ display: flex; flex-direction: column; justify-content: center; gap: 2px; }}
-.tkr-sym {{ font-weight: 600; font-size: 13px; line-height: 16px; color: var(--fg); display: flex; align-items: center; gap: 6px; }}
-.tkr-sub {{ font-size: 11px; line-height: 14px; color: var(--fg-3); max-width: 160px; overflow: hidden; text-overflow: ellipsis; }}
-
-.zone-cell {{ display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-2); }}
-.flag-mark {{ font-size: 11px; color: var(--neg); font-weight: 400; }}
-.pos {{ color: var(--pos); }}
-.neg {{ color: var(--neg); }}
-.warn {{ color: var(--warn); }}
-.muted {{ color: var(--fg-3); }}
-.sec-txt {{ color: var(--fg-2); }}
-
-/* Sticky Inspector Panel */
-.inspector {{
-  position: sticky; top: 20px; padding: 20px;
-}}
-.insp-head {{
-  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-  padding-bottom: 16px; border-bottom: 1px solid var(--border);
-}}
-.insp-ticker {{ font-size: 24px; line-height: 28px; font-weight: 500; display: flex; align-items: baseline; gap: 12px; }}
-.insp-price {{ font-size: 18px; color: var(--fg-2); font-weight: 400; }}
-.insp-sub {{ font-size: 12px; line-height: 16px; color: var(--fg-3); margin-top: 4px; }}
-.insp-score-box {{ text-align: right; }}
-.insp-score-lbl {{ font-size: 11px; color: var(--fg-3); }}
-.insp-score-val {{ font-size: 20px; line-height: 24px; font-weight: 500; color: var(--accent); }}
-
-/* Moment 1: Chart */
-.moment-block {{ margin-top: 16px; }}
-.moment-head {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }}
-.moment-title {{ font-size: 12px; color: var(--fg-2); font-weight: 500; }}
-.moment-legend {{ display: flex; gap: 12px; font-size: 11px; color: var(--fg-3); }}
-.chart-box {{
-  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-  padding: 12px 12px 8px 12px; position: relative;
-}}
-.chart-readout {{
-  position: absolute; top: 8px; left: 12px; font-size: 11px; color: var(--fg-2);
-  pointer-events: none;
-}}
-
-/* Moment 2: 4Y Valuation Band Gauge */
-.band-box {{
-  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px;
-}}
-.band-track-wrap {{ position: relative; height: 28px; margin: 12px 0 8px 0; }}
-.band-rail {{
-  position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 4px;
-  background: var(--border-strong);
-}}
-.band-iqr {{
-  position: absolute; top: 12px; height: 4px; border-radius: 4px;
-  background: rgba(212, 163, 89, 0.35);
-}}
-.band-tick {{
-  position: absolute; top: 6px; width: 2px; height: 16px; background: var(--fg-3); transform: translateX(-50%);
-}}
-.band-peer {{
-  position: absolute; top: 5px; width: 2px; height: 18px; background: var(--fg-2); transform: translateX(-50%);
-}}
-.band-dot {{
-  position: absolute; top: 8px; width: 12px; height: 12px; border-radius: 999px;
-  background: var(--accent); border: 2px solid var(--surface); transform: translateX(-50%);
-}}
-.band-scale {{ display: flex; justify-content: space-between; font-size: 11px; color: var(--fg-3); }}
-
-/* 4-cell Metric Grid */
-.kv-grid {{
-  margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-}}
-.kv-card {{
-  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-  padding: 12px; display: flex; flex-direction: column; gap: 4px;
-}}
-.kv-lbl {{ font-size: 11px; line-height: 14px; color: var(--fg-3); }}
-.kv-val {{ font-size: 15px; line-height: 20px; font-weight: 500; }}
-.kv-sub {{ font-size: 12px; line-height: 16px; color: var(--fg-2); }}
-
-/* Research Checklist */
-.check-list {{
-  margin: 16px 0 0 0; padding: 16px 0 0 0; list-style: none;
-  border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
-}}
-.check-item {{
-  display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: start;
-  font-size: 12px; line-height: 18px; color: var(--fg-2);
-}}
-.check-item strong {{ color: var(--fg); font-weight: 500; }}
-
-.foot-credit {{
-  margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);
-  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-  font-size: 12px; color: var(--fg-3);
-}}
-</style>
-</head>
-<body>
-<div class="shell">
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
-      </div>
-      <div>
-        <h1 class="brand-title">Smart Money Screener</h1>
-        <div class="brand-meta mono" id="headerMeta"></div>
-      </div>
-    </div>
-    <div class="top-actions">
-      <div class="regime-tag" id="regimeTag"></div>
-      <button type="button" class="btn-quiet ease" id="btnProof" aria-expanded="false">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-        <span>Factor backtest</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- Macro Strip (4 compact number-only stat cards) -->
-  <section class="macro-section" id="macroCards" aria-label="Macro market snapshot"></section>
-  <div class="desk-note" id="deskNote"></div>
-
-  <!-- Collapsible Point-in-Time Factor Backtest Drawer -->
-  <section class="proof-drawer" id="proofDrawer" aria-label="Point-in-time factor validation"></section>
-
-  <!-- Filter Toolbar -->
-  <section class="toolbar" aria-label="Screener filters">
-    <div class="search-wrap">
-      <span class="search-icon" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      </span>
-      <input id="qSearch" class="search-input ease" type="text" placeholder="Search ticker or industry" autocomplete="off" />
-      <span class="keycap mono">/</span>
-    </div>
-    <select id="sectorSel" class="ctrl-select ease" aria-label="Filter by sector"><option value="ALL">All sectors</option></select>
-    <select id="zoneSel" class="ctrl-select ease" aria-label="Filter by support zone">
-      <option value="ALL">All technical zones</option>
-      <option value="SUPPORT">At or approaching support</option>
-      <option value="OVERSOLD">Oversold (RSI &lt; 40)</option>
-      <option value="MA200">Near 200d average</option>
-    </select>
-    <label class="toggle-chip ease checked" id="lblCyc"><input id="hideCyc" type="checkbox" checked /><span>Hide cyclical traps</span></label>
-    <label class="toggle-chip ease checked" id="lblVal"><input id="hideVal" type="checkbox" checked /><span>Hide balance-sheet traps</span></label>
-    <label class="toggle-chip ease" id="lblPeers"><input id="peersOnly" type="checkbox" /><span>Cheaper than peers</span></label>
-    <span class="result-meta mono" id="countMeta"></span>
-  </section>
-
-  <!-- Main Workspace -->
-  <main class="workspace">
-    <div class="panel">
-      <div class="tbl-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th data-k="ticker">Ticker</th>
-              <th class="num" data-k="price">Price</th>
-              <th class="num" data-k="off_52wh">52w draw</th>
-              <th class="num" data-k="fwd_pe">Fwd P/E</th>
-              <th class="num" data-k="vs_peers_pe">vs Peers</th>
-              <th class="num" data-k="vs_self_val">vs 4Y self</th>
-              <th class="num" data-k="fcf_yield">FCF yield</th>
-              <th class="num" data-k="net_debt_ebitda">Debt/EB</th>
-              <th class="num" data-k="rev_gr">Rev gr</th>
-              <th data-k="zone">Support zone</th>
-              <th class="num sorted" data-k="score">Score</th>
-            </tr>
-          </thead>
-          <tbody id="rowsBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <aside class="panel inspector" id="detailPane" aria-label="Selected stock inspector"></aside>
-  </main>
-
-  <footer class="foot-credit">
-    <span>Full-universe S&amp;P 500 + 10 growth leaders peer medians · Point-in-time lagged annual financials · Use arrows ↑ ↓ to step rows</span>
-    <span class="mono">UI craft guided by unslop (CC BY 4.0)</span>
-  </footer>
-</div>
-
-<script>
-const PAYLOAD = {data_json};
-let sortKey = 'score';
-let sortDir = -1;
-let filteredRows = [];
-let selectedTicker = null;
-
-const fmtNum = (v, suffix = '', dec = 1) => (v === null || v === undefined || Number.isNaN(v)) ? '—' : `${{Number(v).toFixed(dec)}}${{suffix}}`;
-const fmtPct = (v, sign = false, dec = 1) => (v === null || v === undefined || Number.isNaN(v)) ? '—' : `${{sign && v > 0 ? '+' : ''}}${{Number(v).toFixed(dec)}}%`;
-const fmtIntPct = (v, sign = false) => (v === null || v === undefined || Number.isNaN(v)) ? '—' : `${{sign && v > 0 ? '+' : ''}}${{Math.round(Number(v))}}%`;
-
-function renderHeaderAndMacro() {{
-  const m = PAYLOAD.macro;
-  const u = PAYLOAD.universe;
-  document.getElementById('headerMeta').textContent = `${{u.total_scanned}} stocks scanned · ${{u.peer_groups}} peer groups · As of ${{m.as_of}}`;
-
-  const dotCls = m.tone === 'positive' ? 'dot-pos' : (m.tone === 'caution' ? 'dot-warn' : 'dot-neg');
-  document.getElementById('regimeTag').innerHTML = `<span class="dot ${{dotCls}}"></span><span>${{m.regime}}</span>`;
-
-  const cards = [
-    {{ lbl: 'SPY close', val: `$${{m.spy_px.toFixed(2)}}`, sub: `${{fmtPct(m.spy_vs200, true)}} vs 200d · ${{fmtPct(m.spy_dd)}} vs 52w high`, cls: m.spy_vs200 >= 0 ? 'pos' : 'neg' }},
-    {{ lbl: 'QQQ close', val: `$${{m.qqq_px.toFixed(2)}}`, sub: `${{fmtPct(m.qqq_vs200, true)}} vs 200d · ${{fmtPct(m.qqq_dd)}} vs 52w high`, cls: m.qqq_vs200 >= 0 ? 'pos' : 'neg' }},
-    {{ lbl: 'S&P breadth above 200d', val: `${{m.breadth_200.toFixed(1)}}%`, sub: `${{m.pct_bear.toFixed(1)}}% of stocks down 20% or more`, cls: m.breadth_200 >= 55 ? 'pos' : 'warn' }},
-    {{ lbl: '3-month Treasury yield', val: `${{m.tbill.toFixed(2)}}%`, sub: 'Risk-free hurdle for free cash flow yield', cls: 'sec-txt' }},
-  ];
-  document.getElementById('macroCards').innerHTML = cards.map(c => `
-    <div class="stat-card">
-      <div class="stat-lbl">${{c.lbl}}</div>
-      <div class="stat-val mono">${{c.val}}</div>
-      <div class="stat-sub mono"><span class="${{c.cls}}">${{c.sub.split(' · ')[0]}}</span>${{c.sub.includes(' · ') ? ' · ' + c.sub.split(' · ')[1] : ''}}</div>
-    </div>
-  `).join('');
-
-  document.getElementById('deskNote').innerHTML = `
-    <span>${{m.guidance}}</span>
-    <span class="mono muted">${{u.passed_gate}} discounted quality candidates · ${{u.clean_count}} clean · ${{u.cyc_count}} cyclical traps · ${{u.val_count}} balance-sheet traps</span>
-  `;
-
-  // Render Validation Proof Drawer
-  const val = PAYLOAD.validation;
-  const drawer = document.getElementById('proofDrawer');
-  if (!val || !val.cohorts || !val.cohorts.length) {{
-    drawer.innerHTML = `<div class="proof-sub">Validation summary not generated yet. Run validate_screener.py to compute point-in-time cohort returns.</div>`;
-  }} else {{
-    const rowsHtml = val.cohorts.map((c, idx) => `
-      <tr style="${{idx === 0 ? 'background: var(--raised);' : ''}}">
-        <td style="font-weight:${{idx === 0 ? 500 : 400}};">${{c.cohort}}</td>
-        <td class="num mono muted">${{c.n}}</td>
-        <td class="num mono ${{c.avg_6m >= val.spy_avg_6m ? 'pos' : 'sec-txt'}}">${{fmtPct(c.avg_6m, true)}}</td>
-        <td class="num mono ${{c.alpha_6m >= 0 ? 'pos' : 'neg'}}">${{fmtPct(c.alpha_6m, true)}}</td>
-        <td class="num mono">${{fmtPct(c.win_6m)}}</td>
-        <td class="num mono ${{c.avg_12m !== null && c.avg_12m >= val.spy_avg_12m ? 'pos' : 'sec-txt'}}">${{fmtPct(c.avg_12m, true)}}</td>
-        <td class="num mono ${{c.alpha_12m !== null && c.alpha_12m >= 0 ? 'pos' : 'neg'}}">${{fmtPct(c.alpha_12m, true)}}</td>
-      </tr>
-    `).join('');
-    drawer.innerHTML = `
-      <div class="proof-head">
-        <h2 class="proof-title">Point-in-time factor validation (${{val.window}})</h2>
-        <div class="proof-sub mono">${{val.months_tested}} monthly snapshots · SPY benchmark: ${{fmtPct(val.spy_avg_6m, true)}} avg 6m · ${{fmtPct(val.spy_avg_12m, true)}} avg 12m</div>
-      </div>
-      <div class="tbl-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Cohort (lagged +65d annual financials, zero lookahead)</th>
-              <th class="num">Signals</th>
-              <th class="num">Avg 6m</th>
-              <th class="num">6m vs SPY</th>
-              <th class="num">6m win rate</th>
-              <th class="num">Avg 12m</th>
-              <th class="num">12m vs SPY</th>
-            </tr>
-          </thead>
-          <tbody>${{rowsHtml}}</tbody>
-        </table>
-      </div>
-    `;
-  }}
-}}
-
-function initControls() {{
-  const sectors = [...new Set(PAYLOAD.stocks.map(s => s.sector))].sort();
-  const sel = document.getElementById('sectorSel');
-  sectors.forEach(s => {{
-    const o = document.createElement('option');
-    o.value = s; o.textContent = s; sel.appendChild(o);
-  }});
-
-  const syncChip = (id, lbl) => {{
-    document.getElementById(lbl).classList.toggle('checked', document.getElementById(id).checked);
-  }};
-
-  ['qSearch', 'sectorSel', 'zoneSel', 'hideCyc', 'hideVal', 'peersOnly'].forEach(id => {{
-    document.getElementById(id).addEventListener('input', () => {{
-      syncChip('hideCyc', 'lblCyc');
-      syncChip('hideVal', 'lblVal');
-      syncChip('peersOnly', 'lblPeers');
-      renderTable();
-    }});
-  }});
-
-  document.querySelectorAll('thead th[data-k]').forEach(th => {{
-    th.addEventListener('click', () => {{
-      const k = th.dataset.k;
-      if (sortKey === k) sortDir *= -1;
-      else {{
-        sortKey = k;
-        sortDir = ['ticker', 'zone', 'fwd_pe', 'vs_peers_pe', 'vs_self_val', 'off_52wh', 'net_debt_ebitda'].includes(k) ? 1 : -1;
-      }}
-      document.querySelectorAll('thead th').forEach(x => x.classList.remove('sorted'));
-      th.classList.add('sorted');
-      renderTable();
-    }});
-  }});
-
-  const btnProof = document.getElementById('btnProof');
-  btnProof.addEventListener('click', () => {{
-    const open = document.getElementById('proofDrawer').classList.toggle('open');
-    btnProof.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }});
-
-  // Keyboard shortcuts: / focuses search, ArrowUp/ArrowDown steps selected stock
-  document.addEventListener('keydown', (e) => {{
-    const activeEl = document.activeElement;
-    const typing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT');
-    if (e.key === '/' && !typing) {{
-      e.preventDefault();
-      document.getElementById('qSearch').focus();
-    }} else if (e.key === 'Escape' && typing) {{
-      activeEl.blur();
-    }} else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !typing && filteredRows.length) {{
-      e.preventDefault();
-      const idx = filteredRows.findIndex(r => r.ticker === selectedTicker);
-      const next = e.key === 'ArrowDown' ? Math.min(filteredRows.length - 1, idx + 1) : Math.max(0, idx - 1);
-      selectStock(filteredRows[next].ticker);
-    }}
-  }});
-}}
-
-function zoneDotClass(zone) {{
-  if (zone.startsWith('At support') || zone.startsWith('Approaching')) return 'dot-pos';
-  if (zone.startsWith('Oversold') || zone.startsWith('At 200d')) return 'dot-warn';
-  return 'dot-muted';
-}}
-
-function renderTable() {{
-  const q = document.getElementById('qSearch').value.trim().toLowerCase();
-  const sec = document.getElementById('sectorSel').value;
-  const zn = document.getElementById('zoneSel').value;
-  const hideCyc = document.getElementById('hideCyc').checked;
-  const hideVal = document.getElementById('hideVal').checked;
-  const peersOnly = document.getElementById('peersOnly').checked;
-
-  filteredRows = PAYLOAD.stocks.filter(s => {{
-    if (hideCyc && s.cyclical_trap) return false;
-    if (hideVal && s.value_trap) return false;
-    if (sec !== 'ALL' && s.sector !== sec) return false;
-    if (peersOnly && (s.vs_peers_pe === null || s.vs_peers_pe >= 0)) return false;
-    if (zn === 'SUPPORT' && !(s.zone.startsWith('At support') || s.zone.startsWith('Approaching'))) return false;
-    if (zn === 'OVERSOLD' && !(s.rsi14 !== null && s.rsi14 < 40)) return false;
-    if (zn === 'MA200' && !s.zone.includes('200d')) return false;
-    if (q) {{
-      const hay = `${{s.ticker}} ${{s.short_name}} ${{s.sector}} ${{s.industry}}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }}
-    return true;
-  }});
-
-  filteredRows.sort((a, b) => {{
-    const va = a[sortKey], vb = b[sortKey];
-    if (va === null || va === undefined) return 1;
-    if (vb === null || vb === undefined) return -1;
-    if (typeof va === 'string') return va.localeCompare(vb) * sortDir;
-    return (va - vb) * sortDir;
-  }});
-
-  document.getElementById('countMeta').textContent = `${{filteredRows.length}} of ${{PAYLOAD.stocks.length}} shown`;
-
-  const body = document.getElementById('rowsBody');
-  if (!filteredRows.length) {{
-    body.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:32px; color:var(--fg-3);">No stocks match the current filters</td></tr>`;
-    return;
-  }}
-
-  if (!selectedTicker || !filteredRows.some(r => r.ticker === selectedTicker)) {{
-    selectedTicker = filteredRows[0].ticker;
-  }}
-
-  body.innerHTML = filteredRows.map(s => {{
-    const peerCls = s.vs_peers_pe === null ? 'muted' : (s.vs_peers_pe <= -10 ? 'pos' : (s.vs_peers_pe > 15 ? 'neg' : 'sec-txt'));
-    const selfCls = s.vs_self_val === null ? 'muted' : (s.vs_self_val <= -15 ? 'pos' : (s.vs_self_val > 15 ? 'neg' : 'sec-txt'));
-    const fcfCls = s.fcf_yield === null ? 'muted' : (s.fcf_yield >= 5 ? 'pos' : (s.fcf_yield < 0 ? 'neg' : 'sec-txt'));
-    const debtCls = s.net_debt_ebitda === null ? 'muted' : (s.net_debt_ebitda > 3.5 ? 'neg' : (s.net_debt_ebitda < 1.5 ? 'pos' : 'sec-txt'));
-    const flagTxt = s.cyclical_trap ? '<span class="flag-mark mono">cyc</span>' : (s.value_trap ? '<span class="flag-mark mono">trap</span>' : '');
-    return `
-      <tr class="row-item ease ${{s.ticker === selectedTicker ? 'active' : ''}}" data-t="${{s.ticker}}">
-        <td>
-          <div class="tkr-cell">
-            <span class="tkr-sym">${{s.ticker}} ${{flagTxt}}</span>
-            <span class="tkr-sub">${{s.industry || s.sector}}</span>
-          </div>
-        </td>
-        <td class="num mono">$${{s.price.toFixed(2)}}</td>
-        <td class="num mono sec-txt">${{fmtPct(s.off_52wh, false, 0)}}</td>
-        <td class="num mono">${{fmtNum(s.fwd_pe, 'x')}}</td>
-        <td class="num mono ${{peerCls}}">${{fmtIntPct(s.vs_peers_pe, true)}}</td>
-        <td class="num mono ${{selfCls}}">${{fmtIntPct(s.vs_self_val, true)}}</td>
-        <td class="num mono ${{fcfCls}}">${{fmtPct(s.fcf_yield)}}</td>
-        <td class="num mono ${{debtCls}}">${{s.is_fin ? 'Fin' : fmtNum(s.net_debt_ebitda, 'x')}}</td>
-        <td class="num mono ${{s.rev_gr >= 15 ? 'pos' : 'sec-txt'}}">${{fmtIntPct(s.rev_gr, true)}}</td>
-        <td><span class="zone-cell"><span class="dot ${{zoneDotClass(s.zone)}}"></span><span>${{s.zone}}</span></span></td>
-        <td class="num mono" style="font-weight:500;">${{s.score.toFixed(1)}}</td>
-      </tr>
-    `;
-  }}).join('');
-
-  body.querySelectorAll('tr.row-item').forEach(tr => {{
-    tr.addEventListener('click', () => selectStock(tr.dataset.t));
-  }});
-
-  renderDetail(filteredRows.find(r => r.ticker === selectedTicker) || filteredRows[0]);
-}}
-
-function selectStock(ticker) {{
-  selectedTicker = ticker;
-  document.querySelectorAll('#rowsBody tr.row-item').forEach(tr => {{
-    tr.classList.toggle('active', tr.dataset.t === ticker);
-  }});
-  const s = filteredRows.find(r => r.ticker === ticker);
-  if (s) renderDetail(s);
-}}
-
-function drawPriceChart(s) {{
-  const pts = s.chart || [];
-  const dates = s.chart_dates || [];
-  if (pts.length < 3) return '<div class="muted" style="padding:24px; text-align:center;">Insufficient price history</div>';
-
-  const W = 420, H = 176, padL = 12, padR = 48, padT = 24, padB = 22;
-  const refs = [s.supp_6m, s.sma200].filter(v => v !== null && v !== undefined);
-  const minV = Math.min(...pts, ...refs) * 0.97;
-  const maxV = Math.max(...pts, ...refs) * 1.03;
-  const span = Math.max(0.01, maxV - minV);
-  const xAt = i => padL + (i / (pts.length - 1)) * (W - padL - padR);
-  const yAt = v => padT + (1 - (v - minV) / span) * (H - padT - padB);
-
-  const lineD = pts.map((v, i) => `${{i === 0 ? 'M' : 'L'}}${{xAt(i).toFixed(1)}},${{yAt(v).toFixed(1)}}`).join(' ');
-  const areaD = `${{lineD}} L${{xAt(pts.length - 1).toFixed(1)}},${{(H - padB).toFixed(1)}} L${{padL}},${{(H - padB).toFixed(1)}} Z`;
-
-  // 3 clean horizontal grid lines
-  const gridTicks = [minV + span * 0.15, minV + span * 0.5, minV + span * 0.85];
-  const gridSvg = gridTicks.map(v => {{
-    const y = yAt(v).toFixed(1);
-    return `<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="var(--grid-line)" stroke-width="1"/>
-            <text x="${{W - padR + 6}}" y="${{(Number(y) + 3).toFixed(1)}}" fill="var(--fg-3)" font-size="10" class="mono">$${{v.toFixed(0)}}</text>`;
-  }}).join('');
-
-  const suppY = s.supp_6m ? yAt(s.supp_6m) : null;
-  const smaY = s.sma200 ? yAt(s.sma200) : null;
-  const lastX = xAt(pts.length - 1).toFixed(1);
-  const lastY = yAt(pts[pts.length - 1]).toFixed(1);
-
-  return `
-    <div class="chart-box" id="chartWrap">
-      <div class="chart-readout mono" id="chartReadout">${{s.ticker}} · 9m close $${{s.price.toFixed(2)}}</div>
-      <svg id="priceSvg" viewBox="0 0 ${{W}} ${{H}}" style="width:100%; height:176px; display:block; cursor:crosshair;">
-        <defs>
-          <linearGradient id="priceFade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.18"/>
-            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0"/>
-          </linearGradient>
-        </defs>
-        ${{gridSvg}}
-        ${{smaY !== null ? `<line x1="${{padL}}" y1="${{smaY.toFixed(1)}}" x2="${{W - padR}}" y2="${{smaY.toFixed(1)}}" stroke="var(--fg-3)" stroke-dasharray="3 3" stroke-width="1"/>` : ''}}
-        ${{suppY !== null ? `<line x1="${{padL}}" y1="${{suppY.toFixed(1)}}" x2="${{W - padR}}" y2="${{suppY.toFixed(1)}}" stroke="var(--pos)" stroke-dasharray="4 3" stroke-width="1.2" opacity="0.85"/>` : ''}}
-        <path d="${{areaD}}" fill="url(#priceFade)"/>
-        <path d="${{lineD}}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-        <circle id="hoverDot" cx="${{lastX}}" cy="${{lastY}}" r="3.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"/>
-        <line id="hoverGuide" x1="${{lastX}}" y1="${{padT}}" x2="${{lastX}}" y2="${{H - padB}}" stroke="var(--border-strong)" stroke-width="1" opacity="0"/>
-        <text x="${{padL}}" y="${{H - 5}}" fill="var(--fg-3)" font-size="10" class="mono">${{dates[0] || ''}}</text>
-        <text x="${{W - padR}}" y="${{H - 5}}" text-anchor="end" fill="var(--fg-3)" font-size="10" class="mono">${{dates[dates.length - 1] || ''}}</text>
-      </svg>
-    </div>
-  `;
-}}
-
-function bindChartHover(s) {{
-  const svg = document.getElementById('priceSvg');
-  const readout = document.getElementById('chartReadout');
-  const dot = document.getElementById('hoverDot');
-  const guide = document.getElementById('hoverGuide');
-  const pts = s.chart || [];
-  const dates = s.chart_dates || [];
-  if (!svg || pts.length < 3) return;
-
-  const W = 420, H = 176, padL = 12, padR = 48, padT = 24, padB = 22;
-  const refs = [s.supp_6m, s.sma200].filter(v => v !== null && v !== undefined);
-  const minV = Math.min(...pts, ...refs) * 0.97;
-  const maxV = Math.max(...pts, ...refs) * 1.03;
-  const span = Math.max(0.01, maxV - minV);
-  const xAt = i => padL + (i / (pts.length - 1)) * (W - padL - padR);
-  const yAt = v => padT + (1 - (v - minV) / span) * (H - padT - padB);
-
-  svg.addEventListener('mousemove', (e) => {{
-    const rect = svg.getBoundingClientRect();
-    const relX = ((e.clientX - rect.left) / rect.width) * W;
-    const frac = Math.max(0, Math.min(1, (relX - padL) / (W - padL - padR)));
-    const idx = Math.round(frac * (pts.length - 1));
-    const cx = xAt(idx).toFixed(1);
-    const cy = yAt(pts[idx]).toFixed(1);
-    dot.setAttribute('cx', cx);
-    dot.setAttribute('cy', cy);
-    guide.setAttribute('x1', cx);
-    guide.setAttribute('x2', cx);
-    guide.setAttribute('opacity', '1');
-    readout.textContent = `${{dates[idx] || ''}} · $${{pts[idx].toFixed(2)}}`;
-  }});
-  svg.addEventListener('mouseleave', () => {{
-    const last = pts.length - 1;
-    dot.setAttribute('cx', xAt(last).toFixed(1));
-    dot.setAttribute('cy', yAt(pts[last]).toFixed(1));
-    guide.setAttribute('opacity', '0');
-    readout.textContent = `${{s.ticker}} · 9m close $${{s.price.toFixed(2)}}`;
-  }});
-}}
-
-function drawValuationBand(s) {{
-  const curPe = s.trail_pe !== null ? s.trail_pe : s.fwd_pe;
-  if (s.hist_pe_low === null || s.hist_pe_high === null || curPe === null) {{
-    return `<div class="band-box"><div class="kv-lbl">4-year historical valuation band</div><div class="sec-txt" style="font-size:12px; margin-top:4px;">Price vs 3Y median: <span class="mono">${{fmtIntPct(s.vs_3y_price, true)}}</span> · Implied P/S vs self: <span class="mono">${{fmtIntPct(s.vs_self_ps, true)}}</span></div></div>`;
-  }}
-  const lo = Math.min(s.hist_pe_low, curPe, s.peer_pe || curPe) * 0.92;
-  const hi = Math.max(s.hist_pe_high, curPe, s.peer_pe || curPe) * 1.05;
-  const span = Math.max(1, hi - lo);
-  const pct = v => Math.max(2, Math.min(98, ((v - lo) / span) * 100));
-
-  const curP = pct(curPe);
-  const medP = pct(s.hist_pe_med);
-  const peerP = s.peer_pe ? pct(s.peer_pe) : null;
-  const bandL = pct(s.hist_pe_low);
-  const bandW = Math.max(2, pct(s.hist_pe_high) - bandL);
-
-  return `
-    <div class="band-box">
-      <div style="display:flex; justify-content:space-between; align-items:baseline;">
-        <span class="moment-title">4-year P/E valuation band</span>
-        <span class="mono" style="font-size:12px; color:${{s.pe_pctile <= 25 ? 'var(--pos)' : (s.pe_pctile >= 75 ? 'var(--neg)' : 'var(--fg-2)')}};">
-          ${{s.pe_pctile !== null ? `${{Math.round(s.pe_pctile)}}th percentile` : ''}}
-        </span>
-      </div>
-      <div class="band-track-wrap">
-        <div class="band-rail"></div>
-        <div class="band-iqr" style="left:${{bandL.toFixed(1)}}%; width:${{bandW.toFixed(1)}}%;"></div>
-        <div class="band-tick" style="left:${{medP.toFixed(1)}}%;" title="Own 4Y median P/E: ${{s.hist_pe_med}}x"></div>
-        ${{peerP !== null ? `<div class="band-peer" style="left:${{peerP.toFixed(1)}}%;" title="${{s.peer_group}} median P/E: ${{s.peer_pe}}x"></div>` : ''}}
-        <div class="band-dot" style="left:${{curP.toFixed(1)}}%;" title="Current Trailing P/E: ${{curPe}}x"></div>
-      </div>
-      <div class="band-scale mono">
-        <span>4Y low ${{s.hist_pe_low.toFixed(1)}}x</span>
-        <span>Self med ${{s.hist_pe_med.toFixed(1)}}x${{s.peer_pe ? ` · Peers ${{s.peer_pe.toFixed(1)}}x` : ''}}</span>
-        <span>4Y high ${{s.hist_pe_high.toFixed(1)}}x</span>
-      </div>
-    </div>
-  `;
-}}
-
-function renderDetail(s) {{
-  const checks = [];
-  if (s.cyclical_trap) {{
-    checks.push({{ tone: 'neg', text: `<strong>Cyclical trap flag:</strong> ${{s.cyc_reason}}` }});
-  }}
-  if (s.value_trap) {{
-    checks.push({{ tone: 'neg', text: `<strong>Balance-sheet or earnings flag:</strong> ${{s.val_reason}}` }});
-  }}
-  if (s.vs_peers_pe !== null) {{
-    const t = s.vs_peers_pe <= -10 ? 'pos' : (s.vs_peers_pe > 15 ? 'warn' : 'muted');
-    checks.push({{ tone: t, text: `<strong>${{s.peer_level}} peers (${{s.peer_group}}, n=${{s.peer_n}}):</strong> ${{fmtNum(s.fwd_pe, 'x')}} Fwd P/E vs ${{fmtNum(s.peer_pe, 'x')}} median (${{fmtIntPct(s.vs_peers_pe, true)}})` }});
-  }}
-  if (s.vs_self_val !== null) {{
-    const t = s.vs_self_val <= -15 ? 'pos' : (s.vs_self_val > 15 ? 'neg' : 'muted');
-    checks.push({{ tone: t, text: `<strong>Own 4-year history:</strong> ${{fmtIntPct(s.vs_self_val, true)}} vs own norm (price ${{fmtIntPct(s.vs_3y_price, true)}} vs 3Y median $${{s.med_3y_price.toFixed(2)}})` }});
-  }}
-  if (s.fwd_eps_growth !== null) {{
-    const t = s.fwd_eps_growth >= 5 ? 'pos' : (s.fwd_eps_growth < -5 ? 'neg' : 'muted');
-    checks.push({{ tone: t, text: `<strong>Forward earnings path:</strong> ${{fmtPct(s.fwd_eps_growth, true)}} Fwd EPS vs trailing EPS · revenue ${{fmtIntPct(s.rev_gr, true)}} YoY` }});
-  }}
-  checks.push({{ tone: s.dist_supp !== null && s.dist_supp <= 10 ? 'pos' : 'muted', text: `<strong>Support proximity:</strong> ${{s.zone}} · ${{fmtPct(s.dist_supp, true)}} vs 6m floor ($${{s.supp_6m ? s.supp_6m.toFixed(2) : '—'}}) · RSI(14) ${{fmtNum(s.rsi14)}}` }});
-
-  document.getElementById('detailPane').innerHTML = `
-    <div class="insp-head">
-      <div>
-        <div class="insp-ticker">
-          <span>${{s.ticker}}</span>
-          <span class="insp-price mono">$${{s.price.toFixed(2)}}</span>
-        </div>
-        <div class="insp-sub">${{s.short_name}} · ${{s.industry || s.sector}} · MCap ${{s.mcap_b ? '$' + s.mcap_b.toFixed(0) + 'B' : '—'}}</div>
-      </div>
-      <div class="insp-score-box">
-        <div class="insp-score-lbl">Score</div>
-        <div class="insp-score-val mono">${{s.score.toFixed(1)}}</div>
-      </div>
-    </div>
-
-    <div class="moment-block">
-      <div class="moment-head">
-        <span class="moment-title">9-month price and support levels</span>
-        <div class="moment-legend mono">
-          <span style="color:var(--accent);">— Close</span>
-          <span style="color:var(--fg-3);">-- 200d</span>
-          <span style="color:var(--pos);">-- 6m floor</span>
-        </div>
-      </div>
-      ${{drawPriceChart(s)}}
-    </div>
-
-    <div class="moment-block">${{drawValuationBand(s)}}</div>
-
-    <div class="kv-grid">
-      <div class="kv-card">
-        <div class="kv-lbl">Fwd P/E vs ${{s.peer_level.toLowerCase()}}</div>
-        <div class="kv-val mono">${{fmtNum(s.fwd_pe, 'x')}} <span class="muted" style="font-size:12px;">vs ${{fmtNum(s.peer_pe, 'x')}}</span></div>
-        <div class="kv-sub mono ${{s.vs_peers_pe !== null && s.vs_peers_pe < 0 ? 'pos' : 'neg'}}">${{fmtIntPct(s.vs_peers_pe, true)}} vs ${{s.peer_group}}</div>
-      </div>
-      <div class="kv-card">
-        <div class="kv-lbl">Balance sheet &amp; FCF</div>
-        <div class="kv-val mono">${{s.is_fin ? `ROE ${{fmtPct(s.roe)}}` : `FCF ${{fmtPct(s.fcf_yield)}}`}}</div>
-        <div class="kv-sub mono">${{s.is_fin ? `P/B ${{fmtNum(s.pb_ratio, 'x')}}` : `Net Debt/EBITDA ${{fmtNum(s.net_debt_ebitda, 'x')}}`}}</div>
-      </div>
-      <div class="kv-card">
-        <div class="kv-lbl">Growth &amp; margins</div>
-        <div class="kv-val mono">Rev ${{fmtIntPct(s.rev_gr, true)}}</div>
-        <div class="kv-sub mono">Op ${{fmtPct(s.op_mgn)}} · Fwd EPS ${{fmtIntPct(s.fwd_eps_growth, true)}}</div>
-      </div>
-      <div class="kv-card">
-        <div class="kv-lbl">Technical posture</div>
-        <div class="kv-val mono">RSI ${{fmtNum(s.rsi14)}}</div>
-        <div class="kv-sub mono">6m floor $${{s.supp_6m ? s.supp_6m.toFixed(2) : '—'}} · 200d $${{s.sma200 ? s.sma200.toFixed(2) : '—'}}</div>
-      </div>
-    </div>
-
-    <ul class="check-list">
-      ${{checks.map(c => `<li class="check-item"><span class="dot dot-${{c.tone === 'pos' ? 'pos' : (c.tone === 'neg' ? 'neg' : (c.tone === 'warn' ? 'warn' : 'muted'))}}" style="margin-top:6px;"></span><span>${{c.text}}</span></li>`).join('')}}
-    </ul>
-  `;
-
-  bindChartHover(s);
-}}
-
-renderHeaderAndMacro();
-initControls();
-renderTable();
-</script>
-</body>
-</html>
-"""
-
-
 def run_screener(open_browser: bool = True, start_server: bool = True, force_valuations: bool = False, offline: bool = False) -> dict:
     os.makedirs(RESULTS_DIR, exist_ok=True)
     offline = offline or ("--offline" in sys.argv)
@@ -1126,6 +274,10 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         auto_refresh_prices_and_fundamentals()
 
     s_close = pd.read_pickle(os.path.join(DATA_DIR, "sniper_close.pkl"))
+
+    if s_close is None or s_close.empty or len(s_close.index) == 0:
+        raise RuntimeError("sniper_close.pkl is empty or has no rows; aborting screener run.")
+        
     s_vol = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
     benchmarks = pd.read_pickle(os.path.join(DATA_DIR, "benchmarks.pkl"))
     fund_df = pd.read_pickle(os.path.join(DATA_DIR, "fundamentals.pkl"))
@@ -1146,12 +298,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         val_df = load_or_fetch_full_valuations(all_tickers, force=force_valuations)
 
     sector_map = dict(zip(sp_meta["Symbol"], sp_meta["GICS Sector"]))
-    sector_map.update({
-        "SHOP": "Information Technology", "MELI": "Consumer Discretionary", "SPOT": "Communication Services",
-        "ASML": "Information Technology", "ARM": "Information Technology", "NET": "Information Technology",
-        "SNOW": "Information Technology", "ZS": "Information Technology", "TEAM": "Information Technology",
-        "DUOL": "Consumer Discretionary",
-    })
+    sector_map.update(EXTRA_SECTOR_OVERRIDES)
 
     high_252 = s_close.rolling(252, min_periods=150).max()
     dd252 = s_close / high_252 - 1.0
@@ -1293,20 +440,29 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
     i = len(s_close.index) - 1
     macro = compute_macro_snapshot(benchmarks, s_close, sma200, dd252)
 
-    pre_cands = []
+    all_equities = []
     n_eligible = 0
     n_pullback = 0
+    n_prof_growth = 0
     for j, ticker in enumerate(s_close.columns):
         if ticker in DUPLICATE_SHARE_CLASSES or ticker in crypto_set:
             continue
-        px = float(s_close.iat[i, j])
-        if not np.isfinite(px) or not bool(elig.iat[i, j]):
-            continue
-        n_eligible += 1
+        px_raw = float(s_close.iat[i, j])
+        if np.isfinite(px_raw) and px_raw > 0:
+            px = px_raw
+        else:
+            recent_px = s_close.iloc[max(0, i - 4) : i + 1, j].dropna()
+            if recent_px.empty or float(recent_px.iloc[-1]) <= 0:
+                continue
+            px = float(recent_px.iloc[-1])
+
+        is_elig = bool(np.isfinite(px_raw) and bool(elig.iat[i, j]))
+        if is_elig:
+            n_eligible += 1
         dd = float(dd252.iat[i, j])
-        if not np.isfinite(dd) or dd > MIN_DRAWDOWN:
-            continue
-        n_pullback += 1
+        is_pullback = bool(is_elig and np.isfinite(dd) and dd <= MIN_DRAWDOWN)
+        if is_pullback:
+            n_pullback += 1
 
         rev_g = float(pit["rev_growth_yoy"].iat[i, j])
         op_m = float(pit["op_margin"].iat[i, j])
@@ -1330,11 +486,12 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 and ((np.isfinite(op_m) and op_m >= MIN_OP_MARGIN) or (np.isfinite(fcf_m) and fcf_m >= MIN_FCF_MARGIN))
                 and ni_ok
             )
-        if fund_ok:
-            pre_cands.append((j, ticker, px, dd, best_rev_g, op_m, fcf_m, sec, is_fin))
+        if is_pullback and fund_ok:
+            n_prof_growth += 1
+        all_equities.append((j, ticker, px, dd, best_rev_g, op_m, fcf_m, sec, is_fin, is_elig, is_pullback, fund_ok, ni_ok, roe))
 
     # Upgrade 4: True 4-year historical self-valuation bands (P/E, P/S, P/FCF) + 4Y margin trends + ROIC/dilution/revisions
-    cand_tickers = [x[1] for x in pre_cands]
+    cand_tickers = [x[1] for x in all_equities]
     hist_bands = compute_historical_self_bands(s_close, fund_df, val_df, cand_tickers)
     rev_3y_stats = fund_df.dropna(subset=["revenue"]).groupby("ticker")["revenue"].agg(["mean", "last"])
 
@@ -1356,7 +513,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         hist_metrics_df = pd.DataFrame()
 
     stocks_payload = []
-    for j, ticker, px, dd, rev_g, op_m, fcf_m, sec, is_fin in pre_cands:
+    for j, ticker, px, dd, rev_g, op_m, fcf_m, sec, is_fin, is_elig, is_pullback, fund_ok, ni_ok, roe_chk in all_equities:
         v = val_df.loc[ticker] if (not val_df.empty and ticker in val_df.index) else {}
         lm = live_cache.get(ticker, {})
         short_name = str(v["short_name"]) if ("short_name" in v and pd.notna(v["short_name"])) else ticker
@@ -1573,13 +730,18 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         fwd_mgn_d_y1 = float(hm["fwd_margin_delta_y1"]) if ("fwd_margin_delta_y1" in hm and pd.notna(hm["fwd_margin_delta_y1"])) else np.nan
         op_mgn_tr, gross_mgn_tr = mgn_trends.get(ticker, (np.nan, np.nan))
 
-        # Cash conversion (FCF / Net Income) for non-Financials from existing fundamentals.pkl
+        # Cash conversion (FCF / Net Income) & Balance Sheet Health / Dilution Warning from cached files
         fcf_to_ni = np.nan
-        if not is_fin and not latest_fund.empty and ticker in latest_fund.index:
-            lf_fcf = latest_fund.at[ticker, "fcf"]
-            lf_ni = latest_fund.at[ticker, "net_income"]
-            if pd.notna(lf_fcf) and pd.notna(lf_ni) and float(lf_ni) > 0:
-                fcf_to_ni = float(np.clip(float(lf_fcf) / float(lf_ni), -0.5, 2.0))
+        lf_row = None
+        if not latest_fund.empty and ticker in latest_fund.index:
+            lf_row = latest_fund.loc[ticker]
+            if not is_fin:
+                lf_fcf = lf_row["fcf"]
+                lf_ni = lf_row["net_income"]
+                if pd.notna(lf_fcf) and pd.notna(lf_ni) and float(lf_ni) > 0:
+                    fcf_to_ni = float(np.clip(float(lf_fcf) / float(lf_ni), -0.5, 2.0))
+        balance_sheet = compute_balance_sheet_health(val_row=v, fund_row=lf_row, is_fin=is_fin, is_crypto_or_etf=False)
+        dilution_warning = compute_dilution_warning(share_cagr, is_pct=False)
 
         # Guard A: Surgical Cyclical / Extended Peak Traps (Extended price + EXPANDED multiple, or extreme spike / Energy low-P/E)
         cyc_reasons = []
@@ -1644,9 +806,24 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         # Growth & Cash Flow Valuation Power
         fcf_eff = np.clip(fcf_y * 100.0, 0.0, 15.0) if np.isfinite(fcf_y) else (np.clip(roe * 40.0, 0.0, 12.0) if (is_fin and np.isfinite(roe)) else np.clip(np.nan_to_num(fcf_m, nan=0.0) * 15.0, 0.0, 12.0))
         growth_cf_power = np.clip(best_rg * 100.0, 2.0, 55.0) + fcf_eff
-        pe_to_power = (fwd_pe / growth_cf_power) if (np.isfinite(fwd_pe) and fwd_pe < 120.0) else np.nan
-        if np.isfinite(fwd_pe) and fwd_pe > 45.0 and (not np.isfinite(pe_to_power) or pe_to_power > 1.0):
-            continue
+        pe_to_power = (fwd_pe / growth_cf_power) if (np.isfinite(fwd_pe) and fwd_pe > 0 and fwd_pe < 120.0) else np.nan
+        val_cap_ok = not (np.isfinite(fwd_pe) and fwd_pe > 45.0 and (not np.isfinite(pe_to_power) or pe_to_power > 1.0))
+        qualified_setup = bool(is_elig and is_pullback and fund_ok and val_cap_ok)
+        if qualified_setup:
+            setup_note = "Qualified"
+        elif not is_elig:
+            setup_note = f"Price <= $5 (${px:.2f})" if px <= 5.0 else "Low liquidity (<$10M/d)"
+        elif not is_pullback:
+            setup_note = f"Not pulled back ({dd*100:.0f}%)" if np.isfinite(dd) else "Insufficient price history"
+        elif not fund_ok:
+            if not ni_ok:
+                setup_note = "Negative net income"
+            elif not np.isfinite(rev_g) or rev_g < MIN_REV_GROWTH:
+                setup_note = f"Negative rev growth ({rev_g*100:+.0f}%)" if np.isfinite(rev_g) else "Missing revenue growth"
+            else:
+                setup_note = "Low ROE & thin margin" if is_fin else "Thin margins"
+        else:
+            setup_note = f"Expensive (Fwd P/E {fwd_pe:.0f}x)"
 
         # Calibrated Institutional Compounder Score (fixes steady-compounder penalty, /4.6 ceiling bug, and binary timing cliffs)
         rg_clean = best_rg if np.isfinite(best_rg) else 0.0
@@ -1659,7 +836,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         p_growth_f = float(np.clip((growth_sc + max(0.0, eps_sc)) / 5.6 * 30.0, 0.0, 30.0))
 
         # Pillar B: Valuation Discount (0-30) — growth-gated; blends 4Y P/E + 4Y P/FCF + 4Y P/S + vs Peers
-        cheap_sc = ((1.6 / max(pe_to_power, 0.36)) if np.isfinite(pe_to_power) else 0.0) * growth_gate
+        cheap_sc = ((1.6 / max(pe_to_power, 0.36)) if (np.isfinite(pe_to_power) and pe_to_power > 0) else 0.0) * growth_gate
         peer_sc = (float(np.clip(-vs_peers_pe * 4.0, -1.5, 2.0)) if np.isfinite(vs_peers_pe) else 0.0) * growth_gate
         self_sc = (float(np.clip(-vs_self_val * 3.8, -1.8, 2.2)) if np.isfinite(vs_self_val) else 0.0) * growth_gate
         p_val_f = float(np.clip((cheap_sc + peer_sc + self_sc) / 7.2 * 30.0, 0.0, 30.0))
@@ -1711,22 +888,32 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             rev_trend_blend = np.nan
             rev_trend_pts = 3.5
 
-        # 2. Forward Multi-Year Growth Durability (0-5 pts)
+        # 2. Forward Multi-Year Growth Durability (0-5 pts) — neutral fallback if small-cap lacks analyst estimates
+        has_analyst_est = (
+            bool(rt_parts)
+            or (np.isfinite(rev_up) and np.isfinite(rev_dn) and (rev_up + rev_dn) >= 3.0)
+            or np.isfinite(fwd_rev_y1)
+            or np.isfinite(fwd_eps_y1)
+            or np.isfinite(fwd_eps_g)
+            or (np.isfinite(beat_n) and beat_n >= 2.0)
+        )
         rev_y1_eff = fwd_rev_y1 if np.isfinite(fwd_rev_y1) else best_rg
         eps_y1_eff = fwd_eps_y1 if np.isfinite(fwd_eps_y1) else fwd_eps_g
-        rev_dur_pts = float(np.clip(rev_y1_eff / 0.15 * 2.5, 0.0, 2.5)) if np.isfinite(rev_y1_eff) else 0.0
-        eps_dur_pts = float(np.clip(eps_y1_eff / 0.20 * 2.5, 0.0, 2.5)) if np.isfinite(eps_y1_eff) else 0.0
+        rev_dur_pts = float(np.clip(rev_y1_eff / 0.15 * 2.5, 0.0, 2.5)) if np.isfinite(rev_y1_eff) else (1.25 if not has_analyst_est else 0.0)
+        eps_dur_pts = float(np.clip(eps_y1_eff / 0.20 * 2.5, 0.0, 2.5)) if np.isfinite(eps_y1_eff) else (1.25 if (not np.isfinite(fwd_eps_y1) and not np.isfinite(fwd_eps_g)) else 0.0)
 
         # 3. Forward Margin Direction + Beat Consistency (0-3 pts)
         if np.isfinite(fwd_mgn_d_y1):
             fwd_mgn_pts = 1.5 if fwd_mgn_d_y1 >= 0.03 else (0.75 if fwd_mgn_d_y1 >= 0.0 else 0.0)
         else:
-            fwd_mgn_pts = 0.0
+            fwd_mgn_pts = 0.75 if not has_analyst_est else 0.0
         beat_rate = (beat_4q / beat_n) if (np.isfinite(beat_4q) and np.isfinite(beat_n) and beat_n > 0) else np.nan
         if np.isfinite(beat_n) and beat_n >= 3.0 and np.isfinite(beat_rate) and beat_rate >= 0.75:
             beat_pts = 1.5
         elif np.isfinite(beat_n) and beat_n >= 2.0 and np.isfinite(beat_rate) and beat_rate >= 0.50:
             beat_pts = 0.75
+        elif not np.isfinite(beat_n) or beat_n < 2.0:
+            beat_pts = 0.75 if not has_analyst_est else 0.0
         else:
             beat_pts = 0.0
 
@@ -1747,16 +934,6 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             "penalty": trap_deduct,
         }
 
-        # 9-month (180 trading days) downsampled price & date series for interactive SVG chart
-        hist = s_close.iloc[max(0, i - 180) : i + 1, j].dropna()
-        step = max(1, len(hist) // 64)
-        sub_h = hist.iloc[::step]
-        chart_pts = [round(float(x), 2) for x in sub_h.tolist()]
-        chart_dates = [d.strftime("%b %d") for d in sub_h.index]
-        if chart_pts and chart_pts[-1] != round(px, 2):
-            chart_pts.append(round(px, 2))
-            chart_dates.append(hist.index[-1].strftime("%b %d"))
-
         def _r(val, mult=1.0):
             return round(float(val) * mult, 2) if (val is not None and np.isfinite(val)) else None
 
@@ -1767,7 +944,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             "industry": ind,
             "is_fin": is_fin,
             "price": round(px, 2),
-            "high_52w": round(h252, 2),
+            "high_52w": _r(h252),
             "off_52wh": _r(dd, 100),
             "fwd_pe": _r(fwd_pe),
             "trail_pe": _r(trail_pe),
@@ -1813,6 +990,8 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             "fwd_eps_g_y1": _r(fwd_eps_y1, 100),
             "fwd_margin_delta_y1": _r(fwd_mgn_d_y1, 100),
             "fcf_to_ni": _r(fcf_to_ni),
+            "balance_sheet": balance_sheet,
+            "dilution_warning": dilution_warning,
             "hist_pe_low": _r(hist_pe_low),
             "hist_pe_med": _r(hist_pe_med),
             "hist_pe_high": _r(hist_pe_high),
@@ -1831,38 +1010,24 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             "raw_score": round(float(total_score), 2),
             "score_parts": score_parts,
             "val_bands": val_bands,
-            "chart": chart_pts,
-            "chart_dates": chart_dates,
+            "qualified_setup": qualified_setup,
+            "setup_note": setup_note,
         })
 
     stocks_payload.sort(key=lambda x: x["score"], reverse=True)
 
-    # Load or run point-in-time validation summary
-    val_summary = None
-    val_json_path = os.path.join(RESULTS_DIR, "validation_summary.json")
-    if os.path.exists(val_json_path):
-        try:
-            with open(val_json_path, "r", encoding="utf-8") as f:
-                val_summary = json.load(f)
-        except Exception:
-            val_summary = None
-    if val_summary is None and not val_df.empty:
-        try:
-            from validate_screener import run_validation
-            val_summary = run_validation()
-        except Exception as e:
-            print(f"  (Validation skipped: {e})")
-
-    clean_count = sum(1 for s in stocks_payload if not s["cyclical_trap"] and not s["value_trap"])
-    cyc_count = sum(1 for s in stocks_payload if s["cyclical_trap"])
-    val_count = sum(1 for s in stocks_payload if s["value_trap"])
+    qualified_stocks = [s for s in stocks_payload if s["qualified_setup"]]
+    clean_count = sum(1 for s in qualified_stocks if not s["cyclical_trap"] and not s["value_trap"])
+    cyc_count = sum(1 for s in qualified_stocks if s["cyclical_trap"])
+    val_count = sum(1 for s in qualified_stocks if s["value_trap"])
 
     payload = {
         "macro": macro,
         "universe": {
             "total_scanned": len(all_tickers),
+            "total_scored": len(stocks_payload),
             "peer_groups": len(industry_med_pe) + len(sector_med_pe),
-            "passed_gate": len(stocks_payload),
+            "passed_gate": len(qualified_stocks),
             "clean_count": clean_count,
             "cyc_count": cyc_count,
             "val_count": val_count,
@@ -1870,32 +1035,36 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 "scanned": len(all_tickers),
                 "eligible": n_eligible,
                 "pullback": n_pullback,
-                "profitable_growth": len(pre_cands),
-                "passed_val_cap": len(stocks_payload),
+                "profitable_growth": n_prof_growth,
+                "passed_val_cap": len(qualified_stocks),
                 "clean_compounders": clean_count,
-                "traps_filtered": len(stocks_payload) - clean_count,
+                "traps_filtered": len(qualified_stocks) - clean_count,
             },
         },
-        "validation": val_summary,
         "stocks": stocks_payload,
     }
 
+    def _sanitize(obj):
+        if isinstance(obj, float):
+            return obj if np.isfinite(obj) else None
+        if isinstance(obj, dict):
+            return {k: _sanitize(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_sanitize(v) for v in obj]
+        return obj
+
     json_path = os.path.join(RESULTS_DIR, "screener_data.json")
     with open(json_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f)
-
-    html_path = os.path.join(RESULTS_DIR, "dashboard.html")
-    with open(html_path, "w", encoding="utf-8") as f:
-        f.write(build_dashboard_html(payload, standalone_local=True))
+        json.dump(_sanitize(payload), f, allow_nan=False)
 
     # Crisp terminal printout
-    secular = [s for s in stocks_payload if not s["cyclical_trap"] and not s["value_trap"]][:15]
-    cyc_list = [s["ticker"] for s in stocks_payload if s["cyclical_trap"]][:10]
-    val_list = [s["ticker"] for s in stocks_payload if s["value_trap"] and not s["cyclical_trap"]][:10]
+    secular = [s for s in qualified_stocks if not s["cyclical_trap"] and not s["value_trap"]][:15]
+    cyc_list = [s["ticker"] for s in qualified_stocks if s["cyclical_trap"]][:10]
+    val_list = [s["ticker"] for s in qualified_stocks if s["value_trap"] and not s["cyclical_trap"]][:10]
 
     print(f"\n=== SMART MONEY SCREENER | {macro['as_of']} | MACRO: {macro['regime']} ===")
     print(f"SPY: ${macro['spy_px']} ({macro['spy_vs200']:+.1f}% vs 200d) | QQQ: ${macro['qqq_px']} ({macro['qqq_vs200']:+.1f}% vs 200d) | Breadth >200d: {macro['breadth_200']:.1f}% | 3M T-Bill: {macro['tbill']:.2f}%")
-    print(f"Scanned {len(all_tickers)} stocks -> {len(stocks_payload)} discounted quality -> {clean_count} clean secular compounders\n")
+    print(f"Scanned {len(all_tickers)} stocks ({len(stocks_payload)} scored) -> {len(qualified_stocks)} discounted quality -> {clean_count} clean secular compounders\n")
     t_rows = [{
         "Ticker": s["ticker"], "Price": f"${s['price']:.2f}", "Off52w": f"{s['off_52wh']:.0f}%",
         "FwdPE": f"{s['fwd_pe']:.1f}x" if s["fwd_pe"] else "-",
@@ -1911,16 +1080,11 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
     print(pd.DataFrame(t_rows).to_string(index=False))
     print(f"\nCyclical traps hidden by default: {', '.join(cyc_list)}")
     print(f"Balance-sheet / value traps hidden by default: {', '.join(val_list)}")
-    print(f"Static fallback saved to: {html_path}")
+    print(f"Screener JSON saved to: {json_path}")
 
     if start_server and "--no-server" not in sys.argv:
         from web_app import serve_app
         serve_app(port=8765, open_browser=(open_browser and "--no-browser" not in sys.argv))
-    elif open_browser and "--no-browser" not in sys.argv:
-        try:
-            webbrowser.open(f"file:///{html_path.replace(os.sep, '/')}")
-        except Exception:
-            pass
     return payload
 
 

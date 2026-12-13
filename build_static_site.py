@@ -30,6 +30,68 @@ EARNINGS_CACHE_PATH = os.path.join(DATA_DIR, "earnings_dates.json")
 
 WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
+LEAN_STOCK_KEYS = (
+    "ticker", "short_name", "sector", "industry", "is_fin", "price", "off_52wh",
+    "fwd_pe", "trail_pe", "vs_peers_pe", "vs_self_val", "rev_gr", "fwd_rev_g_y1",
+    "fwd_eps_g_y1", "fwd_eps_growth", "rev_trend_90d_y1", "roe", "pb_ratio",
+    "fcf_yield", "net_debt_ebitda", "roic", "roic_4y_med", "fcf_to_ni", "op_mgn",
+    "op_mgn_trend", "share_cagr_3y", "eps_rev_up_30d", "eps_rev_down_30d",
+    "eps_beat_4q", "eps_beat_n", "score", "score_parts", "val_bands",
+    "cyclical_trap", "value_trap", "cyc_reason", "val_reason", "peer_group",
+    "supp_6m", "qualified_setup", "setup_note",
+    "dca_zone", "dca_mult", "dca_zone_m", "dca_mult_m", "location_score",
+    "exhaustion_score", "exhaustion_state", "exhaustion_signals", "exhaustion_parts",
+    "exhaustion_capped", "tech_score", "conviction", "conviction_cap_reason", "earnings",
+    "new_trigger", "trigger_reason", "daily_rsi", "rsi_bull_div", "balance_sheet", "dilution_warning",
+)
+VAL_BAND_KEYS = ("name", "val", "low", "med", "high", "peer", "basis", "unit", "cheap")
+
+
+def _lean_stock_item(s: dict) -> dict:
+    out = {}
+    for k in LEAN_STOCK_KEYS:
+        if k not in s:
+            continue
+        v = s[k]
+        if k == "val_bands" and isinstance(v, list):
+            nb = []
+            for b in v:
+                if not isinstance(b, dict):
+                    continue
+                b2 = {bk: b[bk] for bk in VAL_BAND_KEYS if bk in b}
+                if "4Y" in str(b2.get("basis", "")):
+                    b2["basis"] = "4Y"
+                else:
+                    b2.pop("basis", None)
+                if not b2.get("cheap"):
+                    b2.pop("cheap", None)
+                nb.append(b2)
+            v = nb
+        if v is None or v == "" or v == [] or v is False:
+            continue
+        out[k] = v
+    return out
+
+
+DIR_OMIT_KEYS = frozenset((
+    "score_series", "daily_score_series", "chart", "chart_dates", "financials_4y",
+    "exhaustion_parts", "exhaustion_parts_raw", "exhaustion_signals", "in_screener",
+    "dca_mult_m", "dca_zone_m", "location_score", "fundamentals_as_of", "swing_levels",
+))
+
+
+def _lean_dir_item(d: dict) -> dict:
+    out = {}
+    for k, v in d.items():
+        if k in DIR_OMIT_KEYS:
+            continue
+        if k == "earnings" and isinstance(v, dict) and not v.get("soon"):
+            continue
+        if v is None or v == "" or v == [] or v is False:
+            continue
+        out[k] = v
+    return out
+
 
 def _safe_name(ticker: str) -> str:
     s = re.sub(r"[^A-Z0-9._-]", "_", ticker.upper().strip())
@@ -85,27 +147,38 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     soon_count = sum(1 for e in earn_map.values() if e.get("soon"))
     print(f"Earnings coverage: {len(earn_map)} upcoming dates loaded ({soon_count} within 7 days)")
 
+    raw_stocks = state.screener_payload.get("stocks", [])
+    has_qual_flag = any("qualified_setup" in s for s in raw_stocks)
+    qualified_stocks = [s for s in raw_stocks if s.get("qualified_setup")] if has_qual_flag else raw_stocks
+    lean_stocks = [_lean_stock_item(s) for s in qualified_stocks]
+    lean_dir = [_lean_dir_item(d) for d in state.directory]
+
     boot = {
         "loaded_at": state.loaded_at,
         "macro": state.screener_payload.get("macro", {}),
         "pulse": state.market_pulse,
         "sectors": state.sectors,
         "universe": state.screener_payload.get("universe", {}),
-        "stocks": state.screener_payload.get("stocks", []),
-        "directory": state.directory,
+        "stocks": lean_stocks,
+        "directory": lean_dir,
         "watchlist": state.load_watchlist(),
         "refresh": {"running": False, "message": "Static daily build", "last_finished": state.loaded_at},
     }
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 
     # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)
-    spy_w = state.benchmarks["close"]["SPY"].dropna().resample("W-FRI").last() if "SPY" in state.benchmarks.get("close", {}) else None
+    b_c = state.benchmarks.get("close") if isinstance(state.benchmarks, dict) else None
+    spy_d = b_c["SPY"].dropna() if (b_c is not None and "SPY" in b_c.columns) else None
+    spy_w = spy_d.resample("W-FRI").last() if spy_d is not None else None
     se_c = state.sector_etfs.get("close") if isinstance(state.sector_etfs, dict) else None
+    sec_d_map = {}
     sec_w_map = {}
     if se_c is not None and not se_c.empty:
         for gics, etf_sym in SECTOR_TO_ETF.items():
             if etf_sym in se_c.columns:
-                sec_w_map[gics] = se_c[etf_sym].dropna().resample("W-FRI").last()
+                sec_d = se_c[etf_sym].dropna()
+                sec_d_map[gics] = sec_d
+                sec_w_map[gics] = sec_d.resample("W-FRI").last()
 
     if screener_only:
         all_tickers = [s["ticker"] for s in state.screener_payload.get("stocks", [])]
@@ -116,15 +189,24 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
                 all_tickers.append(etf)
 
     built_dca = 0
+    fund_df = getattr(state, "fund_df", None)
     for idx, tkr in enumerate(all_tickers, 1):
         ohlcv, meta = state.get_ohlcv_and_meta(tkr)
         if ohlcv is None or len(ohlcv) < 30:
             continue
         meta = dict(meta)
         meta["earnings"] = earn_map.get(tkr)
-        sec_w = sec_w_map.get(str(meta.get("sector") or ""))
-        w_pay = build_dca_chart_payload(ohlcv, ticker=tkr, tf="W", years=10.0, stock_meta=meta, val_df=state.val_df, spy_w_close=spy_w, sec_w_close=sec_w)
-        m_pay = build_dca_chart_payload(ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df, spy_w_close=spy_w, sec_w_close=sec_w)
+        sec_key = str(meta.get("sector") or "")
+        sec_d = sec_d_map.get(sec_key)
+        sec_w = sec_w_map.get(sec_key)
+        w_pay = build_dca_chart_payload(
+            ohlcv, ticker=tkr, tf="W", years=10.0, stock_meta=meta, val_df=state.val_df,
+            fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
+        )
+        m_pay = build_dca_chart_payload(
+            ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df,
+            fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
+        )
         _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
         built_dca += 1
         if idx % 300 == 0 or idx == len(all_tickers):

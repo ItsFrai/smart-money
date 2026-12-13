@@ -774,7 +774,7 @@ OVV,Ovintiv,Energy,SP400,equity
 OZK,Bank OZK,Financials,SP400,equity
 PAG,Penske Automotive Group,Consumer Discretionary,SP400,equity
 PATH,UiPath,Information Technology,SP400,equity
-PAYC,"Paycom Software, Inc.",Industrials,SP400,equity
+PAYC,Paycom,Industrials,SP400,equity
 PB,Prosperity Bancshares,Financials,SP400,equity
 PBF,PBF Energy,Energy,SP400,equity
 PCTY,Paylocity,Industrials,SP400,equity
@@ -802,7 +802,7 @@ RGA,Reinsurance Group of America,Financials,SP400,equity
 RGEN,Repligen,Health Care,SP400,equity
 RGLD,Royal Gold,Materials,SP400,equity
 RH,RH,Consumer Discretionary,SP400,equity
-RIG,Transocean Ltd.,Energy,SP400,equity
+RIG,Transocean,Energy,SP400,equity
 RLI,RLI Corp.,Financials,SP400,equity
 RMBS,Rambus,Information Technology,SP400,equity
 RNR,RenaissanceRe,Financials,SP400,equity
@@ -860,7 +860,7 @@ TRU,TransUnion,Industrials,SP400,equity
 TTC,Toro,Industrials,SP400,equity
 TTEK,Tetra Tech,Industrials,SP400,equity
 TTMI,TTM Technologies,Information Technology,SP400,equity
-TXCP,Texas Capital Bancshares,Financials,SP400,equity
+TXCP,Texas Capital Bancshares[35],Financials,SP400,equity
 TXNM,TXNM Energy,Utilities,SP400,equity
 TXRH,Texas Roadhouse,Consumer Discretionary,SP400,equity
 UBSI,United Bankshares,Financials,SP400,equity
@@ -982,7 +982,6 @@ BJRI,"BJ's Restaurants, Inc.",Consumer Discretionary,SP600,equity
 BKE,"The Buckle, Inc.",Consumer Discretionary,SP600,equity
 BKU,"BankUnited, Inc.",Financials,SP600,equity
 BL,"BlackLine Systems, Inc.",Information Technology,SP600,equity
-BLFS,"BioLife Solutions, Inc.",Health Care,SP600,equity
 BLKB,Blackbaud,Information Technology,SP600,equity
 BMI,"Badger Meter, Inc.",Information Technology,SP600,equity
 BNL,"Broadstone Net Lease, Inc.",Real Estate,SP600,equity
@@ -1110,6 +1109,7 @@ FIZZ,National Beverage Corp.,Consumer Staples,SP600,equity
 FLO,Flowers Foods,Consumer Staples,SP600,equity
 FMC,FMC Corporation,Materials,SP600,equity
 FOXF,Fox Factory,Consumer Discretionary,SP600,equity
+FRSH,Freshworks,Information Technology,SP600,equity
 FRPT,Freshpet,Consumer Staples,SP600,equity
 FSS,Federal Signal Corporation,Industrials,SP600,equity
 FTDR,"Frontdoor, Inc.",Consumer Discretionary,SP600,equity

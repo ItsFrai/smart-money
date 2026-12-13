@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
+import random
 import sys
 import time
 import numpy as np
@@ -319,15 +320,129 @@ def load_or_fetch_history_metrics(
     return out_df.set_index("ticker")
 
 
+def backfill_missing_history_metrics(
+    tickers: list[str] | None = None,
+    max_workers: int = 2,
+    jitter_s: float = 0.35,
+    checkpoint_every: int = 100,
+    max_consec_fail: int = 5,
+) -> pd.DataFrame:
+    """
+    Throttled one-time backfill for equities missing from data/history_metrics.pkl.
+    Uses 2 workers, ~0.35s jitter per call, checkpoints every 100 tickers, and stops
+    on 5 consecutive failures (resetting on any success).
+    """
+    today_str = pd.Timestamp.today().strftime("%Y-%m-%d")
+    cached = pd.DataFrame()
+    if os.path.exists(HIST_METRICS_PATH):
+        try:
+            cached = pd.read_pickle(HIST_METRICS_PATH)
+        except Exception:
+            cached = pd.DataFrame()
+
+    if tickers is None:
+        close_path = os.path.join(DATA_DIR, "sniper_close.pkl")
+        meta_path = os.path.join(DATA_DIR, "universe_meta.csv")
+        crypto_set = {"BTC-USD", "ETH-USD", "SOL-USD"}
+        if os.path.exists(meta_path):
+            meta = pd.read_csv(meta_path)
+            if "AssetType" in meta.columns:
+                crypto_set.update(meta[meta["AssetType"] == "crypto"]["Symbol"].astype(str))
+        if os.path.exists(close_path):
+            s_close = pd.read_pickle(close_path)
+            tickers = [str(t) for t in s_close.columns if str(t) not in crypto_set]
+        elif os.path.exists(meta_path):
+            meta = pd.read_csv(meta_path)
+            tickers = [str(t) for t in meta[meta["AssetType"] == "equity"]["Symbol"].tolist()]
+        else:
+            tickers = []
+
+    have = set(cached["ticker"].astype(str)) if (not cached.empty and "ticker" in cached.columns) else set()
+    missing = [t for t in tickers if t not in have]
+    print(f"[Backfill] BEFORE count: {len(have)} | target equities: {len(tickers)} | missing: {len(missing)}")
+    if not missing:
+        return cached.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not cached.empty else pd.DataFrame()
+
+    import socket
+    try:
+        socket.getaddrinfo("query1.finance.yahoo.com", 443)
+    except OSError as e:
+        print(f"  [Abort] DNS/network unreachable ({e}); keeping cached history_metrics.pkl.")
+        return cached.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not cached.empty else pd.DataFrame()
+
+    def _fetch_throttled(tkr: str) -> dict:
+        if jitter_s > 0:
+            time.sleep(random.uniform(0.5 * jitter_s, 1.5 * jitter_s))
+        return fetch_one_history(tkr)
+
+    def _save_checkpoint(cur_cached: pd.DataFrame, valid_rows: list[dict]) -> pd.DataFrame:
+        if not valid_rows:
+            return cur_cached
+        new_df = pd.DataFrame(valid_rows)
+        merged = pd.concat([cur_cached, new_df], ignore_index=True) if not cur_cached.empty else new_df
+        merged = merged.drop_duplicates(subset=["ticker"], keep="last")
+        os.makedirs(DATA_DIR, exist_ok=True)
+        merged.to_pickle(HIST_METRICS_PATH)
+        return merged
+
+    rows: list[dict] = []
+    done = 0
+    skipped = 0
+    consec_fail = 0
+
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        futs = {ex.submit(_fetch_throttled, t): t for t in missing}
+        for fut in as_completed(futs):
+            tkr = futs[fut]
+            try:
+                res = fut.result()
+            except Exception as e:
+                print(f"  [Skip] {tkr}: exception ({e})")
+                res = {"ticker": tkr}
+
+            has_any = any(np.isfinite(res.get(c, np.nan)) for c in REQUIRED_COLS)
+            done += 1
+            if not has_any:
+                skipped += 1
+                consec_fail += 1
+                print(f"  [Skip] {tkr}: no history metrics (possibly delisted/unavailable) [consec_fail={consec_fail}]")
+                if consec_fail >= max_consec_fail:
+                    print(f"  [Circuit Breaker] {max_consec_fail} consecutive failures; saving checkpoint and stopping.")
+                    for f in futs:
+                        f.cancel()
+                    break
+            else:
+                consec_fail = 0
+                res["fetched_date"] = today_str
+                rows.append(res)
+
+            if done % checkpoint_every == 0 or done == len(missing):
+                cached = _save_checkpoint(cached, rows)
+                rows.clear()
+                have_now = cached["ticker"].nunique() if (not cached.empty and "ticker" in cached.columns) else 0
+                print(f"  [Checkpoint] processed {done}/{len(missing)} | saved total={have_now} | skipped={skipped}")
+
+    if rows:
+        cached = _save_checkpoint(cached, rows)
+
+    after_cnt = cached["ticker"].nunique() if (not cached.empty and "ticker" in cached.columns) else 0
+    print(f"[Backfill] AFTER count: {after_cnt} (skipped: {skipped})")
+    return cached.drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if not cached.empty else pd.DataFrame()
+
+
 if __name__ == "__main__":
     import json
-    scr_path = os.path.join(BASE_DIR, "results", "screener_data.json")
-    if os.path.exists(scr_path):
-        tk_list = [s["ticker"] for s in json.load(open(scr_path, encoding="utf-8")).get("stocks", [])]
+    if "--backfill-missing" in sys.argv:
+        df = backfill_missing_history_metrics(max_workers=2, jitter_s=0.35, checkpoint_every=100, max_consec_fail=5)
+        print(f"Backfill complete -> {len(df)} tickers in {HIST_METRICS_PATH}")
     else:
-        tk_list = ["NVDA", "INTU", "ADBE", "ASML", "MELI", "HOOD", "NOW"]
-    df = load_or_fetch_history_metrics(tk_list, force="--force" in sys.argv)
-    print(f"Saved {len(df)} tickers -> {HIST_METRICS_PATH}")
-    sample = [t for t in ("NVDA", "INTU", "ADBE", "ASML", "MELI", "HOOD", "NOW", "DAVE") if t in df.index]
-    if sample:
-        print(df.loc[sample, ["roic", "roic_4y_med", "share_cagr_3y", "eps_rev_up_30d", "eps_rev_down_30d", "eps_beat_4q", "eps_beat_n"]].to_string())
+        scr_path = os.path.join(BASE_DIR, "results", "screener_data.json")
+        if os.path.exists(scr_path):
+            tk_list = [s["ticker"] for s in json.load(open(scr_path, encoding="utf-8")).get("stocks", [])]
+        else:
+            tk_list = ["NVDA", "INTU", "ADBE", "ASML", "MELI", "HOOD", "NOW"]
+        df = load_or_fetch_history_metrics(tk_list, force="--force" in sys.argv)
+        print(f"Saved {len(df)} tickers -> {HIST_METRICS_PATH}")
+        sample = [t for t in ("NVDA", "INTU", "ADBE", "ASML", "MELI", "HOOD", "NOW", "DAVE") if t in df.index]
+        if sample:
+            print(df.loc[sample, ["roic", "roic_4y_med", "share_cagr_3y", "eps_rev_up_30d", "eps_rev_down_30d", "eps_beat_4q", "eps_beat_n"]].to_string())

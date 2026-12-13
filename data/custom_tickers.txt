@@ -1,0 +1,6 @@
+# Custom tickers to include in the Smart Money universe.
+# Format: ticker[,Name,Sector]
+# Lines starting with '#' and blank lines are ignored.
+# Example:
+# PLTR,Palantir Technologies,Information Technology
+# BTC-USD,Bitcoin,Crypto

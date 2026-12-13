@@ -20,22 +20,20 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from dca_engine import (
+    EXTRA_SECTOR_OVERRIDES,
     SECTOR_ETF_MAP,
     SECTOR_TO_ETF,
+    _get_grouped_fundamentals,
+    _normalize_single_ohlcv,
     build_dca_chart_payload,
     build_universe_directory,
-    compute_market_pulse,
+    compute_balance_sheet_health,
+    compute_dilution_warning,
     compute_sector_radar,
     fetch_custom_ticker_ohlcv,
 )
-from news_engine import get_earnings, get_market_news, get_ticker_news, load_or_fetch_earnings_map
-from track_record import (
-    HORIZONS,
-    compare_weighted_vs_blind_dca,
-    load_universe_track_record,
-    summarize,
-    zone_entries,
-)
+import macro_pulse
+from news_engine import get_earnings, load_or_fetch_earnings_map
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -61,6 +59,10 @@ class AppState:
         self.sectors: list[dict] = []
         self.vix_s: pd.Series | None = None
         self.val_df = pd.DataFrame()
+        self.fund_df = pd.DataFrame()
+        self.bear_indices: dict = {}
+        self.macro_assets: dict = {}
+        self.crypto_ohlcv: dict = {}
         self.sector_map: dict = {}
         self.screener_payload: dict = {}
         self.screener_by_ticker: dict = {}
@@ -97,34 +99,50 @@ class AppState:
             else:
                 self.val_df = pd.DataFrame()
 
+            fund_path = os.path.join(DATA_DIR, "fundamentals.pkl")
+            self.fund_df = pd.read_pickle(fund_path) if os.path.exists(fund_path) else pd.DataFrame()
+
+            bear_path = os.path.join(DATA_DIR, "bear_indices.pkl")
+            self.bear_indices = pd.read_pickle(bear_path) if os.path.exists(bear_path) else {}
+
+            macro_path = os.path.join(DATA_DIR, "macro_assets.pkl")
+            self.macro_assets = pd.read_pickle(macro_path) if os.path.exists(macro_path) else {}
+
+            crypto_path = os.path.join(DATA_DIR, "crypto_ohlcv.pkl")
+            self.crypto_ohlcv = pd.read_pickle(crypto_path) if os.path.exists(crypto_path) else {}
+
             meta_p = os.path.join(DATA_DIR, "universe_meta.csv")
             if not os.path.exists(meta_p):
                 meta_p = os.path.join(DATA_DIR, "sp500_meta.csv")
             sp_meta = pd.read_csv(meta_p)
             self.sector_map = dict(zip(sp_meta["Symbol"], sp_meta["GICS Sector"]))
-            self.sector_map.update({
-                "SHOP": "Information Technology", "MELI": "Consumer Discretionary", "SPOT": "Communication Services",
-                "ASML": "Information Technology", "ARM": "Information Technology", "NET": "Information Technology",
-                "SNOW": "Information Technology", "ZS": "Information Technology", "TEAM": "Information Technology",
-                "DUOL": "Consumer Discretionary",
-            })
+            self.sector_map.update(EXTRA_SECTOR_OVERRIDES)
 
             scr_path = os.path.join(RESULTS_DIR, "screener_data.json")
             if os.path.exists(scr_path):
                 with open(scr_path, "r", encoding="utf-8") as f:
                     self.screener_payload = json.load(f)
             else:
-                self.screener_payload = {"macro": {}, "universe": {}, "validation": None, "stocks": []}
+                self.screener_payload = {"macro": {}, "universe": {}, "stocks": []}
 
             self.screener_by_ticker = {s["ticker"]: s for s in self.screener_payload.get("stocks", [])}
             self.directory = build_universe_directory(
                 self.s_open, self.s_high, self.s_low, self.s_close,
                 self.benchmarks, self.val_df, self.sector_map, self.screener_by_ticker,
-                s_vol=self.s_vol, sector_etfs=self.sector_etfs,
+                s_vol=self.s_vol, sector_etfs=self.sector_etfs, crypto_ohlcv=self.crypto_ohlcv,
             )
             self.dir_by_ticker = {d["ticker"]: d for d in self.directory}
             self.sectors = compute_sector_radar(self.sector_etfs, self.s_close, self.sector_map, self.directory)
-            self.market_pulse = compute_market_pulse(self.s_close, self.benchmarks, self.vix_s)
+            self.market_pulse = macro_pulse.build_market_pulse(
+                self.s_close,
+                self.benchmarks,
+                self.bear_indices,
+                self.macro_assets,
+                vix_s=self.vix_s,
+                sector_etfs=self.sector_etfs,
+                sector_map=self.sector_map,
+                directory=self.directory,
+            )
             try:
                 spy_w = self.benchmarks["close"]["SPY"].dropna().resample("W-FRI").last()
                 spy_40 = spy_w.rolling(40, min_periods=30).mean()
@@ -145,16 +163,36 @@ class AppState:
                 s["dca_mult"] = d["dca_mult"] if d else 1.0
                 s["dca_zone_m"] = d["dca_zone_m"] if d else "1X DCA"
                 s["dca_mult_m"] = d["dca_mult_m"] if d else 1.0
-                s["location_score"] = d["location_score"] if d else 18
+                s["location_score"] = d["location_score"] if d else 20
                 s["exhaustion_score"] = d["exhaustion_score"] if d else 0
                 s["exhaustion_state"] = d["exhaustion_state"] if d else "Neutral"
                 s["exhaustion_signals"] = d["exhaustion_signals"] if d else []
-                s["exhaustion_parts"] = d["exhaustion_parts"] if d else {"div": 0, "vol": 0, "reclaim": 0, "rs": 0}
-                s["tech_score"] = d["tech_score"] if d else 18
+                s["exhaustion_parts"] = d["exhaustion_parts"] if d else {"vol": 0, "rs_sec": 0, "rs_spy": 0}
+                s["exhaustion_capped"] = d["exhaustion_capped"] if d else False
+                s["tech_score"] = d["tech_score"] if d else 20
                 s["conviction"] = d["conviction"] if d else s["score"]
                 s["conviction_cap_reason"] = d["conviction_cap_reason"] if d else None
+                s["new_trigger"] = bool(d.get("new_trigger")) if d else False
+                s["trigger_reason"] = d.get("trigger_reason") if d else None
+                s["daily_rsi"] = d.get("daily_rsi") if d else None
+                s["rsi_bull_div"] = bool(d.get("rsi_bull_div")) if d else False
+                if "balance_sheet" not in s or s["balance_sheet"] is None:
+                    v_row = self.val_df.loc[s["ticker"]] if (not self.val_df.empty and s["ticker"] in self.val_df.index) else None
+                    g_f = _get_grouped_fundamentals(self.fund_df).get(s["ticker"])
+                    f_row = g_f.iloc[-1] if (g_f is not None and not g_f.empty) else None
+                    s["balance_sheet"] = compute_balance_sheet_health(
+                        val_row=v_row, fund_row=f_row, is_fin=bool(s.get("is_fin")), is_crypto_or_etf=False,
+                    )
+                if "dilution_warning" not in s:
+                    s["dilution_warning"] = compute_dilution_warning(s.get("share_cagr_3y"), is_pct=True)
+                s["qualified_setup"] = bool(s["qualified_setup"]) if "qualified_setup" in s else True
+                s["setup_note"] = s.get("setup_note", "Qualified")
                 s["earnings"] = self.earnings_map.get(s["ticker"])
             for d in self.directory:
+                s = self.screener_by_ticker.get(d["ticker"])
+                if s is not None:
+                    d["qualified_setup"] = bool(s["qualified_setup"]) if "qualified_setup" in s else True
+                    d["setup_note"] = s.get("setup_note", "")
                 d["earnings"] = self.earnings_map.get(d["ticker"])
 
             self.loaded_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -184,6 +222,11 @@ class AppState:
                 }).dropna(subset=["close"])
                 sec_lbl = next((g for e, g, _ in SECTOR_ETF_MAP if e == t), "Sector ETF")
                 return df, {"ticker": t, "short_name": f"{sec_lbl} ETF", "sector": "Sector ETF", "industry": sec_lbl}
+            if isinstance(self.crypto_ohlcv, dict) and t in self.crypto_ohlcv:
+                df = _normalize_single_ohlcv(self.crypto_ohlcv[t])
+                if not df.empty:
+                    meta = dict(self.dir_by_ticker.get(t) or {"ticker": t, "short_name": t, "sector": "Crypto", "industry": "Cryptocurrency"})
+                    return df, meta
             if t in self.s_close.columns:
                 df = pd.DataFrame({
                     "open": self.s_open[t],
@@ -202,73 +245,6 @@ class AppState:
             with self.lock:
                 self.custom_cache[t] = (df, meta)
         return df, meta
-
-    def compute_relative_move(self, ticker: str) -> dict | None:
-        """Is it the stock, its industry, or the whole market? 1-week & 1-month return comparison."""
-        t = ticker.upper().strip()
-        with self.lock:
-            if t not in self.s_close.columns:
-                return None
-            closes = self.s_close.ffill(limit=5)
-            spy = self.benchmarks["close"]["SPY"].ffill()
-            ind = ""
-            if not self.val_df.empty and t in self.val_df.index and "industry" in self.val_df.columns:
-                ind = str(self.val_df.loc[t, "industry"] or "")
-            sec = self.sector_map.get(t, "")
-            if t.endswith("-USD"):
-                peers = [c for c in closes.columns if str(c).endswith("-USD")]
-                ind, peer_lbl = "Crypto", "Crypto (BTC/ETH/SOL)"
-            elif ind:
-                peers = [c for c in self.val_df.index[self.val_df["industry"] == ind] if c in closes.columns]
-                peer_lbl = ind
-            else:
-                peers = []
-                peer_lbl = ""
-            if len(peers) < 4 and sec:
-                peers = [c for c, s in self.sector_map.items() if s == sec and c in closes.columns]
-                peer_lbl = sec
-            sec_peers = [c for c, s in self.sector_map.items() if s == sec and c in closes.columns] if sec else []
-
-            def _ret(series: pd.Series, n: int) -> float | None:
-                s = series.dropna()
-                if len(s) <= n:
-                    return None
-                return round(float(s.iloc[-1] / s.iloc[-1 - n] - 1.0) * 100.0, 1)
-
-            def _grp(cols: list[str], n: int) -> float | None:
-                if not cols:
-                    return None
-                sub = closes[cols].dropna(how="all", axis=1)
-                if sub.shape[0] <= n:
-                    return None
-                r = (sub.iloc[-1] / sub.iloc[-1 - n] - 1.0).dropna()
-                return round(float(r.median()) * 100.0, 1) if len(r) else None
-
-            out = {"ticker": t, "peer_label": peer_lbl, "peer_n": len(peers), "sector": sec, "rows": []}
-            for lbl, n in (("1 week", 5), ("1 month", 21)):
-                out["rows"].append({
-                    "window": lbl,
-                    "stock": _ret(closes[t], n),
-                    "peers": _grp(peers, n),
-                    "sector": _grp(sec_peers, n) if sec and sec != peer_lbl else None,
-                    "spy": _ret(spy, n),
-                })
-
-        w = out["rows"][0]
-        s, p, m = w["stock"], w["peers"], w["spy"]
-        if s is None:
-            out["verdict"] = ""
-        elif p is not None and s - p <= -4.0:
-            out["verdict"] = f"Stock-specific: lagging its {peer_lbl} peers by {abs(s - p):.1f} pts this week. Check the headlines below."
-        elif p is not None and s - p >= 4.0:
-            out["verdict"] = f"Stock-specific strength: beating its {peer_lbl} peers by {s - p:.1f} pts this week."
-        elif p is not None and m is not None and p - m <= -2.5:
-            out["verdict"] = f"Group-wide: the whole {peer_lbl} group is lagging the S&P 500 by {abs(p - m):.1f} pts. It's moving with its industry."
-        elif p is not None and m is not None and p - m >= 2.5:
-            out["verdict"] = f"Group-wide strength: {peer_lbl} is leading the S&P 500 by {p - m:.1f} pts."
-        else:
-            out["verdict"] = "Moving roughly in line with its peers and the market."
-        return out
 
     def load_watchlist(self) -> list[str]:
         if os.path.exists(WATCHLIST_PATH):
@@ -315,17 +291,7 @@ class AppState:
             try:
                 from smart_money_sniper import run_screener
                 run_screener(open_browser=False, start_server=False, force_valuations=force_valuations)
-                try:
-                    import fetch_ohlc_vix
-                    fetch_ohlc_vix.main()
-                except Exception:
-                    pass
                 self.reload()
-                try:
-                    from track_record import build_universe_track_record
-                    build_universe_track_record()
-                except Exception:
-                    pass
                 with self.lock:
                     self.last_refresh_ts = time.time()
                     self.refresh_state = {
@@ -423,13 +389,18 @@ def make_handler(state: AppState):
                     return
 
                 with state.lock:
-                    spy_w = state.benchmarks["close"]["SPY"].dropna().resample("W-FRI").last() if "SPY" in state.benchmarks.get("close", pd.DataFrame()).columns else None
+                    b_c = state.benchmarks.get("close", pd.DataFrame())
+                    spy_d = b_c["SPY"].dropna() if "SPY" in b_c.columns else None
+                    spy_w = spy_d.resample("W-FRI").last() if spy_d is not None else None
                     sec_etf_sym = SECTOR_TO_ETF.get(str(meta.get("sector") or ""))
                     se_c = state.sector_etfs.get("close", pd.DataFrame()) if isinstance(state.sector_etfs, dict) else pd.DataFrame()
-                    sec_w = se_c[sec_etf_sym].dropna().resample("W-FRI").last() if (sec_etf_sym and isinstance(se_c, pd.DataFrame) and sec_etf_sym in se_c.columns) else None
+                    sec_d = se_c[sec_etf_sym].dropna() if (sec_etf_sym and isinstance(se_c, pd.DataFrame) and sec_etf_sym in se_c.columns) else None
+                    sec_w = sec_d.resample("W-FRI").last() if sec_d is not None else None
+                    fund_df = state.fund_df
                 res = build_dca_chart_payload(
                     ohlcv, ticker=ticker, tf=tf, years=years, stock_meta=meta, val_df=state.val_df,
-                    spy_w_close=spy_w, sec_w_close=sec_w,
+                    spy_w_close=spy_w, sec_w_close=sec_w, fund_df=fund_df,
+                    spy_d_close=spy_d, sec_d_close=sec_d,
                 )
                 if not res.get("meta", {}).get("earnings"):
                     e_info = state.earnings_map.get(ticker)
@@ -440,48 +411,6 @@ def make_handler(state: AppState):
                             state.earnings_map[ticker] = e_info
                     res.setdefault("meta", {})["earnings"] = e_info
                 self._send_json(res)
-                return
-
-            if path == "/api/news":
-                ticker = (qs.get("ticker", [""])[0] or "").upper().strip()
-                try:
-                    if not ticker:
-                        self._send_json(get_market_news())
-                        return
-                    with state.lock:
-                        d = state.dir_by_ticker.get(ticker) or state.screener_by_ticker.get(ticker) or {}
-                    name = d.get("short_name") or ticker
-                    payload = dict(get_ticker_news(ticker, name))
-                    payload["relative"] = state.compute_relative_move(ticker)
-                    payload["earnings"] = get_earnings(ticker)
-                    self._send_json(payload)
-                except Exception as e:
-                    self._send_json({"items": [], "digest": None, "error": f"News unavailable: {e}"})
-                return
-
-            if path == "/api/track":
-                ticker = (qs.get("ticker", [""])[0] or "").upper().strip()
-                tf = "M" if (qs.get("tf", ["W"])[0] or "W").upper() == "M" else "W"
-                out = {"universe": load_universe_track_record(), "ticker": None, "tf": tf}
-                if ticker:
-                    ohlcv, _meta = state.get_ohlcv_and_meta(ticker)
-                    if ohlcv is not None and len(ohlcv) > 200:
-                        from dca_engine import compute_candle_zones, resample_ohlcv
-                        bars = resample_ohlcv(ohlcv["open"], ohlcv["high"], ohlcv["low"], ohlcv["close"], ohlcv.get("volume"), tf)
-                        zdf = compute_candle_zones(bars, tf)
-                        hz = {"3m": 3, "6m": 6, "12m": 12} if tf == "M" else HORIZONS
-                        with state.lock:
-                            spy = state.benchmarks["close"]["SPY"].dropna()
-                        spy_r = spy.resample("ME" if tf == "M" else "W-FRI").last()
-                        ent = zone_entries(zdf, None, spy_r, hz, warmup=12 if tf == "M" else 52)
-                        vs_blind = compare_weighted_vs_blind_dca(zdf, tf=tf, years=5.0)
-                        out["ticker"] = {
-                            "symbol": ticker,
-                            "start": str(zdf.index[0].date()) if len(zdf) else "",
-                            "zones": summarize(ent),
-                            "vs_blind": vs_blind,
-                        }
-                self._send_json(out)
                 return
 
             if path == "/api/refresh/status":
@@ -552,14 +481,6 @@ def serve_app(port: int | None = None, open_browser: bool = True, host: str | No
     bind_host = host or os.environ.get("HOST", "127.0.0.1")
     req_port = int(port if port is not None else os.environ.get("PORT", "8765"))
     state = AppState()
-    if not os.path.exists(os.path.join(RESULTS_DIR, "zone_track_record.json")):
-        def _bg_track():
-            try:
-                from track_record import build_universe_track_record
-                build_universe_track_record()
-            except Exception:
-                pass
-        threading.Thread(target=_bg_track, daemon=True).start()
     if os.environ.get("AUTO_REFRESH_DAILY") == "1":
         _start_daily_refresh_loop(state)
     chosen_port = find_open_port(req_port) if bind_host == "127.0.0.1" else req_port

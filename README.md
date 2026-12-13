@@ -1,11 +1,38 @@
-# Smart Money — Screener & DCA Optimizer
+# Smart Money v2 — Market Pulse, Screener & DCA Chart Lab
 
 **Live Site:** https://itsfrai.github.io/smart-money/
 
-A 2-tab colorblind-safe investment dashboard covering **1,525 equities, 11 GICS sector ETFs, and 3 cryptos** (BTC, ETH, SOL), auto-updated every weekday after US market close via GitHub Actions:
+A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GICS sector ETFs, 4 major index ETFs, and 3 cryptos** (`BTC-USD`, `ETH-USD`, `SOL-USD`), auto-updated every weekday after US market close via GitHub Actions.
 
-- **Tab 1 — Screener:** 0–100 Fundamental Setup Score (Growth Power, Valuation vs Peers & 4Y History, Cash Flow & Health, Support Timing, Cyclical/Value Trap Guards), Unified Conviction Score, collapsible 11-Sector Rotation Radar, and Selection Funnel (`1,521 → 196 clean compounders`).
-- **Tab 2 — DCA Optimizer:** Weekly & Monthly OHLC zone candlesticks (`4X DCA` → `Strong Trim`), Volume Demand shelf, `Fib .786–.843` retracement toggle, Weekly/Daily RSI Divergence, 5-Year Zone-Weighted DCA vs Blind 1X Track Record, and per-stock "Why is it moving?" catalysts & earnings dates.
+## Architecture Overview
+
+- **Tab 1 — `Market Pulse` (`macro_pulse.py`):**
+  - **Market Climate** (`Calm` / `Chop` / `Storm`) with regime duration and concise *Investors* vs. *Traders* guidance.
+  - **Market Temperature** (`Bullish` / `Neutral` / `Bearish`) with `SPY`, `QQQ`, and `IWM` status vs. 20-week average.
+  - **Monthly Bear Signal** (`CLEAR` / `WARNING` / `BEAR`) computed strictly on completed month-end bars (`1995–present` daily proxies `^GSPC`, `^NDX`, `^RUT`, `^DJI`) plus intra-month preview note.
+  - **Sentiment Gauge** (0–100 with `1W` / `1M` / `1Y` history and component breakdown), **VIX** (level + 1Y percentile), **Market Breadth** (`% > 200d` & `% > 50d`), **11-Sector Leaders & Laggards** (`1M` / `YTD` toggle + DCA zone), **Index DCA Zones** (`SPY`, `QQQ`, `IWM`, `DIA`), **Cross-Assets** (`10Y Yield`, `Short Yield`, `DXY`, `Gold`, `Oil`, `BTC`), and **Top 10 Highest-Conviction Setups**.
+- **Tab 2 — `Stocks` (Unified Screener + Chart Lab):**
+  - **`Chart View` (default) & `Table View`** sharing one filter bar (`Setups`, `All 1,526`, `A+ (70+)`, `3X–4X`, `Exhausted`, `★ Watchlist`, `Crypto`, Sector & Sort).
+  - **Full-Universe Fundamental Scoring (`smart_money_sniper.py`):** Every equity receives a **Pure Fundamental Score (1–99)** across 4 pillars (**A. Growth Power 0–30**, **B. Valuation Discount 0–30**, **C. Moat, Cash Flow & Health 0–25**, **D. Forward Consensus & Revision Momentum 0–15**) plus Cyclical/Value Trap guards. Pullback/quality screening is surfaced as `qualified_setup` + `setup_note` rather than hiding scores.
+  - **Smooth Technical & Selling Exhaustion Engine (`dca_engine.py`):** Continuous **Location (1–63)** + strictly causal 3-signal **Selling Exhaustion (0–36)** (`Vol-Absorb` using True Range with 3-week decay & floor-break invalidation, `RS-Sec`, `RS-SPY`), combined into **Geometric Conviction** (`Fund^0.55 × Tech^0.45`) with smooth quality-floor & falling-knife caps and a hard Trap cap (`≤ 42`).
+  - **Synchronized Score Chart:** Plotted directly beneath the Weekly/Monthly DCA candlestick chart (`Vol Demand` & `Fib .786–.843` toggles) in two modes:
+    - **`Synced (W/M)`** — shares exact horizontal axis and crosshair with the DCA candles using point-in-time historical fundamentals (`available_date <= bar_date`) and live fundamentals pinned on the final bar.
+    - **`Daily (90D / 1Y)`** — true day-by-day causal score series (`252` trading days for equities, `365` calendar days for crypto) using a shared rolling 5d/7d partial-week helper so the latest daily bar matches the weekly snapshot identically.
+- **Searchable `Wiki` Overlay:** Two-pane documentation (*30-Second Playbook*, *Conviction & Guardrail Caps*, *Fundamentals A–D*, *DCA Zones & Exhaustion*, *Market Pulse & Bear Signal*, *Glossary A–Z*) with plain-English explanations first and exact formulas + dynamic live worked examples inside collapsible dropdowns.
+
+## Core Pipeline & Validation Scripts
+
+| Script | Purpose |
+|---|---|
+| `expand_universe.py` | Refreshes daily OHLCV prices (`1,525+` equities + optional `data/custom_tickers.txt`), `benchmarks.pkl`, `sector_etfs.pkl`, `bear_indices.pkl` (`1995–present`), and `macro_assets.pkl`. |
+| `fetch_history_metrics.py` | Fetches 4Y valuation bands, ROIC, margin trends, EPS revisions, and forward consensus growth (`--backfill-missing` for throttled full-universe backfill). |
+| `refresh_incremental.py` | Daily post-earnings (1–4d) and rolling trickle metadata refresh used in GitHub Actions. |
+| `smart_money_sniper.py` | Computes Pure Fundamental Scores, Valuation tables, Trap guards, and Geometric Conviction for all equities. |
+| `dca_engine.py` | Computes Weekly/Monthly DCA zones, continuous Location + Selling Exhaustion, Fib `.786–.843` zones, `score_series`, and `daily_score_series`. |
+| `macro_pulse.py` | Builds the `Market Pulse` payload (Climate, Temperature, Monthly Bear Signal, Sentiment, VIX, Breadth, Sectors, Cross-Assets). |
+| `build_static_site.py` | Exports `docs/index.html` (synced from `web_ui.html`), `docs/data/bootstrap.json` (`< 1.5 MB`), and per-ticker `docs/data/dca/<TICKER>.json` payloads. |
+| `validate_conviction.py` | Strictly causal walk-forward A/B validation (`2015–2026`), PIT Conviction monotonicity, 4-regime robustness (`2022` bear test), and 1-week score stability audit. |
+| `validate_bear_signal.py` | `1995–present` Monthly Bear Signal audit across `^GSPC`, `^NDX`, `^RUT`, and `^DJI` (2000, 2008, 2020, 2022 vs. corrections). |
 
 ## Running Locally (Live Refresh Mode)
 
@@ -14,4 +41,4 @@ pip install -r requirements.txt
 python web_app.py
 ```
 
-Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-demand custom ticker lookups.
+Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-demand custom ticker lookups. Add custom symbols via `data/custom_tickers.txt` (one ticker per line, optional `,Name,Sector`).

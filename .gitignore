@@ -16,3 +16,7 @@ results/dashboard.html
 results/equity_curves.pkl
 results/*.csv
 results/validation_summary.json
+
+# Large generated static site data (rebuilt by CI before Pages upload)
+docs/data/dca/
+docs/data/bootstrap.json

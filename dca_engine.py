@@ -4,10 +4,35 @@ Smart Money Institutional Demand Zones, Universal Fundamental Risk Check across 
 and 5-Factor Market Pulse (Sentiment Gauge + Market Temperature Thermometer).
 """
 
+import math
 import os
+from typing import Any
 import numpy as np
 import pandas as pd
 import yfinance as yf
+
+
+def _fclip(x: float, lo: float, hi: float) -> float:
+    return hi if x > hi else (lo if x < lo else x)
+
+
+def _align_series_ns(ser: pd.Series | None, target_ns: np.ndarray) -> np.ndarray | None:
+    if ser is None or ser.empty:
+        return None
+    cache_key = f"_ser_ns_{id(ser)}_{len(ser)}"
+    cached = _DEFAULT_DATA_CACHE.get(cache_key)
+    if cached is not None:
+        s_ns, s_vals = cached[1]
+    else:
+        sc = ser.dropna()
+        if sc.empty:
+            return None
+        s_ns = sc.index.values.astype("datetime64[ns]")
+        s_vals = sc.astype(float).values
+        _DEFAULT_DATA_CACHE[cache_key] = (float(len(ser)), (s_ns, s_vals))
+    pos = np.searchsorted(s_ns, target_ns, side="right") - 1
+    out = np.where(pos >= 0, s_vals[np.maximum(pos, 0)], np.nan)
+    return out
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -22,6 +47,109 @@ ZONE_META = {
     "Light Trim":  {"mult": -0.05, "rank": 1, "label": "Light Trim · Pause buys / trim 5%"},
     "Strong Trim": {"mult": -0.15, "rank": 0, "label": "Strong Trim · Parabolic / trim 10-15%"},
 }
+
+# Shared sector overrides for key non-S&P growth leaders (single source of truth across web_app & screener)
+EXTRA_SECTOR_OVERRIDES = {
+    "SHOP": "Information Technology",
+    "MELI": "Consumer Discretionary",
+    "SPOT": "Communication Services",
+    "ASML": "Information Technology",
+    "ARM": "Information Technology",
+    "NET": "Information Technology",
+    "SNOW": "Information Technology",
+    "ZS": "Information Technology",
+    "TEAM": "Information Technology",
+    "DUOL": "Consumer Discretionary",
+}
+
+# Single source of truth for Weekly ("W") and Monthly ("M") candle-zone windows & thresholds
+ZONE_NAMES = np.array(["Strong Trim", "Light Trim", "1X DCA", "2X DCA", "3X DCA", "4X DCA"], dtype=object)
+ZONE_PARAMS = {
+    "W": {
+        "win_hi": 52, "win_ma": 50, "win_vol": 52, "rsi_n": 14, "burst_n": 12,
+        "ann_mult": math.sqrt(52.0),
+        "st_ms": 1.30, "st_rsi": 73.0, "st_bu": 0.38,
+        "st_vm": 0.75, "st_bu2": 0.55, "st_dd": -0.06,
+        "lt_ms": 0.65, "lt_rsi": 65.0, "lt_dd": -0.08,
+        "z4_ten": 2.85, "z4_dd": -0.30, "z4_ds": 0.85, "z4_rsi": 38.0,
+        "z3_ten": 1.95, "z3_dd": -0.18, "z3_ds": 0.55, "z3_rsi": 44.0,
+        "z2_ten": 1.15, "z2_dd": -0.10, "z2_ds": 0.34,
+    },
+    "M": {
+        "win_hi": 12, "win_ma": 12, "win_vol": 18, "rsi_n": 10, "burst_n": 3,
+        "ann_mult": math.sqrt(12.0),
+        "st_ms": 1.40, "st_rsi": 73.0, "st_bu": 0.45,
+        "st_vm": 0.85, "st_bu2": 0.65, "st_dd": -0.08,
+        "lt_ms": 0.72, "lt_rsi": 66.0, "lt_dd": -0.10,
+        "z4_ten": 2.55, "z4_dd": -0.35, "z4_ds": 0.78, "z4_rsi": 46.0,
+        "z3_ten": 1.70, "z3_dd": -0.22, "z3_ds": 0.50, "z3_rsi": 50.0,
+        "z2_ten": 1.05, "z2_dd": -0.12, "z2_ds": 0.32,
+    },
+}
+
+
+def classify_zone_codes_np(
+    ma_sig: np.ndarray,
+    dd_sig: np.ndarray,
+    rsi: np.ndarray,
+    dd_1y: np.ndarray,
+    vs_ma: np.ndarray,
+    burst: np.ndarray,
+    tension: np.ndarray,
+    rising: np.ndarray,
+    is_m: bool,
+    valid_mask: np.ndarray | None = None,
+) -> np.ndarray:
+    """
+    Shared vectorized NumPy zone classifier (1D or 2D arrays) using ZONE_PARAMS.
+    Codes: 0=Strong Trim, 1=Light Trim, 2=1X DCA, 3=2X DCA, 4=3X DCA, 5=4X DCA.
+    """
+    p = ZONE_PARAMS["M" if is_m else "W"]
+    fin = np.ones(np.shape(tension), dtype=bool) if valid_mask is None else np.asarray(valid_mask, dtype=bool)
+    zc = np.full(np.shape(tension), 2, dtype=np.int8)
+
+    with np.errstate(invalid="ignore"):
+        is_st = fin & rising & (
+            ((ma_sig >= p["st_ms"]) & (rsi >= p["st_rsi"]) & (burst >= p["st_bu"]))
+            | ((vs_ma >= p["st_vm"]) & (burst >= p["st_bu2"]) & (dd_1y > p["st_dd"]))
+        )
+        is_lt = fin & (~is_st) & (ma_sig >= p["lt_ms"]) & (rsi >= p["lt_rsi"]) & (dd_1y > p["lt_dd"])
+        is_4x = fin & (tension >= p["z4_ten"]) & (dd_1y <= p["z4_dd"]) & (dd_sig >= p["z4_ds"]) & (rsi <= p["z4_rsi"])
+        is_3x = fin & (~is_4x) & (tension >= p["z3_ten"]) & (dd_1y <= p["z3_dd"]) & (dd_sig >= p["z3_ds"]) & (rsi <= p["z3_rsi"])
+        is_2x = fin & (~is_4x) & (~is_3x) & (tension >= p["z2_ten"]) & (dd_1y <= p["z2_dd"]) & (dd_sig >= p["z2_ds"])
+
+    zc[is_st] = 0
+    zc[is_lt] = 1
+    zc[is_2x] = 3
+    zc[is_3x] = 4
+    zc[is_4x] = 5
+    return zc
+
+
+def classify_zone_scalar(
+    ms: float,
+    ds: float,
+    rsi: float,
+    dd_1y: float,
+    vm: float,
+    bu: float,
+    tn: float,
+    rising: bool,
+    is_m: bool,
+) -> str:
+    """Shared O(1) scalar zone classifier using the exact same ZONE_PARAMS thresholds."""
+    p = ZONE_PARAMS["M" if is_m else "W"]
+    if rising and ((ms >= p["st_ms"] and rsi >= p["st_rsi"] and bu >= p["st_bu"]) or (vm >= p["st_vm"] and bu >= p["st_bu2"] and dd_1y > p["st_dd"])):
+        return "Strong Trim"
+    if ms >= p["lt_ms"] and rsi >= p["lt_rsi"] and dd_1y > p["lt_dd"]:
+        return "Light Trim"
+    if tn >= p["z4_ten"] and dd_1y <= p["z4_dd"] and ds >= p["z4_ds"] and rsi <= p["z4_rsi"]:
+        return "4X DCA"
+    if tn >= p["z3_ten"] and dd_1y <= p["z3_dd"] and ds >= p["z3_ds"] and rsi <= p["z3_rsi"]:
+        return "3X DCA"
+    if tn >= p["z2_ten"] and dd_1y <= p["z2_dd"] and ds >= p["z2_ds"]:
+        return "2X DCA"
+    return "1X DCA"
 
 
 def resample_ohlcv(
@@ -63,13 +191,14 @@ def compute_candle_zones(ohlcv: pd.DataFrame, tf: str = "W") -> pd.DataFrame:
     df = ohlcv.copy()
     c = df["close"].astype(float)
     is_m = tf.upper() == "M"
+    p = ZONE_PARAMS["M" if is_m else "W"]
 
-    win_hi = 12 if is_m else 52
-    win_ma = 12 if is_m else 50
-    win_vol = 18 if is_m else 52
-    rsi_n = 10 if is_m else 14
-    burst_n = 3 if is_m else 12
-    ann_mult = np.sqrt(12.0) if is_m else np.sqrt(52.0)
+    win_hi = p["win_hi"]
+    win_ma = p["win_ma"]
+    win_vol = p["win_vol"]
+    rsi_n = p["rsi_n"]
+    burst_n = p["burst_n"]
+    ann_mult = p["ann_mult"]
 
     high_1y = df["high"].rolling(win_hi, min_periods=max(6, win_hi // 3)).max()
     dd_1y = c / high_1y - 1.0
@@ -91,41 +220,25 @@ def compute_candle_zones(ohlcv: pd.DataFrame, tf: str = "W") -> pd.DataFrame:
     dd_sigma = (-dd_1y / ann_vol).clip(0.0, 3.0)
     tension = (dd_sigma * 1.15) + (-ma_sigma * 1.30) + ((50.0 - rsi) / 15.0).clip(-2.0, 2.0)
 
-    zones = np.full(len(df), "1X DCA", dtype=object)
-
-    if is_m:
-        # Strong Trim: rising parabolic monthly blow-off
-        is_strong_trim = (c > c.shift(1)) & (
-            ((ma_sigma >= 1.40) & (rsi >= 73.0) & (burst >= 0.45))
-            | ((vs_ma >= 0.85) & (burst >= 0.65) & (dd_1y > -0.08))
-        )
-        # Light Trim: clearly extended above 12m average and overheated
-        is_light_trim = (~is_strong_trim) & (ma_sigma >= 0.72) & (rsi >= 66.0) & (dd_1y > -0.10)
-        # Buy tiers (calibrated so APP Sep-Oct 2026 hits 4X & Jul-Aug hits 3X!)
-        is_4x = (tension >= 2.55) & (dd_1y <= -0.35) & (dd_sigma >= 0.78) & (rsi <= 46.0)
-        is_3x = (~is_4x) & (tension >= 1.70) & (dd_1y <= -0.22) & (dd_sigma >= 0.50) & (rsi <= 50.0)
-        is_2x = (~is_4x) & (~is_3x) & (tension >= 1.05) & (dd_1y <= -0.12) & (dd_sigma >= 0.32)
-    else:
-        is_strong_trim = (c > c.shift(1)) & (
-            ((ma_sigma >= 1.30) & (rsi >= 73.0) & (burst >= 0.38))
-            | ((vs_ma >= 0.75) & (burst >= 0.55) & (dd_1y > -0.06))
-        )
-        is_light_trim = (~is_strong_trim) & (ma_sigma >= 0.65) & (rsi >= 65.0) & (dd_1y > -0.08)
-        is_4x = (tension >= 2.85) & (dd_1y <= -0.30) & (dd_sigma >= 0.85) & (rsi <= 38.0)
-        is_3x = (~is_4x) & (tension >= 1.95) & (dd_1y <= -0.18) & (dd_sigma >= 0.55) & (rsi <= 44.0)
-        is_2x = (~is_4x) & (~is_3x) & (tension >= 1.15) & (dd_1y <= -0.10) & (dd_sigma >= 0.34)
-
-    zones[is_strong_trim.values] = "Strong Trim"
-    zones[is_light_trim.values] = "Light Trim"
-    zones[is_2x.values] = "2X DCA"
-    zones[is_3x.values] = "3X DCA"
-    zones[is_4x.values] = "4X DCA"
+    zc = classify_zone_codes_np(
+        ma_sig=ma_sigma.values,
+        dd_sig=dd_sigma.values,
+        rsi=rsi.values,
+        dd_1y=dd_1y.values,
+        vs_ma=vs_ma.values,
+        burst=burst.values,
+        tension=tension.values,
+        rising=(c > c.shift(1)).values,
+        is_m=is_m,
+    )
+    zones = ZONE_NAMES[zc]
 
     df["ma_trend"] = ma_trend
     df["dd_1y"] = dd_1y
     df["vs_ma"] = vs_ma
     df["rsi"] = rsi
     df["ann_vol"] = ann_vol
+    df["tension"] = tension
     df["zone"] = zones
     return df
 
@@ -211,22 +324,27 @@ def detect_fib_smart_money_zone(
         return None
 
     # Locate the major peak of the visible window inside full_zdf
-    hi_dt = vdf["high"].idxmax()
+    v_highs = vdf["high"].dropna()
+    if v_highs.empty:
+        return None
+    hi_dt = v_highs.idxmax()
     try:
         hi_loc = full_zdf.index.get_loc(hi_dt)
         hi_idx = int(hi_loc.start if isinstance(hi_loc, slice) else hi_loc)
     except Exception:
-        hi_idx = int(np.argmax(full_zdf["high"].values))
+        hi_idx = int(np.nanargmax(full_zdf["high"].values))
 
     if hi_idx < 2:
         return None
 
-    highs = full_zdf["high"].values
-    lows = full_zdf["low"].values
+    highs = full_zdf["high"].values.astype(float)
+    lows = full_zdf["low"].values.astype(float)
     swing_high = float(highs[hi_idx])
+    if not np.isfinite(swing_high) or swing_high <= 0:
+        return None
 
     is_m = str(tf).upper() == "M"
-    # Progressively wider structural lookbacks before swing_high
+    # Progressively wider structural lookbacks strictly before swing_high
     base_lbs = [9, 15, 24, 36, 48, 60, 84, 120] if is_m else [39, 65, 104, 156, 208, 260, 364, 520]
     lookbacks = [lb for lb in base_lbs if lb < hi_idx] + [hi_idx]
 
@@ -235,11 +353,14 @@ def detect_fib_smart_money_zone(
 
     for idx_lb, lb in enumerate(lookbacks):
         lo_start = max(0, hi_idx - lb)
-        lo_slice = lows[lo_start : hi_idx + 1]
-        if len(lo_slice) == 0:
+        if hi_idx <= lo_start:
             continue
-        swing_low = float(np.min(lo_slice))
-        if not np.isfinite(swing_low) or swing_low <= 0:
+        lo_slice = lows[lo_start : hi_idx]
+        if len(lo_slice) == 0 or not np.any(np.isfinite(lo_slice)):
+            continue
+        lo_rel = int(np.nanargmin(lo_slice))
+        swing_low = float(lo_slice[lo_rel])
+        if not np.isfinite(swing_low) or swing_low <= 0 or swing_low >= swing_high:
             continue
         lo_key = round(swing_low, 4)
         if lo_key in seen_lows:
@@ -256,7 +377,6 @@ def detect_fib_smart_money_zone(
 
         # Must be active/next support touching or underneath current price (never a broken level above price)
         if fib_bot <= cur_px:
-            lo_rel = int(np.argmin(lo_slice))
             lo_dt = full_zdf.index[lo_start + lo_rel]
             chosen = (fib_bot, fib_top, swing_low, swing_high, str(lo_dt.date()), str(full_zdf.index[hi_idx].date()))
             break
@@ -330,154 +450,407 @@ def _wilder_rsi_np(close_arr: np.ndarray, period: int = 14) -> np.ndarray:
     return out
 
 
-def detect_causal_bullish_rsi_div(
-    lows: np.ndarray,
-    rsis: np.ndarray,
-    k: int = 2,
-    max_recency: int = 6,
-    rsi_max: float = 38.0,
-    lookback: int = 60,
-) -> bool:
-    """
-    STRICTLY CAUSAL bullish RSI divergence detector (zero lookahead):
-      - Bar `i` is confirmed as a pivot low ONLY at bar `i + k <= n - 1` once `k`
-        subsequent closed bars hold lows >= low[i] (and `k` prior bars hold lows >= low[i]).
-      - Triggers when the most recent confirmed pivot low `i2` (within `max_recency`
-        bars of latest closed bar `n - 1`) satisfies:
-          low[i2] <= low[i1] * 1.015  AND  rsi[i2] >= rsi[i1] + 2.0  AND  rsi[i1] <= rsi_max
-    """
-    n_tot = len(lows)
-    if n_tot < (2 * k + 6):
-        return False
-    start = max(0, n_tot - lookback)
-    lo = lows[start:]
-    rs = rsis[start:]
-    n = len(lo)
-    pivs = []
-    for i in range(k, n - k):
-        v = lo[i]
-        r = rs[i]
-        if not (np.isfinite(v) and np.isfinite(r)):
-            continue
-        win = lo[i - k : i + k + 1]
-        if np.all(np.isfinite(win)) and v <= np.min(win):
-            pivs.append(i)
-    if len(pivs) < 2:
-        return False
-    i2 = pivs[-1]
-    if (n - 1 - i2) > max_recency:
-        return False
-    min_sep = max(3, k + 1)
-    for i1 in reversed(pivs[:-1]):
-        if (i2 - i1) < min_sep:
-            continue
-        if lo[i2] <= lo[i1] * 1.015 and rs[i2] >= rs[i1] + 2.0 and rs[i1] <= rsi_max:
-            return True
-    return False
-
-
 DAILY_EXH_TAIL = 120
 WEEKLY_EXH_TAIL = 80
+_DEFAULT_DATA_CACHE: dict[str, tuple[float, object]] = {}
 
 
-def compute_selling_exhaustion_from_arrays(
-    d_close: np.ndarray,
+def _load_cached_pickle(filename: str):
+    """Load and cache a data/*.pkl file by mtime so repeated chart calls avoid disk I/O."""
+    path = os.path.join(DATA_DIR, filename)
+    if not os.path.exists(path):
+        return None
+    try:
+        mtime = os.path.getmtime(path)
+        cached = _DEFAULT_DATA_CACHE.get(path)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+        obj = pd.read_pickle(path)
+        _DEFAULT_DATA_CACHE[path] = (mtime, obj)
+        return obj
+    except Exception:
+        return None
+
+
+def _get_grouped_fundamentals(fund_df: pd.DataFrame | None) -> dict[str, pd.DataFrame]:
+    """Return {ticker: sorted filings DataFrame} cached by object identity/length."""
+    if fund_df is None:
+        fund_df = _load_cached_pickle("fundamentals.pkl")
+    if fund_df is None or not isinstance(fund_df, pd.DataFrame) or fund_df.empty:
+        return {}
+    cache_key = f"_grouped_fund_{id(fund_df)}_{len(fund_df)}"
+    cached = _DEFAULT_DATA_CACHE.get(cache_key)
+    if cached is not None:
+        return cached[1]
+    grouped: dict[str, pd.DataFrame] = {}
+    for tk, g in fund_df.groupby("ticker"):
+        grouped[str(tk)] = g.drop_duplicates(subset=["fye"], keep="last").sort_values("available_date").reset_index(drop=True)
+    _DEFAULT_DATA_CACHE[cache_key] = (float(len(fund_df)), grouped)
+    return grouped
+
+
+def compute_smooth_location(
+    w_tension: float | None,
+    m_tension: float | None = None,
+    w_rsi: float | None = None,
+    cur_zone: str = "1X DCA",
+    aligned: bool = False,
+) -> int:
+    """
+    Smooth continuous Location Score (1-63) from weekly tension, monthly tension alignment,
+    and smooth weekly RSI stretch (42 -> 28). Matches [1..63] across Strong Trim -> 4X DCA
+    without step jumps at discrete zone or alignment thresholds.
+    """
+    if w_tension is not None and math.isfinite(w_tension):
+        wt = float(w_tension)
+        mt = float(m_tension) if (m_tension is not None and math.isfinite(m_tension)) else 0.0
+        wr = float(w_rsi) if (w_rsi is not None and math.isfinite(w_rsi)) else 50.0
+        base = _fclip(22.5 + 6.4 * wt, 1.0, 50.0)
+        w_pull = _fclip(wt / 2.5, 0.0, 1.0)
+        m_pull = _fclip(mt / 2.2, 0.0, 1.0)
+        w_heat = _fclip((-wt - 1.0) / 2.0, 0.0, 1.0)
+        m_heat = _fclip((-mt - 1.0) / 2.0, 0.0, 1.0)
+        align_adj = 8.0 * w_pull * m_pull - 5.0 * w_heat * m_heat
+        rsi_adj = 5.0 * _fclip((42.0 - wr) / 14.0, 0.0, 1.0)
+        return int(_fclip(round(base + align_adj + rsi_adj), 1, 63))
+
+    loc = {
+        "4X DCA": 50,
+        "3X DCA": 41,
+        "2X DCA": 31,
+        "1X DCA": 20,
+        "Light Trim": 9,
+        "Strong Trim": 2,
+    }.get(cur_zone, 20)
+    if aligned:
+        if cur_zone in ("4X DCA", "3X DCA"):
+            loc += 8
+        elif cur_zone == "2X DCA":
+            loc += 5
+        elif cur_zone in ("Light Trim", "Strong Trim"):
+            loc -= 5
+    if w_rsi is not None and np.isfinite(w_rsi):
+        loc += 5.0 * float(np.clip((42.0 - float(w_rsi)) / 14.0, 0.0, 1.0))
+    return int(np.clip(round(loc), 1, 63))
+
+
+def build_causal_weekly_sequence(
+    d_ns: np.ndarray,
+    d_dow: np.ndarray,
+    d_open: np.ndarray,
+    d_high: np.ndarray,
     d_low: np.ndarray,
+    d_close: np.ndarray,
+    d_vol: np.ndarray,
+    w_ns: np.ndarray,
     w_open: np.ndarray,
     w_high: np.ndarray,
     w_low: np.ndarray,
     w_close: np.ndarray,
     w_vol: np.ndarray,
-    w_rsi: np.ndarray,
+    target_pos: int,
+    win: int,
+    spy_w_vals: np.ndarray | None = None,
+    sec_w_vals: np.ndarray | None = None,
+    spy_d_vals: np.ndarray | None = None,
+    sec_d_vals: np.ndarray | None = None,
+    tail_len: int = WEEKLY_EXH_TAIL,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]:
+    """
+    Shared Partial-Week Parity Helper (used by build_universe_directory, build_dca_chart_payload,
+    and daily_score_series). For any target daily bar `target_pos` whose current W-FRI week has
+    elapsed_bars < win (win = 7 if 7d/wk bars else 5, also covering 4-day holiday equity weeks),
+    builds a rolling `win`-bar synthetic candle (sum vol, max high, min low, close at d,
+    prev_close from win + 1 bars ago) and appends it onto completed W-FRI history strictly
+    prior to that partial week.
+    Returns (w_high, w_low, w_close, w_vol, w_prev_close, spy_seq, sec_seq).
+    """
+    d_val_ns = d_ns[target_pos]
+    dow = int(d_dow[target_pos])
+    days_to_fri = (4 - dow) % 7
+    week_end_ns = d_val_ns + np.timedelta64(days_to_fri, "D")
+    prev_fri_ns = week_end_ns - np.timedelta64(7, "D")
+
+    hist_end = int(np.searchsorted(w_ns, prev_fri_ns, side="right"))
+    wk_start_pos = int(np.searchsorted(d_ns[: target_pos + 1], prev_fri_ns, side="right"))
+    elapsed_bars = (target_pos + 1) - wk_start_pos
+
+    if elapsed_bars < win:
+        keep_hist = max(0, tail_len - 1)
+        h_start = max(0, hist_end - keep_hist)
+        wh_hist = w_high[h_start:hist_end]
+        wl_hist = w_low[h_start:hist_end]
+        wc_hist = w_close[h_start:hist_end]
+        wv_hist = w_vol[h_start:hist_end]
+
+        n_h = len(wc_hist)
+        if n_h > 0:
+            prev_hist = np.empty(n_h, dtype=float)
+            prev_hist[0] = float(w_close[h_start - 1]) if h_start > 0 else float(w_open[0])
+            if n_h > 1:
+                prev_hist[1:] = wc_hist[:-1]
+        else:
+            prev_hist = np.empty(0, dtype=float)
+
+        s_start = max(0, target_pos + 1 - win)
+        syn_o = float(d_open[s_start])
+        syn_h = float(np.nanmax(d_high[s_start : target_pos + 1]))
+        syn_l = float(np.nanmin(d_low[s_start : target_pos + 1]))
+        syn_c = float(d_close[target_pos])
+        syn_v = float(np.nansum(d_vol[s_start : target_pos + 1]))
+        if s_start >= 1 and np.isfinite(d_close[s_start - 1]):
+            syn_prev = float(d_close[s_start - 1])
+        elif n_h > 0 and np.isfinite(wc_hist[-1]):
+            syn_prev = float(wc_hist[-1])
+        else:
+            syn_prev = syn_o
+
+        out_h = np.append(wh_hist, syn_h)
+        out_l = np.append(wl_hist, syn_l)
+        out_c = np.append(wc_hist, syn_c)
+        out_v = np.append(wv_hist, syn_v)
+        out_prev = np.append(prev_hist, syn_prev)
+
+        out_spy = None
+        if spy_w_vals is not None or spy_d_vals is not None:
+            spy_hist = spy_w_vals[h_start:hist_end] if spy_w_vals is not None else np.full(n_h, np.nan, dtype=float)
+            if spy_d_vals is not None and np.isfinite(spy_d_vals[target_pos]):
+                spy_cur = float(spy_d_vals[target_pos])
+            elif spy_w_vals is not None and hist_end < len(spy_w_vals):
+                spy_cur = float(spy_w_vals[hist_end])
+            else:
+                spy_cur = float(spy_hist[-1]) if n_h > 0 else np.nan
+            out_spy = np.append(spy_hist, spy_cur)
+
+        out_sec = None
+        if sec_w_vals is not None or sec_d_vals is not None:
+            sec_hist = sec_w_vals[h_start:hist_end] if sec_w_vals is not None else np.full(n_h, np.nan, dtype=float)
+            if sec_d_vals is not None and np.isfinite(sec_d_vals[target_pos]):
+                sec_cur = float(sec_d_vals[target_pos])
+            elif sec_w_vals is not None and hist_end < len(sec_w_vals):
+                sec_cur = float(sec_w_vals[hist_end])
+            else:
+                sec_cur = float(sec_hist[-1]) if n_h > 0 else np.nan
+            out_sec = np.append(sec_hist, sec_cur)
+
+        return out_h, out_l, out_c, out_v, out_prev, out_spy, out_sec
+
+    # Closed W-FRI week (elapsed_bars >= win)
+    full_end = int(np.searchsorted(w_ns, week_end_ns, side="right"))
+    f_start = max(0, full_end - tail_len)
+    out_h = w_high[f_start:full_end]
+    out_l = w_low[f_start:full_end]
+    out_c = w_close[f_start:full_end]
+    out_v = w_vol[f_start:full_end]
+    n_f = len(out_c)
+    if n_f > 0:
+        out_prev = np.empty(n_f, dtype=float)
+        out_prev[0] = float(w_close[f_start - 1]) if f_start > 0 else float(w_open[0])
+        if n_f > 1:
+            out_prev[1:] = out_c[:-1]
+    else:
+        out_prev = np.empty(0, dtype=float)
+    out_spy = spy_w_vals[f_start:full_end] if spy_w_vals is not None else None
+    out_sec = sec_w_vals[f_start:full_end] if sec_w_vals is not None else None
+    return out_h, out_l, out_c, out_v, out_prev, out_spy, out_sec
+
+
+def compute_falling_knife_cap(exh_score: int, in_buy_zone: bool) -> int:
+    """
+    Shared Falling Knife Conviction Cap (strictly prevents Exh < 10 Falling Knives from printing A+ 70+):
+      - exh <= 0:      cap = 64
+      - 0 < exh < 10:  cap = round(64 + (exh / 9.0) * 4)  (64 -> 68, strictly < 70)
+      - 10 <= exh < 16: cap = round(70 + ((exh - 10) / 6.0) * 29)  (70 -> 99)
+      - exh >= 16:     uncapped (99)
+    """
+    if not in_buy_zone or exh_score >= 16:
+        return 99
+    if exh_score <= 0:
+        return 64
+    if exh_score < 10:
+        return int(round(64.0 + (float(exh_score) / 9.0) * 4.0))
+    return int(round(70.0 + ((float(exh_score) - 10.0) / 6.0) * 29.0))
+
+
+def _apportion_gated_parts(
+    vol_f: float,
+    rs_sec_f: float,
+    rs_spy_f: float,
+    dip_gate: float,
+    target_total: int,
+) -> dict[str, int]:
+    """Scale raw sub-scores by dip_gate via largest-remainder apportionment so sum(parts) == target_total."""
+    caps = (16, 10, 10)
+    g = _fclip(float(dip_gate), 0.0, 1.0)
+    scaled = (
+        _fclip(float(vol_f) * g, 0.0, 16.0),
+        _fclip(float(rs_sec_f) * g, 0.0, 10.0),
+        _fclip(float(rs_spy_f) * g, 0.0, 10.0),
+    )
+    floors = [int(math.floor(x)) for x in scaled]
+    fracs = [scaled[i] - floors[i] for i in range(3)]
+    rem = int(target_total) - sum(floors)
+    if rem > 0:
+        for idx in sorted(range(3), key=lambda i: (-fracs[i], -scaled[i], i)):
+            if rem <= 0:
+                break
+            if floors[idx] < caps[idx]:
+                floors[idx] += 1
+                rem -= 1
+    elif rem < 0:
+        for idx in sorted(range(3), key=lambda i: (fracs[i], scaled[i], -i)):
+            if rem >= 0:
+                break
+            if floors[idx] > 0:
+                floors[idx] -= 1
+                rem += 1
+    return {"vol": floors[0], "rs_sec": floors[1], "rs_spy": floors[2]}
+
+
+def compute_continuous_exhaustion_from_arrays(
+    w_high: np.ndarray,
+    w_low: np.ndarray,
+    w_close: np.ndarray,
+    w_vol: np.ndarray,
+    w_prev_close: np.ndarray | None,
     spy_w_close: np.ndarray | None,
     sec_w_close: np.ndarray | None,
     weekly_zone: str,
     dd_1y: float,
     is_crypto_or_etf: bool = False,
+    dip_gate: float = 1.0,
 ) -> dict:
     """
-    Strictly causal Selling Pressure Exhaustion Score (0-36 pts), computed strictly
-    on the trailing 80 weekly bars using ONLY the 3 strictly positive-alpha
-    institutional signals:
-      1. Vol-Absorb (+16): Any of last 3 closed weekly bars has vol >= 1.5*SMA20(vol)
-                           AND close position (close - low) / max(high - low, 1e-9) >= 0.50
-      2. RS-Sec (+10):     Weekly close / sector_etf_close 3-week slope >= -0.5%
-                           (Crypto/ETFs w/o sector ETF: +10 if rs_spy 3-week slope > +1.0%)
-      3. RS-SPY (+10):     Weekly close / spy_close did NOT make a new 4-week low on latest
-                           closed week AND 3-week slope >= -0.5%
-    Capped at 10 when NOT pulled back (dd_1y > -0.10 and outside 2X-4X).
+    Continuous 3-Signal Selling Pressure Exhaustion Score (0-36 pts, base weights A: 16 / 10 / 10):
+      1. Vol-Absorb (0-16): True Range close position (0.45 -> 0.78) * vol ratio (1.15x -> 1.60x SMA20),
+                            with 3-week decay (1.0x / 0.75x / 0.50x) and floor-break invalidation
+                            (prior bar zeroed if current_close < bar.low).
+      2. RS-Sec (0-10):     Linear ramp on 3w RS-vs-Sector slope: 10 * clip((slope + 0.02) / 0.03, 0, 1)
+                            (Crypto/ETFs without sector ETF: 10 * clip((slope_spy + 0.005) / 0.025, 0, 1)).
+      3. RS-SPY (0-10):     10 * clip((slope_3w_spy + 0.02) / 0.03, 0, 1) * low_weight, where
+                            low_weight = 0.5 + 0.5 * clip((rs_now / max(rs_4w_low, 1e-9) - 1) / 0.02, 0, 1).
+    Returns both `raw_parts` and `gated_parts` (scaled by `dip_gate` so sum(gated_parts) == score).
     States: >=20 Exhausted, 10-19 Stabilizing, <10 in 2X-4X Falling Knife, else Neutral.
     """
-    signals: list[str] = []
-
     if len(w_close) > WEEKLY_EXH_TAIL:
-        w_open = w_open[-WEEKLY_EXH_TAIL:]
         w_high = w_high[-WEEKLY_EXH_TAIL:]
         w_low = w_low[-WEEKLY_EXH_TAIL:]
         w_close = w_close[-WEEKLY_EXH_TAIL:]
         if w_vol is not None and len(w_vol) >= WEEKLY_EXH_TAIL:
             w_vol = w_vol[-WEEKLY_EXH_TAIL:]
+        if w_prev_close is not None and len(w_prev_close) >= WEEKLY_EXH_TAIL:
+            w_prev_close = w_prev_close[-WEEKLY_EXH_TAIL:]
         if spy_w_close is not None and len(spy_w_close) >= WEEKLY_EXH_TAIL:
             spy_w_close = spy_w_close[-WEEKLY_EXH_TAIL:]
         if sec_w_close is not None and len(sec_w_close) >= WEEKLY_EXH_TAIL:
             sec_w_close = sec_w_close[-WEEKLY_EXH_TAIL:]
 
     nw = len(w_close)
+    pts_vol_f = 0.0
+    best_absorb_low: float | None = None
+    if nw >= 12 and w_vol is not None and len(w_vol) == nw:
+        cur_c = float(w_close[-1])
+        cur_c_fin = math.isfinite(cur_c)
+        for lag, decay in ((0, 1.0), (1, 0.75), (2, 0.50)):
+            idx_i = (nw - 1) - lag
+            if idx_i < 9:
+                continue
+            wv_i = float(w_vol[idx_i])
+            if not math.isfinite(wv_i) or wv_i <= 0.0:
+                continue
+            lo_i = float(w_low[idx_i])
+            if lag > 0 and cur_c_fin and math.isfinite(lo_i) and cur_c < lo_i:
+                continue
+            win_v = w_vol[max(0, idx_i - 19) : idx_i + 1]
+            v_sum = 0.0
+            v_cnt = 0
+            for x in win_v:
+                fx = float(x)
+                if math.isfinite(fx):
+                    v_sum += fx
+                    v_cnt += 1
+            if v_cnt < 10 or v_sum <= 0.0:
+                continue
+            sv = v_sum / v_cnt
+            vol_ratio = wv_i / sv
+            vol_f = _fclip((vol_ratio - 1.15) / 0.45, 0.0, 1.0)
+            if vol_f <= 0.0:
+                continue
+            if w_prev_close is not None and math.isfinite(float(w_prev_close[idx_i])):
+                prev_c = float(w_prev_close[idx_i])
+            elif idx_i >= 1 and math.isfinite(float(w_close[idx_i - 1])):
+                prev_c = float(w_close[idx_i - 1])
+            else:
+                prev_c = lo_i
+            hi_i = float(w_high[idx_i])
+            cl_i = float(w_close[idx_i])
+            if not (math.isfinite(hi_i) and math.isfinite(lo_i) and math.isfinite(cl_i) and math.isfinite(prev_c)):
+                continue
+            tr_high = hi_i if hi_i > prev_c else prev_c
+            tr_low = lo_i if lo_i < prev_c else prev_c
+            tr_rng = tr_high - tr_low
+            if tr_rng < 1e-9:
+                tr_rng = 1e-9
+            tr_cpos = (cl_i - tr_low) / tr_rng
+            cpos_f = _fclip((tr_cpos - 0.45) / 0.33, 0.0, 1.0)
+            bar_sc = 16.0 * vol_f * cpos_f * decay
+            if bar_sc > pts_vol_f:
+                pts_vol_f = bar_sc
+                if lo_i > 0.0:
+                    best_absorb_low = lo_i
 
-    # 1. Vol-Absorb (+16 pts)
-    pts_vol = 0
-    if nw >= 12 and w_vol is not None and len(w_vol) == nw and np.nanmax(w_vol) > 0:
-        sma20_v = np.full(nw, np.nan, dtype=float)
-        for idx_i in range(max(9, nw - 4), nw):
-            win = w_vol[max(0, idx_i - 19) : idx_i + 1]
-            fin = win[np.isfinite(win)]
-            if len(fin) >= 10:
-                sma20_v[idx_i] = float(np.mean(fin))
-        for idx_i in range(max(0, nw - 3), nw):
-            sv = sma20_v[idx_i]
-            if np.isfinite(sv) and sv > 0 and np.isfinite(w_vol[idx_i]) and w_vol[idx_i] >= 1.5 * sv:
-                rng = max(float(w_high[idx_i] - w_low[idx_i]), 1e-9)
-                cpos = float(w_close[idx_i] - w_low[idx_i]) / rng
-                if cpos >= 0.50:
-                    pts_vol = 16
-                    signals.append("Vol-Absorb")
-                    break
-
-    # 2. RS-Sec (+10 pts) & 3. RS-SPY (+10 pts)
-    pts_rs_sec = 0
-    pts_rs_spy = 0
-    if spy_w_close is not None and len(spy_w_close) == nw and nw >= 5:
-        with np.errstate(divide="ignore", invalid="ignore"):
-            rs_spy = w_close / spy_w_close
-        tail4 = rs_spy[-4:]
-        if np.all(np.isfinite(tail4)) and tail4[0] > 0:
-            slope_3w_spy = float(tail4[-1] / tail4[0] - 1.0)
-            no_new_4w_low = bool(tail4[-1] > np.min(tail4[:-1]))
-            if no_new_4w_low and slope_3w_spy >= -0.005:
-                pts_rs_spy = 10
-                signals.append("RS-SPY")
+    pts_rs_sec_f = 0.0
+    pts_rs_spy_f = 0.0
+    if spy_w_close is not None and len(spy_w_close) == nw and nw >= 4:
+        c0, c1, c2, c3 = float(w_close[-4]), float(w_close[-3]), float(w_close[-2]), float(w_close[-1])
+        s0, s1, s2, s3 = float(spy_w_close[-4]), float(spy_w_close[-3]), float(spy_w_close[-2]), float(spy_w_close[-1])
+        if (math.isfinite(c0) and math.isfinite(c1) and math.isfinite(c2) and math.isfinite(c3)
+                and math.isfinite(s0) and math.isfinite(s1) and math.isfinite(s2) and math.isfinite(s3)
+                and s0 > 0.0 and s1 > 0.0 and s2 > 0.0 and s3 > 0.0 and c0 > 0.0):
+            r0, r1, r2, r3 = c0 / s0, c1 / s1, c2 / s2, c3 / s3
+            slope_3w_spy = r3 / r0 - 1.0
+            rs_4w_low = min(r0, r1, r2, r3)
+            if rs_4w_low < 1e-9:
+                rs_4w_low = 1e-9
+            slope_f = _fclip((slope_3w_spy + 0.02) / 0.03, 0.0, 1.0)
+            low_weight = 0.5 + 0.5 * _fclip((r3 / rs_4w_low - 1.0) / 0.02, 0.0, 1.0)
+            pts_rs_spy_f = 10.0 * slope_f * low_weight
             if is_crypto_or_etf or sec_w_close is None or len(sec_w_close) != nw:
-                if slope_3w_spy > 0.010:
-                    pts_rs_sec = 10
-                    signals.append("RS-Sec")
+                pts_rs_sec_f = 10.0 * _fclip((slope_3w_spy + 0.005) / 0.025, 0.0, 1.0)
+
     if (not is_crypto_or_etf) and sec_w_close is not None and len(sec_w_close) == nw and nw >= 4:
-        with np.errstate(divide="ignore", invalid="ignore"):
-            rs_sec = w_close / sec_w_close
-        t4s = rs_sec[-4:]
-        if np.all(np.isfinite(t4s)) and t4s[0] > 0:
-            slope_3w_sec = float(t4s[-1] / t4s[0] - 1.0)
-            if slope_3w_sec >= -0.005:
-                pts_rs_sec = 10
-                signals.append("RS-Sec")
+        c0, c1, c2, c3 = float(w_close[-4]), float(w_close[-3]), float(w_close[-2]), float(w_close[-1])
+        e0, e1, e2, e3 = float(sec_w_close[-4]), float(sec_w_close[-3]), float(sec_w_close[-2]), float(sec_w_close[-1])
+        if (math.isfinite(c0) and math.isfinite(c1) and math.isfinite(c2) and math.isfinite(c3)
+                and math.isfinite(e0) and math.isfinite(e1) and math.isfinite(e2) and math.isfinite(e3)
+                and e0 > 0.0 and e1 > 0.0 and e2 > 0.0 and e3 > 0.0 and c0 > 0.0):
+            slope_3w_sec = (c3 / e3) / (c0 / e0) - 1.0
+            pts_rs_sec_f = 10.0 * _fclip((slope_3w_sec + 0.02) / 0.03, 0.0, 1.0)
 
-    raw_score = int(np.clip(pts_vol + pts_rs_sec + pts_rs_spy, 0, 36))
+    pts_vol_i = int(round(pts_vol_f))
+    pts_rs_sec_i = int(round(pts_rs_sec_f))
+    pts_rs_spy_i = int(round(pts_rs_spy_f))
+
+    raw_float = float(_fclip(pts_vol_f + pts_rs_sec_f + pts_rs_spy_f, 0.0, 36.0))
+    raw_score = int(_fclip(round(raw_float), 0, 36))
+    eff_gate = _fclip(float(dip_gate), 0.0, 1.0)
+    gated_score = int(_fclip(round(raw_float * eff_gate), 0, 36))
+    raw_parts = {"vol": pts_vol_i, "rs_sec": pts_rs_sec_i, "rs_spy": pts_rs_spy_i}
+    raw_parts_f = {"vol": pts_vol_f, "rs_sec": pts_rs_sec_f, "rs_spy": pts_rs_spy_f}
+    gated_parts = _apportion_gated_parts(pts_vol_f, pts_rs_sec_f, pts_rs_spy_f, eff_gate, gated_score)
+
+    signals: list[str] = []
+    if gated_parts["vol"] > 0:
+        signals.append("Vol-Absorb")
+    if gated_parts["rs_sec"] > 0:
+        signals.append("RS-Sec")
+    if gated_parts["rs_spy"] > 0:
+        signals.append("RS-SPY")
+
     in_buy_zone = weekly_zone in ("2X DCA", "3X DCA", "4X DCA")
-    not_pulled_back = (np.isfinite(dd_1y) and dd_1y > -0.10) and (not in_buy_zone)
-    exh_score = min(raw_score, 10) if not_pulled_back else raw_score
-
-    if exh_score >= 20:
+    if gated_score >= 20:
         state = "Exhausted"
-    elif exh_score >= 10:
+    elif gated_score >= 10:
         state = "Stabilizing"
     elif in_buy_zone:
         state = "Falling Knife"
@@ -485,10 +858,16 @@ def compute_selling_exhaustion_from_arrays(
         state = "Neutral"
 
     return {
-        "score": int(exh_score),
+        "score": int(gated_score),
+        "raw_score": raw_float,
         "state": state,
         "signals": signals,
-        "parts": {"vol": int(pts_vol), "rs_sec": int(pts_rs_sec), "rs_spy": int(pts_rs_spy)},
+        "parts": gated_parts,
+        "raw_parts": raw_parts,
+        "gated_parts": gated_parts,
+        "raw_parts_f": raw_parts_f,
+        "exhaustion_capped": bool(eff_gate < 1.0 and raw_score > gated_score),
+        "absorb_low": best_absorb_low,
     }
 
 
@@ -500,29 +879,80 @@ def compute_selling_exhaustion(
     weekly_zone: str | None = None,
     dd_1y: float | None = None,
     is_crypto_or_etf: bool = False,
+    spy_d_close: pd.Series | None = None,
+    sec_d_close: pd.Series | None = None,
+    target_pos: int | None = None,
 ) -> dict:
+    """Compute causal continuous exhaustion using the shared partial-week parity helper."""
     if ohlcv_daily is None or ohlcv_daily.empty or w_zdf is None or w_zdf.empty:
-        return {"score": 0, "state": "Neutral", "signals": [], "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0}}
-    dc_ser = ohlcv_daily["close"].dropna().tail(DAILY_EXH_TAIL)
-    d_c = dc_ser.astype(float).values
-    d_l = ohlcv_daily["low"].reindex(dc_ser.index).fillna(dc_ser).astype(float).values
-    w_tail = w_zdf.tail(WEEKLY_EXH_TAIL)
-    w_idx = w_tail.index
-    spy_arr = spy_w_close.reindex(w_idx).ffill().astype(float).values if (spy_w_close is not None and not spy_w_close.empty) else None
-    sec_arr = sec_w_close.reindex(w_idx).ffill().astype(float).values if (sec_w_close is not None and not sec_w_close.empty) else None
-    wz = weekly_zone or str(w_tail["zone"].iloc[-1])
-    dd = float(dd_1y) if (dd_1y is not None and np.isfinite(dd_1y)) else (float(w_tail["dd_1y"].iloc[-1]) if np.isfinite(w_tail["dd_1y"].iloc[-1]) else 0.0)
-    return compute_selling_exhaustion_from_arrays(
-        d_close=d_c,
-        d_low=d_l,
-        w_open=w_tail["open"].astype(float).values,
-        w_high=w_tail["high"].astype(float).values,
-        w_low=w_tail["low"].astype(float).values,
-        w_close=w_tail["close"].astype(float).values,
-        w_vol=w_tail["volume"].astype(float).values if "volume" in w_tail.columns else np.zeros(len(w_tail)),
-        w_rsi=w_tail["rsi"].astype(float).values,
-        spy_w_close=spy_arr,
-        sec_w_close=sec_arr,
+        return {
+            "score": 0, "state": "Neutral", "signals": [],
+            "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0},
+            "exhaustion_capped": False,
+        }
+
+    d_df = ohlcv_daily.dropna(subset=["close"])
+    if d_df.empty:
+        return {
+            "score": 0, "state": "Neutral", "signals": [],
+            "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0},
+            "exhaustion_capped": False,
+        }
+    d_idx = d_df.index
+    d_ns = d_idx.values.astype("datetime64[ns]")
+    d_dow = d_idx.day_of_week.values
+    win = 7 if bool((d_dow >= 5).any()) else 5
+    pos = (len(d_df) - 1) if target_pos is None else int(target_pos)
+
+    w_idx = w_zdf.index
+    w_ns = w_idx.values.astype("datetime64[ns]")
+    spy_w_vals = spy_w_close.reindex(w_idx).ffill().astype(float).values if (spy_w_close is not None and not spy_w_close.empty) else None
+    sec_w_vals = sec_w_close.reindex(w_idx).ffill().astype(float).values if (sec_w_close is not None and not sec_w_close.empty) else None
+
+    def _align_daily(ser: pd.Series | None) -> np.ndarray | None:
+        if ser is None or ser.empty:
+            return None
+        s_clean = ser.dropna()
+        if s_clean.empty:
+            return None
+        return s_clean.reindex(s_clean.index.union(d_idx)).ffill().reindex(d_idx).astype(float).values
+
+    spy_d_vals = _align_daily(spy_d_close)
+    sec_d_vals = _align_daily(sec_d_close)
+
+    wh, wl, wc, wv, wp, spy_seq, sec_seq = build_causal_weekly_sequence(
+        d_ns=d_ns,
+        d_dow=d_dow,
+        d_open=d_df["open"].fillna(d_df["close"]).astype(float).values,
+        d_high=d_df["high"].fillna(d_df["close"]).astype(float).values,
+        d_low=d_df["low"].fillna(d_df["close"]).astype(float).values,
+        d_close=d_df["close"].astype(float).values,
+        d_vol=d_df["volume"].fillna(0.0).astype(float).values if "volume" in d_df.columns else np.zeros(len(d_df), dtype=float),
+        w_ns=w_ns,
+        w_open=w_zdf["open"].astype(float).values,
+        w_high=w_zdf["high"].astype(float).values,
+        w_low=w_zdf["low"].astype(float).values,
+        w_close=w_zdf["close"].astype(float).values,
+        w_vol=w_zdf["volume"].astype(float).values if "volume" in w_zdf.columns else np.zeros(len(w_zdf), dtype=float),
+        target_pos=pos,
+        win=win,
+        spy_w_vals=spy_w_vals,
+        sec_w_vals=sec_w_vals,
+        spy_d_vals=spy_d_vals,
+        sec_d_vals=sec_d_vals,
+        tail_len=WEEKLY_EXH_TAIL,
+    )
+
+    wz = weekly_zone or str(w_zdf["zone"].iloc[-1])
+    dd = float(dd_1y) if (dd_1y is not None and np.isfinite(dd_1y)) else (float(w_zdf["dd_1y"].iloc[-1]) if np.isfinite(w_zdf["dd_1y"].iloc[-1]) else 0.0)
+    return compute_continuous_exhaustion_from_arrays(
+        w_high=wh,
+        w_low=wl,
+        w_close=wc,
+        w_vol=wv,
+        w_prev_close=wp,
+        spy_w_close=spy_seq,
+        sec_w_close=sec_seq,
         weekly_zone=wz,
         dd_1y=dd,
         is_crypto_or_etf=is_crypto_or_etf,
@@ -534,59 +964,69 @@ def compute_technical_and_conviction(
     aligned: bool,
     w_rsi: float | None = None,
     exhaustion: dict | None = None,
-    fund_score: int | None = None,
+    fund_score: int | float | None = None,
     is_trap: bool = False,
     is_crypto_or_etf: bool = False,
+    w_tension: float | None = None,
+    m_tension: float | None = None,
 ) -> dict:
     """
-    Frozen Phase 3 + Phase 4 Scoring Engine (100% Positive-Alpha Institutional Exhaustion):
-      - Location Score (1-63): Weekly DCA zone base + Monthly alignment + Oversold RSI stretch
-      - Selling Exhaustion Score (0-36): Vol-Absorb (+16) + RS-Sec (+10) + RS-SPY (+10)
+    Smooth Continuous Scoring Engine:
+      - Location Score (1-63): Smoothly from weekly tension, monthly tension alignment, and weekly RSI (42 -> 28)
+      - Selling Exhaustion Score (0-36): Vol-Absorb (0-16) + RS-Sec (0-10) + RS-SPY (0-10),
+        dip-gated by `dip_gate = clip((loc - 20) / 20, 0, 1)` so non-dips (Loc <= 20) get 0%
+        and deep dips (Loc >= 40) keep 100%.
       - Tech Score (1-99) = clip(Location + Exhaustion, 1, 99)
-      - Geometric Conviction = round(Fund^0.55 * Tech^0.45) with Hard Caps:
+      - Geometric Conviction = round(Fund^0.55 * Tech^0.45) with Smooth Guardrail Caps:
           * Trap -> <= 42
-          * Weak Fundamental (Fund < 55) -> <= 49
-          * Falling Knife (in 2X-4X and exhaustion < 10) -> <= 64
+          * Quality Floor -> linear ramp 49 (at Fund=45) -> 99 (at Fund=55)
+          * Falling Knife (in 2X-4X) -> Exh <= 0: 64; 0 < Exh < 10: 64..68 (<70);
+            10 <= Exh < 16: 70..99; Exh >= 16: uncapped (99)
     """
-    loc_base = {
-        "4X DCA": 50,
-        "3X DCA": 41,
-        "2X DCA": 31,
-        "1X DCA": 20,
-        "Light Trim": 9,
-        "Strong Trim": 2,
-    }.get(cur_zone, 20)
-
-    loc = loc_base
-    if aligned:
-        if cur_zone in ("4X DCA", "3X DCA"):
-            loc += 8
-        elif cur_zone == "2X DCA":
-            loc += 5
-        elif cur_zone in ("Light Trim", "Strong Trim"):
-            loc -= 5
-
-    if w_rsi is not None and np.isfinite(w_rsi) and cur_zone in ("4X DCA", "3X DCA", "2X DCA"):
-        if float(w_rsi) <= 32.0:
-            loc += 5
-        elif float(w_rsi) <= 38.0:
-            loc += 2
-
-    location_score = int(np.clip(round(loc), 1, 63))
-    exh = exhaustion or {"score": 0, "state": "Neutral", "signals": [], "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0}}
-    exh_score = int(np.clip(round(exh.get("score", 0)), 0, 36))
-    tech_score = int(np.clip(round(location_score + exh_score), 1, 99))
+    location_score = compute_smooth_location(
+        w_tension=w_tension,
+        m_tension=m_tension,
+        w_rsi=w_rsi,
+        cur_zone=cur_zone,
+        aligned=aligned,
+    )
+    exh = exhaustion or {
+        "score": 0, "raw_score": 0.0, "state": "Neutral", "signals": [],
+        "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0},
+        "raw_parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0},
+        "gated_parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0},
+        "exhaustion_capped": False,
+    }
+    raw_exh = float(exh["raw_score"]) if ("raw_score" in exh and exh["raw_score"] is not None) else float(exh.get("score", 0.0))
+    dip_gate = _fclip((float(location_score) - 20.0) / 20.0, 0.0, 1.0)
+    exh_score = int(_fclip(round(raw_exh * dip_gate), 0, 36))
+    exh_capped = bool(dip_gate < 1.0 and round(raw_exh) > exh_score)
+    tech_score = int(_fclip(location_score + exh_score, 1, 99))
 
     in_buy_zone = cur_zone in ("2X DCA", "3X DCA", "4X DCA")
+    if exh_score >= 20:
+        exh_state = "Exhausted"
+    elif exh_score >= 10:
+        exh_state = "Stabilizing"
+    elif in_buy_zone:
+        exh_state = "Falling Knife"
+    else:
+        exh_state = "Neutral"
+
     cap_reason: str | None = None
+    fk_cap_val = compute_falling_knife_cap(exh_score, in_buy_zone)
+    fk_reason = (
+        f"Falling knife cap (Exh {exh_score} < 10, cap {fk_cap_val})"
+        if exh_score < 10
+        else f"Stabilizing ramp cap (Exh {exh_score} < 16, cap {fk_cap_val})"
+    )
 
     if is_crypto_or_etf:
         conv = tech_score
-        if in_buy_zone and exh_score < 10:
-            if conv > 64:
-                cap_reason = "Falling knife cap (exhaustion < 10)"
-            conv = min(conv, 64)
-        conv = int(np.clip(conv, 1, 99))
+        if in_buy_zone and exh_score < 16 and conv > fk_cap_val:
+            cap_reason = fk_reason
+            conv = fk_cap_val
+        conv = int(_fclip(conv, 1, 99))
         mode = "technical_only"
     elif fund_score is not None:
         raw_conv = int(round((max(float(fund_score), 1.0) ** 0.55) * (max(float(tech_score), 1.0) ** 0.45)))
@@ -595,32 +1035,223 @@ def compute_technical_and_conviction(
             if conv > 42:
                 cap_reason = "Trap hard cap (<=42)"
             conv = min(conv, 42)
-        elif fund_score < 55:
-            if conv > 49:
-                cap_reason = "Quality floor (Fund < 55)"
-            conv = min(conv, 49)
-        elif in_buy_zone and exh_score < 10:
-            if conv > 64:
-                cap_reason = "Falling knife cap (exhaustion < 10)"
-            conv = min(conv, 64)
-        conv = int(np.clip(conv, 1, 99))
+        else:
+            qf_cap_val = int(round(49.0 + 50.0 * _fclip((float(fund_score) - 45.0) / 10.0, 0.0, 1.0))) if float(fund_score) < 55.0 else 99
+            eff_cap = min(qf_cap_val, fk_cap_val)
+            if conv > eff_cap:
+                if qf_cap_val <= fk_cap_val and float(fund_score) < 55.0:
+                    cap_reason = f"Quality floor (Fund {int(round(float(fund_score)))} < 55, cap {qf_cap_val})"
+                else:
+                    cap_reason = fk_reason
+                conv = eff_cap
+        conv = int(_fclip(conv, 1, 99))
         mode = "combined"
     else:
         conv = None
         mode = "no_screener_score"
 
+    raw_parts_src = exh.get("raw_parts") or exh.get("parts") or {}
+    raw_parts_clean = {
+        "vol": int(round(raw_parts_src.get("vol", 0))),
+        "rs_sec": int(round(raw_parts_src.get("rs_sec", 0))),
+        "rs_spy": int(round(raw_parts_src.get("rs_spy", 0))),
+    }
+    rpf = exh.get("raw_parts_f")
+    if isinstance(rpf, dict):
+        gated_parts = _apportion_gated_parts(
+            float(rpf.get("vol", 0.0)),
+            float(rpf.get("rs_sec", 0.0)),
+            float(rpf.get("rs_spy", 0.0)),
+            dip_gate,
+            exh_score,
+        )
+    else:
+        gated_parts = _apportion_gated_parts(
+            float(raw_parts_clean["vol"]),
+            float(raw_parts_clean["rs_sec"]),
+            float(raw_parts_clean["rs_spy"]),
+            dip_gate,
+            exh_score,
+        )
+
+    gated_signals: list[str] = []
+    if gated_parts["vol"] > 0:
+        gated_signals.append("Vol-Absorb")
+    if gated_parts["rs_sec"] > 0:
+        gated_signals.append("RS-Sec")
+    if gated_parts["rs_spy"] > 0:
+        gated_signals.append("RS-SPY")
+
     return {
-        "fundamental": int(fund_score) if fund_score is not None else None,
+        "fundamental": int(round(float(fund_score))) if fund_score is not None else None,
         "technical": tech_score,
         "location": location_score,
         "exhaustion": exh_score,
-        "exhaustion_state": exh.get("state", "Neutral"),
-        "exhaustion_signals": list(exh.get("signals", [])),
-        "exhaustion_parts": dict(exh.get("parts", {"div": 0, "vol": 0, "reclaim": 0, "rs": 0})),
+        "exhaustion_state": exh_state,
+        "exhaustion_signals": gated_signals,
+        "exhaustion_parts": gated_parts,
+        "exhaustion_parts_raw": raw_parts_clean,
+        "gated_parts": gated_parts,
+        "raw_parts": raw_parts_clean,
+        "exhaustion_capped": exh_capped,
         "conviction": conv,
         "conviction_cap_reason": cap_reason,
         "mode": mode,
     }
+
+
+def compute_pit_fund_for_dates(
+    ticker: str,
+    target_dates: pd.DatetimeIndex,
+    w_dates: pd.DatetimeIndex,
+    w_close: np.ndarray,
+    sector: str,
+    fund_df: pd.DataFrame | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Strictly causal Point-in-Time (available_date <= t) Fundamental Score (1-99) and trap flag
+    across `target_dates`. Returns (fund_arr, trap_arr) where fund_arr[i] is NaN if no filing
+    exists with available_date <= target_dates[i]. Zero live-data leakage.
+    """
+    n_tgt = len(target_dates)
+    out_fund = np.full(n_tgt, np.nan, dtype=float)
+    out_trap = np.zeros(n_tgt, dtype=np.bool_)
+    grouped = _get_grouped_fundamentals(fund_df)
+    g = grouped.get(ticker)
+    if g is None or g.empty or len(w_dates) == 0:
+        return out_fund, out_trap
+
+    avail = pd.to_datetime(g["available_date"]).values.astype("datetime64[ns]")
+    rev = pd.to_numeric(g["revenue"], errors="coerce").values.astype(float)
+    ni = pd.to_numeric(g["net_income"], errors="coerce").values.astype(float)
+    fcf = pd.to_numeric(g["fcf"], errors="coerce").values.astype(float)
+    opm = pd.to_numeric(g["op_margin"], errors="coerce").values.astype(float)
+    fcfm = pd.to_numeric(g["fcf_margin"], errors="coerce").values.astype(float)
+    rev_g = pd.to_numeric(g["rev_growth_yoy"], errors="coerce").values.astype(float)
+
+    ni_g = np.full(len(g), np.nan, dtype=float)
+    for k_i in range(1, len(g)):
+        if np.isfinite(ni[k_i]) and np.isfinite(ni[k_i - 1]) and ni[k_i - 1] > 0:
+            ni_g[k_i] = float(np.clip(ni[k_i] / ni[k_i - 1] - 1.0, -0.60, 1.20))
+
+    is_fin = sector == "Financials"
+    w_ns = w_dates.values.astype("datetime64[ns]")
+    nw = len(w_ns)
+    wf_idx = np.searchsorted(avail, w_ns, side="right") - 1
+    # PIT constant-share approximation: data/fundamentals.pkl lacks historical share counts, so
+    # price / (NI | Rev | FCF) assumes constant shares; buybacks, dilution, dividends
+    # (auto_adjust=True), and ADR FX shifts are an inherent approximation of these PIT multiples.
+    pe_proxy = np.full(nw, np.nan, dtype=float)
+    ps_proxy = np.full(nw, np.nan, dtype=float)
+    pf_proxy = np.full(nw, np.nan, dtype=float)
+    valid_wf = (wf_idx >= 0) & np.isfinite(w_close) & (w_close > 0)
+    for wi in np.where(valid_wf)[0]:
+        fi = wf_idx[wi]
+        if np.isfinite(ni[fi]) and ni[fi] > 0:
+            pe_proxy[wi] = w_close[wi] / ni[fi]
+        if np.isfinite(rev[fi]) and rev[fi] > 0:
+            ps_proxy[wi] = w_close[wi] / rev[fi]
+        if np.isfinite(fcf[fi]) and fcf[fi] > 0:
+            pf_proxy[wi] = w_close[wi] / fcf[fi]
+
+    # Precompute filing-level Pillars A, C, D and trap boolean (invariant between filings)
+    # Aligned 1-to-1 with Live smart_money_sniper.py pillar scales while strictly causal (available_date <= t)
+    n_fil = len(g)
+    fil_g = np.zeros(n_fil, dtype=float)
+    fil_h = np.zeros(n_fil, dtype=float)
+    fil_d = np.zeros(n_fil, dtype=float)
+    fil_rg = np.zeros(n_fil, dtype=float)
+    fil_trap = np.zeros(n_fil, dtype=np.bool_)
+
+    for fi in range(n_fil):
+        rg = rev_g[fi]
+        ng = ni_g[fi]
+        om = opm[fi]
+        fm = fcfm[fi]
+        ni_v = ni[fi]
+        fcf_v = fcf[fi]
+
+        rg_c = rg if np.isfinite(rg) else 0.0
+        fil_rg[fi] = rg_c
+        # Pillar A (exact Live formula)
+        growth_sc = float(np.clip(rg_c * 14.0, 0.0, 4.2))
+        eps_sc = float(np.clip((ng if np.isfinite(ng) else 0.0) * 3.5, -1.0, 1.4))
+        fil_g[fi] = float(np.clip((growth_sc + max(0.0, eps_sc)) / 5.6 * 30.0, 0.0, 30.0))
+
+        # Pillar C (exact Live qual_sc coefficients & margin/conversion nudges, calibrated denominator)
+        fcf_to_ni = float(np.clip(fcf_v / ni_v, -0.5, 2.0)) if (not is_fin and np.isfinite(fcf_v) and np.isfinite(ni_v) and ni_v > 0) else np.nan
+        om_hist = opm[: fi + 1]
+        om_hist = om_hist[np.isfinite(om_hist)]
+        om_tr = float(np.clip(om_hist[-1] - om_hist[0], -0.40, 0.40)) if len(om_hist) >= 2 else np.nan
+        mgn_nudge = float(np.clip(om_tr * 5.0, -0.45, 0.35)) if np.isfinite(om_tr) else 0.0
+
+        if is_fin:
+            om_s = float(np.clip((om if np.isfinite(om) else 0.15) / 0.30, 0.0, 1.0)) * 2.6
+            fil_h[fi] = float(np.clip((om_s + mgn_nudge) / 3.80 * 25.0, 0.0, 25.0))
+        else:
+            om_c = float(np.clip(om if np.isfinite(om) else 0.0, 0.0, 0.42))
+            fm_c = float(np.clip(fm if np.isfinite(fm) else 0.0, 0.0, 0.35))
+            qual_sc = om_c * 2.15 + fm_c * 1.60
+            fcf_proxy = float(np.clip(fm_c * 3.2, 0.0, 1.15))
+            conv_nudge = (0.30 if fcf_to_ni >= 0.90 else (0.0 if fcf_to_ni >= 0.65 else -0.45)) if np.isfinite(fcf_to_ni) else 0.0
+            conv_den = 0.30 if np.isfinite(fcf_to_ni) else 0.0
+            fil_h[fi] = float(np.clip((fcf_proxy + qual_sc + mgn_nudge + conv_nudge) / (3.35 + conv_den) * 25.0, 0.0, 25.0))
+
+        # Pillar D (Live neutral Revision=3.5 + RevDur 2.5 + EpsDur 2.5 + MgnDir 1.5 + neutral Beats 0.75)
+        rg_hist = rev_g[: fi + 1]
+        rg_hist = rg_hist[np.isfinite(rg_hist)]
+        acc = 0.0
+        if len(rg_hist) >= 2:
+            acc = 0.75 if rg_hist[-1] >= rg_hist[-2] - 0.02 else (-0.75 if rg_hist[-1] < rg_hist[-2] - 0.10 else 0.0)
+        rev_dur = float(np.clip(rg_c / 0.15 * 2.5, 0.0, 2.5))
+        eps_dur = float(np.clip((ng if np.isfinite(ng) else 0.0) / 0.20 * 2.5, 0.0, 2.5)) if np.isfinite(ng) else 1.25
+        mgn_dir = (1.5 if om_tr >= 0.02 else (0.75 if om_tr >= 0.0 else 0.0)) if np.isfinite(om_tr) else 0.75
+        fil_d[fi] = float(np.clip(3.5 + acc + rev_dur + eps_dur + mgn_dir + 0.75, 0.0, 13.0))
+
+        is_tr = False
+        if np.isfinite(om_tr) and om_tr <= -0.08:
+            is_tr = True
+        if (not is_fin) and np.isfinite(fcf_to_ni) and fcf_to_ni < 0.25 and (not np.isfinite(fm) or fm < 0.03):
+            is_tr = True
+        if np.isfinite(ng) and ng <= -0.35:
+            is_tr = True
+        fil_trap[fi] = is_tr
+
+    t_ns = target_dates.values.astype("datetime64[ns]")
+    t_fidx = np.searchsorted(avail, t_ns, side="right") - 1
+    t_widx = np.clip(np.searchsorted(w_ns, t_ns, side="right") - 1, 0, max(0, nw - 1))
+
+    for i in range(n_tgt):
+        fi = int(t_fidx[i])
+        if fi < 0:
+            continue
+        wi = int(t_widx[i])
+        lo_w = max(0, wi - 208)
+        growth_gate = float(np.clip((fil_rg[fi] - 0.02) / 0.08, 0.45, 1.0))
+        sv_parts = []
+        for wt, arr_v in ((0.45, pe_proxy), (0.35, pf_proxy), (0.20, ps_proxy)):
+            cur_v = arr_v[wi]
+            if np.isfinite(cur_v) and cur_v > 0:
+                hist_v = arr_v[lo_w : wi + 1]
+                hist_v = hist_v[np.isfinite(hist_v) & (hist_v > 0)]
+                if len(hist_v) >= 26:
+                    med_v = float(np.median(hist_v))
+                    if med_v > 0:
+                        sv_parts.append((wt, float(np.clip(cur_v / med_v - 1.0, -0.75, 1.0))))
+        vs_self = (sum(w * v for w, v in sv_parts) / sum(w for w, _ in sv_parts)) if sv_parts else 0.0
+        px_3y = w_close[max(0, wi - 156) : wi + 1]
+        px_3y = px_3y[np.isfinite(px_3y) & (px_3y > 0)]
+        vs_3y_px = (float(w_close[wi]) / float(np.median(px_3y)) - 1.0) if (len(px_3y) >= 26 and np.isfinite(w_close[wi])) else 0.0
+        self_sc = float(np.clip(-vs_self * 3.8, -1.8, 2.2)) * growth_gate
+        stretch_pen = float(np.clip((vs_3y_px - 0.35) * 2.2, 0.0, 2.2)) if vs_self > -0.15 else 0.0
+        cheap_base = (1.65 * growth_gate) - stretch_pen
+        pts_v = float(np.clip((cheap_base + self_sc * 1.45) / 7.2 * 30.0, 0.0, 26.0))
+        is_tr = bool(fil_trap[fi])
+        pen = -18.0 if is_tr else 0.0
+        out_trap[i] = is_tr
+        out_fund[i] = float(np.clip(round(fil_g[fi] + pts_v + fil_h[fi] + fil_d[fi] + pen), 1, 99))
+
+    return out_fund, out_trap
 
 
 def evaluate_universal_risk(ticker: str, meta: dict, val_df: pd.DataFrame) -> tuple[str, str, str]:
@@ -739,6 +1370,556 @@ def fetch_custom_ticker_ohlcv(ticker: str) -> tuple[pd.DataFrame | None, dict]:
         return None, {}
 
 
+def _precompute_ewm_rsi_state(closes: np.ndarray, period: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Precompute causal Wilder EWM gain/loss arrays so 1-step partial-bar RSI updates are exact."""
+    n = len(closes)
+    g_arr = np.zeros(n, dtype=float)
+    l_arr = np.zeros(n, dtype=float)
+    cnt_arr = np.zeros(n, dtype=np.int32)
+    if n < 2:
+        return g_arr, l_arr, cnt_arr
+    alpha = 1.0 / float(period)
+    g_ema = 0.0
+    l_ema = 0.0
+    cnt = 0
+    started = False
+    for i in range(1, n):
+        d = closes[i] - closes[i - 1]
+        if not np.isfinite(d):
+            g_arr[i] = g_ema
+            l_arr[i] = l_ema
+            cnt_arr[i] = cnt
+            continue
+        g = d if d > 0.0 else 0.0
+        l = -d if d < 0.0 else 0.0
+        if not started:
+            g_ema = g
+            l_ema = l
+            started = True
+        else:
+            g_ema = alpha * g + (1.0 - alpha) * g_ema
+            l_ema = alpha * l + (1.0 - alpha) * l_ema
+        cnt += 1
+        g_arr[i] = g_ema
+        l_arr[i] = l_ema
+        cnt_arr[i] = cnt
+    return g_arr, l_arr, cnt_arr
+
+
+def _eval_zone_bar_incremental(
+    hist_closes: np.ndarray,
+    hist_highs: np.ndarray,
+    hist_rets: np.ndarray,
+    g_arr: np.ndarray,
+    l_arr: np.ndarray,
+    cnt_arr: np.ndarray,
+    hist_end: int,
+    cur_c: float,
+    cur_h: float,
+    is_m: bool,
+) -> tuple[str, float, float, float]:
+    """
+    Exact O(1) incremental evaluation of `compute_candle_zones` for a partial/current bar
+    appended onto completed bars `[:hist_end]`. Returns (zone, dd_1y, rsi, tension).
+    """
+    if (hist_end + 1) < 14 or not math.isfinite(cur_c) or cur_c <= 0.0:
+        return "1X DCA", 0.0, 50.0, 0.0
+
+    p = ZONE_PARAMS["M" if is_m else "W"]
+    win_hi = p["win_hi"]
+    win_ma = p["win_ma"]
+    win_vol = p["win_vol"]
+    rsi_n = p["rsi_n"]
+    burst_n = p["burst_n"]
+    ann_mult = p["ann_mult"]
+
+    prev_c = float(hist_closes[hist_end - 1]) if hist_end > 0 else math.nan
+
+    # high_1y: max of last (win_hi - 1) completed highs + cur_h
+    hi_1y = cur_h if math.isfinite(cur_h) else 0.0
+    for x in hist_highs[max(0, hist_end - (win_hi - 1)) : hist_end]:
+        fx = float(x)
+        if math.isfinite(fx) and fx > hi_1y:
+            hi_1y = fx
+    dd_1y = (cur_c / hi_1y - 1.0) if hi_1y > 0.0 else 0.0
+
+    # ma_trend: mean of last (win_ma - 1) completed closes + cur_c
+    ma_sum = cur_c
+    n_ma = 1
+    for x in hist_closes[max(0, hist_end - (win_ma - 1)) : hist_end]:
+        fx = float(x)
+        if math.isfinite(fx):
+            ma_sum += fx
+            n_ma += 1
+    if n_ma >= max(6, win_ma // 3):
+        ma_trend = ma_sum / float(n_ma)
+        vs_ma = cur_c / ma_trend - 1.0
+    else:
+        vs_ma = math.nan
+
+    burst = (cur_c / float(hist_closes[hist_end - burst_n]) - 1.0) if (hist_end >= burst_n and hist_closes[hist_end - burst_n] > 0.0) else math.nan
+
+    # ann_vol: std of last (win_vol - 1) completed returns + current return
+    r_sum = 0.0
+    r_sum2 = 0.0
+    r_n = 0
+    for x in hist_rets[max(0, hist_end - (win_vol - 1)) : hist_end]:
+        fx = float(x)
+        if math.isfinite(fx):
+            r_sum += fx
+            r_sum2 += fx * fx
+            r_n += 1
+    if math.isfinite(prev_c) and prev_c > 0.0:
+        cur_ret = cur_c / prev_c - 1.0
+        r_sum += cur_ret
+        r_sum2 += cur_ret * cur_ret
+        r_n += 1
+    if r_n >= max(8, win_vol // 3) and r_n >= 2:
+        var = (r_sum2 - (r_sum * r_sum) / r_n) / (r_n - 1)
+        if var < 0.0:
+            var = 0.0
+        ann_vol = _fclip(math.sqrt(var) * ann_mult, 0.18, 0.65)
+    else:
+        ann_vol = 0.32
+
+    # Wilder RSI 1-step update
+    min_p_rsi = max(6, rsi_n // 2)
+    alpha = 1.0 / float(rsi_n)
+    if hist_end > 0 and math.isfinite(prev_c):
+        d = cur_c - prev_c
+        g = d if d > 0.0 else 0.0
+        l = -d if d < 0.0 else 0.0
+        if cnt_arr[hist_end - 1] == 0:
+            g_cur, l_cur, cnt_cur = g, l, 1
+        else:
+            g_cur = alpha * g + (1.0 - alpha) * float(g_arr[hist_end - 1])
+            l_cur = alpha * l + (1.0 - alpha) * float(l_arr[hist_end - 1])
+            cnt_cur = int(cnt_arr[hist_end - 1]) + 1
+        if cnt_cur >= min_p_rsi:
+            if l_cur <= 0.0:
+                rsi = 100.0 if g_cur > 0.0 else 50.0
+            else:
+                rsi = 100.0 - 100.0 / (1.0 + g_cur / l_cur)
+        else:
+            rsi = 50.0
+    else:
+        rsi = 50.0
+
+    if math.isfinite(vs_ma) and math.isfinite(dd_1y):
+        ma_sigma = _fclip(vs_ma / ann_vol, -3.0, 4.5)
+        dd_sigma = _fclip(-dd_1y / ann_vol, 0.0, 3.0)
+        tension = (dd_sigma * 1.15) + (-ma_sigma * 1.30) + _fclip((50.0 - rsi) / 15.0, -2.0, 2.0)
+        ms = ma_sigma
+        ds = dd_sigma
+        tn = tension
+        ten_out = tension
+    else:
+        ms = 0.0
+        ds = _fclip(-dd_1y / ann_vol, 0.0, 3.0) if math.isfinite(dd_1y) else 0.0
+        tn = 0.0
+        ten_out = 0.0
+
+    rising = math.isfinite(prev_c) and cur_c > prev_c
+    vm = vs_ma if math.isfinite(vs_ma) else 0.0
+    bu = burst if math.isfinite(burst) else 0.0
+    zn = classify_zone_scalar(ms, ds, rsi, dd_1y, vm, bu, tn, rising, is_m)
+
+    return zn, float(dd_1y), float(rsi), float(ten_out)
+
+
+def _fmt_usd_compact(x: float) -> str:
+    ax = abs(float(x))
+    if ax >= 1e9:
+        return f"${ax / 1e9:.1f}B"
+    if ax >= 1e6:
+        return f"${ax / 1e6:.0f}M"
+    return f"${ax:,.0f}"
+
+
+def compute_balance_sheet_health(
+    val_row: Any = None,
+    fund_row: Any = None,
+    is_fin: bool = False,
+    is_crypto_or_etf: bool = False,
+) -> dict:
+    """
+    Compute plain-English Balance Sheet Health strictly from cached valuations_full.pkl
+    and fundamentals.pkl fields (respecting ADR fx_to_usd scaling).
+    Returns {"status": "Net Cash" | "Healthy" | "High Debt" | "N/A", "detail": str}.
+    """
+    if is_crypto_or_etf:
+        return {"status": "N/A", "detail": "Non-equity asset"}
+
+    def _get(obj: Any, key: str) -> float:
+        if obj is None:
+            return float("nan")
+        try:
+            if isinstance(obj, dict):
+                v = obj.get(key)
+            elif hasattr(obj, "index") and key in obj.index:
+                v = obj[key]
+            else:
+                return float("nan")
+            if v is None or pd.isna(v):
+                return float("nan")
+            fv = float(v)
+            return fv if math.isfinite(fv) else float("nan")
+        except Exception:
+            return float("nan")
+
+    fx = _get(val_row, "fx_to_usd")
+    if not math.isfinite(fx) or fx <= 0:
+        fx = 1.0
+
+    cash_raw = _get(val_row, "total_cash")
+    debt_raw = _get(val_row, "total_debt")
+    mcap = _get(val_row, "mcap")
+    dte = _get(val_row, "debt_to_equity")  # yfinance reports in % (e.g. 84.3 = 0.84x)
+    nd_eb = _get(val_row, "net_debt_ebitda")
+
+    cash = cash_raw * fx if math.isfinite(cash_raw) else float("nan")
+    debt = debt_raw * fx if math.isfinite(debt_raw) else float("nan")
+    # Prefer GAAP Cashflow Statement FCF (converted to USD via fx_to_usd) over Yahoo info['freeCashflow']
+    # levered-FCF distortions (e.g. MELI). Fallback val_row['fcf_live'] is already in USD (never re-multiply by fx).
+    fcf_gaap = _get(fund_row, "fcf")
+    if math.isfinite(fcf_gaap):
+        fcf = fcf_gaap * fx
+    else:
+        fcf = _get(val_row, "fcf_live")
+
+    if math.isfinite(cash) and math.isfinite(debt):
+        net_debt = debt - cash
+        if cash > debt:
+            return {"status": "Net Cash", "detail": f"{_fmt_usd_compact(cash - debt)} net cash"}
+        if math.isfinite(fcf) and fcf > 0:
+            nd_fcf = net_debt / fcf
+            if nd_fcf <= 3.0:
+                return {"status": "Healthy", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
+            if nd_fcf > 4.0:
+                return {"status": "High Debt", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
+            if (math.isfinite(dte) and dte < 80.0) or (math.isfinite(nd_eb) and nd_eb <= 2.5):
+                return {"status": "Healthy", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
+            return {"status": "High Debt", "detail": f"Net Debt {nd_fcf:.1f}x FCF"}
+        if math.isfinite(fcf) and fcf <= 0 and net_debt > 0:
+            material = (
+                (math.isfinite(mcap) and mcap > 0 and (net_debt / mcap) > 0.05)
+                or net_debt > 5e7
+                or (math.isfinite(dte) and dte > 80.0)
+            )
+            if material:
+                return {"status": "High Debt", "detail": f"{_fmt_usd_compact(net_debt)} net debt · Neg FCF"}
+            return {"status": "Healthy", "detail": f"{_fmt_usd_compact(net_debt)} net debt (low)"}
+        if is_fin:
+            return {"status": "N/A", "detail": "Financial institution (graded on ROE)"}
+        if math.isfinite(dte):
+            st = "Healthy" if dte <= 80.0 else "High Debt"
+            return {"status": st, "detail": f"Debt/Equity {dte:.0f}%"}
+        if math.isfinite(nd_eb):
+            st = "Healthy" if nd_eb <= 3.0 else "High Debt"
+            return {"status": st, "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
+        return {"status": "N/A", "detail": "Balance sheet data unavailable"}
+
+    if is_fin:
+        return {"status": "N/A", "detail": "Financial institution (graded on ROE)"}
+    if math.isfinite(nd_eb):
+        if nd_eb < 0:
+            return {"status": "Net Cash", "detail": f"Net Cash ({nd_eb:.1f}x EBITDA)"}
+        if nd_eb <= 3.0:
+            return {"status": "Healthy", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
+        return {"status": "High Debt", "detail": f"Net Debt {nd_eb:.1f}x EBITDA"}
+    if math.isfinite(dte):
+        st = "Healthy" if dte <= 80.0 else "High Debt"
+        return {"status": st, "detail": f"Debt/Equity {dte:.0f}%"}
+    return {"status": "N/A", "detail": "Balance sheet data unavailable"}
+
+
+def extract_financials_4y(
+    ticker: str,
+    fund_df: pd.DataFrame | None = None,
+    val_df: pd.DataFrame | None = None,
+) -> list[dict]:
+    """
+    Extract up to the last 4 annual financial periods (year, rev, ni, fcf, margin_pct)
+    strictly from cached data/fundamentals.pkl, applying the same ADR fx_to_usd scaling
+    used by compute_balance_sheet_health.
+    """
+    grouped = _get_grouped_fundamentals(fund_df)
+    g = grouped.get(ticker)
+    if g is None or g.empty:
+        return []
+
+    fx = 1.0
+    if val_df is not None and not val_df.empty and ticker in val_df.index and "fx_to_usd" in val_df.columns:
+        raw_fx = val_df.loc[ticker, "fx_to_usd"]
+        try:
+            fx_v = float(raw_fx)
+            if math.isfinite(fx_v) and fx_v > 0:
+                fx = fx_v
+        except Exception:
+            fx = 1.0
+
+    g_clean = g.drop_duplicates(subset=["fye"], keep="last").sort_values("fye")
+    rows: list[dict] = []
+    for _, r in g_clean.iterrows():
+        rev = pd.to_numeric(r.get("revenue"), errors="coerce")
+        ni = pd.to_numeric(r.get("net_income"), errors="coerce")
+        fcf = pd.to_numeric(r.get("fcf"), errors="coerce")
+        opm = pd.to_numeric(r.get("op_margin"), errors="coerce")
+        if not (pd.notna(rev) or pd.notna(ni)):
+            continue
+        fye_ts = pd.to_datetime(r.get("fye"), errors="coerce")
+        if pd.isna(fye_ts):
+            continue
+        rows.append({
+            "year": int(fye_ts.year),
+            "rev": round(float(rev) * fx) if pd.notna(rev) and math.isfinite(float(rev)) else None,
+            "ni": round(float(ni) * fx) if pd.notna(ni) and math.isfinite(float(ni)) else None,
+            "fcf": round(float(fcf) * fx) if pd.notna(fcf) and math.isfinite(float(fcf)) else None,
+            "margin_pct": round(float(opm) * 100.0, 1) if pd.notna(opm) and math.isfinite(float(opm)) else None,
+        })
+    return rows[-4:]
+
+
+def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True) -> bool:
+    """Return True when annual share count growth > +3.0%/yr."""
+    if share_cagr_val is None:
+        return False
+    try:
+        v = float(share_cagr_val)
+    except Exception:
+        return False
+    if not math.isfinite(v):
+        return False
+    return bool(v > (3.0 if is_pct else 0.03))
+
+
+def compute_daily_rsi_and_bull_div(
+    d_close: np.ndarray,
+    d_low: np.ndarray | None = None,
+    rsi_series: np.ndarray | None = None,
+) -> tuple[float | None, bool]:
+    """
+    Compute Wilder 14-day Daily RSI and strictly causal Bullish RSI Divergence:
+      - Within the last 30 trading days, price makes a lower swing low (or within 1%)
+        while Daily RSI makes a higher swing low (+2.5 RSI pts higher), with >= 5 trading
+        days separation and current daily_rsi <= 45.
+    """
+    c = np.asarray(d_close, dtype=float)
+    fin_c = np.isfinite(c)
+    if int(fin_c.sum()) < 15:
+        return None, False
+
+    if rsi_series is None:
+        c_v = c[fin_c]
+        l_v = np.asarray(d_low, dtype=float)[fin_c] if d_low is not None else c_v
+        l_v = np.where(np.isfinite(l_v), l_v, c_v)
+        n = len(c_v)
+        g_arr, l_arr, cnt_arr = _precompute_ewm_rsi_state(c_v, 14)
+        rsi_v = np.full(n, np.nan, dtype=float)
+        for i in range(n):
+            if cnt_arr[i] >= 7:
+                if l_arr[i] <= 0.0:
+                    rsi_v[i] = 100.0 if g_arr[i] > 0.0 else 50.0
+                else:
+                    rsi_v[i] = 100.0 - 100.0 / (1.0 + g_arr[i] / l_arr[i])
+    else:
+        c_v = c[fin_c]
+        l_v = np.asarray(d_low, dtype=float)[fin_c] if d_low is not None else c_v
+        l_v = np.where(np.isfinite(l_v), l_v, c_v)
+        rsi_v = np.asarray(rsi_series, dtype=float)[fin_c]
+        n = len(c_v)
+
+    cur_rsi = float(rsi_v[-1]) if (n > 0 and math.isfinite(rsi_v[-1])) else float("nan")
+    if not math.isfinite(cur_rsi):
+        return None, False
+    daily_rsi = round(cur_rsi, 1)
+
+    if daily_rsi > 45.0 or n < 15:
+        return daily_rsi, False
+
+    win_n = min(30, n)
+    seg_l = l_v[-win_n:]
+    seg_r = rsi_v[-win_n:]
+    if int(np.isfinite(seg_r).sum()) < 10:
+        return daily_rsi, False
+
+    # Strictly causal local swing lows within the 30-day window
+    pivots: list[int] = []
+    for i in range(1, win_n - 1):
+        if not (math.isfinite(seg_l[i]) and math.isfinite(seg_r[i])):
+            continue
+        lo_nb = seg_l[max(0, i - 2) : min(win_n, i + 3)]
+        if seg_l[i] <= seg_l[i - 1] and seg_l[i] <= seg_l[i + 1] and seg_l[i] <= float(np.nanmin(lo_nb)) + 1e-12:
+            pivots.append(i)
+    # Also allow the latest bar itself if it prints a fresh local low with higher RSI
+    if win_n >= 3 and math.isfinite(seg_l[-1]) and math.isfinite(seg_r[-1]) and seg_l[-1] < seg_l[-2]:
+        pivots.append(win_n - 1)
+
+    bull_div = False
+    for idx_b in range(len(pivots) - 1, 0, -1):
+        p2 = pivots[idx_b]
+        if p2 < win_n - 8:
+            break  # only active recent second lows
+        for idx_a in range(idx_b - 1, -1, -1):
+            p1 = pivots[idx_a]
+            if (p2 - p1) < 5:
+                continue
+            if seg_l[p2] <= seg_l[p1] * 1.01 and seg_r[p2] >= seg_r[p1] + 2.5:
+                bull_div = True
+                break
+        if bull_div:
+            break
+
+    return daily_rsi, bull_div
+
+
+def detect_new_trigger_5d(
+    d_ns: np.ndarray,
+    d_dow: np.ndarray,
+    d_open: np.ndarray,
+    d_high: np.ndarray,
+    d_low: np.ndarray,
+    d_close: np.ndarray,
+    d_vol: np.ndarray,
+    w_ns: np.ndarray,
+    w_open: np.ndarray,
+    w_high: np.ndarray,
+    w_low: np.ndarray,
+    w_close: np.ndarray,
+    w_vol: np.ndarray,
+    m_ns: np.ndarray,
+    m_high: np.ndarray,
+    m_close: np.ndarray,
+    cur_zone: str,
+    cur_exh: int,
+    cur_conv: int | None,
+    fund_score: float | None,
+    is_trap: bool,
+    is_crypto_or_etf: bool,
+    win: int,
+    spy_w_vals: np.ndarray | None = None,
+    sec_w_vals: np.ndarray | None = None,
+    spy_d_vals: np.ndarray | None = None,
+    sec_d_vals: np.ndarray | None = None,
+    w_rets: np.ndarray | None = None,
+    wg_arr: np.ndarray | None = None,
+    wl_arr: np.ndarray | None = None,
+    wcnt_arr: np.ndarray | None = None,
+    m_rets: np.ndarray | None = None,
+    mg_arr: np.ndarray | None = None,
+    ml_arr: np.ndarray | None = None,
+    mcnt_arr: np.ndarray | None = None,
+) -> tuple[bool, str | None]:
+    """
+    Strictly causal 5-trading-day crossing detector:
+    Returns (True, reason) if the asset newly crossed into:
+      - "New A+"        (Conviction <70 -> >=70, non-trap)
+      - "New 4X"/"New 3X" (Weekly zone not in 3X/4X -> 3X/4X DCA)
+      - "New Exhausted" (Selling Exhaustion <20 -> >=20)
+    within the last 5 trading days. Holds `fund_score` constant across the 5d window so
+    PIT->Live discontinuities never fabricate false triggers.
+    """
+    now_aplus = (not is_trap) and (cur_conv is not None) and (int(cur_conv) >= 70)
+    now_deep = cur_zone in ("3X DCA", "4X DCA")
+    now_exh = int(cur_exh) >= 20
+    if not (now_aplus or now_deep or now_exh):
+        return False, None
+
+    n_d = len(d_close)
+    if n_d < 6 or len(w_close) < 10:
+        return False, None
+
+    if w_rets is None:
+        w_rets = np.empty(len(w_close), dtype=float)
+        w_rets[0] = np.nan
+        if len(w_close) > 1:
+            with np.errstate(divide="ignore", invalid="ignore"):
+                w_rets[1:] = w_close[1:] / w_close[:-1] - 1.0
+    if wg_arr is None or wl_arr is None or wcnt_arr is None:
+        wg_arr, wl_arr, wcnt_arr = _precompute_ewm_rsi_state(w_close, 14)
+
+    if len(m_close) > 0:
+        if m_rets is None:
+            m_rets = np.empty(len(m_close), dtype=float)
+            m_rets[0] = np.nan
+            if len(m_close) > 1:
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    m_rets[1:] = m_close[1:] / m_close[:-1] - 1.0
+        if mg_arr is None or ml_arr is None or mcnt_arr is None:
+            mg_arr, ml_arr, mcnt_arr = _precompute_ewm_rsi_state(m_close, 10)
+    else:
+        m_rets = np.empty(0, dtype=float)
+        mg_arr = ml_arr = np.empty(0, dtype=float)
+        mcnt_arr = np.empty(0, dtype=np.int32)
+
+    last_pos = n_d - 1
+    lookback_start = max(0, last_pos - 5)
+
+    saw_below_aplus = False
+    saw_not_deep = False
+    saw_below_exh = False
+
+    for pos in range(lookback_start, last_pos):
+        dt_ns = d_ns[pos]
+        dow = int(d_dow[pos])
+        days_to_fri = (4 - dow) % 7
+        prev_fri_ns = dt_ns + np.timedelta64(days_to_fri - 7, "D")
+        hist_w_end = int(np.searchsorted(w_ns, prev_fri_ns, side="right"))
+        wk_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_fri_ns, side="right"))
+        cur_w_h = float(np.nanmax(d_high[wk_start_pos : pos + 1]))
+        cur_w_c = float(d_close[pos])
+        if not math.isfinite(cur_w_c):
+            continue
+
+        wz_i, wd_i, wr_i, wt_i = _eval_zone_bar_incremental(
+            w_close, w_high, w_rets, wg_arr, wl_arr, wcnt_arr,
+            hist_w_end, cur_w_c, cur_w_h, is_m=False,
+        )
+        if now_deep and wz_i not in ("3X DCA", "4X DCA"):
+            saw_not_deep = True
+
+        if now_aplus or now_exh:
+            dt_ts = pd.Timestamp(dt_ns)
+            prev_me_ns = np.datetime64((dt_ts.to_period("M") - 1).asfreq("D", "end").to_timestamp(), "ns")
+            hist_m_end = int(np.searchsorted(m_ns, prev_me_ns, side="right")) if len(m_ns) else 0
+            mo_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_me_ns, side="right"))
+            cur_m_h = float(np.nanmax(d_high[mo_start_pos : pos + 1]))
+            mz_i, _, _, mt_i = _eval_zone_bar_incremental(
+                m_close, m_high, m_rets, mg_arr, ml_arr, mcnt_arr,
+                hist_m_end, cur_w_c, cur_m_h, is_m=True,
+            )
+
+            wh_s, wl_s, wc_s, wv_s, wp_s, spy_s, sec_s = build_causal_weekly_sequence(
+                d_ns=d_ns, d_dow=d_dow, d_open=d_open, d_high=d_high, d_low=d_low, d_close=d_close, d_vol=d_vol,
+                w_ns=w_ns, w_open=w_open, w_high=w_high, w_low=w_low, w_close=w_close, w_vol=w_vol,
+                target_pos=pos, win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals,
+                spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals, tail_len=WEEKLY_EXH_TAIL,
+            )
+            exh_i = compute_continuous_exhaustion_from_arrays(
+                w_high=wh_s, w_low=wl_s, w_close=wc_s, w_vol=wv_s, w_prev_close=wp_s,
+                spy_w_close=spy_s, sec_w_close=sec_s, weekly_zone=wz_i, dd_1y=wd_i,
+                is_crypto_or_etf=is_crypto_or_etf,
+            )
+            sc_i = compute_technical_and_conviction(
+                cur_zone=wz_i, aligned=(wz_i == mz_i), w_rsi=wr_i, exhaustion=exh_i,
+                fund_score=fund_score, is_trap=is_trap, is_crypto_or_etf=is_crypto_or_etf,
+                w_tension=wt_i, m_tension=mt_i,
+            )
+            if now_exh and int(sc_i["exhaustion"]) < 20:
+                saw_below_exh = True
+            if now_aplus:
+                if sc_i["conviction"] is None or int(sc_i["conviction"]) < 70:
+                    saw_below_aplus = True
+
+    if now_aplus and saw_below_aplus:
+        return True, "New A+"
+    if now_deep and saw_not_deep:
+        return True, ("New 4X" if cur_zone == "4X DCA" else "New 3X")
+    if now_exh and saw_below_exh:
+        return True, "New Exhausted"
+    return False, None
+
+
 def build_dca_chart_payload(
     ohlcv_daily: pd.DataFrame,
     ticker: str,
@@ -748,10 +1929,27 @@ def build_dca_chart_payload(
     val_df: pd.DataFrame | None = None,
     spy_w_close: pd.Series | None = None,
     sec_w_close: pd.Series | None = None,
+    fund_df: pd.DataFrame | None = None,
+    spy_d_close: pd.Series | None = None,
+    sec_d_close: pd.Series | None = None,
 ) -> dict:
     tf_clean = "M" if str(tf).upper() == "M" else "W"
-    w_bars = resample_ohlcv(ohlcv_daily["open"], ohlcv_daily["high"], ohlcv_daily["low"], ohlcv_daily["close"], ohlcv_daily.get("volume"), tf="W")
-    m_bars = resample_ohlcv(ohlcv_daily["open"], ohlcv_daily["high"], ohlcv_daily["low"], ohlcv_daily["close"], ohlcv_daily.get("volume"), tf="M")
+    d_df = pd.DataFrame({
+        "open": ohlcv_daily["open"],
+        "high": ohlcv_daily["high"],
+        "low": ohlcv_daily["low"],
+        "close": ohlcv_daily["close"],
+    }).dropna(subset=["close"])
+    if d_df.empty:
+        return {"error": f"Insufficient history for {ticker}"}
+    d_df["open"] = d_df["open"].fillna(d_df["close"])
+    d_df["high"] = d_df["high"].fillna(d_df["close"]).combine(d_df[["open", "close"]].max(axis=1), max)
+    d_df["low"] = d_df["low"].fillna(d_df["close"]).combine(d_df[["open", "close"]].min(axis=1), min)
+    d_df["volume"] = ohlcv_daily["volume"].reindex(d_df.index).fillna(0.0) if "volume" in ohlcv_daily.columns else 0.0
+    d_df = d_df.sort_index()
+
+    w_bars = resample_ohlcv(d_df["open"], d_df["high"], d_df["low"], d_df["close"], d_df["volume"], tf="W")
+    m_bars = resample_ohlcv(d_df["open"], d_df["high"], d_df["low"], d_df["close"], d_df["volume"], tf="M")
     w_zdf = compute_candle_zones(w_bars, tf="W")
     m_zdf = compute_candle_zones(m_bars, tf="M")
 
@@ -773,19 +1971,43 @@ def build_dca_chart_payload(
     m_cur_zone = str(m_zdf["zone"].iloc[-1]) if not m_zdf.empty else cur_zone
     w_cur_rsi = float(w_zdf["rsi"].iloc[-1]) if (not w_zdf.empty and np.isfinite(w_zdf["rsi"].iloc[-1])) else None
     w_cur_dd = float(w_zdf["dd_1y"].iloc[-1]) if (not w_zdf.empty and np.isfinite(w_zdf["dd_1y"].iloc[-1])) else 0.0
+    w_cur_ten = float(w_zdf["tension"].iloc[-1]) if (not w_zdf.empty and np.isfinite(w_zdf["tension"].iloc[-1])) else None
+    m_cur_ten = float(m_zdf["tension"].iloc[-1]) if (not m_zdf.empty and np.isfinite(m_zdf["tension"].iloc[-1])) else None
 
-    meta = stock_meta or {}
+    meta = dict(stock_meta or {})
     qual_grade, trap_warn, qual_detail = evaluate_universal_risk(ticker, meta, val_df)
     is_crypto_or_etf = qual_grade in ("Crypto", "ETF / Custom") or meta.get("sector") in ("Crypto", "Index ETF", "Sector ETF")
+    is_crypto = (qual_grade == "Crypto") or (meta.get("sector") == "Crypto") or ticker.endswith("-USD")
     is_trap = bool(trap_warn or meta.get("cyclical_trap") or meta.get("value_trap"))
+
+    # Resolve daily/weekly SPY and Sector ETF series safely from cached data if omitted
+    if spy_d_close is None:
+        b_pkl = _load_cached_pickle("benchmarks.pkl")
+        if isinstance(b_pkl, dict) and isinstance(b_pkl.get("close"), pd.DataFrame) and "SPY" in b_pkl["close"].columns:
+            spy_d_close = b_pkl["close"]["SPY"].dropna()
+    if spy_w_close is None and spy_d_close is not None and not spy_d_close.empty:
+        spy_w_close = spy_d_close.dropna().resample("W-FRI").last()
+
+    sec_name = str(meta.get("sector") or "")
+    sec_etf_sym = SECTOR_TO_ETF.get(sec_name)
+    if (not is_crypto_or_etf) and sec_d_close is None and sec_etf_sym:
+        se_pkl = _load_cached_pickle("sector_etfs.pkl")
+        if isinstance(se_pkl, dict) and isinstance(se_pkl.get("close"), pd.DataFrame) and sec_etf_sym in se_pkl["close"].columns:
+            sec_d_close = se_pkl["close"][sec_etf_sym].dropna()
+    if (not is_crypto_or_etf) and sec_w_close is None and sec_d_close is not None and not sec_d_close.empty:
+        sec_w_close = sec_d_close.dropna().resample("W-FRI").last()
+
     exhaustion = compute_selling_exhaustion(
-        ohlcv_daily=ohlcv_daily,
+        ohlcv_daily=d_df,
         w_zdf=w_zdf,
         spy_w_close=spy_w_close,
         sec_w_close=sec_w_close,
         weekly_zone=w_cur_zone,
         dd_1y=w_cur_dd,
         is_crypto_or_etf=is_crypto_or_etf,
+        spy_d_close=spy_d_close,
+        sec_d_close=sec_d_close,
+        target_pos=len(d_df) - 1,
     )
     scores = compute_technical_and_conviction(
         cur_zone=w_cur_zone,
@@ -795,7 +2017,304 @@ def build_dca_chart_payload(
         fund_score=meta.get("score"),
         is_trap=is_trap,
         is_crypto_or_etf=is_crypto_or_etf,
+        w_tension=w_cur_ten,
+        m_tension=m_cur_ten,
     )
+
+    # Precompute arrays for shared causal weekly/monthly score_series & daily_score_series
+    d_idx = d_df.index
+    d_ns = d_idx.values.astype("datetime64[ns]")
+    d_dow = d_idx.day_of_week.values
+    win = 7 if bool((d_dow >= 5).any()) else 5
+    d_o_arr = d_df["open"].astype(float).values
+    d_h_arr = d_df["high"].astype(float).values
+    d_l_arr = d_df["low"].astype(float).values
+    d_c_arr = d_df["close"].astype(float).values
+    d_v_arr = d_df["volume"].astype(float).values
+
+    w_idx = w_zdf.index
+    w_ns = w_idx.values.astype("datetime64[ns]")
+    w_o_arr = w_zdf["open"].astype(float).values
+    w_h_arr = w_zdf["high"].astype(float).values
+    w_l_arr = w_zdf["low"].astype(float).values
+    w_c_arr = w_zdf["close"].astype(float).values
+    w_v_arr = w_zdf["volume"].astype(float).values
+    w_rsi_arr = w_zdf["rsi"].astype(float).values
+    w_dd_arr = w_zdf["dd_1y"].astype(float).values
+    w_ten_arr = w_zdf["tension"].astype(float).values
+    w_zn_arr = w_zdf["zone"].astype(str).values
+
+    m_idx = m_zdf.index if not m_zdf.empty else pd.DatetimeIndex([])
+    m_ns = m_idx.values.astype("datetime64[ns]") if len(m_idx) else np.empty(0, dtype="datetime64[ns]")
+    m_h_arr = m_zdf["high"].astype(float).values if not m_zdf.empty else np.empty(0, dtype=float)
+    m_c_arr = m_zdf["close"].astype(float).values if not m_zdf.empty else np.empty(0, dtype=float)
+    m_ten_arr = m_zdf["tension"].astype(float).values if not m_zdf.empty else np.empty(0, dtype=float)
+    m_zn_arr = m_zdf["zone"].astype(str).values if not m_zdf.empty else np.empty(0, dtype=object)
+
+    spy_w_vals = spy_w_close.reindex(w_idx).ffill().astype(float).values if (spy_w_close is not None and not spy_w_close.empty) else None
+    sec_w_vals = sec_w_close.reindex(w_idx).ffill().astype(float).values if (sec_w_close is not None and not sec_w_close.empty) else None
+
+    spy_d_vals = _align_series_ns(spy_d_close, d_ns)
+    sec_d_vals = _align_series_ns(sec_d_close, d_ns)
+
+    # 1. score_series aligned 1-to-1 with candles (`view_df`, W or M)
+    if not is_crypto_or_etf:
+        pit_f_view, pit_tr_view = compute_pit_fund_for_dates(
+            ticker=ticker, target_dates=view_df.index, w_dates=w_idx, w_close=w_c_arr,
+            sector=sec_name, fund_df=fund_df,
+        )
+    else:
+        pit_f_view = np.full(len(view_df), np.nan, dtype=float)
+        pit_tr_view = np.zeros(len(view_df), dtype=np.bool_)
+
+    score_series: list[dict] = []
+    n_view = len(view_df)
+    view_ns = view_df.index.values.astype("datetime64[ns]")
+    view_dates_str = view_df.index.strftime("%Y-%m-%d").tolist()
+    view_zn_arr = view_df["zone"].astype(str).values
+    view_ten_arr = view_df["tension"].astype(float).values
+    for i in range(n_view):
+        d_str = view_dates_str[i]
+        if i == n_view - 1:
+            f_mode = "tech_only" if is_crypto_or_etf else "live"
+            score_series.append({
+                "d": d_str,
+                "loc": int(scores["location"]),
+                "exh": int(scores["exhaustion"]),
+                "tech": int(scores["technical"]),
+                "fund": int(scores["fundamental"]) if scores["fundamental"] is not None else None,
+                "conv": int(scores["conviction"]) if scores["conviction"] is not None else None,
+                "fund_mode": f_mode,
+            })
+            continue
+
+        dt_ns = view_ns[i]
+        t_pos = int(np.searchsorted(d_ns, dt_ns, side="right")) - 1
+        if tf_clean == "W":
+            wi = int(np.searchsorted(w_ns, dt_ns, side="left"))
+            if wi >= len(w_idx):
+                wi = len(w_idx) - 1
+            wz_i = str(w_zn_arr[wi])
+            wd_i = float(w_dd_arr[wi]) if math.isfinite(w_dd_arr[wi]) else 0.0
+            wr_i = float(w_rsi_arr[wi]) if math.isfinite(w_rsi_arr[wi]) else 50.0
+            wt_i = float(w_ten_arr[wi]) if math.isfinite(w_ten_arr[wi]) else None
+            mp = int(np.searchsorted(m_ns, dt_ns, side="right")) - 1
+            mz_i = str(m_zn_arr[mp]) if mp >= 0 else "1X DCA"
+            mt_i = float(m_ten_arr[mp]) if (mp >= 0 and math.isfinite(m_ten_arr[mp])) else None
+        else:
+            wp = int(np.searchsorted(w_ns, dt_ns, side="right")) - 1
+            if wp >= 0:
+                wz_i = str(w_zn_arr[wp])
+                wd_i = float(w_dd_arr[wp]) if math.isfinite(w_dd_arr[wp]) else 0.0
+                wr_i = float(w_rsi_arr[wp]) if math.isfinite(w_rsi_arr[wp]) else 50.0
+                wt_i = float(w_ten_arr[wp]) if math.isfinite(w_ten_arr[wp]) else None
+            else:
+                wz_i, wd_i, wr_i, wt_i = "1X DCA", 0.0, 50.0, None
+            mz_i = str(view_zn_arr[i])
+            mt_i = float(view_ten_arr[i]) if math.isfinite(view_ten_arr[i]) else None
+
+        if t_pos >= 0:
+            wh_s, wl_s, wc_s, wv_s, wp_s, spy_s, sec_s = build_causal_weekly_sequence(
+                d_ns=d_ns, d_dow=d_dow, d_open=d_o_arr, d_high=d_h_arr, d_low=d_l_arr, d_close=d_c_arr, d_vol=d_v_arr,
+                w_ns=w_ns, w_open=w_o_arr, w_high=w_h_arr, w_low=w_l_arr, w_close=w_c_arr, w_vol=w_v_arr,
+                target_pos=t_pos, win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals,
+                spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals, tail_len=WEEKLY_EXH_TAIL,
+            )
+            exh_i = compute_continuous_exhaustion_from_arrays(
+                w_high=wh_s, w_low=wl_s, w_close=wc_s, w_vol=wv_s, w_prev_close=wp_s,
+                spy_w_close=spy_s, sec_w_close=sec_s, weekly_zone=wz_i, dd_1y=wd_i,
+                is_crypto_or_etf=is_crypto_or_etf,
+            )
+        else:
+            exh_i = {"score": 0, "state": "Neutral", "signals": [], "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0}, "exhaustion_capped": False}
+
+        if is_crypto_or_etf:
+            f_mode = "tech_only"
+            f_val = None
+            tr_val = False
+        else:
+            f_mode = "pit"
+            f_val = float(pit_f_view[i]) if np.isfinite(pit_f_view[i]) else None
+            tr_val = bool(pit_tr_view[i])
+
+        sc_i = compute_technical_and_conviction(
+            cur_zone=wz_i, aligned=(wz_i == mz_i), w_rsi=wr_i, exhaustion=exh_i,
+            fund_score=f_val, is_trap=tr_val, is_crypto_or_etf=is_crypto_or_etf,
+            w_tension=wt_i, m_tension=mt_i,
+        )
+        score_series.append({
+            "d": d_str,
+            "loc": int(sc_i["location"]),
+            "exh": int(sc_i["exhaustion"]),
+            "tech": int(sc_i["technical"]),
+            "fund": int(sc_i["fundamental"]) if sc_i["fundamental"] is not None else None,
+            "conv": int(sc_i["conviction"]) if sc_i["conviction"] is not None else None,
+            "fund_mode": f_mode,
+        })
+
+    # 2. daily_score_series: last min(365 if is_crypto else 252, available_bars) strictly causal daily bars
+    max_daily = 365 if is_crypto else 252
+    n_daily = min(max_daily, len(d_df))
+    start_pos = len(d_df) - n_daily
+    daily_idx = d_idx[start_pos:]
+    if not is_crypto_or_etf:
+        pit_f_day, pit_tr_day = compute_pit_fund_for_dates(
+            ticker=ticker, target_dates=daily_idx, w_dates=w_idx, w_close=w_c_arr,
+            sector=sec_name, fund_df=fund_df,
+        )
+    else:
+        pit_f_day = np.full(n_daily, np.nan, dtype=float)
+        pit_tr_day = np.zeros(n_daily, dtype=np.bool_)
+
+    # Precompute EWM & return arrays once for fast exact O(1) daily candle-zone updates
+    w_rets = np.empty(len(w_c_arr), dtype=float)
+    w_rets[0] = np.nan
+    if len(w_c_arr) > 1:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            w_rets[1:] = w_c_arr[1:] / w_c_arr[:-1] - 1.0
+    wg_arr, wl_arr, wcnt_arr = _precompute_ewm_rsi_state(w_c_arr, 14)
+
+    m_rets = np.empty(len(m_c_arr), dtype=float) if len(m_c_arr) else np.empty(0, dtype=float)
+    if len(m_c_arr):
+        m_rets[0] = np.nan
+        if len(m_c_arr) > 1:
+            with np.errstate(divide="ignore", invalid="ignore"):
+                m_rets[1:] = m_c_arr[1:] / m_c_arr[:-1] - 1.0
+        mg_arr, ml_arr, mcnt_arr = _precompute_ewm_rsi_state(m_c_arr, 10)
+    else:
+        mg_arr = ml_arr = np.empty(0, dtype=float)
+        mcnt_arr = np.empty(0, dtype=np.int32)
+
+    daily_score_series: list[dict] = []
+    prev_tech: int | None = None
+    prev_conv: int | None = None
+    last_pos = len(d_df) - 1
+    daily_dates_str = daily_idx.strftime("%Y-%m-%d").tolist()
+    prev_me_ns_arr = (daily_idx.to_period("M") - 1).asfreq("D", "end").to_timestamp().values.astype("datetime64[ns]")
+
+    for offset in range(n_daily):
+        pos = start_pos + offset
+        d_str = daily_dates_str[offset]
+        c_val = round(float(d_c_arr[pos]), 2) if math.isfinite(d_c_arr[pos]) else None
+
+        if pos == last_pos:
+            f_mode = "tech_only" if is_crypto_or_etf else "live"
+            loc_i = int(scores["location"])
+            exh_s = int(scores["exhaustion"])
+            tech_i = int(scores["technical"])
+            fund_i = int(scores["fundamental"]) if scores["fundamental"] is not None else None
+            conv_i = int(scores["conviction"]) if scores["conviction"] is not None else None
+        else:
+            dt_ns = d_ns[pos]
+            dow = int(d_dow[pos])
+            days_to_fri = (4 - dow) % 7
+            prev_fri_ns = dt_ns + np.timedelta64(days_to_fri - 7, "D")
+            hist_w_end = int(np.searchsorted(w_ns, prev_fri_ns, side="right"))
+            wk_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_fri_ns, side="right"))
+            cur_w_h = float(np.nanmax(d_h_arr[wk_start_pos : pos + 1]))
+            cur_w_c = float(d_c_arr[pos])
+            wz_i, wd_i, wr_i, wt_i = _eval_zone_bar_incremental(
+                w_c_arr, w_h_arr, w_rets, wg_arr, wl_arr, wcnt_arr,
+                hist_w_end, cur_w_c, cur_w_h, is_m=False,
+            )
+
+            # Monthly bar strictly up to dt_d
+            prev_me_ns = prev_me_ns_arr[offset]
+            hist_m_end = int(np.searchsorted(m_ns, prev_me_ns, side="right")) if len(m_ns) else 0
+            mo_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_me_ns, side="right"))
+            cur_m_h = float(np.nanmax(d_h_arr[mo_start_pos : pos + 1]))
+            mz_i, _, _, mt_i = _eval_zone_bar_incremental(
+                m_c_arr, m_h_arr, m_rets, mg_arr, ml_arr, mcnt_arr,
+                hist_m_end, cur_w_c, cur_m_h, is_m=True,
+            )
+
+            wh_s, wl_s, wc_s, wv_s, wp_s, spy_s, sec_s = build_causal_weekly_sequence(
+                d_ns=d_ns, d_dow=d_dow, d_open=d_o_arr, d_high=d_h_arr, d_low=d_l_arr, d_close=d_c_arr, d_vol=d_v_arr,
+                w_ns=w_ns, w_open=w_o_arr, w_high=w_h_arr, w_low=w_l_arr, w_close=w_c_arr, w_vol=w_v_arr,
+                target_pos=pos, win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals,
+                spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals, tail_len=WEEKLY_EXH_TAIL,
+            )
+            exh_i = compute_continuous_exhaustion_from_arrays(
+                w_high=wh_s, w_low=wl_s, w_close=wc_s, w_vol=wv_s, w_prev_close=wp_s,
+                spy_w_close=spy_s, sec_w_close=sec_s, weekly_zone=wz_i, dd_1y=wd_i,
+                is_crypto_or_etf=is_crypto_or_etf,
+            )
+            if is_crypto_or_etf:
+                f_mode = "tech_only"
+                f_val = None
+                tr_val = False
+            else:
+                f_mode = "pit"
+                f_val = float(pit_f_day[offset]) if np.isfinite(pit_f_day[offset]) else None
+                tr_val = bool(pit_tr_day[offset])
+
+            sc_i = compute_technical_and_conviction(
+                cur_zone=wz_i, aligned=(wz_i == mz_i), w_rsi=wr_i, exhaustion=exh_i,
+                fund_score=f_val, is_trap=tr_val, is_crypto_or_etf=is_crypto_or_etf,
+                w_tension=wt_i, m_tension=mt_i,
+            )
+            loc_i = int(sc_i["location"])
+            exh_s = int(sc_i["exhaustion"])
+            tech_i = int(sc_i["technical"])
+            fund_i = int(sc_i["fundamental"]) if sc_i["fundamental"] is not None else None
+            conv_i = int(sc_i["conviction"]) if sc_i["conviction"] is not None else None
+
+        d_tech = (tech_i - prev_tech) if prev_tech is not None else 0
+        if conv_i is not None:
+            d_conv = (conv_i - prev_conv) if prev_conv is not None else 0
+        else:
+            d_conv = None
+        prev_tech = tech_i
+        prev_conv = conv_i
+
+        daily_score_series.append({
+            "d": d_str,
+            "c": c_val,
+            "loc": loc_i,
+            "exh": exh_s,
+            "tech": tech_i,
+            "fund": fund_i,
+            "conv": conv_i,
+            "d_conv": d_conv,
+            "d_tech": d_tech,
+            "fund_mode": f_mode,
+        })
+
+    # 3. Daily RSI (14) + Causal Bullish Divergence + 5d New Triggers + Balance Sheet & Dilution
+    daily_rsi, rsi_bull_div = compute_daily_rsi_and_bull_div(d_c_arr, d_l_arr)
+    new_trigger, trigger_reason = detect_new_trigger_5d(
+        d_ns=d_ns, d_dow=d_dow, d_open=d_o_arr, d_high=d_h_arr, d_low=d_l_arr, d_close=d_c_arr, d_vol=d_v_arr,
+        w_ns=w_ns, w_open=w_o_arr, w_high=w_h_arr, w_low=w_l_arr, w_close=w_c_arr, w_vol=w_v_arr,
+        m_ns=m_ns, m_high=m_h_arr, m_close=m_c_arr,
+        cur_zone=w_cur_zone, cur_exh=int(scores["exhaustion"]), cur_conv=scores["conviction"],
+        fund_score=meta.get("score"), is_trap=is_trap, is_crypto_or_etf=is_crypto_or_etf,
+        win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals, spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals,
+        w_rets=w_rets, wg_arr=wg_arr, wl_arr=wl_arr, wcnt_arr=wcnt_arr,
+        m_rets=m_rets, mg_arr=mg_arr, ml_arr=ml_arr, mcnt_arr=mcnt_arr,
+    )
+    scores["new_trigger"] = new_trigger
+    scores["trigger_reason"] = trigger_reason
+
+    if "balance_sheet" not in meta or meta["balance_sheet"] is None:
+        v_row = val_df.loc[ticker] if (val_df is not None and not val_df.empty and ticker in val_df.index) else None
+        f_row = None
+        if not is_crypto_or_etf:
+            g_f = _get_grouped_fundamentals(fund_df).get(ticker)
+            if g_f is not None and not g_f.empty:
+                f_row = g_f.iloc[-1]
+        meta["balance_sheet"] = compute_balance_sheet_health(
+            val_row=v_row, fund_row=f_row, is_fin=(sec_name == "Financials"), is_crypto_or_etf=is_crypto_or_etf,
+        )
+    if "dilution_warning" not in meta:
+        meta["dilution_warning"] = compute_dilution_warning(meta.get("share_cagr_3y"), is_pct=True)
+    if not is_crypto_or_etf:
+        meta["financials_4y"] = extract_financials_4y(ticker, fund_df=fund_df, val_df=val_df)
+    else:
+        meta["financials_4y"] = []
+    meta["fundamentals_as_of"] = _resolve_fundamentals_as_of(
+        ticker=ticker, val_df=val_df, fund_df=fund_df, is_crypto_or_etf=is_crypto_or_etf,
+    )
+    meta["swing_levels"] = _compute_swing_levels(w_zdf, absorb_low=exhaustion.get("absorb_low"))
 
     ma_lbl = "12-month avg" if tf_clean == "M" else "50-week avg"
     tf_lbl = "Monthly" if tf_clean == "M" else "Weekly"
@@ -804,19 +2323,30 @@ def build_dca_chart_payload(
         f"{cur['vs_ma']*100:+.1f}% vs {ma_lbl}, {tf_lbl.lower()} RSI {cur['rsi']:.0f})."
     )
 
-    candles = []
-    for dt, row in view_df.iterrows():
-        candles.append({
-            "d": str(dt.date()),
-            "o": round(float(row["open"]), 2) if np.isfinite(row["open"]) else None,
-            "h": round(float(row["high"]), 2) if np.isfinite(row["high"]) else None,
-            "l": round(float(row["low"]), 2) if np.isfinite(row["low"]) else None,
-            "c": round(float(row["close"]), 2) if np.isfinite(row["close"]) else None,
-            "ma": round(float(row["ma_trend"]), 2) if np.isfinite(row["ma_trend"]) else None,
-            "rsi": round(float(row["rsi"]), 1) if np.isfinite(row["rsi"]) else None,
-            "dd": round(float(row["dd_1y"] * 100), 1) if np.isfinite(row["dd_1y"]) else None,
-            "z": str(row["zone"]),
-        })
+    candles = [
+        {
+            "d": d_s,
+            "o": round(float(vo), 2) if math.isfinite(vo) else None,
+            "h": round(float(vh), 2) if math.isfinite(vh) else None,
+            "l": round(float(vl), 2) if math.isfinite(vl) else None,
+            "c": round(float(vc), 2) if math.isfinite(vc) else None,
+            "ma": round(float(vma), 2) if math.isfinite(vma) else None,
+            "rsi": round(float(vr), 1) if math.isfinite(vr) else None,
+            "dd": round(float(vd * 100.0), 1) if math.isfinite(vd) else None,
+            "z": str(vz),
+        }
+        for d_s, vo, vh, vl, vc, vma, vr, vd, vz in zip(
+            view_dates_str,
+            view_df["open"].values,
+            view_df["high"].values,
+            view_df["low"].values,
+            view_df["close"].values,
+            view_df["ma_trend"].values,
+            view_df["rsi"].values,
+            view_df["dd_1y"].values,
+            view_zn_arr,
+        )
+    ]
 
     return {
         "ticker": ticker,
@@ -829,6 +2359,10 @@ def build_dca_chart_payload(
         "smart_money_zone": sm_zone,
         "fib_zone": fib_zone,
         "scores": scores,
+        "daily_rsi": daily_rsi,
+        "rsi_bull_div": rsi_bull_div,
+        "new_trigger": new_trigger,
+        "trigger_reason": trigger_reason,
         "alignment": {
             "weekly": w_cur_zone,
             "monthly": m_cur_zone,
@@ -842,6 +2376,8 @@ def build_dca_chart_payload(
             "dd_1y": round(float(cur["dd_1y"] * 100), 1) if np.isfinite(cur["dd_1y"]) else 0.0,
             "vs_ma": round(float(cur["vs_ma"] * 100), 1) if np.isfinite(cur["vs_ma"]) else 0.0,
             "rsi": round(float(cur["rsi"]), 1) if np.isfinite(cur["rsi"]) else 50.0,
+            "daily_rsi": daily_rsi,
+            "rsi_bull_div": rsi_bull_div,
             "ann_vol": round(float(cur["ann_vol"] * 100), 0) if np.isfinite(cur["ann_vol"]) else 30.0,
             "zone": cur_zone,
             "zone_label": ZONE_META[cur_zone]["label"],
@@ -850,160 +2386,127 @@ def build_dca_chart_payload(
         "total_bars": len(view_df),
         "bar_unit": "mo" if tf_clean == "M" else "wk",
         "candles": candles,
+        "score_series": score_series,
+        "daily_score_series": daily_score_series,
     }
 
 
-def compute_market_pulse(s_close: pd.DataFrame, benchmarks: dict, vix_s: pd.Series | None) -> dict:
-    """
-    5-Factor Quantitative Market Sentiment (0-100, responsive like CNN Fear & Greed) +
-    3-State Weekly Market Temperature (Bearish / Neutral / Bullish) with exact 'Since <date>'.
-    """
-    b_c = benchmarks["close"]
-    spy = b_c["SPY"].reindex(s_close.index).ffill()
-    qqq = b_c["QQQ"].reindex(s_close.index).ffill()
-    shy = b_c["SHY"].reindex(s_close.index).ffill() if "SHY" in b_c.columns else pd.Series(100.0, index=s_close.index)
+def _get_history_fetched_dates() -> dict[str, str]:
+    """Return {ticker: 'YYYY-MM-DD'} from cached data/history_metrics.pkl (cached by mtime)."""
+    path = os.path.join(DATA_DIR, "history_metrics.pkl")
+    if not os.path.exists(path):
+        return {}
+    try:
+        mtime = os.path.getmtime(path)
+        cache_key = f"_hist_fdate_{path}"
+        cached = _DEFAULT_DATA_CACHE.get(cache_key)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+        hm = pd.read_pickle(path)
+        out: dict[str, str] = {}
+        if isinstance(hm, pd.DataFrame) and not hm.empty and "fetched_date" in hm.columns:
+            t_col = hm["ticker"] if "ticker" in hm.columns else hm.index
+            for tk, fd in zip(t_col, hm["fetched_date"]):
+                if pd.notna(fd):
+                    ts = pd.to_datetime(fd, errors="coerce")
+                    if pd.notna(ts):
+                        out[str(tk)] = ts.strftime("%Y-%m-%d")
+        _DEFAULT_DATA_CACHE[cache_key] = (mtime, out)
+        return out
+    except Exception:
+        return {}
 
-    # Faster 50-day breadth (reacts quickly like CNN McClellan / breadth!) + 200d breadth
-    sma50_all = s_close.rolling(50, min_periods=35).mean()
-    breadth50 = (s_close > sma50_all).sum(axis=1) / s_close.notna().sum(axis=1).replace(0, np.nan)
-    sma200_all = s_close.rolling(200, min_periods=120).mean()
-    breadth200 = (s_close > sma200_all).sum(axis=1) / s_close.notna().sum(axis=1).replace(0, np.nan)
 
-    hi252_all = s_close.rolling(252, min_periods=120).max()
-    dd252_all = s_close / hi252_all - 1.0
-    pct_near_hi = (dd252_all >= -0.08).sum(axis=1) / dd252_all.notna().sum(axis=1).replace(0, np.nan)
-    pct_bear = (dd252_all <= -0.20).sum(axis=1) / dd252_all.notna().sum(axis=1).replace(0, np.nan)
+def _resolve_fundamentals_as_of(
+    ticker: str,
+    val_df: pd.DataFrame | None,
+    fund_df: pd.DataFrame | None,
+    is_crypto_or_etf: bool = False,
+) -> str | None:
+    """Latest fetched_date from valuations_full.pkl / history_metrics.pkl, falling back to latest fye in fundamentals.pkl."""
+    if is_crypto_or_etf:
+        return None
+    dates: list[str] = []
+    if val_df is not None and not val_df.empty and ticker in val_df.index and "fetched_date" in val_df.columns:
+        v_fd = val_df.loc[ticker, "fetched_date"]
+        if pd.notna(v_fd):
+            ts = pd.to_datetime(v_fd, errors="coerce")
+            if pd.notna(ts):
+                dates.append(ts.strftime("%Y-%m-%d"))
+    h_fd = _get_history_fetched_dates().get(ticker)
+    if h_fd:
+        dates.append(h_fd)
+    if dates:
+        return max(dates)
+    g_f = _get_grouped_fundamentals(fund_df).get(ticker)
+    if g_f is not None and not g_f.empty and "fye" in g_f.columns:
+        fye_s = pd.to_datetime(g_f["fye"], errors="coerce").dropna()
+        if not fye_s.empty:
+            return fye_s.max().strftime("%Y-%m-%d")
+    return None
 
-    spy_50 = spy.rolling(50, min_periods=30).mean()
-    qqq_50 = qqq.rolling(50, min_periods=30).mean()
-    spy_125 = spy.rolling(125, min_periods=60).mean()
-    qqq_125 = qqq.rolling(125, min_periods=60).mean()
 
-    # Safe-haven demand: 20-day return of SPY vs SHY short-term Treasuries
-    safe_haven = (spy.pct_change(20) - shy.pct_change(20)).fillna(0.0)
+def _compute_swing_levels(w_zdf: pd.DataFrame, absorb_low: float | None = None) -> dict | None:
+    """Strictly causal structural swing reference levels from recent weekly bars."""
+    if w_zdf is None or w_zdf.empty:
+        return None
+    close = float(w_zdf["close"].iloc[-1])
+    if not math.isfinite(close) or close <= 0.0:
+        return None
+    w_lows = w_zdf["low"].iloc[-4:].astype(float).values
+    w_highs = w_zdf["high"].iloc[-12:].astype(float).values
+    if not np.any(np.isfinite(w_lows)) or not np.any(np.isfinite(w_highs)):
+        return None
 
-    vix = vix_s.reindex(s_close.index).ffill() if (vix_s is not None and not vix_s.empty) else pd.Series(18.0, index=s_close.index)
-    vix_50 = vix.rolling(50, min_periods=20).mean()
+    low_4w = float(np.nanmin(w_lows))
+    if absorb_low is not None and math.isfinite(absorb_low) and 0.0 < float(absorb_low) < close:
+        inv_px = float(absorb_low)
+    else:
+        inv_px = low_4w
 
-    def _sentiment_at(idx_i: int) -> dict:
-        idx_i = max(0, min(len(s_close) - 1, idx_i))
-        v = float(vix.iat[idx_i]) if np.isfinite(vix.iat[idx_i]) else 18.0
-        v50 = float(vix_50.iat[idx_i]) if np.isfinite(vix_50.iat[idx_i]) else v
-        b50 = float(breadth50.iat[idx_i]) if np.isfinite(breadth50.iat[idx_i]) else 0.50
-        nh = float(pct_near_hi.iat[idx_i]) if np.isfinite(pct_near_hi.iat[idx_i]) else 0.25
-        pb = float(pct_bear.iat[idx_i]) if np.isfinite(pct_bear.iat[idx_i]) else 0.25
-        sm = float(((spy.iat[idx_i] / spy_50.iat[idx_i] - 1.0) + (qqq.iat[idx_i] / qqq_50.iat[idx_i] - 1.0)) / 2.0) if np.isfinite(spy_50.iat[idx_i]) else 0.0
-        sm125 = float(((spy.iat[idx_i] / spy_125.iat[idx_i] - 1.0) + (qqq.iat[idx_i] / qqq_125.iat[idx_i] - 1.0)) / 2.0) if np.isfinite(spy_125.iat[idx_i]) else 0.0
-        sh = float(safe_haven.iat[idx_i]) if np.isfinite(safe_haven.iat[idx_i]) else 0.0
+    sma50w = float(w_zdf["ma_trend"].iloc[-1]) if "ma_trend" in w_zdf.columns else math.nan
+    hi_12w = float(np.nanmax(w_highs))
+    res_px = sma50w if (math.isfinite(sma50w) and sma50w > close) else hi_12w
 
-        # 5 transparent components (0 = Extreme Fear, 100 = Extreme Greed)
-        # 1. VIX Fear (level + spike vs 50d avg): VIX 12->92, 18->55, 23->32, 30->8
-        vix_lvl = float(np.clip(100.0 - (v - 11.0) / 19.0 * 100.0, 0.0, 100.0))
-        vix_spk = float(np.clip(50.0 - (v / max(10.0, v50) - 1.0) * 140.0, 0.0, 100.0))
-        c_vix = 0.65 * vix_lvl + 0.35 * vix_spk
-
-        # 2. Short-term Breadth (% > 50d SMA)
-        c_breadth = float(np.clip((b50 - 0.15) / 0.70 * 100.0, 0.0, 100.0))
-
-        # 3. 52w Highs vs. Bear-Market Washout
-        c_hl = float(np.clip(50.0 + (nh - pb) * 115.0, 0.0, 100.0))
-
-        # 4. Index Momentum (SPY & QQQ vs 50d & 125d averages)
-        c_mom = float(np.clip(50.0 + (0.6 * sm + 0.4 * sm125) * 650.0, 0.0, 100.0))
-
-        # 5. Safe-Haven Demand (20d SPY minus Bonds)
-        c_safe = float(np.clip(50.0 + sh * 650.0, 0.0, 100.0))
-
-        val = int(round(0.28 * c_vix + 0.24 * c_breadth + 0.18 * c_hl + 0.18 * c_mom + 0.12 * c_safe))
-        if val < 25:
-            lbl = "Extreme Fear"
-        elif val < 45:
-            lbl = "Fear"
-        elif val <= 55:
-            lbl = "Neutral"
-        elif val <= 75:
-            lbl = "Greed"
-        else:
-            lbl = "Extreme Greed"
-
-        return {
-            "score": val, "label": lbl, "date": str(s_close.index[idx_i].date()), "vix": round(v, 1),
-            "components": [
-                {"name": "VIX volatility", "score": int(round(c_vix)), "detail": f"VIX {v:.1f} (50d avg {v50:.1f})"},
-                {"name": "50-day breadth", "score": int(round(c_breadth)), "detail": f"{b50*100:.0f}% of S&P above 50d avg"},
-                {"name": "Highs vs washout", "score": int(round(c_hl)), "detail": f"{nh*100:.0f}% near highs vs {pb*100:.0f}% down 20%+"},
-                {"name": "SPY/QQQ momentum", "score": int(round(c_mom)), "detail": f"{sm*100:+.1f}% avg vs 50d SMA"},
-                {"name": "Stocks vs bonds", "score": int(round(c_safe)), "detail": f"SPY {sh*100:+.1f}% vs Treasuries (20d)"},
-            ],
-        }
-
-    last_i = len(s_close) - 1
-    sent_now = _sentiment_at(last_i)
-    sent_prev = _sentiment_at(last_i - 1)
-    sent_1w = _sentiment_at(last_i - 5)
-    sent_1m = _sentiment_at(last_i - 21)
-
-    # Market Temperature (3 states: Bearish / Neutral / Bullish — weekly trend)
-    spy_w = spy.resample("W-FRI").last().dropna()
-    qqq_w = qqq.resample("W-FRI").last().dropna()
-    br_w = breadth200.resample("W-FRI").last().dropna().reindex(spy_w.index).ffill()
-    spy_20w = spy_w.rolling(20, min_periods=10).mean()
-    qqq_20w = qqq_w.rolling(20, min_periods=10).mean()
-    qqq_dd = qqq_w / qqq_w.rolling(52, min_periods=16).max() - 1.0
-
-    temps = []
-    for k in range(len(spy_w)):
-        s_above = bool(spy_w.iat[k] >= spy_20w.iat[k]) if np.isfinite(spy_20w.iat[k]) else True
-        q_above = bool(qqq_w.iat[k] >= qqq_20w.iat[k]) if np.isfinite(qqq_20w.iat[k]) else True
-        br = float(br_w.iat[k]) if np.isfinite(br_w.iat[k]) else 0.55
-        qd = float(qqq_dd.iat[k]) if np.isfinite(qqq_dd.iat[k]) else 0.0
-
-        if (not s_above and not q_above) or (qd <= -0.10 and not q_above):
-            temps.append("Bearish")
-        elif s_above and q_above and br >= 0.52:
-            temps.append("Bullish")
-        else:
-            temps.append("Neutral")
-
-    cur_temp = temps[-1] if temps else "Neutral"
-    since_idx = len(temps) - 1
-    while since_idx > 0 and temps[since_idx - 1] == cur_temp:
-        since_idx -= 1
-    since_date = spy_w.index[since_idx].strftime("%b %d, %Y")
-
-    temp_sub = {
-        "Bearish": f"Pullback or correction since {since_date}",
-        "Neutral": f"Mixed rotation since {since_date}",
-        "Bullish": f"Healthy weekly uptrend since {since_date}",
-    }[cur_temp]
-
-    spy_vs_20w = round(float((spy_w.iloc[-1] / spy_20w.iloc[-1] - 1.0) * 100.0), 1) if np.isfinite(spy_20w.iloc[-1]) else 0.0
-    qqq_vs_20w = round(float((qqq_w.iloc[-1] / qqq_20w.iloc[-1] - 1.0) * 100.0), 1) if np.isfinite(qqq_20w.iloc[-1]) else 0.0
-    br_latest = round(float(br_w.iloc[-1] * 100.0), 0) if np.isfinite(br_w.iloc[-1]) else 55.0
-    qqq_dd_latest = round(float(qqq_dd.iloc[-1] * 100.0), 1) if np.isfinite(qqq_dd.iloc[-1]) else 0.0
-
+    stop_dist = round((close - inv_px) / close * 100.0, 1)
+    upside_pct = round((res_px - close) / close * 100.0, 1)
+    rr_ratio = round(upside_pct / stop_dist, 1) if (stop_dist > 0.0 and upside_pct > 0.0) else None
     return {
-        "as_of": sent_now["date"],
-        "vix": sent_now["vix"],
-        "sentiment": {
-            "now": sent_now,
-            "prev": sent_prev,
-            "week_ago": sent_1w,
-            "month_ago": sent_1m,
-        },
-        "temperature": {
-            "status": cur_temp,
-            "since": since_date,
-            "subtitle": temp_sub,
-            "states": ["Bearish", "Neutral", "Bullish"],
-            "components": [
-                {"name": "SPY vs 20w", "val": f"{spy_vs_20w:+.1f}%", "ok": spy_vs_20w >= 0, "tag": "Above" if spy_vs_20w >= 0 else "Below", "detail": "S&P 500 ETF distance from its 20-week moving average"},
-                {"name": "QQQ vs 20w", "val": f"{qqq_vs_20w:+.1f}%", "ok": qqq_vs_20w >= 0, "tag": "Above" if qqq_vs_20w >= 0 else "Below", "detail": "Nasdaq-100 ETF distance from its 20-week moving average"},
-                {"name": "Stocks > 200d", "val": f"{br_latest:.0f}%", "ok": br_latest >= 52, "tag": "Healthy" if br_latest >= 52 else "Weak", "detail": f"{br_latest:.0f}% of tracked stocks trading above their 200-day avg (breadth; ≥52% = healthy)"},
-            ],
-            "qqq_dd": qqq_dd_latest,
-        },
+        "invalidation_price": round(inv_px, 2),
+        "stop_distance_pct": stop_dist,
+        "resistance_price": round(res_px, 2),
+        "upside_to_res_pct": upside_pct,
+        "rr_ratio": rr_ratio,
     }
+
+
+def _normalize_single_ohlcv(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Normalize an OHLCV DataFrame (Title or lowercase columns) to lowercase open/high/low/close/volume."""
+    if df is None or not isinstance(df, pd.DataFrame) or df.empty:
+        return pd.DataFrame()
+    cmap = {str(c).strip().lower(): c for c in df.columns}
+    if "close" not in cmap:
+        return pd.DataFrame()
+    c = pd.to_numeric(df[cmap["close"]], errors="coerce").astype(float)
+    out = pd.DataFrame({
+        "open": pd.to_numeric(df[cmap["open"]], errors="coerce").astype(float) if "open" in cmap else c,
+        "high": pd.to_numeric(df[cmap["high"]], errors="coerce").astype(float) if "high" in cmap else c,
+        "low": pd.to_numeric(df[cmap["low"]], errors="coerce").astype(float) if "low" in cmap else c,
+        "close": c,
+        "volume": pd.to_numeric(df[cmap["volume"]], errors="coerce").astype(float) if "volume" in cmap else 0.0,
+    }).dropna(subset=["close"])
+    if out.empty:
+        return out
+    idx = pd.to_datetime(out.index)
+    if idx.tz is not None:
+        idx = idx.tz_localize(None)
+    out.index = idx.normalize()
+    out = out[~out.index.duplicated(keep="last")].sort_index()
+    out["open"] = out["open"].fillna(out["close"])
+    out["high"] = out["high"].fillna(out["close"]).combine(out[["open", "close"]].max(axis=1), max)
+    out["low"] = out["low"].fillna(out["close"]).combine(out[["open", "close"]].min(axis=1), min)
+    out["volume"] = out["volume"].fillna(0.0)
+    return out
 
 
 def build_universe_directory(
@@ -1017,23 +2520,36 @@ def build_universe_directory(
     screener_by_ticker: dict,
     s_vol: pd.DataFrame | None = None,
     sector_etfs: dict | None = None,
+    crypto_ohlcv: dict | None = None,
 ) -> list[dict]:
     dup = {"GOOG", "FOX", "NWS"}
     b_o, b_h, b_l, b_c = benchmarks["open"], benchmarks["high"], benchmarks["low"], benchmarks["close"]
     b_v = benchmarks.get("volume", pd.DataFrame())
-    spy_w = b_c["SPY"].dropna().resample("W-FRI").last() if "SPY" in b_c.columns else pd.Series(dtype=float)
+    spy_d = b_c["SPY"].dropna() if "SPY" in b_c.columns else pd.Series(dtype=float)
+    spy_w = spy_d.resample("W-FRI").last() if not spy_d.empty else pd.Series(dtype=float)
+    sec_d_map: dict[str, pd.Series] = {}
     sec_w_map: dict[str, pd.Series] = {}
     if sector_etfs and isinstance(sector_etfs.get("close"), pd.DataFrame):
         se_c = sector_etfs["close"]
         for gics, etf_sym in SECTOR_TO_ETF.items():
             if etf_sym in se_c.columns:
-                sec_w_map[gics] = se_c[etf_sym].dropna().resample("W-FRI").last()
+                sd = se_c[etf_sym].dropna()
+                sec_d_map[gics] = sd
+                sec_w_map[gics] = sd.resample("W-FRI").last()
     entries = []
 
-    for etf, label in [("SPY", "SPDR S&P 500 ETF"), ("QQQ", "Invesco QQQ Trust")]:
+    for etf, label in [
+        ("SPY", "SPDR S&P 500 ETF"),
+        ("QQQ", "Invesco QQQ Trust"),
+        ("IWM", "iShares Russell 2000 ETF"),
+        ("DIA", "SPDR Dow Jones Industrial Average ETF"),
+    ]:
         if etf in b_c.columns:
             etf_v = b_v[etf] if (isinstance(b_v, pd.DataFrame) and etf in b_v.columns) else None
-            etf_daily = pd.DataFrame({"open": b_o[etf], "high": b_h[etf], "low": b_l[etf], "close": b_c[etf], "volume": etf_v if etf_v is not None else 0.0}).dropna(subset=["close"])
+            etf_daily = pd.DataFrame({
+                "open": b_o[etf], "high": b_h[etf], "low": b_l[etf], "close": b_c[etf],
+                "volume": etf_v if etf_v is not None else 0.0,
+            }).dropna(subset=["close"])
             w_z = compute_candle_zones(resample_ohlcv(b_o[etf], b_h[etf], b_l[etf], b_c[etf], etf_v, "W"), "W")
             m_z = compute_candle_zones(resample_ohlcv(b_o[etf], b_h[etf], b_l[etf], b_c[etf], etf_v, "M"), "M")
             if not w_z.empty and not m_z.empty:
@@ -1041,16 +2557,55 @@ def build_universe_directory(
                 exh_etf = compute_selling_exhaustion(
                     ohlcv_daily=etf_daily, w_zdf=w_z, spy_w_close=spy_w, sec_w_close=None,
                     weekly_zone=str(cw["zone"]), dd_1y=float(cw["dd_1y"]), is_crypto_or_etf=True,
+                    spy_d_close=spy_d,
                 )
                 sc_etf = compute_technical_and_conviction(
                     cur_zone=str(cw["zone"]), aligned=(str(cw["zone"]) == str(cm["zone"])),
                     w_rsi=float(cw["rsi"]) if np.isfinite(cw["rsi"]) else None,
                     exhaustion=exh_etf, fund_score=None, is_trap=False, is_crypto_or_etf=True,
+                    w_tension=float(cw["tension"]) if np.isfinite(cw["tension"]) else None,
+                    m_tension=float(cm["tension"]) if np.isfinite(cm["tension"]) else None,
+                )
+                d_rsi_etf, rsi_div_etf = compute_daily_rsi_and_bull_div(
+                    etf_daily["close"].astype(float).values,
+                    etf_daily["low"].astype(float).values,
+                )
+                etf_d_idx = etf_daily.index
+                etf_spy_w = spy_w.reindex(w_z.index).ffill().astype(float).values if not spy_w.empty else None
+                etf_spy_d = spy_d.reindex(spy_d.index.union(etf_d_idx)).ffill().reindex(etf_d_idx).astype(float).values if not spy_d.empty else None
+                nt_etf, tr_etf = detect_new_trigger_5d(
+                    d_ns=etf_d_idx.values.astype("datetime64[ns]"),
+                    d_dow=etf_d_idx.day_of_week.values,
+                    d_open=etf_daily["open"].astype(float).values,
+                    d_high=etf_daily["high"].astype(float).values,
+                    d_low=etf_daily["low"].astype(float).values,
+                    d_close=etf_daily["close"].astype(float).values,
+                    d_vol=etf_daily["volume"].astype(float).values,
+                    w_ns=w_z.index.values.astype("datetime64[ns]"),
+                    w_open=w_z["open"].astype(float).values,
+                    w_high=w_z["high"].astype(float).values,
+                    w_low=w_z["low"].astype(float).values,
+                    w_close=w_z["close"].astype(float).values,
+                    w_vol=w_z["volume"].astype(float).values,
+                    m_ns=m_z.index.values.astype("datetime64[ns]"),
+                    m_high=m_z["high"].astype(float).values,
+                    m_close=m_z["close"].astype(float).values,
+                    cur_zone=str(cw["zone"]),
+                    cur_exh=int(sc_etf["exhaustion"]),
+                    cur_conv=sc_etf["conviction"],
+                    fund_score=None,
+                    is_trap=False,
+                    is_crypto_or_etf=True,
+                    win=5,
+                    spy_w_vals=etf_spy_w,
+                    spy_d_vals=etf_spy_d,
                 )
                 entries.append({
                     "ticker": etf, "short_name": label, "sector": "Index ETF", "industry": "Broad Market ETF",
                     "price": round(float(cw["close"]), 2), "dd52": round(float(cw["dd_1y"] * 100), 1),
                     "w_rsi": round(float(cw["rsi"]), 1),
+                    "daily_rsi": d_rsi_etf,
+                    "rsi_bull_div": rsi_div_etf,
                     "dca_zone": str(cw["zone"]), "dca_mult": ZONE_META[str(cw["zone"])]["mult"],
                     "dca_zone_m": str(cm["zone"]), "dca_mult_m": ZONE_META[str(cm["zone"])]["mult"],
                     "fwd_pe": None, "in_screener": False, "score": None,
@@ -1059,37 +2614,149 @@ def build_universe_directory(
                     "exhaustion_state": sc_etf["exhaustion_state"],
                     "exhaustion_signals": sc_etf["exhaustion_signals"],
                     "exhaustion_parts": sc_etf["exhaustion_parts"],
+                    "exhaustion_capped": sc_etf["exhaustion_capped"],
                     "tech_score": sc_etf["technical"],
                     "conviction": sc_etf["conviction"],
                     "conviction_cap_reason": sc_etf["conviction_cap_reason"],
+                    "new_trigger": nt_etf,
+                    "trigger_reason": tr_etf,
                     "cyclical_trap": False, "value_trap": False,
+                    "qualified_setup": False, "setup_note": "Index ETF",
                 })
 
-    cols = [c for c in s_close.columns if c not in dup]
+    # Full 7-day Crypto assets from separate data/crypto_ohlcv.pkl (preserves weekend wicks/volume & win=7)
+    crypto_names = {"BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana"}
+    if crypto_ohlcv is None:
+        loaded_cr = _load_cached_pickle("crypto_ohlcv.pkl")
+        crypto_ohlcv = loaded_cr if isinstance(loaded_cr, dict) else {}
+    handled_cryptos: set[str] = set()
+    if isinstance(crypto_ohlcv, dict):
+        for cr_sym, raw_cr in crypto_ohlcv.items():
+            cr_df = _normalize_single_ohlcv(raw_cr)
+            if cr_df.empty or len(cr_df) < 30:
+                continue
+            w_z = compute_candle_zones(resample_ohlcv(cr_df["open"], cr_df["high"], cr_df["low"], cr_df["close"], cr_df["volume"], "W"), "W")
+            m_z = compute_candle_zones(resample_ohlcv(cr_df["open"], cr_df["high"], cr_df["low"], cr_df["close"], cr_df["volume"], "M"), "M")
+            if w_z.empty or m_z.empty:
+                continue
+            cw, cm = w_z.iloc[-1], m_z.iloc[-1]
+            exh_cr = compute_selling_exhaustion(
+                ohlcv_daily=cr_df, w_zdf=w_z, spy_w_close=spy_w, sec_w_close=None,
+                weekly_zone=str(cw["zone"]), dd_1y=float(cw["dd_1y"]), is_crypto_or_etf=True,
+                spy_d_close=spy_d,
+            )
+            sc_cr = compute_technical_and_conviction(
+                cur_zone=str(cw["zone"]), aligned=(str(cw["zone"]) == str(cm["zone"])),
+                w_rsi=float(cw["rsi"]) if np.isfinite(cw["rsi"]) else None,
+                exhaustion=exh_cr, fund_score=None, is_trap=False, is_crypto_or_etf=True,
+                w_tension=float(cw["tension"]) if np.isfinite(cw["tension"]) else None,
+                m_tension=float(cm["tension"]) if np.isfinite(cm["tension"]) else None,
+            )
+            d_rsi_cr, rsi_div_cr = compute_daily_rsi_and_bull_div(
+                cr_df["close"].astype(float).values,
+                cr_df["low"].astype(float).values,
+            )
+            cr_d_idx = cr_df.index
+            cr_d_dow = cr_d_idx.day_of_week.values
+            win_cr = 7 if bool((cr_d_dow >= 5).any()) else 5
+            cr_spy_w = spy_w.reindex(w_z.index).ffill().astype(float).values if not spy_w.empty else None
+            cr_spy_d = spy_d.reindex(spy_d.index.union(cr_d_idx)).ffill().reindex(cr_d_idx).astype(float).values if not spy_d.empty else None
+            nt_cr, tr_cr = detect_new_trigger_5d(
+                d_ns=cr_d_idx.values.astype("datetime64[ns]"),
+                d_dow=cr_d_dow,
+                d_open=cr_df["open"].astype(float).values,
+                d_high=cr_df["high"].astype(float).values,
+                d_low=cr_df["low"].astype(float).values,
+                d_close=cr_df["close"].astype(float).values,
+                d_vol=cr_df["volume"].astype(float).values,
+                w_ns=w_z.index.values.astype("datetime64[ns]"),
+                w_open=w_z["open"].astype(float).values,
+                w_high=w_z["high"].astype(float).values,
+                w_low=w_z["low"].astype(float).values,
+                w_close=w_z["close"].astype(float).values,
+                w_vol=w_z["volume"].astype(float).values,
+                m_ns=m_z.index.values.astype("datetime64[ns]"),
+                m_high=m_z["high"].astype(float).values,
+                m_close=m_z["close"].astype(float).values,
+                cur_zone=str(cw["zone"]),
+                cur_exh=int(sc_cr["exhaustion"]),
+                cur_conv=sc_cr["conviction"],
+                fund_score=None,
+                is_trap=False,
+                is_crypto_or_etf=True,
+                win=win_cr,
+                spy_w_vals=cr_spy_w,
+                spy_d_vals=cr_spy_d,
+            )
+            entries.append({
+                "ticker": cr_sym,
+                "short_name": crypto_names.get(cr_sym, cr_sym),
+                "sector": "Crypto",
+                "industry": "Cryptocurrency",
+                "price": round(float(cw["close"]), 2),
+                "dd52": round(float(cw["dd_1y"] * 100), 1),
+                "w_rsi": round(float(cw["rsi"]), 1),
+                "daily_rsi": d_rsi_cr,
+                "rsi_bull_div": rsi_div_cr,
+                "dca_zone": str(cw["zone"]), "dca_mult": ZONE_META[str(cw["zone"])]["mult"],
+                "dca_zone_m": str(cm["zone"]), "dca_mult_m": ZONE_META[str(cm["zone"])]["mult"],
+                "fwd_pe": None, "in_screener": False, "score": None,
+                "location_score": sc_cr["location"],
+                "exhaustion_score": sc_cr["exhaustion"],
+                "exhaustion_state": sc_cr["exhaustion_state"],
+                "exhaustion_signals": sc_cr["exhaustion_signals"],
+                "exhaustion_parts": sc_cr["exhaustion_parts"],
+                "exhaustion_capped": sc_cr["exhaustion_capped"],
+                "tech_score": sc_cr["technical"],
+                "conviction": sc_cr["conviction"],
+                "conviction_cap_reason": sc_cr["conviction_cap_reason"],
+                "new_trigger": nt_cr,
+                "trigger_reason": tr_cr,
+                "dilution_warning": False,
+                "cyclical_trap": False, "value_trap": False,
+                "qualified_setup": False, "setup_note": "Crypto",
+            })
+            handled_cryptos.add(cr_sym)
+
+    cols = [c for c in s_close.columns if c not in dup and c not in handled_cryptos]
     w_o_df = s_open[cols].resample("W-FRI").first()
     w_h_df = s_high[cols].resample("W-FRI").max()
     w_l_df = s_low[cols].resample("W-FRI").min()
     w_c_df = s_close[cols].resample("W-FRI").last()
     w_v_df = s_vol[cols].resample("W-FRI").sum() if (s_vol is not None and not s_vol.empty) else pd.DataFrame(0.0, index=w_c_df.index, columns=cols)
 
-    # Full weekly RSI matrix (identical to compute_candle_zones)
+    # Full weekly RSI matrix (identical to compute_candle_zones) + Monthly OHLC + Daily 14d RSI matrix
+    m_c_df = s_close[cols].resample("ME").last()
+    m_h_df = s_high[cols].resample("ME").max()
     w_delta = w_c_df.diff()
     w_gain = w_delta.clip(lower=0.0).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
     w_loss = (-w_delta.clip(upper=0.0)).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
     w_rsi_df = (100.0 - (100.0 / (1.0 + w_gain / w_loss.replace(0.0, np.nan)))).fillna(50.0)
 
-    def _vec_snapshot(tf: str) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series]:
+    d_rsi_tail_c = s_close[cols].iloc[-140:]
+    d_delta = d_rsi_tail_c.diff()
+    d_gain = d_delta.clip(lower=0.0).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
+    d_loss = (-d_delta.clip(upper=0.0)).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
+    d_rsi_df = 100.0 - (100.0 / (1.0 + d_gain / d_loss.replace(0.0, np.nan)))
+    d_rsi_df = d_rsi_df.where(d_loss > 0.0, np.where(d_gain > 0.0, 100.0, 50.0))
+    d_rsi_df = d_rsi_df.where(d_rsi_tail_c.notna())
+    d_low_tail60 = s_low[cols].iloc[-60:]
+    d_close_tail60 = s_close[cols].iloc[-60:]
+    d_rsi_tail60 = d_rsi_df.iloc[-60:]
+
+    def _vec_snapshot(tf: str) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series, pd.Series]:
         rule = "ME" if tf == "M" else "W-FRI"
         is_m = tf == "M"
+        p = ZONE_PARAMS["M" if is_m else "W"]
         w_c = s_close[cols].resample(rule).last() if is_m else w_c_df
         w_h = s_high[cols].resample(rule).max() if is_m else w_h_df
 
-        win_hi = 12 if is_m else 52
-        win_ma = 12 if is_m else 50
-        win_vol = 18 if is_m else 52
-        rsi_n = 10 if is_m else 14
-        burst_n = 3 if is_m else 12
-        ann_mult = np.sqrt(12.0) if is_m else np.sqrt(52.0)
+        win_hi = p["win_hi"]
+        win_ma = p["win_ma"]
+        win_vol = p["win_vol"]
+        rsi_n = p["rsi_n"]
+        burst_n = p["burst_n"]
+        ann_mult = p["ann_mult"]
 
         hi = w_h.rolling(win_hi, min_periods=max(6, win_hi // 3)).max().iloc[-1]
         ma = w_c.rolling(win_ma, min_periods=max(6, win_ma // 3)).mean().iloc[-1]
@@ -1111,64 +2778,57 @@ def build_universe_directory(
         ma_sig = (vs_ma / ann_vol).clip(-3.0, 4.5)
         dd_sig = (-dd / ann_vol).clip(0.0, 3.0)
         ten = (dd_sig * 1.15) + (-ma_sig * 1.30) + ((50.0 - rsi) / 15.0).clip(-2.0, 2.0)
+        valid_cnt = w_c.notna().sum()
 
-        z_map = {}
-        for t in cols:
-            if not np.isfinite(last_c[t]):
-                z_map[t] = "1X DCA"
-                continue
-            ms = float(ma_sig[t]) if np.isfinite(ma_sig[t]) else 0.0
-            ds = float(dd_sig[t]) if np.isfinite(dd_sig[t]) else 0.0
-            r = float(rsi[t]) if np.isfinite(rsi[t]) else 50.0
-            d1 = float(dd[t]) if np.isfinite(dd[t]) else 0.0
-            vm = float(vs_ma[t]) if np.isfinite(vs_ma[t]) else 0.0
-            bu = float(burst[t]) if np.isfinite(burst[t]) else 0.0
-            tn = float(ten[t]) if np.isfinite(ten[t]) else 0.0
-            rising = bool(last_c[t] > prev_c[t]) if np.isfinite(prev_c[t]) else False
+        valid_mask = np.isfinite(last_c.values) & (valid_cnt.values >= 14)
+        ms_a = np.where(np.isfinite(ma_sig.values), ma_sig.values, 0.0)
+        ds_a = np.where(np.isfinite(dd_sig.values), dd_sig.values, 0.0)
+        r_a = np.where(np.isfinite(rsi.values), rsi.values, 50.0)
+        d1_a = np.where(np.isfinite(dd.values), dd.values, 0.0)
+        vm_a = np.where(np.isfinite(vs_ma.values), vs_ma.values, 0.0)
+        bu_a = np.where(np.isfinite(burst.values), burst.values, 0.0)
+        tn_a = np.where(np.isfinite(ten.values), ten.values, 0.0)
+        rising_a = np.isfinite(prev_c.values) & (last_c.values > prev_c.values)
 
-            if is_m:
-                if rising and ((ms >= 1.40 and r >= 73.0 and bu >= 0.45) or (vm >= 0.85 and bu >= 0.65 and d1 > -0.08)):
-                    zn = "Strong Trim"
-                elif ms >= 0.72 and r >= 66.0 and d1 > -0.10:
-                    zn = "Light Trim"
-                elif tn >= 2.55 and d1 <= -0.35 and ds >= 0.78 and r <= 46.0:
-                    zn = "4X DCA"
-                elif tn >= 1.70 and d1 <= -0.22 and ds >= 0.50 and r <= 50.0:
-                    zn = "3X DCA"
-                elif tn >= 1.05 and d1 <= -0.12 and ds >= 0.32:
-                    zn = "2X DCA"
-                else:
-                    zn = "1X DCA"
-            else:
-                if rising and ((ms >= 1.30 and r >= 73.0 and bu >= 0.38) or (vm >= 0.75 and bu >= 0.55 and d1 > -0.06)):
-                    zn = "Strong Trim"
-                elif ms >= 0.65 and r >= 65.0 and d1 > -0.08:
-                    zn = "Light Trim"
-                elif tn >= 2.85 and d1 <= -0.30 and ds >= 0.85 and r <= 38.0:
-                    zn = "4X DCA"
-                elif tn >= 1.95 and d1 <= -0.18 and ds >= 0.55 and r <= 44.0:
-                    zn = "3X DCA"
-                elif tn >= 1.15 and d1 <= -0.10 and ds >= 0.34:
-                    zn = "2X DCA"
-                else:
-                    zn = "1X DCA"
-            z_map[t] = zn
-        return last_c, dd, rsi, pd.Series(z_map)
+        zc = classify_zone_codes_np(
+            ma_sig=ms_a, dd_sig=ds_a, rsi=r_a, dd_1y=d1_a, vs_ma=vm_a,
+            burst=bu_a, tension=tn_a, rising=rising_a, is_m=is_m, valid_mask=valid_mask,
+        )
+        ten_out = ten.where(valid_mask, np.nan)
+        z_ser = pd.Series(ZONE_NAMES[zc], index=cols)
+        return last_c, dd, rsi, ten_out, z_ser
 
-    w_px, w_dd, w_rsi, w_zn = _vec_snapshot("W")
-    _, _, _, m_zn = _vec_snapshot("M")
+    w_px, w_dd, w_rsi, w_ten, w_zn = _vec_snapshot("W")
+    _, _, _, m_ten, m_zn = _vec_snapshot("M")
 
-    # Pre-align SPY & Sector ETF weekly closes on trailing 80 weekly bars + 120 daily bars
-    w_tail_c = w_c_df.tail(WEEKLY_EXH_TAIL)
-    w_tail_o = w_o_df.tail(WEEKLY_EXH_TAIL)
-    w_tail_h = w_h_df.tail(WEEKLY_EXH_TAIL)
-    w_tail_l = w_l_df.tail(WEEKLY_EXH_TAIL)
-    w_tail_v = w_v_df.tail(WEEKLY_EXH_TAIL)
-    w_tail_rsi = w_rsi_df.tail(WEEKLY_EXH_TAIL)
+    # Pre-align SPY & Sector ETF weekly & daily closes for shared partial-week parity helper + 5d trigger check
+    w_dir_tail = max(WEEKLY_EXH_TAIL, 90)
+    w_tail_c = w_c_df.tail(w_dir_tail)
+    w_tail_o = w_o_df.tail(w_dir_tail)
+    w_tail_h = w_h_df.tail(w_dir_tail)
+    w_tail_l = w_l_df.tail(w_dir_tail)
+    w_tail_v = w_v_df.tail(w_dir_tail)
+    w_tail_ns = w_tail_c.index.values.astype("datetime64[ns]")
+    m_tail_c = m_c_df.tail(36)
+    m_tail_h = m_h_df.tail(36)
+    m_tail_ns = m_tail_c.index.values.astype("datetime64[ns]")
     spy_w_aligned = spy_w.reindex(w_tail_c.index).ffill().astype(float).values if not spy_w.empty else None
     sec_w_aligned = {g: ser.reindex(w_tail_c.index).ffill().astype(float).values for g, ser in sec_w_map.items()}
-    d_close_tail = s_close[cols].tail(DAILY_EXH_TAIL + 20)
-    d_low_tail = s_low[cols].tail(DAILY_EXH_TAIL + 20)
+
+    d_tail_idx = s_close.index[-30:]
+    d_tail_ns = d_tail_idx.values.astype("datetime64[ns]")
+    d_tail_dow = d_tail_idx.day_of_week.values
+    win_univ = 7 if bool((d_tail_dow >= 5).any()) else 5
+    d_o_tail = s_open[cols].iloc[-30:]
+    d_h_tail = s_high[cols].iloc[-30:]
+    d_l_tail = s_low[cols].iloc[-30:]
+    d_c_tail = s_close[cols].iloc[-30:]
+    d_v_tail = s_vol[cols].iloc[-30:] if (s_vol is not None and not s_vol.empty) else pd.DataFrame(0.0, index=d_tail_idx, columns=cols)
+    spy_d_tail = spy_d.reindex(spy_d.index.union(d_tail_idx)).ffill().reindex(d_tail_idx).astype(float).values if not spy_d.empty else None
+    sec_d_tail = {
+        g: ser.reindex(ser.index.union(d_tail_idx)).ffill().reindex(d_tail_idx).astype(float).values
+        for g, ser in sec_d_map.items() if not ser.empty
+    }
 
     for t in cols:
         px = float(w_px[t]) if np.isfinite(w_px[t]) else np.nan
@@ -1187,40 +2847,112 @@ def build_universe_directory(
         is_trap = bool(scr["cyclical_trap"] or scr["value_trap"]) if scr else False
         w_rsi_val = float(w_rsi[t]) if np.isfinite(w_rsi[t]) else None
         dd_val = float(w_dd[t]) if np.isfinite(w_dd[t]) else 0.0
+        w_ten_val = float(w_ten[t]) if np.isfinite(w_ten[t]) else None
+        m_ten_val = float(m_ten[t]) if np.isfinite(m_ten[t]) else None
 
-        # Exact causal exhaustion parity using valid non-NaN bars in trailing tail
         wc_col = w_tail_c[t].values
         valid_w = np.isfinite(wc_col)
-        dc_s = d_close_tail[t].dropna().tail(DAILY_EXH_TAIL)
-        dl_s = d_low_tail[t].reindex(dc_s.index).fillna(dc_s)
-        if valid_w.sum() >= 10:
-            exh_obj = compute_selling_exhaustion_from_arrays(
-                d_close=dc_s.astype(float).values,
-                d_low=dl_s.astype(float).values,
+        dc_col = d_c_tail[t].values.astype(float)
+        valid_d = np.isfinite(dc_col)
+        if valid_w.sum() >= 10 and valid_d.sum() >= 1:
+            d_c_v = dc_col[valid_d]
+            d_o_v = np.where(np.isfinite(d_o_tail[t].values[valid_d]), d_o_tail[t].values[valid_d], d_c_v).astype(float)
+            d_h_v = np.where(np.isfinite(d_h_tail[t].values[valid_d]), d_h_tail[t].values[valid_d], d_c_v).astype(float)
+            d_l_v = np.where(np.isfinite(d_l_tail[t].values[valid_d]), d_l_tail[t].values[valid_d], d_c_v).astype(float)
+            d_v_v = np.where(np.isfinite(d_v_tail[t].values[valid_d]), d_v_tail[t].values[valid_d], 0.0).astype(float)
+            win_t = 7 if bool((d_tail_dow[valid_d] >= 5).any()) else 5
+
+            wh_s, wl_s, wc_s, wv_s, wp_s, spy_s, sec_s = build_causal_weekly_sequence(
+                d_ns=d_tail_ns[valid_d],
+                d_dow=d_tail_dow[valid_d],
+                d_open=d_o_v,
+                d_high=d_h_v,
+                d_low=d_l_v,
+                d_close=d_c_v,
+                d_vol=d_v_v,
+                w_ns=w_tail_ns[valid_w],
                 w_open=w_tail_o[t].values[valid_w].astype(float),
                 w_high=w_tail_h[t].values[valid_w].astype(float),
                 w_low=w_tail_l[t].values[valid_w].astype(float),
                 w_close=wc_col[valid_w].astype(float),
                 w_vol=w_tail_v[t].values[valid_w].astype(float),
-                w_rsi=w_tail_rsi[t].values[valid_w].astype(float),
-                spy_w_close=spy_w_aligned[valid_w] if spy_w_aligned is not None else None,
-                sec_w_close=sec_w_aligned[sec_g][valid_w] if (not is_crypto and sec_g in sec_w_aligned) else None,
-                weekly_zone=zw,
-                dd_1y=dd_val,
+                target_pos=len(d_c_v) - 1,
+                win=win_t,
+                spy_w_vals=spy_w_aligned[valid_w] if spy_w_aligned is not None else None,
+                sec_w_vals=sec_w_aligned[sec_g][valid_w] if (not is_crypto and sec_g in sec_w_aligned) else None,
+                spy_d_vals=spy_d_tail[valid_d] if spy_d_tail is not None else None,
+                sec_d_vals=sec_d_tail[sec_g][valid_d] if (not is_crypto and sec_g in sec_d_tail) else None,
+                tail_len=WEEKLY_EXH_TAIL,
+            )
+            exh_obj = compute_continuous_exhaustion_from_arrays(
+                w_high=wh_s, w_low=wl_s, w_close=wc_s, w_vol=wv_s, w_prev_close=wp_s,
+                spy_w_close=spy_s, sec_w_close=sec_s, weekly_zone=zw, dd_1y=dd_val,
                 is_crypto_or_etf=is_crypto,
             )
         else:
-            exh_obj = {"score": 0, "state": "Neutral", "signals": [], "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0}}
+            exh_obj = {
+                "score": 0, "state": "Neutral", "signals": [],
+                "parts": {"vol": 0, "rs_sec": 0, "rs_spy": 0}, "exhaustion_capped": False,
+            }
 
         sc_obj = compute_technical_and_conviction(
             cur_zone=zw, aligned=(zw == zm), w_rsi=w_rsi_val, exhaustion=exh_obj,
             fund_score=(scr["score"] if scr else None), is_trap=is_trap, is_crypto_or_etf=is_crypto,
+            w_tension=w_ten_val, m_tension=m_ten_val,
         )
+
+        # Daily RSI (14) + Causal Bullish Divergence
+        d_rsi_val, rsi_div_val = compute_daily_rsi_and_bull_div(
+            d_close_tail60[t].values.astype(float),
+            d_low_tail60[t].values.astype(float),
+            rsi_series=d_rsi_tail60[t].values.astype(float),
+        )
+
+        # Causal 5-trading-day New Trigger check (fast-path skips assets not currently in A+/3X-4X/Exh>=20)
+        new_trig, trig_reason = False, None
+        if valid_w.sum() >= 10 and valid_d.sum() >= 6:
+            mc_col = m_tail_c[t].values.astype(float)
+            valid_m = np.isfinite(mc_col)
+            new_trig, trig_reason = detect_new_trigger_5d(
+                d_ns=d_tail_ns[valid_d],
+                d_dow=d_tail_dow[valid_d],
+                d_open=d_o_v,
+                d_high=d_h_v,
+                d_low=d_l_v,
+                d_close=d_c_v,
+                d_vol=d_v_v,
+                w_ns=w_tail_ns[valid_w],
+                w_open=w_tail_o[t].values[valid_w].astype(float),
+                w_high=w_tail_h[t].values[valid_w].astype(float),
+                w_low=w_tail_l[t].values[valid_w].astype(float),
+                w_close=wc_col[valid_w].astype(float),
+                w_vol=w_tail_v[t].values[valid_w].astype(float),
+                m_ns=m_tail_ns[valid_m],
+                m_high=m_tail_h[t].values[valid_m].astype(float),
+                m_close=mc_col[valid_m],
+                cur_zone=zw,
+                cur_exh=int(sc_obj["exhaustion"]),
+                cur_conv=sc_obj["conviction"],
+                fund_score=(scr["score"] if scr else None),
+                is_trap=is_trap,
+                is_crypto_or_etf=is_crypto,
+                win=win_t,
+                spy_w_vals=spy_w_aligned[valid_w] if spy_w_aligned is not None else None,
+                sec_w_vals=sec_w_aligned[sec_g][valid_w] if (not is_crypto and sec_g in sec_w_aligned) else None,
+                spy_d_vals=spy_d_tail[valid_d] if spy_d_tail is not None else None,
+                sec_d_vals=sec_d_tail[sec_g][valid_d] if (not is_crypto and sec_g in sec_d_tail) else None,
+            )
+
+        qual_setup = (bool(scr["qualified_setup"]) if "qualified_setup" in scr else True) if scr else False
+        setup_note = str(scr.get("setup_note") or "") if scr else ("Crypto" if is_crypto else "Not in screener")
+        dil_warn = bool(scr.get("dilution_warning")) if (scr and "dilution_warning" in scr) else compute_dilution_warning(scr.get("share_cagr_3y") if scr else None, is_pct=True)
         entries.append({
             "ticker": t, "short_name": short_name, "sector": sec_g, "industry": ind,
             "price": round(px, 2),
             "dd52": round(dd_val * 100, 1),
             "w_rsi": round(float(w_rsi[t]), 1) if np.isfinite(w_rsi[t]) else 50.0,
+            "daily_rsi": d_rsi_val,
+            "rsi_bull_div": rsi_div_val,
             "dca_zone": zw, "dca_mult": ZONE_META[zw]["mult"],
             "dca_zone_m": zm, "dca_mult_m": ZONE_META[zm]["mult"],
             "fwd_pe": fwd_pe,
@@ -1231,11 +2963,17 @@ def build_universe_directory(
             "exhaustion_state": sc_obj["exhaustion_state"],
             "exhaustion_signals": sc_obj["exhaustion_signals"],
             "exhaustion_parts": sc_obj["exhaustion_parts"],
+            "exhaustion_capped": sc_obj["exhaustion_capped"],
             "tech_score": sc_obj["technical"],
             "conviction": sc_obj["conviction"],
             "conviction_cap_reason": sc_obj["conviction_cap_reason"],
+            "new_trigger": new_trig,
+            "trigger_reason": trig_reason,
+            "dilution_warning": dil_warn,
             "cyclical_trap": bool(scr["cyclical_trap"]) if scr else False,
             "value_trap": bool(scr["value_trap"]) if scr else False,
+            "qualified_setup": qual_setup,
+            "setup_note": setup_note,
         })
 
     return entries
