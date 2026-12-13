@@ -22,7 +22,7 @@ import time
 from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload
 from news_engine import load_or_fetch_earnings_map
 from signal_ledger import summarize_ledger
-from web_app import AppState, BASE_DIR, DATA_DIR, UI_HTML_PATH
+from web_app import AppState, BASE_DIR, DATA_DIR, LEGAL_DIR, LEGAL_PAGES, UI_HTML_PATH
 
 DOCS_DIR = os.path.join(BASE_DIR, "docs")
 OUT_DATA = os.path.join(DOCS_DIR, "data")
@@ -129,6 +129,8 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
 
     # 1. Copy UI HTML + .nojekyll
     shutil.copy2(UI_HTML_PATH, os.path.join(DOCS_DIR, "index.html"))
+    for legal_page in LEGAL_PAGES:
+        shutil.copy2(os.path.join(LEGAL_DIR, legal_page), os.path.join(DOCS_DIR, legal_page))
     with open(os.path.join(DOCS_DIR, ".nojekyll"), "w", encoding="utf-8") as f:
         f.write("")
 
