@@ -4,6 +4,7 @@ import os
 from typing import Callable, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
+from data_store import FUNDAMENTALS_PATH, read_table
 
 from backtest_engine import (
     ONE_WAY_COST,
@@ -192,7 +193,7 @@ def main() -> None:
     close_df = pd.read_pickle(os.path.join(DATA_DIR, "sniper_close.pkl"))
     vol_df = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
     benchmarks = pd.read_pickle(os.path.join(DATA_DIR, "benchmarks.pkl"))
-    fund_df = pd.read_pickle(os.path.join(DATA_DIR, "fundamentals.pkl"))
+    fund_df = read_table(FUNDAMENTALS_PATH)
 
     dates = close_df.index
     cols = close_df.columns

@@ -5,10 +5,8 @@ __pycache__/
 .hf_space_stage/
 
 # Large local price caches (rebuilt daily in ~2 min by GitHub Actions via bulk yf.download)
+# (the tracked metadata tables are Parquet: data/fundamentals.parquet, valuations_full.parquet, history_metrics.parquet)
 data/*.pkl
-!data/fundamentals.pkl
-!data/valuations_full.pkl
-!data/history_metrics.pkl
 data/custom_tickers/
 
 # Local research & legacy backtest artifacts

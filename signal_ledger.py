@@ -21,6 +21,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from data_store import VALUATIONS_PATH, read_table
 
 from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
 import macro_pulse
@@ -255,8 +256,8 @@ def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
     bear_p = os.path.join(DATA_DIR, "bear_indices.pkl")
     bear_indices = pd.read_pickle(bear_p) if os.path.exists(bear_p) else {}
 
-    val_p = os.path.join(DATA_DIR, "valuations_full.pkl")
-    val_df = pd.read_pickle(val_p).drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if os.path.exists(val_p) else pd.DataFrame()
+    val_p = VALUATIONS_PATH
+    val_df = read_table(val_p).drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if os.path.exists(val_p) else pd.DataFrame()
 
     meta_p = os.path.join(DATA_DIR, "universe_meta.csv")
     if not os.path.exists(meta_p):
