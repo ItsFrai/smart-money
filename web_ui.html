@@ -915,7 +915,7 @@ tbody tr.row-item.active td { background: var(--raised); }
       <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
         <div class="card-title">Top 10 Highest-Conviction Dips <button type="button" class="q-help" data-wiki="conviction" title="Learn about Conviction">?</button></div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="View Live Zero-Survivorship Signal Ledger in Wiki"></button>
+          <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="View the live signal ledger in the Wiki"></button>
           <button type="button" class="btn-link" id="btnViewAllSetups">Open all in Stocks →</button>
         </div>
       </div>
@@ -3253,31 +3253,37 @@ function renderWikiLedgerCard() {
   if (!lg || !lg.total_logged) {
     return `
       <div class="wiki-card" id="wikiLedgerAnchor">
-        <h4>Live Forward Signal Ledger (Zero-Survivorship Audit)</h4>
-        <p>Every newly qualified, trap-free <strong>A+ (Conv ≥70, Gated Exh ≥10)</strong> setup is appended automatically to <code>data/signal_ledger.csv</code> (20-trading-day cooldown per ticker) with forward returns backfilled causally as 60d / 90d / 180d / 365d horizons mature.</p>
+        <h4>Live Forward Signal Ledger</h4>
+        <p>Every newly qualified, trap-free <strong>A+ (Conv ≥70, Gated Exh ≥10)</strong> setup is appended automatically to <code>data/signal_ledger.csv</code> (20-trading-day cooldown per ticker) with its return and the SPY return over the same dates filled in as the 60d / 90d / 180d / 365d horizons mature. Each entry is logged before its outcome is known, and delisted stocks stay in the record.</p>
         <p class="mono muted" style="font-size:11.5px;">Status: Ready — awaiting first logged A+ signal.</p>
       </div>`;
   }
 
-  const hasAnyHorizon = [lg.win_60d, lg.win_90d, lg.win_180d, lg.win_365d].some(isNum);
+  const HZ = ['60', '90', '180', '365'];
+  const hasAnyHorizon = HZ.some(h => (lg[`n_${h}d`] || 0) > 0);
+  const minN = lg.min_report_n || 30;
+  const minDates = lg.min_report_dates || 10;
   const statusBanner = (lg.closed_count === 0)
     ? `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · First 60d results mature <strong style="color:var(--z4);">${escHtml(lg.first_60d_date || '—')}</strong></div>`
     : `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · <strong style="color:var(--z4);">${lg.closed_count}</strong> closed · <strong>${lg.open_count}</strong> open</div>`;
 
   const horizonGrid = hasAnyHorizon ? `
     <div class="wiki-ledger-grid mono">
-      ${[
-        ['60d', lg.win_60d, lg.med_60d],
-        ['90d', lg.win_90d, lg.med_90d],
-        ['180d', lg.win_180d, lg.med_180d],
-        ['365d', lg.win_365d, lg.med_365d],
-      ].map(([lbl, w, med]) => `
+      ${HZ.map(h => {
+        const n = lg[`n_${h}d`] || 0;
+        const dates = lg[`dates_${h}d`] || 0;
+        const ok = !!lg[`reportable_${h}d`];
+        const beat = lg[`beat_spy_${h}d`];
+        const medEx = lg[`med_excess_${h}d`];
+        return `
         <div class="mini-box">
-          <span class="mini-lbl">${lbl} Horizon</span>
-          <span class="mini-val ${isNum(w) ? (w >= 55 ? 'c-z4' : 'sec-txt') : 'muted'}">${isNum(w) ? `${Number(w).toFixed(1)}% win` : 'Pending'}</span>
-          <span class="mini-sub">${isNum(med) ? `Med ${fmtPct(med, true, 1)}` : 'Maturing'}</span>
-        </div>`).join('')}
-    </div>` : '';
+          <span class="mini-lbl">${h}d vs SPY</span>
+          <span class="mini-val ${ok ? 'sec-txt' : 'muted'}">${ok && isNum(beat) ? `${Number(beat).toFixed(0)}% beat SPY` : (n > 0 ? 'Too early' : 'Pending')}</span>
+          <span class="mini-sub">${ok && isNum(medEx) ? `Median excess ${fmtPct(medEx, true, 1)} · n=${n}` : `${n}/${minN} matured · ${dates}/${minDates} dates`}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <p class="mono muted" style="font-size:11px; margin:2px 0 8px;">Results are shown as excess return over SPY on the same dates, and only after ${minN} entries from ${minDates} different signal dates have matured. Entries logged on the same day share one market move.</p>` : '';
 
   const recent = Array.isArray(lg.recent) ? lg.recent.slice(0, 10) : [];
   const fmtRetCell = v => isNum(v)
@@ -3324,7 +3330,7 @@ function renderWikiLedgerCard() {
   return `
     <div class="wiki-card" id="wikiLedgerAnchor">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-        <h4 style="margin:0;">Live Forward Signal Ledger (Zero-Survivorship Audit)</h4>
+        <h4 style="margin:0;">Live Forward Signal Ledger</h4>
         <span class="mono muted" style="font-size:11px;">Logged: <strong style="color:var(--fg);">${lg.total_logged}</strong> · Open: ${lg.open_count} · Closed: ${lg.closed_count}</span>
       </div>
       ${statusBanner}
@@ -3492,7 +3498,7 @@ Traps: −25 cyclical peak · −18 value / excess debt / distressed neg FCF / 9
   {
     id: 'conviction',
     title: 'Conviction, Guardrails & Live Ledger',
-    keywords: 'conviction geometric score tier cap trap quality floor falling knife still falling smooth ramp pit live divider fund line daily earnings a+ dots survivorship bias horizon sweet spot live signal ledger forward audit',
+    keywords: 'conviction geometric score tier cap trap quality floor falling knife still falling smooth ramp pit live divider fund line daily earnings a+ dots survivorship bias horizon sweet spot live signal ledger forward audit backtest results edge win rate performance disclaimer advice',
     render: () => {
       const ex = (lastChartData && lastChartData.meta) || UNIVERSE.find(u => u.qualified_setup) || UNIVERSE[0];
       const sc = (lastChartData && lastChartData.scores) || null;
@@ -3506,7 +3512,7 @@ Traps: −25 cyclical peak · −18 value / excess debt / distressed neg FCF / 9
         <h3>Conviction, Guardrails &amp; Live Signal Ledger</h3>
         <div class="wiki-tldr">
           <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down, protected by 3 hard guardrails and audited forward in the Live Signal Ledger.<br/>
-          <strong>Sweet Spot Horizon:</strong> Smart Money is built for <strong>6–12+ month</strong> swing/core compounding (historical backtest medians: <code>4X DCA +21.6%</code> at 12m, <code>A+ +22.5%</code> at 180d).
+          <strong>Sweet Spot Horizon:</strong> Scores are built to frame <strong>6–12+ month</strong> research, not short-term trades. They describe a stock's quality and how far it has pulled back; they are <strong>not predictions</strong> (see <em>Backtest Results</em> below).
         </div>
         <div class="wiki-card">
           <h4>Conviction Tiers &amp; Three Protective Guardrails</h4>
@@ -3519,7 +3525,14 @@ Traps: −25 cyclical peak · −18 value / excess debt / distressed neg FCF / 9
         <div class="wiki-card">
           <h4>Score History, PIT | Live Divider &amp; Survivorship Bias Disclosure</h4>
           <p>Score History plots <strong style="color:var(--conv);">Conv</strong>, <strong style="color:var(--fund);">Fund</strong>, <strong style="color:var(--tech);">Tech</strong>, <strong style="color:var(--exh);">Exh</strong>, and optional <strong style="color:var(--rs);">RS/SPY</strong>. Historical bars use strictly causal point-in-time filings (<code>PIT</code>, starting ~2022) with zero lookahead; a dashed vertical <strong>PIT | Live</strong> divider marks the switch to the latest live fundamentals snapshot.<br/>
-          <strong>Survivorship Bias Disclosure:</strong> Historical backtests built on free Yahoo Finance data exclude companies delisted between 2015 and 2024, which introduces an estimated <strong>~3–6% upward optimism</strong> in historical win rates. The <strong>Live Signal Ledger</strong> below eliminates survivorship bias going forward by logging every live A+ setup permanently before its future returns occur.</p>
+          <strong>Score History is not a track record.</strong> Historical points use a simplified point-in-time Quality score (annual filings only, no analyst estimates), which differs from the live score, so the line changes method at the divider.<br/>
+          <strong>Survivorship Bias Disclosure:</strong> The stock universe is today's index members. Companies that were acquired, delisted or went bankrupt since 2015 are missing from free Yahoo Finance data, which makes any historical result look better than it was. The <strong>Live Signal Ledger</strong> below avoids this going forward by logging every live A+ setup before its outcome is known.</p>
+        </div>
+        <div class="wiki-card" id="wikiBacktestAnchor">
+          <h4>Backtest Results: What the Signals Have and Haven't Shown</h4>
+          <p>An independent backtest (2015 to December 2026, about 1,500 stocks, entry at the next day's open, 0.1% cost per side, one open trade per stock at a time) found that <strong>no DCA zone, Conviction tier or A+ setup beat random stocks bought on the same days</strong> by a reliable margin. Weekly 4X entries beat SPY over 3 months about half the time (51%); against random stocks bought the same week, the average edge was +0.1%. 4X mostly fires after market-wide selloffs, when nearly all stocks rebound.</p>
+          <p><strong>What the zones are good for:</strong> context on how far a stock has fallen relative to its own history and volatility, and on the pain that can follow. After a weekly 4X signal, the typical stock still dropped <strong>17%</strong> from its peak at some point in the next 3 months, and 1 in 10 trailed SPY by <strong>23 points</strong> or more.</p>
+          <p><strong>What they are not:</strong> buy or sell instructions. Strong Trim stocks often kept rising, and Conviction and A+ have too little history (2023 onward) to show any edge. Treat every score as research, not investment advice.</p>
         </div>
         ${renderWikiLedgerCard()}
         <details class="wiki-details">
@@ -3670,7 +3683,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
         <div class="gloss-item"><span class="gloss-term">Exit Status:</span> Structural guidance pill inside Swing Levels — <em>Deep Discount — Hold Base</em>, <em>Approaching 50W Resistance</em>, <em>Extended — Consider Swing Trim</em>, or <em>Neutral Structure</em>.</div>
         <div class="gloss-item"><span class="gloss-term">Fund Line:</span> Toggleable emerald line on the Score History chart plotting strictly causal point-in-time Quality alongside Conviction and Timing.</div>
         <div class="gloss-item"><span class="gloss-term">High Dilution:</span> Warning badge flagging companies expanding their share count faster than <code>+3.0%/yr</code> (3Y CAGR).</div>
-        <div class="gloss-item"><span class="gloss-term">Live Signal Ledger:</span> Append-only, zero-survivorship audit log (<code>data/signal_ledger.csv</code>) recording every live Qualified A+ setup and causally backfilling 60d / 90d / 180d / 365d forward returns as they mature.</div>
+        <div class="gloss-item"><span class="gloss-term">Live Signal Ledger:</span> Append-only forward record (<code>data/signal_ledger.csv</code>) of every live Qualified A+ setup, logged before its outcome is known, with its return and the SPY return over 60d / 90d / 180d / 365d filled in as they mature.</div>
         <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
         <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage decline from the asset's trailing 52-week high.</div>
         <div class="gloss-item"><span class="gloss-term">PIT | Live:</span> Subtle dashed vertical divider on Score History marking where lagged point-in-time historical filings transition to the latest live fundamentals snapshot.</div>
