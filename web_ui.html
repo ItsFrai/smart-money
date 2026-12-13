@@ -1007,7 +1007,7 @@ tbody tr.row-item.active td { background: var(--raised); }
               </div>
               <label class="chk-pill checked" id="lblShowVol"><input id="showVol" type="checkbox" checked /><span>Vol Demand</span></label>
               <label class="chk-pill" id="lblShowFib"><input id="showFib" type="checkbox" /><span>Fib .786–.843</span></label>
-              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where Conviction ≥ 70 (A+)"><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
+              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where Conviction ≥ 70 and Selling Exhaustion ≥ 10 (A+ without the live-only qualified-setup check)"><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
             </div>
             <div class="chart-ctrl-grp">
               <span class="mono muted" style="font-size:11px;" id="chartSubMeta"></span>
@@ -1249,10 +1249,19 @@ function fmtDollarExact(v) {
   return `${sign}$${a.toLocaleString('en-US', { maximumFractionDigits: a >= 100 ? 0 : 2 })}`;
 }
 
-function tierOf(score, isTrap) {
+// One A+ rule everywhere (A+ filter, badges, ticker bar, signal ledger): qualified setup, trap-free,
+// Conviction >= 70 and gated Selling Exhaustion >= 10.
+function isFullAplus(u) {
+  return Boolean(u) && u.qualified_setup === true && !(u.cyclical_trap || u.value_trap)
+    && isNum(u.conviction) && Number(u.conviction) >= 70
+    && isNum(u.exhaustion_score) && Number(u.exhaustion_score) >= 10;
+}
+// `row` is the Universe entry (needs qualified_setup / exhaustion_score). A 70+ score that is not a full
+// A+ setup (not qualified, or Exhaustion < 10) shows as "A" so the badge never contradicts the A+ filter.
+function tierOf(score, isTrap, row) {
   if (isTrap) return { grade: 'Trap', col: 'var(--danger)' };
   if (!isNum(score)) return { grade: '—', col: 'var(--fg-3)' };
-  if (score >= 70) return { grade: 'A+', col: 'var(--z4)' };
+  if (score >= 70) return isFullAplus(row) ? { grade: 'A+', col: 'var(--z4)' } : { grade: 'A', col: 'var(--z3)' };
   if (score >= 60) return { grade: 'A-', col: 'var(--z3)' };
   if (score >= 50) return { grade: 'B', col: 'var(--z2)' };
   return { grade: 'Pass', col: 'var(--fg-3)' };
@@ -1770,7 +1779,7 @@ function renderTop10Setups() {
 
   body.innerHTML = top10.map(s => {
     const ex = exhStyle(s.exhaustion_state);
-    const tr = tierOf(s.conviction, false);
+    const tr = tierOf(s.conviction, false, s);
     return `<tr class="row-item" data-jump="${s.ticker}">
       <td><div class="tkr-cell"><span class="tkr-sym">${s.ticker} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)}</span><span class="tkr-sub">${escHtml(s.industry || s.sector)}</span></div></td>
       <td class="num mono"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
@@ -1832,7 +1841,7 @@ function applyStocksFilter() {
     if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL' && activeFilter !== 'CRYPTO') return false;
     if (activeFilter === 'SETUPS' && !u.qualified_setup) return false;
     if (activeFilter === 'TRIG' && !u.new_trigger) return false;
-    if (activeFilter === 'APLUS' && (u.qualified_setup !== true || isTrap || !isNum(u.conviction) || Number(u.conviction) < 70 || !isNum(u.exhaustion_score) || Number(u.exhaustion_score) < 10)) return false;
+    if (activeFilter === 'APLUS' && !isFullAplus(u)) return false;
     if (activeFilter === 'DEEP' && !['3X DCA', '4X DCA'].includes(u.dca_zone)) return false;
     if (activeFilter === 'EXH' && u.exhaustion_state !== 'Exhausted') return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
@@ -1882,7 +1891,7 @@ function renderRailList() {
   const shown = filteredStocks.slice(0, RAIL_LIMIT);
   el.innerHTML = shown.map(u => {
     const ex = exhStyle(u.exhaustion_state);
-    const tr = tierOf(u.conviction, Boolean(u.cyclical_trap || u.value_trap));
+    const tr = tierOf(u.conviction, Boolean(u.cyclical_trap || u.value_trap), u);
     const star = watchlistTickers.includes(u.ticker) ? '<span class="star-mark">★</span>' : '';
     const trig = trigBadgeHtml(u.new_trigger, u.trigger_reason);
     return `<div class="rail-row ${u.ticker === selectedTicker ? 'active' : ''}" data-t="${u.ticker}">
@@ -1931,7 +1940,7 @@ function renderStocksTable() {
     const star = watchlistTickers.includes(s.ticker) ? '<span class="star-mark">★</span>' : '';
     const noteBadge = (!s.qualified_setup && s.setup_note) ? `<span class="note-tag">${escHtml(s.setup_note)}</span>` : '';
     const ex = exhStyle(s.exhaustion_state);
-    const tr = tierOf(s.conviction, isTrap);
+    const tr = tierOf(s.conviction, isTrap, s);
     const knifeTip = s.exhaustion_state === 'Falling Knife'
       ? 'High Quality + deep DCA dip does NOT mean the business broke — capped ≤68 while Exh < 10. Scale in small (Tranche 1) and save heavier size as Exh crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).'
       : '';
@@ -2012,12 +2021,12 @@ function computeFibZoneJS(fullCandles, viewCandles, tf) {
       if (isNum(lv) && lv < swingLow) { swingLow = lv; loRel = j; }
     }
     if (loRel < 0 || !isNum(swingLow) || swingLow <= 0 || swingLow >= swingHigh) continue;
+    const minMove = idxLb === lookbacks.length - 1 ? 0.20 : 0.28;
+    if ((swingHigh / swingLow - 1.0) < minMove) continue;
+    // Dedupe only evaluated lows, so the full-history lookback still gets the relaxed 20% rule (matches dca_engine.py)
     const loKey = swingLow.toFixed(4);
     if (seenLows.has(loKey)) continue;
     seenLows.add(loKey);
-
-    const minMove = idxLb === lookbacks.length - 1 ? 0.20 : 0.28;
-    if ((swingHigh / swingLow - 1.0) < minMove) continue;
 
     const rng = swingHigh - swingLow;
     const fibTop = swingHigh - 0.786 * rng;
@@ -2269,7 +2278,9 @@ function renderTickerBar(d) {
   if (!bar) return;
   const c = d.current || {}, m = d.meta || {}, sc = d.scores || {};
   const isTrap = Boolean(d.trap_warn || m.cyclical_trap || m.value_trap);
-  const tr = tierOf(sc.conviction ?? m.conviction, isTrap);
+  const uRow = UNIVERSE_BY_TK.get(d.ticker);
+  const tierRow = uRow ? { ...uRow, conviction: sc.conviction ?? m.conviction, exhaustion_score: sc.exhaustion ?? uRow.exhaustion_score } : null;
+  const tr = tierOf(sc.conviction ?? m.conviction, isTrap, tierRow);
   const ex = exhStyle(sc.exhaustion_state);
   const inWl = watchlistTickers.includes(d.ticker);
   const knifeTip = sc.exhaustion_state === 'Falling Knife'
@@ -2417,7 +2428,8 @@ function renderSyncedCharts(d) {
     const yH = yAt(c.h), yL = yAt(c.l), yO = yAt(c.o), yC = yAt(c.c);
     cdlSvg += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.25" opacity="0.92"/>`;
     cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${col}"/>`;
-    if (showAplus && ss[i] && isNum(ss[i].conv) && Number(ss[i].conv) >= 70) {
+    // History has no qualified-setup flag, so dots use the rest of the A+ rule: Conviction >= 70 (traps are already capped at 42) and Exhaustion >= 10.
+    if (showAplus && ss[i] && isNum(ss[i].conv) && Number(ss[i].conv) >= 70 && isNum(ss[i].exh) && Number(ss[i].exh) >= 10) {
       const dotY = Math.min(H - padB - 4, yL + 6);
       apSvg += `<circle cx="${cx.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.2" fill="#00FF66" stroke="#090C12" stroke-width="1"/>`;
     }
@@ -3374,7 +3386,7 @@ const WIKI_SECTIONS = [
         <strong>B. Valuation Discount (0–30):</strong> Growth+FCF power ratio (not double-gated) + peer P/E discount &amp; 4-year P/E, P/FCF, and P/S bands scaled by a <strong>softened growth gate (0.50–1.00)</strong>.<br/>
         <strong>C. Moat &amp; Health (0–25):</strong> GAAP FCF yield, Op/FCF margins, <strong>50/50 ROIC blend</strong> (50% latest ROIC + 50% 4Y median ROIC), 4Y margin trend, buybacks vs. dilution (<strong>High Dilution</strong> badge above +3%/yr), FCF/NI cash conversion, and low leverage (Financials graded on ROE &amp; buybacks).<br/>
         <strong>D. Forward &amp; Revisions (0–15, orthogonal to Pillar A):</strong> <strong>Revision Trend (0–9)</strong> + <strong>Forward Margin Delta (0–3)</strong> + <strong>4Q Beat Consistency (0–3)</strong>.<br/>
-        <strong>Thin-Margin Quality Cap (≤60):</strong> Non-financials with both Operating Margin &lt;10% and FCF Margin &lt;8% are capped at Quality ≤60 so low-margin names cannot masquerade as elite compounders.</p>
+        <strong>Thin-Margin Quality Cap (≤60):</strong> Non-financials with both Operating Margin &lt;12% and FCF Margin &lt;8%, or with a Moat &amp; Health pillar below 6/25, are capped at Quality ≤60 so low-margin or weak-balance-sheet names cannot masquerade as elite compounders.</p>
       </div>
       <div class="wiki-card">
         <h4>The 3 Independent Safety Gates (Why They Differ)</h4>
@@ -3400,7 +3412,7 @@ const WIKI_SECTIONS = [
               </tr>
               <tr>
                 <td><strong class="c-st">3. Trap Hard Cap (≤42)</strong></td>
-                <td class="mono">Cyclical peak (−25) or Value Trap (−18): leverage &gt; max(3.5×, sector+1.5×), distressed neg FCF burn, Fwd EPS &lt;−10%, sharp rev decel, or 90d EPS slash ≤−12%</td>
+                <td class="mono">Cyclical peak (−25): price &gt;+125% vs 3Y median with an expanded multiple, or rev spike &gt;+150%. Value Trap (−18): leverage &gt; max(3.5×, sector+1.5×), distressed neg FCF burn, Fwd EPS &lt;−10% (only if estimates are being cut, FY+1 revenue is shrinking, or sales growth &lt;3%), sharp rev decel, slow-growth downtrend (Rev &lt;8% and price &gt;15% below 3Y median), FCF yield &gt;25% (M&amp;A check), Trailing/Fwd P/E &gt;3.5× with thin margin or slow growth, 90d EPS slash ≤−12%, or shrinking FY+1 revenue with negative EPS revisions</td>
                 <td>Hard-caps Conviction at <strong>≤42 (Trap)</strong> and hides the ticker from clean filters by default.</td>
               </tr>
             </tbody>
@@ -3419,8 +3431,9 @@ const WIKI_SECTIONS = [
 B. Valuation (0–30): gate = clamp(0.70 + 0.30 × (RevGr / 0.10), 0.50, 1.00); Score = round(clamp((cheap_sc + peer_sc×gate + self_sc×gate) / 7.2 × 30, 0, 30))<br/>
 C. Moat &amp; Health (0–25): FCF + Margins + ROIC(50% latest / 50% 4Y med) + 4Y MgnTrend + Buybacks/Dilution + LowDebt + FCF/NI nudge (+0.30 ≥0.90 | −0.45 &lt;0.65)<br/>
 D. Forward &amp; Revisions (0–15): RevTrend(0–9: 50% 90d FY+1 + 30% 30d FY+1 + 20% 90d FY0) + FwdMarginDelta(0–3) + 4Q Beats(0–3)<br/>
-Thin-Margin Cap: non-Financials with OpM &lt;10% AND FCFM &lt;8% → min(Quality, 60)<br/>
-Traps: −25 cyclical peak · −18 value / excess debt / distressed neg FCF / 90d EPS slash ≤−12%</div>
+Quality Cap: non-Financials with (OpM &lt;12% AND FCFM &lt;8%) OR Health pillar &lt;6 → min(Quality, 60)<br/>
+Traps: −25 cyclical peak · −18 value (any of the Value Trap triggers in the table above)<br/>
+History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filings only; leverage, forward-EPS, revision and P/E-gap triggers need live analyst data and are not applied to history</div>
       </details>`,
   },
   {
@@ -3444,7 +3457,7 @@ Traps: −25 cyclical peak · −18 value / excess debt / distressed neg FCF / 9
         </div>
         <div class="wiki-card">
           <h4>Conviction Tiers &amp; Three Protective Guardrails</h4>
-          <p><strong class="c-z4">70+ (A+)</strong> = Highest-conviction pitch (Qualified Dip, trap-free, Exh ≥10) · <strong class="c-z3">60–69 (A-)</strong> = Solid accumulation · <strong class="c-z2">50–59 (B)</strong> = Selective / smaller sizing · <strong class="muted">&lt;50 (Pass)</strong> = Thesis only · <strong class="c-danger">Trap</strong> = Hard stop.</p>
+          <p><strong class="c-z4">70+ (A+)</strong> = Highest-conviction pitch (Qualified Dip, trap-free, Exh ≥10) · <strong class="c-z3">70+ (A)</strong> = 70+ score that is not a full A+ setup (not a Qualified Dip, or Exh &lt;10) · <strong class="c-z3">60–69 (A-)</strong> = Solid accumulation · <strong class="c-z2">50–59 (B)</strong> = Selective / smaller sizing · <strong class="muted">&lt;50 (Pass)</strong> = Thesis only · <strong class="c-danger">Trap</strong> = Hard stop.</p>
           <p><strong>1. Trap Hard Cap (≤42):</strong> Cyclical peak, heavy-debt, distressed cash-burn, or severe estimate-slash traps are capped at 42.<br/>
           <strong>2. Quality Floor:</strong> Weak businesses (Quality &lt;55) have a smoothly rising ceiling from 49 (at Quality 45) to 99 (at Quality 55).<br/>
           <strong>3. Falling Knife Ramp (Exh &lt;10 → ≤68; Exh 10 → 16 lifts 70 → 99):</strong> In 2X–4X pullbacks, Still Falling dips (Exh &lt;10) stay capped ≤68 (64 at Exh 0 → 68 at Exh 9) so they can never print A+ (70+); once Exhaustion reaches 10–15, the ceiling lifts smoothly 70 → 99 (uncapped at 16+).<br/>
@@ -3491,7 +3504,7 @@ Live example (${escHtml(exTkr)}): round(${exFund}^0.55 × ${exTech}^0.45) = ${ra
         <strong>2. Beating Sector (0–12):</strong> 3-week relative strength slope stabilizing/improving vs. its sector ETF.<br/>
         <strong>3. Beating S&amp;P 500 (0–12):</strong> 3-week RS slope vs. SPY weighted by holding above its 4-week relative low.<br/>
         <strong>Dip-Gate Scaling:</strong> Multiplies raw Exhaustion by <code>clip((Loc − 20) / 20, 0, 1)</code> — deep dips (Loc ≥40) keep <strong>100%</strong>, mild dips (Loc 30) keep <strong>50%</strong>, non-dips (Loc ≤20) get <strong>0%</strong>. The three <code>X/12</code> sub-pills reconcile 1:1 with the headline <code>X/36</code> score.<br/>
-        <strong>Daily RSI (14) &amp; Bull Div:</strong> Wilder 14-day Daily RSI in the Ticker Bar; emerald <strong>Bull Div</strong> triggers when price prints a lower 30d swing low while Daily RSI prints a higher low (+2.5 pts, RSI ≤45).</p>
+        <strong>Daily RSI (14) &amp; Bull Div:</strong> Wilder 14-day Daily RSI in the Ticker Bar; emerald <strong>Bull Div</strong> triggers when price prints a lower 30d swing low while Daily RSI prints a higher low (+2.5 pts, RSI ≤45). Both lows must be confirmed (a later day printed a higher low), so it never fires on a stock that is still making new lows today.</p>
       </div>
       <div class="wiki-card">
         <h4>Swing Levels, Exit Status &amp; Interactive 1R Position Sizer</h4>
@@ -3527,7 +3540,7 @@ Dip-Gate: Exhaustion = round(raw_exh × clip((Loc − 20) / 20, 0, 1)); Timing =
         • <strong>Below Trend:</strong> Completed monthly close <code>&lt; 0.99 × 10M SMA</code> increments months below.<br/>
         • <strong>Exit to CLEAR:</strong> Completed monthly close <code>≥ 1.00 × 10M SMA</code> resets to CLEAR.<br/>
         • <strong>Deadband [0.99, 1.00):</strong> Holds prior state without triggering a false flip.<br/>
-        • <strong>BEAR Confirmation:</strong> 2+ consecutive closed months <code>&lt; 0.99 × 10M SMA</code> AND trailing 12M drawdown <code>≤ −10%</code>.<br/>
+        • <strong>BEAR Confirmation:</strong> 2+ closed months <code>&lt; 0.99 × 10M SMA</code> since the last close back above the SMA (months inside the 1% deadband don't reset the count) AND trailing 12M drawdown <code>≤ −10%</code>.<br/>
         • <strong>IWM Informational Only:</strong> Aggregate status is driven by large-cap indices (<code>SPY</code>, <code>QQQ</code>, <code>DIA</code>); Russell 2000 (<code>IWM</code>) is displayed for breadth context only so small-cap whipsaws cannot falsely trigger aggregate BEAR/WARNING.</p>
       </div>
       <div class="wiki-card">
@@ -3576,7 +3589,7 @@ Dip-Gate: Exhaustion = round(raw_exh × clip((Loc − 20) / 20, 0, 1)); Timing =
         <summary>Show exact Market Pulse formulas</summary>
         <div class="wiki-eq">Monthly Bear Signal (completed resample("ME")):<br/>
   Below trend if Close &lt; 0.99 × 10M SMA; Reset CLEAR if Close ≥ 1.00 × 10M SMA; [0.99, 1.00) holds prior state<br/>
-  BEAR = 2+ consecutive closed months below AND 12M DD ≤ −10%<br/>
+  BEAR = 2+ closed months below (deadband months don't reset the count) AND 12M DD ≤ −10%<br/>
   Aggregate: BEAR if SPY=BEAR or (QQQ=BEAR &amp; DIA=BEAR); WARNING if SPY=WARN or QQQ=BEAR or DIA=BEAR or (QQQ=WARN &amp; DIA=WARN); IWM informational only<br/>
 Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum + 0.12×StocksVsBonds</div>
       </details>`,
@@ -3594,7 +3607,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
       <div class="wiki-card">
         <div class="gloss-item"><span class="gloss-term">1R Sizer:</span> Interactive position-sizing calculator inside Swing Levels that converts your Account Size, Risk %, stop distance (with a 3.0% volatility-safe floor when At Stop), and Macro Pacing multiplier into exact shares and dollars (capped at 100% cash).</div>
         <div class="gloss-item"><span class="gloss-term">4-Year Financials:</span> Annual USD Revenue, Net Income, Free Cash Flow, and Net/Op Margin % bar charts extracted from cached filings (ADR-adjusted, hidden on Crypto/ETFs).</div>
-        <div class="gloss-item"><span class="gloss-term">A+ Dots:</span> Neon-emerald dots plotted beneath historical chart candles where Conviction reached 70+ (A+).</div>
+        <div class="gloss-item"><span class="gloss-term">A+ Dots:</span> Neon-emerald dots plotted beneath historical chart candles where Conviction reached 70+ with Selling Exhaustion ≥10 (the Qualified Dip check is live-only, so past dots can include setups the screener would not have qualified).</div>
         <div class="gloss-item"><span class="gloss-term">At Stop:</span> Shown in Swing Levels when price sits within <code>&lt;1.5%</code> of its structural invalidation stop; prevents artificial 30:1 R:R distortion and activates the 3.0% vol-safe stop floor in the 1R Sizer.</div>
         <div class="gloss-item"><span class="gloss-term">Balance Sheet:</span> Ticker Bar solvency pill — <strong class="c-z4">Net Cash</strong> (cash &gt; debt), <strong class="c-z3">Healthy</strong> (Net Debt/EBITDA ≤3.0×), or <strong class="c-st">High Debt</strong> (&gt;3.5× or negative FCF with material debt).</div>
         <div class="gloss-item"><span class="gloss-term">Breadth:</span> Percentage of tracked equities trading above their 200-day or 50-day simple moving average.</div>

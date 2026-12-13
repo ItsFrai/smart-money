@@ -6,6 +6,7 @@ and 5-Factor Market Pulse (Sentiment Gauge + Market Temperature Thermometer).
 
 import math
 import os
+import weakref
 from typing import Any
 import numpy as np
 import pandas as pd
@@ -16,20 +17,47 @@ def _fclip(x: float, lo: float, hi: float) -> float:
     return hi if x > hi else (lo if x < lo else x)
 
 
+# Per-object memo for derived arrays. Keyed by id() but verified through a weak reference, so a new
+# Series/DataFrame that happens to reuse a freed object's id() (common in the long-running server)
+# can never be served another object's cached data. Entries vanish when their object is freed.
+_IDENTITY_CACHE: dict[tuple[str, int], tuple["weakref.ref[Any]", int, object]] = {}
+
+
+def _identity_cache_get(tag: str, obj: Any) -> object | None:
+    hit = _IDENTITY_CACHE.get((tag, id(obj)))
+    if hit is not None and hit[0]() is obj and hit[1] == len(obj):
+        return hit[2]
+    return None
+
+
+def _identity_cache_put(tag: str, obj: Any, value: object) -> None:
+    key = (tag, id(obj))
+
+    def _drop(ref: "weakref.ref[Any]", key: tuple[str, int] = key) -> None:
+        cur = _IDENTITY_CACHE.get(key)
+        if cur is not None and cur[0] is ref:
+            _IDENTITY_CACHE.pop(key, None)
+
+    try:
+        ref = weakref.ref(obj, _drop)
+    except TypeError:
+        return
+    _IDENTITY_CACHE[key] = (ref, len(obj), value)
+
+
 def _align_series_ns(ser: pd.Series | None, target_ns: np.ndarray) -> np.ndarray | None:
     if ser is None or ser.empty:
         return None
-    cache_key = f"_ser_ns_{id(ser)}_{len(ser)}"
-    cached = _DEFAULT_DATA_CACHE.get(cache_key)
+    cached = _identity_cache_get("ser_ns", ser)
     if cached is not None:
-        s_ns, s_vals = cached[1]
+        s_ns, s_vals = cached
     else:
         sc = ser.dropna()
         if sc.empty:
             return None
         s_ns = sc.index.values.astype("datetime64[ns]")
         s_vals = sc.astype(float).values
-        _DEFAULT_DATA_CACHE[cache_key] = (float(len(ser)), (s_ns, s_vals))
+        _identity_cache_put("ser_ns", ser, (s_ns, s_vals))
     pos = np.searchsorted(s_ns, target_ns, side="right") - 1
     out = np.where(pos >= 0, s_vals[np.maximum(pos, 0)], np.nan)
     return out
@@ -213,8 +241,7 @@ def compute_candle_zones(ohlcv: pd.DataFrame, tf: str = "W") -> pd.DataFrame:
     delta = c.diff()
     gain = delta.clip(lower=0.0).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean()
     loss = (-delta.clip(upper=0.0)).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean()
-    rs = gain / loss.replace(0.0, np.nan)
-    rsi = (100.0 - (100.0 / (1.0 + rs))).fillna(50.0)
+    rsi = rsi_from_wilder_avgs(gain, loss)
 
     ma_sigma = (vs_ma / ann_vol).clip(-3.0, 4.5)
     dd_sigma = (-dd_1y / ann_vol).clip(0.0, 3.0)
@@ -362,14 +389,15 @@ def detect_fib_smart_money_zone(
         swing_low = float(lo_slice[lo_rel])
         if not np.isfinite(swing_low) or swing_low <= 0 or swing_low >= swing_high:
             continue
+        min_move = 0.20 if idx_lb == len(lookbacks) - 1 else 0.28
+        if (swing_high / swing_low - 1.0) < min_move:
+            continue
+        # Dedupe only lows that were actually evaluated: a low rejected by the stricter 28% rule on a
+        # shorter lookback must still get the relaxed 20% rule on the full-history lookback.
         lo_key = round(swing_low, 4)
         if lo_key in seen_lows:
             continue
         seen_lows.add(lo_key)
-
-        min_move = 0.20 if idx_lb == len(lookbacks) - 1 else 0.28
-        if (swing_high / swing_low - 1.0) < min_move:
-            continue
 
         rng = swing_high - swing_low
         fib_top = swing_high - 0.786 * rng
@@ -414,40 +442,16 @@ SECTOR_TO_ETF = {
 }
 
 
-def _wilder_rsi_np(close_arr: np.ndarray, period: int = 14) -> np.ndarray:
-    """Strictly causal Wilder RSI (alpha=1/period, adjust=False) matching pandas ewm."""
-    n = len(close_arr)
-    out = np.full(n, 50.0, dtype=float)
-    if n < 2:
-        return out
-    alpha = 1.0 / float(period)
-    min_p = max(6, period // 2)
-    g_ema = 0.0
-    l_ema = 0.0
-    valid_cnt = 0
-    started = False
-    for i in range(1, n):
-        c0, c1 = close_arr[i - 1], close_arr[i]
-        if not (np.isfinite(c0) and np.isfinite(c1)):
-            continue
-        d = c1 - c0
-        g = d if d > 0.0 else 0.0
-        l = -d if d < 0.0 else 0.0
-        if not started:
-            g_ema = g
-            l_ema = l
-            started = True
-        else:
-            g_ema = alpha * g + (1.0 - alpha) * g_ema
-            l_ema = alpha * l + (1.0 - alpha) * l_ema
-        valid_cnt += 1
-        if valid_cnt >= min_p:
-            if l_ema <= 0.0:
-                out[i] = 100.0 if g_ema > 0.0 else 50.0
-            else:
-                rs = g_ema / l_ema
-                out[i] = 100.0 - 100.0 / (1.0 + rs)
-    return out
+def rsi_from_wilder_avgs(gain, loss):
+    """
+    RSI from Wilder average gain/loss (pandas Series or DataFrame from `ewm(alpha=1/n, adjust=False)`).
+    Same rule as the incremental bar path (`_eval_zone_bar_incremental`): no losses -> 100 when there
+    were gains (50 when the series is flat); warm-up bars (NaN averages) -> neutral 50.
+    """
+    has_loss = loss > 0.0
+    rsi = 100.0 - (100.0 / (1.0 + gain / loss.where(has_loss)))
+    rsi = rsi.where(has_loss, np.where(gain > 0.0, 100.0, 50.0))
+    return rsi.where(gain.notna() & loss.notna(), 50.0)
 
 
 DAILY_EXH_TAIL = 120
@@ -473,19 +477,18 @@ def _load_cached_pickle(filename: str):
 
 
 def _get_grouped_fundamentals(fund_df: pd.DataFrame | None) -> dict[str, pd.DataFrame]:
-    """Return {ticker: sorted filings DataFrame} cached by object identity/length."""
+    """Return {ticker: sorted filings DataFrame}, memoized per DataFrame object (see _IDENTITY_CACHE)."""
     if fund_df is None:
         fund_df = _load_cached_pickle("fundamentals.pkl")
     if fund_df is None or not isinstance(fund_df, pd.DataFrame) or fund_df.empty:
         return {}
-    cache_key = f"_grouped_fund_{id(fund_df)}_{len(fund_df)}"
-    cached = _DEFAULT_DATA_CACHE.get(cache_key)
+    cached = _identity_cache_get("grouped_fund", fund_df)
     if cached is not None:
-        return cached[1]
+        return cached  # type: ignore[return-value]
     grouped: dict[str, pd.DataFrame] = {}
     for tk, g in fund_df.groupby("ticker"):
         grouped[str(tk)] = g.drop_duplicates(subset=["fye"], keep="last").sort_values("available_date").reset_index(drop=True)
-    _DEFAULT_DATA_CACHE[cache_key] = (float(len(fund_df)), grouped)
+    _identity_cache_put("grouped_fund", fund_df, grouped)
     return grouped
 
 
@@ -978,7 +981,7 @@ def compute_technical_and_conviction(
     """
     Smooth Continuous Scoring Engine:
       - Location Score (1-63): Smoothly from weekly tension, monthly tension alignment, and weekly RSI (42 -> 28)
-      - Selling Exhaustion Score (0-36): Vol-Absorb (0-16) + RS-Sec (0-10) + RS-SPY (0-10),
+      - Selling Exhaustion Score (0-36): Vol-Absorb (0-12) + RS-Sec (0-12) + RS-SPY (0-12) per EXH_WEIGHTS,
         dip-gated by `dip_gate = clip((loc - 20) / 20, 0, 1)` so non-dips (Loc <= 20) get 0%
         and deep dips (Loc >= 40) keep 100%.
       - Tech Score (1-99) = clip(Location + Exhaustion, 1, 99)
@@ -1106,6 +1109,57 @@ def compute_technical_and_conviction(
     }
 
 
+PIT_CYCLICAL_PENALTY = 25.0
+PIT_VALUE_TRAP_PENALTY = 18.0
+
+
+def pit_trap_flags(
+    rev_g: float,
+    rev_g_prev: float,
+    op_margin: float,
+    ni: float,
+    fcf: float,
+    vs_3y_px: float,
+    vs_self: float,
+    is_fin: bool,
+) -> tuple[bool, bool]:
+    """
+    Point-in-time analogs of the live trap guards in `smart_money_sniper.run_screener`, using only
+    annual filings (available_date <= t) and prices up to t. Returns (cyclical_trap, value_trap).
+
+    Cyclical (live: -25): extended price (> +125% vs 3Y median) with an expanded multiple
+    (> +15% vs own history), or a > +150% revenue spike.
+    Value (live: -18): distressed negative FCF (FCF < 0 with thin margin, losses or slow growth),
+    sharp revenue deceleration (annual growth fell >= 12 pts to < 5%), or a slow-growth downtrend
+    (revenue growth < 8% and price > 15% below its 3Y median).
+    Live-only guards (leverage, forward EPS, estimate revisions, P/E gap) have no point-in-time data
+    and are not reproduced, so history can still miss some live traps.
+    """
+    rg_ok = bool(np.isfinite(rev_g))
+    cyc = bool(
+        (np.isfinite(vs_3y_px) and vs_3y_px > 1.25 and np.isfinite(vs_self) and vs_self > 0.15)
+        or (rg_ok and rev_g > 1.50)
+    )
+    val = False
+    if (not is_fin) and np.isfinite(fcf) and fcf < 0.0:
+        if (not np.isfinite(op_margin) or op_margin < 0.15) or (not np.isfinite(ni) or ni <= 0.0) or (not rg_ok or rev_g < 0.05):
+            val = True
+    if rg_ok and np.isfinite(rev_g_prev) and (rev_g_prev - rev_g >= 0.12) and rev_g < 0.05:
+        val = True
+    if rg_ok and rev_g < 0.08 and np.isfinite(vs_3y_px) and vs_3y_px < -0.15:
+        val = True
+    return cyc, val
+
+
+def pit_quality_cap(score: float, op_margin: float, fcf_margin: float, health_pts: float, is_fin: bool) -> float:
+    """Live thin-margin / weak-health cap (<= 60 for non-Financials) applied to a point-in-time score."""
+    if is_fin:
+        return score
+    thin = bool(np.isfinite(op_margin) and op_margin < 0.12 and (not np.isfinite(fcf_margin) or fcf_margin < 0.08))
+    weak = bool(int(round(health_pts)) < 6)
+    return min(score, 60.0) if (thin or weak) else score
+
+
 def compute_pit_fund_for_dates(
     ticker: str,
     target_dates: pd.DatetimeIndex,
@@ -1167,7 +1221,6 @@ def compute_pit_fund_for_dates(
     fil_h = np.zeros(n_fil, dtype=float)
     fil_d = np.zeros(n_fil, dtype=float)
     fil_rg = np.zeros(n_fil, dtype=float)
-    fil_trap = np.zeros(n_fil, dtype=np.bool_)
 
     for fi in range(n_fil):
         rg = rev_g[fi]
@@ -1212,12 +1265,6 @@ def compute_pit_fund_for_dates(
         mgn_dir = (3.0 if om_tr >= 0.03 else (1.5 if om_tr >= 0.0 else 0.0)) if np.isfinite(om_tr) else 1.5
         fil_d[fi] = float(np.clip(4.5 + acc + mgn_dir + 1.5, 0.0, 15.0))
 
-        is_tr = False
-        if np.isfinite(om_tr) and om_tr <= -0.08:
-            is_tr = True
-        if (not is_fin) and np.isfinite(fcf_to_ni) and fcf_to_ni < 0.25 and (not np.isfinite(fm) or fm < 0.03):
-            is_tr = True
-        fil_trap[fi] = is_tr
 
     t_ns = target_dates.values.astype("datetime64[ns]")
     t_fidx = np.searchsorted(avail, t_ns, side="right") - 1
@@ -1248,10 +1295,14 @@ def compute_pit_fund_for_dates(
         stretch_pen = float(np.clip((vs_3y_px - 0.35) * 2.2, 0.0, 2.2)) if vs_self > -0.15 else 0.0
         cheap_base = 1.65 - stretch_pen
         pts_v = float(np.clip((cheap_base + self_sc * 1.45) / 7.2 * 30.0, 0.0, 30.0))
-        is_tr = bool(fil_trap[fi])
-        pen = -18.0 if is_tr else 0.0
-        out_trap[i] = is_tr
-        out_fund[i] = float(np.clip(round(fil_g[fi] + pts_v + fil_h[fi] + fil_d[fi] + pen), 1, 99))
+        cyc_tr, val_tr = pit_trap_flags(
+            rev_g[fi], rev_g[fi - 1] if fi >= 1 else np.nan, opm[fi], ni[fi], fcf[fi],
+            vs_3y_px if len(px_3y) >= 26 else np.nan, vs_self if sv_parts else np.nan, is_fin,
+        )
+        pen = -(PIT_CYCLICAL_PENALTY if cyc_tr else 0.0) - (PIT_VALUE_TRAP_PENALTY if val_tr else 0.0)
+        out_trap[i] = bool(cyc_tr or val_tr)
+        raw_sc = float(np.clip(round(fil_g[fi] + pts_v + fil_h[fi] + fil_d[fi] + pen), 1, 99))
+        out_fund[i] = pit_quality_cap(raw_sc, opm[fi], fcfm[fi], fil_h[fi], is_fin)
 
     return out_fund, out_trap
 
@@ -1700,6 +1751,28 @@ def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True) 
     return bool(v > (3.0 if is_pct else 0.03))
 
 
+def daily_rsi_matrix(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
+    """
+    Daily Wilder RSI for every column, computed the same way as the chart path
+    (`compute_daily_rsi_and_bull_div`): missing days are dropped before differencing, so a gap
+    in one ticker's history gives the same RSI in the Universe list and on the chart.
+    Cells with no close (or fewer than 7 price changes) are NaN.
+    """
+    vals = close_df.to_numpy(dtype=float, na_value=np.nan)
+    out = np.full(vals.shape, np.nan, dtype=float)
+    min_p = max(6, period // 2)
+    for j in range(vals.shape[1]):
+        col = vals[:, j]
+        fin = np.isfinite(col)
+        if int(fin.sum()) < 2:
+            continue
+        g_arr, l_arr, cnt_arr = _precompute_ewm_rsi_state(col[fin], period)
+        safe_l = np.where(l_arr > 0.0, l_arr, 1.0)
+        r = np.where(l_arr > 0.0, 100.0 - 100.0 / (1.0 + g_arr / safe_l), np.where(g_arr > 0.0, 100.0, 50.0))
+        out[fin, j] = np.where(cnt_arr >= min_p, r, np.nan)
+    return pd.DataFrame(out, index=close_df.index, columns=close_df.columns)
+
+
 def compute_daily_rsi_and_bull_div(
     d_close: np.ndarray,
     d_low: np.ndarray | None = None,
@@ -1710,6 +1783,8 @@ def compute_daily_rsi_and_bull_div(
       - Within the last 30 trading days, price makes a lower swing low (or within 1%)
         while Daily RSI makes a higher swing low (+2.5 RSI pts higher), with >= 5 trading
         days separation and current daily_rsi <= 45.
+      - Both lows must be confirmed swing lows (a later bar printed a higher low), so the
+        signal never fires on the still-falling latest bar.
     """
     c = np.asarray(d_close, dtype=float)
     fin_c = np.isfinite(c)
@@ -1758,9 +1833,8 @@ def compute_daily_rsi_and_bull_div(
         lo_nb = seg_l[max(0, i - 2) : min(win_n, i + 3)]
         if seg_l[i] <= seg_l[i - 1] and seg_l[i] <= seg_l[i + 1] and seg_l[i] <= float(np.nanmin(lo_nb)) + 1e-12:
             pivots.append(i)
-    # Also allow the latest bar itself if it prints a fresh local low with higher RSI
-    if win_n >= 3 and math.isfinite(seg_l[-1]) and math.isfinite(seg_r[-1]) and seg_l[-1] < seg_l[-2]:
-        pivots.append(win_n - 1)
+    # The latest bar is never a pivot: a low is only confirmed once a later bar closes with a higher
+    # low. Counting today's bar made Bull Div fire on any falling stock whose RSI had eased off.
 
     bull_div = False
     for idx_b in range(len(pivots) - 1, 0, -1):
@@ -1823,17 +1897,22 @@ def detect_new_trigger_5d(
     mg_arr: np.ndarray | None = None,
     ml_arr: np.ndarray | None = None,
     mcnt_arr: np.ndarray | None = None,
+    qualified: bool = False,
 ) -> tuple[bool, str | None]:
     """
     Strictly causal 5-trading-day crossing detector:
     Returns (True, reason) if the asset newly crossed into:
-      - "New A+"        (Conviction <70 -> >=70, non-trap)
-      - "New 4X"/"New 3X" (Weekly zone not in 3X/4X -> 3X/4X DCA)
+      - "New A+"        (full A+ rule: qualified setup, non-trap, Conviction >= 70 and
+                         Exhaustion >= 10 now; Conviction < 70 or Exhaustion < 10 earlier in the window)
+      - "New 4X"/"New 3X" (Weekly zone not in 3X/4X -> 3X/4X DCA). If the last completed week
+                         before the window already closed in 3X/4X, a mid-week wobble out and back
+                         does not count: the zone must have been out of 3X/4X at a weekly close.
       - "New Exhausted" (Selling Exhaustion <20 -> >=20)
     within the last 5 trading days. Holds `fund_score` constant across the 5d window so
-    PIT->Live discontinuities never fabricate false triggers.
+    PIT->Live discontinuities never fabricate false triggers. `qualified` is the screener's
+    qualified_setup flag (ETFs, crypto and non-screener tickers pass False and never get New A+).
     """
-    now_aplus = (not is_trap) and (cur_conv is not None) and (int(cur_conv) >= 70)
+    now_aplus = bool(qualified) and (not is_trap) and (cur_conv is not None) and (int(cur_conv) >= 70) and int(cur_exh) >= 10
     now_deep = cur_zone in ("3X DCA", "4X DCA")
     now_exh = int(cur_exh) >= 20
     if not (now_aplus or now_deep or now_exh):
@@ -1871,7 +1950,22 @@ def detect_new_trigger_5d(
 
     saw_below_aplus = False
     saw_not_deep = False
+    saw_not_deep_at_close = False
     saw_below_exh = False
+
+    def _week_end_ns(p_i: int) -> np.datetime64:
+        return d_ns[p_i] + np.timedelta64((4 - int(d_dow[p_i])) % 7, "D")
+
+    # Zone of the last completed weekly bar before the window (the anchor for "New 3X/4X").
+    anchor_deep = False
+    if now_deep:
+        k_anchor = int(np.searchsorted(w_ns, _week_end_ns(lookback_start) - np.timedelta64(7, "D"), side="right")) - 1
+        if 1 <= k_anchor < len(w_close) and math.isfinite(float(w_close[k_anchor])):
+            az, _, _, _ = _eval_zone_bar_incremental(
+                w_close, w_high, w_rets, wg_arr, wl_arr, wcnt_arr,
+                k_anchor, float(w_close[k_anchor]), float(w_high[k_anchor]), is_m=False,
+            )
+            anchor_deep = az in ("3X DCA", "4X DCA")
 
     for pos in range(lookback_start, last_pos):
         dt_ns = d_ns[pos]
@@ -1891,6 +1985,8 @@ def detect_new_trigger_5d(
         )
         if now_deep and wz_i not in ("3X DCA", "4X DCA"):
             saw_not_deep = True
+            if _week_end_ns(pos + 1) != _week_end_ns(pos):  # last trading day of its week = a weekly close
+                saw_not_deep_at_close = True
 
         if now_aplus or now_exh:
             dt_ts = pd.Timestamp(dt_ns)
@@ -1922,12 +2018,12 @@ def detect_new_trigger_5d(
             if now_exh and int(sc_i["exhaustion"]) < 20:
                 saw_below_exh = True
             if now_aplus:
-                if sc_i["conviction"] is None or int(sc_i["conviction"]) < 70:
+                if sc_i["conviction"] is None or int(sc_i["conviction"]) < 70 or int(sc_i["exhaustion"]) < 10:
                     saw_below_aplus = True
 
     if now_aplus and saw_below_aplus:
         return True, "New A+"
-    if now_deep and saw_not_deep:
+    if now_deep and (saw_not_deep_at_close if anchor_deep else saw_not_deep):
         return True, ("New 4X" if cur_zone == "4X DCA" else "New 3X")
     if now_exh and saw_below_exh:
         return True, "New Exhausted"
@@ -2325,6 +2421,7 @@ def build_dca_chart_payload(
         win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals, spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals,
         w_rets=w_rets, wg_arr=wg_arr, wl_arr=wl_arr, wcnt_arr=wcnt_arr,
         m_rets=m_rets, mg_arr=mg_arr, ml_arr=ml_arr, mcnt_arr=mcnt_arr,
+        qualified=(not is_crypto_or_etf) and bool(meta.get("qualified_setup", False)),
     )
     scores["new_trigger"] = new_trigger
     scores["trigger_reason"] = trigger_reason
@@ -2809,15 +2906,10 @@ def build_universe_directory(
     w_delta = w_c_df.diff()
     w_gain = w_delta.clip(lower=0.0).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
     w_loss = (-w_delta.clip(upper=0.0)).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
-    w_rsi_df = (100.0 - (100.0 / (1.0 + w_gain / w_loss.replace(0.0, np.nan)))).fillna(50.0)
+    w_rsi_df = rsi_from_wilder_avgs(w_gain, w_loss)
 
     d_rsi_tail_c = s_close[cols].iloc[-140:]
-    d_delta = d_rsi_tail_c.diff()
-    d_gain = d_delta.clip(lower=0.0).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
-    d_loss = (-d_delta.clip(upper=0.0)).ewm(alpha=1.0 / 14.0, min_periods=7, adjust=False).mean()
-    d_rsi_df = 100.0 - (100.0 / (1.0 + d_gain / d_loss.replace(0.0, np.nan)))
-    d_rsi_df = d_rsi_df.where(d_loss > 0.0, np.where(d_gain > 0.0, 100.0, 50.0))
-    d_rsi_df = d_rsi_df.where(d_rsi_tail_c.notna())
+    d_rsi_df = daily_rsi_matrix(d_rsi_tail_c)
     d_low_tail60 = s_low[cols].iloc[-60:]
     d_close_tail60 = s_close[cols].iloc[-60:]
     d_rsi_tail60 = d_rsi_df.iloc[-60:]
@@ -2849,7 +2941,7 @@ def build_universe_directory(
             delta = w_c.diff()
             gain = delta.clip(lower=0.0).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean().iloc[-1]
             loss = (-delta.clip(upper=0.0)).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean().iloc[-1]
-            rsi = (100.0 - (100.0 / (1.0 + gain / loss.replace(0.0, np.nan)))).fillna(50.0)
+            rsi = rsi_from_wilder_avgs(gain, loss)
         else:
             rsi = w_rsi_df.iloc[-1]
 
@@ -3019,6 +3111,7 @@ def build_universe_directory(
                 sec_w_vals=sec_w_aligned[sec_g][valid_w] if (not is_crypto and sec_g in sec_w_aligned) else None,
                 spy_d_vals=spy_d_tail[valid_d] if spy_d_tail is not None else None,
                 sec_d_vals=sec_d_tail[sec_g][valid_d] if (not is_crypto and sec_g in sec_d_tail) else None,
+                qualified=(not is_crypto) and bool(scr and scr.get("qualified_setup", True)),
             )
 
         qual_setup = (bool(scr["qualified_setup"]) if "qualified_setup" in scr else True) if scr else False

@@ -153,10 +153,12 @@ def compute_monthly_bear_states(monthly_close: pd.Series) -> pd.DataFrame:
       - Below trend: Monthly close < 10-month SMA * 0.99 (increments consec_below)
       - Exit to CLEAR: Monthly close >= 10-month SMA * 1.00 (resets consec_below & in_bear)
       - Deadband [0.99 * SMA10, 1.00 * SMA10): holds prior state without triggering new flip
-      - WARNING: 1st confirmed close below 0.99 * 10M SMA (or drawdown > -10%)
-      - BEAR:    2+ consecutive completed monthly closes < 0.99 * 10M SMA AND
-                 trailing 12-month drawdown <= -10%. Remains BEAR until a completed
-                 monthly close >= 10-month SMA.
+      - WARNING: at least 1 close below 0.99 * 10M SMA since the last close at/above the SMA
+                 (drawdown plays no part in WARNING)
+      - BEAR:    2+ completed monthly closes < 0.99 * 10M SMA since the last close at/above the
+                 SMA (deadband months neither add to nor reset the count, so the closes need not
+                 be back-to-back) AND trailing 12-month drawdown <= -10%. Remains BEAR until a
+                 completed monthly close >= 10-month SMA.
     """
     if monthly_close is None or monthly_close.empty:
         return pd.DataFrame(columns=["close", "sma10", "hi12", "dd12", "state"])
@@ -533,12 +535,15 @@ def _eval_sentiment_and_breadth(
             last_eq_valid = int(eq_close.iloc[-1].notna().sum())
             eq_mean_nat = eq_close.mean(axis=1).dropna()
 
+            # Denominator = stocks that have both a close and a moving average that day. Stocks
+            # without enough history (new listings) are left out instead of counting as "below".
             sma50_all = eq_close.rolling(50, min_periods=35).mean()
-            valid50 = eq_close.notna().sum(axis=1).replace(0, np.nan)
+            valid50 = (eq_close.notna() & sma50_all.notna()).sum(axis=1).replace(0, np.nan)
             breadth50_nat = (eq_close > sma50_all).sum(axis=1) / valid50
 
             sma200_all = eq_close.rolling(200, min_periods=120).mean()
-            breadth200_nat = (eq_close > sma200_all).sum(axis=1) / valid50
+            valid200 = (eq_close.notna() & sma200_all.notna()).sum(axis=1).replace(0, np.nan)
+            breadth200_nat = (eq_close > sma200_all).sum(axis=1) / valid200
 
             hi252_all = eq_close.rolling(252, min_periods=120).max()
             dd252_all = eq_close / hi252_all - 1.0

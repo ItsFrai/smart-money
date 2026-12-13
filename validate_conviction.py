@@ -38,11 +38,16 @@ sys.path.insert(0, BASE_DIR)
 
 from dca_engine import (
     EXH_WEIGHTS,
+    PIT_CYCLICAL_PENALTY,
+    PIT_VALUE_TRAP_PENALTY,
     SECTOR_TO_ETF,
     ZONE_NAMES,
     ZONE_PARAMS,
     classify_zone_codes_np,
     compute_falling_knife_cap,
+    pit_quality_cap,
+    pit_trap_flags,
+    rsi_from_wilder_avgs,
 )
 
 
@@ -75,7 +80,7 @@ def _classify_zones_matrix(
     delta = w_c.diff()
     gain = delta.clip(lower=0.0).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean()
     loss = (-delta.clip(upper=0.0)).ewm(alpha=1.0 / rsi_n, min_periods=max(6, rsi_n // 2), adjust=False).mean()
-    rsi = (100.0 - (100.0 / (1.0 + gain / loss.replace(0.0, np.nan)))).fillna(50.0)
+    rsi = rsi_from_wilder_avgs(gain, loss)
 
     ma_sig = (vs_ma / ann_vol).clip(-3.0, 4.5)
     dd_sig = (-dd / ann_vol).clip(0.0, 3.0)
@@ -172,11 +177,12 @@ def _compute_weekly_exhaustion_smooth(
     """
     Strictly causal smooth continuous 3-signal exhaustion arrays across ALL weekly bars t in O(N),
     matching `dca_engine.compute_continuous_exhaustion_from_arrays`:
-      - Vol-Absorb (0-16): True Range close pos (0.45->0.78) * vol ratio (1.15x->1.60x SMA20),
+      Weights come from dca_engine.EXH_WEIGHTS (currently 12/12/12, total 36).
+      - Vol-Absorb (0-12): True Range close pos (0.45->0.78) * vol ratio (1.15x->1.60x SMA20),
                            3w decay (1.0 / 0.75 / 0.50) with floor-break invalidation (c[t] < low[idx]).
-      - RS-Sec (0-10):     10 * clip((slope_3w_sec + 0.02) / 0.03, 0, 1)
-                           (or 10 * clip((slope_3w_spy + 0.005) / 0.025, 0, 1) if no sec_w).
-      - RS-SPY (0-10):     10 * clip((slope_3w_spy + 0.02) / 0.03, 0, 1) * low_weight, where
+      - RS-Sec (0-12):     12 * clip((slope_3w_sec + 0.02) / 0.03, 0, 1)
+                           (or 12 * clip((slope_3w_spy + 0.005) / 0.025, 0, 1) if no sec_w).
+      - RS-SPY (0-12):     12 * clip((slope_3w_spy + 0.02) / 0.03, 0, 1) * low_weight, where
                            low_weight = 0.5 + 0.5 * clip((rs_now / max(rs_4w_low, 1e-9) - 1) / 0.02, 0, 1).
     """
     nw = len(w_c)
@@ -260,7 +266,7 @@ def _build_pit_fund_scores(
       - pit_ok:      passes basic profitable growth pullback filter at t
       - pit_fund_new: Pure Fundamental Score (1-99, Pillars A-D, NO technicals)
       - pit_fund_old: Old Fundamental Score (with Pillar D technical double-count)
-      - pit_trap:     Strictly causal PIT value/quality trap boolean
+      - pit_trap:     Strictly causal PIT cyclical/value trap boolean (dca_engine.pit_trap_flags)
     Valuation vs own 3-4Y history uses constant-share price/NI, price/Rev,
     price/FCF proxies (see PIT constant-share approximation note below).
     """
@@ -406,17 +412,17 @@ def _build_pit_fund_scores(
             rsi_t = rsi_arr[t] if np.isfinite(rsi_arr[t]) else 50.0
             pts_d_old = float(np.clip(((55.0 - rsi_t) / 25.0) * 7.5 + np.clip((-dd_t - 0.15) / 0.30, 0.0, 1.0) * 7.5, 0.0, 15.0))
 
-            # Strictly causal PIT Trap detection (structural margin collapse + weak cash conversion only)
-            is_tr = False
-            if np.isfinite(om_tr) and om_tr <= -0.08:
-                is_tr = True
-            if (not is_fin) and np.isfinite(fcf_to_ni) and fcf_to_ni < 0.25 and (not np.isfinite(fm) or fm < 0.03):
-                is_tr = True
-            pen = -18.0 if is_tr else 0.0
+            # Strictly causal PIT trap guards + thin-margin/weak-health cap, shared with
+            # dca_engine.compute_pit_fund_for_dates so both history scores stay identical.
+            cyc_tr, val_tr = pit_trap_flags(
+                rg, rev_g[fi - 1] if fi >= 1 else np.nan, om, ni_v, fcf_v,
+                vs_3y_px if len(px_3y) >= 26 else np.nan, vs_self if sv_parts else np.nan, is_fin,
+            )
+            pen = -(PIT_CYCLICAL_PENALTY if cyc_tr else 0.0) - (PIT_VALUE_TRAP_PENALTY if val_tr else 0.0)
 
-            trap_a[t] = is_tr
-            f_new[t] = float(np.clip(round(pts_g + pts_v + pts_h + pts_d_new + pen), 1, 99))
-            f_old[t] = float(np.clip(round(pts_g + pts_v + pts_h + pts_d_old + pen), 1, 99))
+            trap_a[t] = bool(cyc_tr or val_tr)
+            f_new[t] = pit_quality_cap(float(np.clip(round(pts_g + pts_v + pts_h + pts_d_new + pen), 1, 99)), om, fm, pts_h, is_fin)
+            f_old[t] = pit_quality_cap(float(np.clip(round(pts_g + pts_v + pts_h + pts_d_old + pen), 1, 99)), om, fm, pts_h, is_fin)
 
         pit_ok_map[tk] = ok_a
         pit_new_map[tk] = f_new
@@ -580,10 +586,10 @@ def main() -> None:
     d_conv_disc_smv: list[np.ndarray] = []
     d_conv_sm_smv: list[np.ndarray] = []
 
-    # 3-Way Exhaustion Weight Ablation (A: 16/10/10, B: 12/12/12, C: 10/13/13)
+    # 3-Way Exhaustion Weight Ablation (A: legacy 16/10/10, B: live 12/12/12 = EXH_WEIGHTS, C: 10/13/13)
     EXH_SCHEMES = [
-        ("A", "A. Current (16/10/10)", 16.0, 10.0, 10.0),
-        ("B", "B. Balanced (12/12/12)", 12.0, 12.0, 12.0),
+        ("A", "A. Legacy (16/10/10)", 16.0, 10.0, 10.0),
+        ("B", "B. Live (12/12/12)", 12.0, 12.0, 12.0),
         ("C", "C. RS-Tilted (10/13/13)", 10.0, 13.0, 13.0),
     ]
     d_tech_ab_smv: dict[str, list[np.ndarray]] = {k: [] for k, _, _, _, _ in EXH_SCHEMES}
@@ -1041,10 +1047,10 @@ def main() -> None:
             print(f"{lbl:42s} | {0:9d} |        -        -        -")
 
     # =========================================================================
-    # 3-WAY EXHAUSTION WEIGHT ABLATION (A: 16/10/10 vs B: 12/12/12 vs C: 10/13/13)
+    # 3-WAY EXHAUSTION WEIGHT ABLATION (A: legacy 16/10/10 vs B: live 12/12/12 vs C: 10/13/13)
     # =========================================================================
     print("\n" + "=" * 124)
-    print("3-WAY EXHAUSTION WEIGHT ABLATION — A: Current (16/10/10) vs B: Balanced (12/12/12) vs C: RS-Tilted (10/13/13)")
+    print("3-WAY EXHAUSTION WEIGHT ABLATION — A: Legacy (16/10/10) vs B: Live (12/12/12) vs C: RS-Tilted (10/13/13)")
     print("=" * 124)
 
     # 1. Test A (3X/4X) — BOTH 90d & 180d

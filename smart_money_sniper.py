@@ -38,6 +38,36 @@ MIN_FIN_ROE = 0.10
 MIN_DRAWDOWN = -0.15
 DUPLICATE_SHARE_CLASSES = {"GOOG", "FOX", "NWS"}
 
+# "Shrinking forward EPS" trap: forward EPS this far below trailing EPS...
+SHRINK_EPS_GAP = -0.10
+# ...only counts when the business itself confirms it (see is_shrinking_eps_trap).
+SHRINK_EPS_REV_CUT = -0.03      # 90d FY+1 EPS estimate revision at or below -3%
+SHRINK_EPS_MIN_REV_G = 0.03     # or revenue growth below +3%
+
+
+def is_shrinking_eps_trap(
+    fwd_eps_g: float,
+    best_rev_g: float,
+    rev_pct_90d_y1: float = float("nan"),
+    fwd_rev_g_y1: float = float("nan"),
+) -> bool:
+    """
+    True when forward EPS sits >10% below trailing EPS AND the drop is confirmed by the business:
+    analysts cut FY+1 EPS by >=3% over 90 days, OR consensus FY+1 revenue contracts, OR current
+    revenue growth is below +3%.
+
+    Why the confirmation: Yahoo's trailing EPS is GAAP and can include one-off gains (for example
+    marks on private investments), while forward EPS is a consensus estimate. A growing company with
+    stable estimates (AMZN, GOOGL in Dec 2026) then shows a large "drop" that is only a base-year
+    effect, not an earnings contraction.
+    """
+    if not (np.isfinite(fwd_eps_g) and fwd_eps_g < SHRINK_EPS_GAP):
+        return False
+    cut = bool(np.isfinite(rev_pct_90d_y1) and rev_pct_90d_y1 <= SHRINK_EPS_REV_CUT)
+    rev_shrinking = bool(np.isfinite(fwd_rev_g_y1) and fwd_rev_g_y1 < 0.0)
+    slow_sales = bool((not np.isfinite(best_rev_g)) or best_rev_g < SHRINK_EPS_MIN_REV_G)
+    return cut or rev_shrinking or slow_sales
+
 
 def _norm_idx(df: pd.DataFrame) -> pd.DataFrame:
     idx = pd.to_datetime(df.index)
@@ -775,7 +805,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 val_reasons.append(f"Negative FCF ({fcf_y*100:.1f}% vs {sec} med {s_fcf_m*100:.1f}%)")
             else:
                 capex_cycle = True
-        if np.isfinite(fwd_eps_g) and fwd_eps_g < -0.10:
+        if is_shrinking_eps_trap(fwd_eps_g, best_rg, rev_pct_90d_y1, fwd_rev_y1):
             val_reasons.append(f"Shrinking forward EPS ({fwd_eps_g*100:.0f}% vs trailing)")
         if rev_decel:
             val_reasons.append(f"Sharp revenue deceleration ({rev_g*100:+.0f}% annual -> {rev_live*100:+.1f}% latest)")
