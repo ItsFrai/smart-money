@@ -229,6 +229,40 @@ def get_ticker_news(ticker: str, company_name: str = "", limit: int = 14) -> dic
     return _cached(f"t:{t}", _build)
 
 
+def fetch_earnings_date(ticker: str) -> tuple[str, dict | None]:
+    """Uncached Yahoo lookup of the next earnings date.
+
+    Returns (status, value): "ok" with {"date", "days", "eps_est"}; "none" when Yahoo answered
+    but lists no upcoming date (common for small caps, or right after a report); "error" when
+    the request itself failed (rate limit, network). Callers should only treat "error" as a
+    failure: "none" is a normal answer and must not trip circuit breakers.
+    """
+    t = ticker.upper().strip()
+    if t in CRYPTO_NAMES or t in ETF_QUERIES:
+        return "none", None
+    try:
+        import yfinance as yf
+        cal = yf.Ticker(t).calendar or {}
+    except Exception:
+        return "error", None
+    try:
+        today = datetime.now().date()
+        dates = cal.get("Earnings Date") or []
+        for d in dates:
+            if isinstance(d, datetime):
+                d = d.date()
+            days = (d - today).days
+            if days >= -1:
+                return "ok", {
+                    "date": d.isoformat(),
+                    "days": int(days),
+                    "eps_est": round(float(cal["Earnings Average"]), 2) if cal.get("Earnings Average") is not None else None,
+                }
+    except Exception:
+        return "none", None
+    return "none", None
+
+
 def get_earnings(ticker: str) -> dict | None:
     """Next scheduled earnings date from Yahoo (cached 12h). None for crypto/ETFs or if unknown."""
     t = ticker.upper().strip()
@@ -240,24 +274,7 @@ def get_earnings(ticker: str) -> dict | None:
         hit = _cache.get(key)
         if hit and now - hit[0] < 12 * 3600:
             return hit[1].get("v")
-    val = None
-    try:
-        import yfinance as yf
-        cal = yf.Ticker(t).calendar or {}
-        dates = cal.get("Earnings Date") or []
-        if dates:
-            d = dates[0]
-            if isinstance(d, datetime):
-                d = d.date()
-            days = (d - datetime.now().date()).days
-            if days >= -1:
-                val = {
-                    "date": d.isoformat(),
-                    "days": int(days),
-                    "eps_est": round(float(cal["Earnings Average"]), 2) if cal.get("Earnings Average") is not None else None,
-                }
-    except Exception:
-        val = None
+    _, val = fetch_earnings_date(t)
     with _lock:
         _cache[key] = (time.time(), {"v": val})
     return val

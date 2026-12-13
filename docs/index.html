@@ -2306,6 +2306,9 @@ function renderTickerBar(d) {
     const dTxt = m.earnings.days === 0 ? 'today' : `in ${m.earnings.days}d`;
     sigChips.push(`<span class="sig-chip mono is-warn" title="Binary event risk — consider waiting or sizing smaller (Earnings ${escHtml(m.earnings.date)})">⚠ Earnings ${dTxt}</span>`);
   }
+  if (!m.earnings && m.sector !== 'Crypto' && m.sector !== 'Index ETF' && m.sector !== 'Sector ETF') {
+    sigChips.push(`<span class="sig-chip mono" title="No upcoming earnings date on file yet. Check the company's investor relations page before acting: an unknown date is not the same as no earnings soon.">Earnings date unknown</span>`);
+  }
   if (!m.qualified_setup && m.setup_note) {
     sigChips.push(`<span class="sig-chip" title="Outside default Qualified Dips filter">${escHtml(m.setup_note)}</span>`);
   }
@@ -2315,7 +2318,7 @@ function renderTickerBar(d) {
       <div class="tb-left">
         <span class="tb-sym mono">${escHtml(d.ticker)}</span>
         <span class="tb-name">${escHtml(m.short_name || d.ticker)}</span>
-        <span class="mono" style="font-size:15px; font-weight:700;">${fmtPrice(c.price)} <span class="muted" style="font-size:12px; font-weight:500;">(${fmtPct(c.dd_1y, false, 1)} Off 1Y H)</span></span>
+        <span class="mono" style="font-size:15px; font-weight:700;">${fmtPrice(c.price)} <span class="muted" style="font-size:12px; font-weight:500;">(${fmtPct(m.off_52wh ?? m.dd52 ?? c.dd_1y, false, 1)} Off 1Y H)</span></span>
         ${zonePillHtml(c.zone)}
         <span class="mono" style="font-size:13px;"><span class="tier-badge" style="color:${tr.col}; margin-right:5px;">${tr.grade}</span><strong style="color:${tr.col};">Conv ${sc.conviction ?? '—'}</strong></span>
       </div>
@@ -3411,7 +3414,7 @@ const WIKI_SECTIONS = [
       <div class="wiki-card">
         <h4>4-Year Financials &amp; Data Freshness</h4>
         <p><strong>4-Year Financials:</strong> Displays up to 4 annual USD periods of <strong>Revenue</strong>, <strong>Net Income</strong>, <strong>Free Cash Flow</strong>, and yearly <strong>Net Margin %</strong> (or <strong>Op Margin %</strong> fallback; ADR-adjusted; hidden on Crypto/ETFs).<br/>
-        <strong>Fundamentals as of:</strong> Shown in the Quality card header so you always see the exact trickle-refresh date of each ticker's valuation and filing snapshot.</p>
+        <strong>Fundamentals as of:</strong> Shown in the Quality card header: the date of the <em>oldest</em> part of each ticker's valuation and analyst-revision snapshot, so it never overstates freshness.</p>
       </div>
       <details class="wiki-details">
         <summary>Show exact v2.2 Quality formulas</summary>
@@ -3606,7 +3609,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
         <div class="gloss-item"><span class="gloss-term">High Dilution:</span> Warning badge flagging companies expanding their share count faster than <code>+3.0%/yr</code> (3Y CAGR).</div>
         <div class="gloss-item"><span class="gloss-term">Live Signal Ledger:</span> Append-only, zero-survivorship audit log (<code>data/signal_ledger.csv</code>) recording every live Qualified A+ setup and causally backfilling 60d / 90d / 180d / 365d forward returns as they mature.</div>
         <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
-        <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage decline from the asset's trailing 52-week high.</div>
+        <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage below the highest daily close of the past 52 weeks (split- and dividend-adjusted closes, so it can differ from a broker's intraday 52-week high). The same number is used in the screener, stock pages and sector cards.</div>
         <div class="gloss-item"><span class="gloss-term">PIT | Live:</span> Subtle dashed vertical divider on Score History marking where lagged point-in-time historical filings transition to the latest live fundamentals snapshot.</div>
         <div class="gloss-item"><span class="gloss-term">Qualified Dips:</span> Default Screener filter requiring Price &gt;$5, ≥$10M/d liquidity, Off 1Y High ≤−15%, positive Net Income, Rev Growth ≥0%, OpM ≥15% or FCFM ≥10% (Financials: ROE ≥10%), and reasonable valuation.</div>
         <div class="gloss-item"><span class="gloss-term">ROIC:</span> Return on Invested Capital — scored using a 50/50 blend of latest ROIC and 4-year median ROIC to reward durable capital compounders.</div>

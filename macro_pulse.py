@@ -18,7 +18,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from dca_engine import SECTOR_ETF_MAP, compute_candle_zones, resample_ohlcv
+from dca_engine import SECTOR_ETF_MAP, _dd52_or, closing_high_drawdown_pct, compute_candle_zones, resample_ohlcv
 
 BEAR_INDEX_ORDER = ["^GSPC", "^NDX", "^RUT", "^DJI"]
 BEAR_INDEX_PROXY = {
@@ -825,6 +825,13 @@ def _eval_temperature(
     }
 
 
+def _index_daily_closes(sym: str, benchmarks: dict | None) -> np.ndarray:
+    """Daily closes for an index ETF from benchmarks.pkl (empty when unavailable)."""
+    if isinstance(benchmarks, dict) and isinstance(benchmarks.get("close"), pd.DataFrame) and sym in benchmarks["close"].columns:
+        return benchmarks["close"][sym].dropna().astype(float).values
+    return np.asarray([], dtype=float)
+
+
 def _eval_index_zones(benchmarks: dict | None, bear_indices: dict | None) -> dict:
     """Compute current weekly DCA zone + exact 'since' date for SPY, QQQ, IWM, DIA."""
     out: dict[str, Any] = {}
@@ -875,7 +882,7 @@ def _eval_index_zones(benchmarks: dict | None, bear_indices: dict | None) -> dic
             "since": since_dt,
             "weeks_in_zone": int(len(z_df) - since_idx),
             "price": round(float(cw["close"]), 2),
-            "dd52": round(float(cw["dd_1y"] * 100.0), 1) if np.isfinite(cw["dd_1y"]) else None,
+            "dd52": _dd52_or(closing_high_drawdown_pct(_index_daily_closes(sym, benchmarks)), cw["dd_1y"], default=None),
             "rsi": round(float(cw["rsi"]), 1) if np.isfinite(cw["rsi"]) else None,
             "source": source,
         }
@@ -963,7 +970,7 @@ def _eval_sectors(
             "ret_ytd": ret_ytd,
             "dca_zone": str(cw["zone"]),
             "dca_zone_m": str(cm["zone"]),
-            "dd52": round(float(cw["dd_1y"] * 100.0), 1) if np.isfinite(cw["dd_1y"]) else None,
+            "dd52": _dd52_or(closing_high_drawdown_pct(cs.values), cw["dd_1y"], default=None),
             "rsi": round(float(cw["rsi"]), 1) if np.isfinite(cw["rsi"]) else None,
             "breadth_200d": breadth_200d,
             "stock_count": n_stk,
