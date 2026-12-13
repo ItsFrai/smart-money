@@ -34,6 +34,7 @@ from dca_engine import (
 )
 import macro_pulse
 from news_engine import get_earnings, load_or_fetch_earnings_map
+from market_calendar import holiday_list
 from signal_ledger import summarize_ledger
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -383,6 +384,7 @@ def make_handler(state: AppState):
                         "ledger": summarize_ledger(),
                         "watchlist": state.load_watchlist(),
                         "refresh": dict(state.refresh_state),
+                        "market_holidays": holiday_list([datetime.now().year - 1, datetime.now().year, datetime.now().year + 1]),
                     }
                 self._send_json(payload)
                 return
