@@ -42,3 +42,16 @@ python web_app.py
 ```
 
 Opens locally at `http://127.0.0.1:8765` with live Yahoo Finance refresh and on-demand custom ticker lookups. Add custom symbols via `data/custom_tickers.txt` (one ticker per line, optional `,Name,Sector`).
+
+## Tests
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+pytest
+```
+
+The tests use seeded synthetic data (`tests/synthetic.py`), so they need no network and no `data/*.pkl` price files. They run on every pull request (`.github/workflows/tests.yml`). The JS parity tests need Node.js and are skipped without it.
+
+- Tests marked `xfail(strict=True)` pin known bugs. When a fix lands, that test starts passing and pytest reports it, so remove the marker in the same pull request.
+- `tests/golden/directory.json` is a snapshot of zones and scores. After an intended scoring change, regenerate it with `UPDATE_GOLDEN=1 pytest tests/test_directory_golden.py` and explain the diff in the pull request.
+- The CI data-quality gate now lives in `quality_gate.py` with the same thresholds as before.
