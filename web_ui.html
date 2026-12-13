@@ -163,6 +163,12 @@ body {
   background: var(--card); border: 1px solid var(--border-strong);
 }
 .brand-title { font-size: 16.5px; line-height: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 0; color: var(--fg); }
+.stale-banner {
+  margin: 12px 0 0; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--zlt); background: rgba(250, 204, 21, 0.08); color: var(--fg);
+  font-size: 13px; line-height: 18px;
+}
+.stale-banner strong { color: var(--zlt); }
 .brand-meta { font-size: 11px; line-height: 15px; color: var(--fg-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .nav-tabs {
@@ -900,6 +906,7 @@ tbody tr.row-item.active td { background: var(--raised); }
       </button>
     </div>
   </header>
+  <div class="stale-banner" id="staleBanner" role="status" hidden></div>
 
   <!-- ======================== TAB 1: MARKET PULSE ======================== -->
   <section class="view active" id="view-pulse">
@@ -1294,6 +1301,65 @@ function erBadgeHtml(e) {
   const dTxt = e.days === 0 ? 'today' : `in ${e.days}d`;
   return `<span class="er-badge mono" title="Binary event risk — consider waiting or sizing smaller (Earnings ${escHtml(e.date)})">⚠ Earnings ${dTxt}</span>`;
 }
+/* ---------- Data freshness (late-data banner) ----------
+   Mirrors market_calendar.last_completed_session: the latest NYSE session whose close
+   should be on the site, judged in New York time with a 16:30 ET cut-off. Holidays come
+   from bootstrap.market_holidays; without them only weekends are skipped. */
+function nyNowParts() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const get = t => (parts.find(p => p.type === t) || {}).value;
+  return { iso: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) };
+}
+function isoShiftDays(iso, n) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function isTradingDayIso(iso, holidays) {
+  const wd = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  return wd !== 0 && wd !== 6 && !holidays.has(iso);
+}
+function lastCompletedSessionIso(holidayList) {
+  const holidays = new Set(holidayList || []);
+  const now = nyNowParts();
+  let d = now.iso;
+  if (isTradingDayIso(d, holidays) && now.minutes >= 16 * 60 + 30) return d;
+  do { d = isoShiftDays(d, -1); } while (!isTradingDayIso(d, holidays));
+  return d;
+}
+function sessionsBehind(asOf, expected, holidayList) {
+  const holidays = new Set(holidayList || []);
+  let n = 0;
+  for (let d = asOf; d < expected && n < 60; ) {
+    d = isoShiftDays(d, 1);
+    if (isTradingDayIso(d, holidays)) n += 1;
+  }
+  return n;
+}
+function fmtSessionDate(iso) {
+  if (!iso || String(iso).length < 10) return iso || '—';
+  const d = new Date(`${String(iso).slice(0, 10)}T12:00:00Z`);
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+function renderStaleBanner(asOf, holidayList) {
+  const el = document.getElementById('staleBanner');
+  if (!el) return;
+  if (!asOf) {
+    el.innerHTML = '<strong>Data date unknown.</strong> Prices and scores may be out of date.';
+    el.hidden = false;
+    return;
+  }
+  const expected = lastCompletedSessionIso(holidayList);
+  const behind = sessionsBehind(String(asOf).slice(0, 10), expected, holidayList);
+  if (behind < 1) { el.hidden = true; return; }
+  el.innerHTML = `<strong>Data is late.</strong> Prices and scores are from the ${escHtml(fmtSessionDate(asOf))} close, `
+    + `${behind} trading day${behind === 1 ? '' : 's'} behind the latest close (${escHtml(fmtSessionDate(expected))}). `
+    + 'The daily update is late or failed. Treat zones and scores as out of date.';
+  el.hidden = false;
+}
 function displayDate(dStr) {
   if (!dStr) return '';
   const asOf = (BOOT && BOOT.pulse && BOOT.pulse.as_of) || (BOOT && BOOT.macro && BOOT.macro.as_of) || '';
@@ -1406,9 +1472,9 @@ async function bootstrap() {
   UNIVERSE_BY_TK = new Map(UNIVERSE.map(u => [u.ticker, u]));
 
   const pulseAsOf = (BOOT.pulse && BOOT.pulse.as_of) || (BOOT.macro && BOOT.macro.as_of) || '';
-  const upd = BOOT.loaded_at || pulseAsOf;
-  document.getElementById('headerMeta').textContent = `${UNIVERSE.length.toLocaleString()} assets · As of ${pulseAsOf}${STATIC_MODE ? ' · Static' : ''}`;
-  document.getElementById('footMeta').textContent = `Updated ${upd}`;
+  document.getElementById('headerMeta').textContent = `${UNIVERSE.length.toLocaleString()} assets · Prices as of ${fmtSessionDate(pulseAsOf)}${STATIC_MODE ? ' · Static' : ''}`;
+  document.getElementById('footMeta').textContent = `Prices as of ${fmtSessionDate(pulseAsOf)}${BOOT.loaded_at ? ` · Site built ${BOOT.loaded_at} UTC` : ''}`;
+  renderStaleBanner(pulseAsOf, BOOT.market_holidays || []);
 
   const secSel = document.getElementById('sectorSel');
   secSel.innerHTML = '<option value="ALL">All sectors</option>';

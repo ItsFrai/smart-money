@@ -4,14 +4,19 @@ on:
   push:
     branches: [main]
   schedule:
-    # Mon-Fri at 22:15 UTC (5:15 PM EST / 6:15 PM EDT after US market close)
-    - cron: "15 22 * * 1-5"
+    # Mon-Fri at 22:37 UTC (5:37 PM EST / 6:37 PM EDT, after US market close). Off the
+    # quarter-hour because GitHub delays (and can drop) scheduled runs at busy times.
+    - cron: "37 22 * * 1-5"
+    # Backup run Tue-Sat 03:37 UTC in case the main run is dropped or fails. A second
+    # run on the same day is harmless: the ledger skips same-day duplicates.
+    - cron: "37 3 * * 2-6"
   workflow_dispatch:
 
 permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write   # "Open issue on failure" step
 
 concurrency:
   group: "pages"
@@ -77,8 +82,13 @@ jobs:
       - name: Export static GitHub Pages bundle
         run: python build_static_site.py --no-earnings
 
-      - name: Verify data quality (abort if degraded)
-        run: python quality_gate.py docs/data/bootstrap.json
+      - name: Verify data quality (abort if degraded or stale)
+        # Checks freshness against the NYSE calendar, coverage, VIX/crypto/sectors and price
+        # sanity. See quality_gate.py. A repo variable GATE_MAX_STALE_SESSIONS=1 lets a
+        # known-late day through on purpose.
+        env:
+          GATE_MAX_STALE_SESSIONS: ${{ vars.GATE_MAX_STALE_SESSIONS || '0' }}
+        run: python quality_gate.py
 
       - name: Commit refreshed data back to main
         if: github.event_name != 'push'
@@ -86,12 +96,21 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/index.html data/fundamentals.pkl data/valuations_full.pkl data/history_metrics.pkl data/earnings_dates.json data/signal_ledger.csv results/screener_data.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh Smart Money market data [skip ci]"
-            git push
-          else
+          if git diff --cached --quiet; then
             echo "No data changes to commit."
+            exit 0
           fi
+          git commit -m "chore: refresh Smart Money market data [skip ci]"
+          # CI is the only writer of these data files. If someone pushed to main during the
+          # run, replay this commit on top and keep the bot's data (-X theirs = this commit).
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            echo "Push rejected (attempt $attempt); rebasing onto origin/main..."
+            sleep $((attempt * 5))
+            git pull --rebase -X theirs origin main || { git rebase --abort; break; }
+          done
+          echo "::error::Could not push refreshed data after 3 attempts."
+          exit 1
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -104,3 +123,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Open issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Site update failed: data is not live"
+          body="The ${{ github.event_name }} run on $(date -u '+%Y-%m-%d %H:%M UTC') failed, so the live site still shows the previous data. Logs: $RUN_URL"
+          existing=$(gh issue list --state open --label data-pipeline --search "$title in:title" --json number --jq '.[0].number' || true)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh label create data-pipeline --color B60205 --description "Automated data pipeline alerts" 2>/dev/null || true
+            gh issue create --title "$title" --label data-pipeline --body "$body"
+          fi

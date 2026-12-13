@@ -395,8 +395,10 @@ def _eval_vix_and_climate(
             band = "High"
         vix_obj = {"level": round(cur_vix, 1), "pct_1y": pct_1y, "band": band}
     else:
+        # VIX download failed: say so instead of implying a calm market. cur_vix keeps the
+        # neutral 18.0 so the climate math still runs; quality_gate.py blocks the deploy.
         cur_vix = 18.0
-        vix_obj = {"level": None, "pct_1y": None, "band": "Normal"}
+        vix_obj = {"level": None, "pct_1y": None, "band": "Unavailable"}
 
     # Daily climate series on SPY index
     if spy.empty:
