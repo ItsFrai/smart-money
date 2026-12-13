@@ -10,8 +10,8 @@ on:
 
 # Least privilege: nothing by default; each job asks only for what it needs.
 # - build:       runs the whole pipeline (pip packages, Yahoo, Wikipedia) with a read-only token
-# - deploy:      publishes the Pages artifact (pages + id-token), runs no project code
 # - commit-data: pushes refreshed data to main (contents: write), installs and runs nothing
+# - deploy:      publishes the Pages artifact (pages + id-token), runs no project code
 # Actions are pinned to full commit SHAs; the comment shows the tag the SHA was taken from.
 permissions: {}
 
@@ -138,26 +138,11 @@ jobs:
         with:
           path: docs
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
-
   commit-data:
-    # Runs only after the deploy succeeds, so a failed deploy never commits data.
-    needs: [build, deploy]
+    # Commits before deploying: if the push failed after a deploy, that day's new
+    # signal_ledger.csv rows would be lost for good. A failed deploy only leaves main
+    # ahead of the site until the next run.
+    needs: build
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -183,3 +168,23 @@ jobs:
           else
             echo "No data changes to commit."
           fi
+
+  deploy:
+    # Push builds skip commit-data; scheduled and manual runs deploy only after it succeeds.
+    needs: [build, commit-data]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.commit-data.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+
