@@ -71,6 +71,8 @@ def _hostname_of(host_header: str) -> str:
         return h[1:h.find("]")] if "]" in h else h
     return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
 UI_HTML_PATH = os.path.join(BASE_DIR, "web_ui.html")
+LEGAL_DIR = os.path.join(BASE_DIR, "legal")
+LEGAL_PAGES = ("terms.html", "privacy.html")  # served at the site root; copied into docs/ by build_static_site.py
 
 DEFAULT_WATCHLIST = {
     "tickers": ["NVDA", "AVGO", "APP", "ADBE", "INTU", "MSFT", "SPY", "QQQ"],
@@ -428,6 +430,11 @@ def make_handler(state: AppState, local_only: bool = True):
                     self._send_html("<h1>web_ui.html missing</h1>", 500)
                     return
                 with open(UI_HTML_PATH, "r", encoding="utf-8") as f:
+                    self._send_html(f.read())
+                return
+
+            if path.lstrip("/") in LEGAL_PAGES:
+                with open(os.path.join(LEGAL_DIR, path.lstrip("/")), "r", encoding="utf-8") as f:
                     self._send_html(f.read())
                 return
 

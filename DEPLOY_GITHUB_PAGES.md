@@ -8,7 +8,7 @@ Your app already builds a 100% static version into `docs/` (with zero backend re
    ```powershell
    cd c:\Smart_Money
    git init
-   git add smart_money_sniper.py dca_engine.py news_engine.py track_record.py expand_universe.py fetch_valuations.py fetch_fundamentals.py backtest_engine.py sniper_backtest.py web_app.py web_ui.html build_static_site.py requirements.txt .github/ data/sp500_meta.csv data/universe_meta.csv docs/
+   git add smart_money_sniper.py dca_engine.py news_engine.py expand_universe.py fetch_valuations.py fetch_fundamentals.py backtest_engine.py sniper_backtest.py web_app.py web_ui.html build_static_site.py requirements.txt .github/ data/sp500_meta.csv data/universe_meta.csv docs/
    git commit -m "Initial Smart Money Jarvis dashboard"
    git branch -M main
    git remote add origin https://github.com/<YOUR_USERNAME>/smart-money.git

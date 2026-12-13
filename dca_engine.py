@@ -39,14 +39,15 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 CUSTOM_CACHE_DIR = os.path.join(DATA_DIR, "custom_tickers")
 
-# Matches dcaoptimizer.com's exact 6-tier structure
+# 6-tier zone labels. Labels describe price location only: the 2015-2026 backtest (review 9)
+# found no zone predicts excess returns, so never phrase them as buy/sell instructions.
 ZONE_META = {
-    "4X DCA":      {"mult": 4.0,   "rank": 5, "label": "4X DCA · Extreme buy / LEAPS"},
-    "3X DCA":      {"mult": 3.0,   "rank": 4, "label": "3X DCA · Strong buy zone"},
-    "2X DCA":      {"mult": 2.0,   "rank": 3, "label": "2X DCA · Buy dip zone"},
-    "1X DCA":      {"mult": 1.0,   "rank": 2, "label": "1X DCA · Base add / hold"},
-    "Light Trim":  {"mult": -0.05, "rank": 1, "label": "Light Trim · Pause buys / trim 5%"},
-    "Strong Trim": {"mult": -0.15, "rank": 0, "label": "Strong Trim · Parabolic / trim 10-15%"},
+    "4X DCA":      {"mult": 4.0,   "rank": 5, "label": "4X DCA · Deepest pullback vs own history"},
+    "3X DCA":      {"mult": 3.0,   "rank": 4, "label": "3X DCA · Deep pullback"},
+    "2X DCA":      {"mult": 2.0,   "rank": 3, "label": "2X DCA · Moderate pullback"},
+    "1X DCA":      {"mult": 1.0,   "rank": 2, "label": "1X DCA · Normal range"},
+    "Light Trim":  {"mult": -0.05, "rank": 1, "label": "Light Trim · Extended above trend"},
+    "Strong Trim": {"mult": -0.15, "rank": 0, "label": "Strong Trim · Parabolic extension"},
 }
 
 # Shared sector overrides for key non-S&P growth leaders (single source of truth across web_app & screener)
@@ -2554,11 +2555,11 @@ def _compute_swing_levels(
     )
     z_eff = zone if zone is not None else (str(w_zdf["zone"].iloc[-1]) if "zone" in w_zdf.columns else "1X DCA")
     if (daily_rsi is not None and math.isfinite(daily_rsi) and daily_rsi >= 72.0) or z_eff in ("Light Trim", "Strong Trim"):
-        exit_status = "Extended — Consider Swing Trim"
+        exit_status = "Extended — Above Trend"
     elif dist_to_sma50w_pct is not None and 0.0 < dist_to_sma50w_pct <= 5.0:
         exit_status = "Approaching 50W Resistance"
     elif z_eff in ("3X DCA", "4X DCA"):
-        exit_status = "Deep Discount — Hold Base"
+        exit_status = "Deep Discount Zone"
     else:
         exit_status = "Neutral Structure"
 

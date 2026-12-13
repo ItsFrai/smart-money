@@ -391,6 +391,49 @@ def missing_from_ledger(previous_csv: str, path: str = LEDGER_PATH) -> list[str]
     return [f"{d} {t}" for d, t in zip(prev["entry_date"].astype(str), prev["ticker"].astype(str)) if (d, t) not in have]
 
 
+# A ledger result is only reported once it has this many matured entries from this many
+# different signal dates. Entries logged on the same day share one market move, so 10 entries
+# from one day are closer to 1 observation than to 10 (see review 9, signal backtest).
+MIN_REPORT_N = 30
+MIN_REPORT_DATES = 10
+
+
+def _empty_horizon_stats(h: int) -> dict[str, Any]:
+    return {
+        f"n_{h}d": 0,
+        f"dates_{h}d": 0,
+        f"beat_spy_{h}d": None,
+        f"med_excess_{h}d": None,
+        f"mean_excess_{h}d": None,
+        f"reportable_{h}d": False,
+    }
+
+
+def _horizon_stats(df: pd.DataFrame, h: int) -> dict[str, Any]:
+    """
+    Forward-ledger stats for one horizon, measured as excess return over SPY on the same dates.
+    Raw "% positive" win rates are deliberately not reported: in a rising market most stocks are
+    up over 60-365 days, so a raw win rate says nothing about the signal.
+    """
+    out = _empty_horizon_stats(h)
+    if df is None or df.empty:
+        return out
+    r = pd.to_numeric(df[f"r{h}"], errors="coerce")
+    sp = pd.to_numeric(df[f"spy{h}"], errors="coerce")
+    ok = r.notna() & sp.notna()
+    if not ok.any():
+        return out
+    ex = (r[ok] - sp[ok]).values.astype(float)
+    n_dates = int(pd.to_datetime(df.loc[ok, "entry_date"], errors="coerce").dropna().dt.normalize().nunique())
+    out[f"n_{h}d"] = int(len(ex))
+    out[f"dates_{h}d"] = n_dates
+    out[f"beat_spy_{h}d"] = round(float((ex > 0.0).mean() * 100.0), 1)
+    out[f"med_excess_{h}d"] = round(float(np.median(ex)), 1)
+    out[f"mean_excess_{h}d"] = round(float(np.mean(ex)), 1)
+    out[f"reportable_{h}d"] = bool(len(ex) >= MIN_REPORT_N and n_dates >= MIN_REPORT_DATES)
+    return out
+
+
 def summarize_ledger(path: str = LEDGER_PATH) -> dict[str, Any]:
     """
     Return JSON-safe live forward ledger summary for `/api/bootstrap` and static `bootstrap.json`.
@@ -404,14 +447,9 @@ def summarize_ledger(path: str = LEDGER_PATH) -> dict[str, Any]:
             "closed_count": 0,
             "delisted_count": 0,
             "first_60d_date": None,
-            "win_60d": None,
-            "med_60d": None,
-            "win_90d": None,
-            "med_90d": None,
-            "win_180d": None,
-            "med_180d": None,
-            "win_365d": None,
-            "med_365d": None,
+            "min_report_n": MIN_REPORT_N,
+            "min_report_dates": MIN_REPORT_DATES,
+            **{k: v for h in HORIZONS for k, v in _empty_horizon_stats(h).items()},
             "recent": [],
         }
 
@@ -434,14 +472,10 @@ def summarize_ledger(path: str = LEDGER_PATH) -> dict[str, Any]:
         "first_60d_date": first_60d_date,
     }
 
+    out["min_report_n"] = MIN_REPORT_N
+    out["min_report_dates"] = MIN_REPORT_DATES
     for h in HORIZONS:
-        vals = pd.to_numeric(df[f"r{h}"], errors="coerce").dropna().values.astype(float)
-        if len(vals) > 0:
-            out[f"win_{h}d"] = round(float((vals > 0.0).mean() * 100.0), 1)
-            out[f"med_{h}d"] = round(float(np.median(vals)), 1)
-        else:
-            out[f"win_{h}d"] = None
-            out[f"med_{h}d"] = None
+        out.update(_horizon_stats(df, h))
 
     recent_df = df.sort_values(["entry_date", "conviction", "ticker"], ascending=[False, False, True]).head(10)
     recent_list: list[dict[str, Any]] = []
