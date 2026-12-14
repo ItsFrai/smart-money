@@ -3544,18 +3544,18 @@ function renderWikiLedgerCard() {
     return `
       <div class="wiki-card" id="wikiLedgerAnchor">
         <h4>Live Forward Signal Ledger</h4>
-        <p>Every newly qualified, trap-free <strong>A+ (Conv ≥70, Gated Exh ≥10)</strong> setup is appended automatically to <code>data/signal_ledger.csv</code> (20-trading-day cooldown per ticker) with its return and the SPY return over the same dates filled in as the 60d / 90d / 180d / 365d horizons mature. Each entry is logged before its outcome is known, and delisted stocks stay in the record.</p>
+        <p>Every newly qualified, trap-free <strong>A+ (Conv ≥70, Gated Exh ≥10)</strong> setup is appended automatically to <code>data/signal_ledger.csv</code> (20-trading-day cooldown per ticker) entered at the next trading day's open, with its return (minus a 0.2-point trading cost) and the SPY and same-day-universe returns filled in once, as the 1, 3, 6 and 12 month horizons mature. Each entry is logged before its outcome is known, and delisted stocks stay in the record.</p>
         <p class="mono muted" style="font-size:11.5px;">Status: Ready — awaiting first logged A+ signal.</p>
       </div>`;
   }
 
-  const HZ = ['60', '90', '180', '365'];
+  const HZ = ['30', '90', '180', '365'];
   const hasAnyHorizon = HZ.some(h => (lg[`n_${h}d`] || 0) > 0);
   const minN = lg.min_report_n || 30;
   const minDates = lg.min_report_dates || 10;
-  const statusBanner = (lg.closed_count === 0)
-    ? `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · First 60d results mature <strong style="color:var(--z4);">${escHtml(lg.first_60d_date || '—')}</strong></div>`
-    : `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · <strong style="color:var(--z4);">${lg.closed_count}</strong> closed · <strong>${lg.open_count}</strong> open</div>`;
+  const statusBanner = (lg.matured_count === 0)
+    ? `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · First 30d results mature <strong style="color:var(--z4);">${escHtml(lg.first_30d_date || '—')}</strong></div>`
+    : `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · <strong style="color:var(--z4);">${lg.matured_count}</strong> matured · <strong>${lg.open_count}</strong> open</div>`;
 
   const horizonGrid = hasAnyHorizon ? `
     <div class="wiki-ledger-grid mono">
@@ -3587,11 +3587,11 @@ function renderWikiLedgerCard() {
           <tr>
             <th>Date</th>
             <th>Ticker</th>
-            <th class="num">Entry</th>
+            <th class="num" title="Next trading day's open">Entry</th>
             <th class="num">Conv</th>
             <th>Zone</th>
             <th>Bear</th>
-            <th class="num">60d</th>
+            <th class="num">30d</th>
             <th class="num">90d</th>
             <th class="num">180d</th>
             <th class="num">365d</th>
@@ -3601,13 +3601,13 @@ function renderWikiLedgerCard() {
         <tbody>
           ${recent.map(r => `
             <tr>
-              <td class="muted">${escHtml(r.entry_date || '—')}</td>
+              <td class="muted">${escHtml(r.signal_date || '—')}</td>
               <td><button type="button" class="wiki-ledger-tkr" data-wiki-jump="${escHtml(r.ticker)}">${escHtml(r.ticker)}</button></td>
-              <td class="num">${fmtPrice(r.entry_price)}</td>
+              <td class="num">${isNum(r.entry_open) ? fmtPrice(r.entry_open) : '<span class="muted">next open</span>'}</td>
               <td class="num c-z4" style="font-weight:700;">${r.conviction ?? '—'}</td>
               <td style="color:${ZONE_COLOR[r.dca_zone] || 'var(--fg-2)'};">${escHtml(r.dca_zone || '—')}</td>
               <td style="color:${bearColor(r.bear_state)};">${escHtml(r.bear_state || '—')}</td>
-              <td class="num">${fmtRetCell(r.r60)}</td>
+              <td class="num">${fmtRetCell(r.r30)}</td>
               <td class="num">${fmtRetCell(r.r90)}</td>
               <td class="num">${fmtRetCell(r.r180)}</td>
               <td class="num">${fmtRetCell(r.r365)}</td>
@@ -3621,7 +3621,7 @@ function renderWikiLedgerCard() {
     <div class="wiki-card" id="wikiLedgerAnchor">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <h4 style="margin:0;">Live Forward Signal Ledger</h4>
-        <span class="mono muted" style="font-size:11px;">Logged: <strong style="color:var(--fg);">${lg.total_logged}</strong> · Open: ${lg.open_count} · Closed: ${lg.closed_count}</span>
+        <span class="mono muted" style="font-size:11px;">Logged: <strong style="color:var(--fg);">${lg.total_logged}</strong> · Open: ${lg.open_count} · Matured: ${lg.matured_count}</span>
       </div>
       ${statusBanner}
       ${horizonGrid}
@@ -3974,7 +3974,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
         <div class="gloss-item"><span class="gloss-term">Structure:</span> Descriptive pill inside Swing Levels — <em>Deep Discount Zone</em>, <em>Approaching 50W Resistance</em>, <em>Extended — Above Trend</em>, or <em>Neutral Structure</em>.</div>
         <div class="gloss-item"><span class="gloss-term">Fund Line:</span> Toggleable emerald line on the Score History chart plotting strictly causal point-in-time Quality alongside Conviction and Timing.</div>
         <div class="gloss-item"><span class="gloss-term">High Dilution:</span> Warning badge flagging companies expanding their share count faster than <code>+3.0%/yr</code> (3Y CAGR).</div>
-        <div class="gloss-item"><span class="gloss-term">Live Signal Ledger:</span> Append-only forward record (<code>data/signal_ledger.csv</code>) of every live Qualified A+ setup, logged before its outcome is known, with its return and the SPY return over 60d / 90d / 180d / 365d filled in as they mature.</div>
+        <div class="gloss-item"><span class="gloss-term">Live Signal Ledger:</span> Append-only forward record (<code>data/signal_ledger.csv</code>) of every live Qualified A+ setup, logged before its outcome is known and entered at the next trading day's open, with its return, SPY's return and the same-day universe's return over 1, 3, 6 and 12 months filled in once as they mature.</div>
         <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
         <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage below the highest daily close of the past 52 weeks (split- and dividend-adjusted closes, so it can differ from a broker's intraday 52-week high). The same number is used in the screener, stock pages and sector cards.</div>
         <div class="gloss-item"><span class="gloss-term">PIT | Live:</span> Subtle dashed vertical divider on Score History marking where lagged point-in-time historical filings transition to the latest live fundamentals snapshot.</div>

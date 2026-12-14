@@ -165,7 +165,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         "universe": state.screener_payload.get("universe", {}),
         "stocks": lean_stocks,
         "directory": lean_dir,
-        "ledger": summarize_ledger(),
+        "ledger": summarize_ledger(prices=(state.s_open, state.s_close, state.benchmarks)),
         "watchlist": state.load_watchlist(),
         "refresh": {"running": False, "message": "Static daily build", "last_finished": state.loaded_at},
         # NYSE closures so the browser can tell when `as_of` has fallen behind (late-data banner).

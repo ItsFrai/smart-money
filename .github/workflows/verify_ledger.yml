@@ -1,0 +1,36 @@
+name: Verify A+ Signal Record
+
+# Fails if anything in data/signal_ledger.csv, signal_outcomes.csv or signal_days.csv was
+# ever edited after it was committed: a removed or changed row, a changed cell, a refilled
+# result, a removed column, a back-dated row, or a broken hash chain. It walks every commit
+# in git history, so it also catches a hand edit pushed to main between nightly runs.
+# GitHub emails the repository owner when a scheduled run fails.
+# Stdlib Python only: no pip install, no project dependencies, read-only token.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    paths:
+      - "data/signal_*.csv"
+      - "ledger_verify.py"
+  pull_request:
+    paths:
+      - "data/signal_*.csv"
+      - "ledger_verify.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check the whole history is append-only and the hash chains verify
+        run: python3 ledger_verify.py --history
