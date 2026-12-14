@@ -1922,6 +1922,88 @@ def compute_daily_rsi_and_bull_div(
     return daily_rsi, bull_div
 
 
+# --- One A+ rule -----------------------------------------------------------------------------
+# A+ = qualified setup, no trap, Conviction >= 70, Exhaustion >= 10. Every Python copy goes through
+# `is_full_aplus`. The history ("PIT") version of "qualified" below skips the live-only forward P/E cap,
+# so a past dot can include a setup the screener's valuation cap would have rejected. The thresholds
+# mirror smart_money_sniper (tests/test_scoring_audit_fixes.py pins them equal).
+APLUS_MIN_CONVICTION = 70
+APLUS_MIN_EXHAUSTION = 10
+QUAL_MIN_PRICE = 5.0
+QUAL_MIN_DOLLAR_VOL = 10_000_000.0
+QUAL_MIN_DRAWDOWN = -0.15
+QUAL_MIN_REV_GROWTH = 0.00
+QUAL_MIN_OP_MARGIN = 0.15
+QUAL_MIN_FCF_MARGIN = 0.10
+
+
+def is_full_aplus(qualified: bool, is_trap: bool, conviction, exhaustion) -> bool:
+    """The single Python A+ rule (the JS copy is `isFullAplus` in web_ui.html)."""
+    if conviction is None or exhaustion is None:
+        return False
+    return bool(qualified) and (not is_trap) and int(conviction) >= APLUS_MIN_CONVICTION and int(exhaustion) >= APLUS_MIN_EXHAUSTION
+
+
+def pit_fund_ok_for_dates(
+    target_dates: pd.DatetimeIndex,
+    ticker: str,
+    sector: str,
+    fund_df: pd.DataFrame | None = None,
+) -> np.ndarray:
+    """
+    Point-in-time analog of the screener's `fund_ok` (latest filing with available_date <= t):
+    revenue growth >= 0, net income > 0, and operating margin >= 15% or FCF margin >= 10%.
+    Financials need ROE in the live check, which history lacks, so they use operating margin only.
+    A missing growth number counts as not OK (live falls back to a live growth estimate).
+    """
+    out = np.zeros(len(target_dates), dtype=np.bool_)
+    g = _get_grouped_fundamentals(fund_df).get(ticker)
+    if g is None or g.empty or len(target_dates) == 0:
+        return out
+    avail = pd.to_datetime(g["available_date"]).values.astype("datetime64[ns]")
+    order = np.argsort(avail, kind="stable")
+    avail = avail[order]
+    rev_g = pd.to_numeric(g["rev_growth_yoy"], errors="coerce").values.astype(float)[order]
+    opm = pd.to_numeric(g["op_margin"], errors="coerce").values.astype(float)[order]
+    fcfm = pd.to_numeric(g["fcf_margin"], errors="coerce").values.astype(float)[order]
+    ni = pd.to_numeric(g["net_income"], errors="coerce").values.astype(float)[order]
+    fi = np.searchsorted(avail, target_dates.values.astype("datetime64[ns]"), side="right") - 1
+    ok_f = np.zeros(len(avail), dtype=np.bool_)
+    is_fin = sector == "Financials"
+    for k in range(len(avail)):
+        margin_ok = (np.isfinite(opm[k]) and opm[k] >= QUAL_MIN_OP_MARGIN) or (
+            (not is_fin) and np.isfinite(fcfm[k]) and fcfm[k] >= QUAL_MIN_FCF_MARGIN
+        )
+        ok_f[k] = bool(np.isfinite(rev_g[k]) and rev_g[k] >= QUAL_MIN_REV_GROWTH and np.isfinite(ni[k]) and ni[k] > 0 and margin_ok)
+    valid = fi >= 0
+    out[valid] = ok_f[fi[valid]]
+    return out
+
+
+def pit_qualified_daily(
+    d_index: pd.DatetimeIndex,
+    d_close: np.ndarray,
+    d_vol: np.ndarray,
+    ticker: str,
+    sector: str,
+    fund_df: pd.DataFrame | None = None,
+) -> np.ndarray:
+    """
+    Per-daily-bar "qualified setup" for history, mirroring `smart_money_sniper.run_screener`:
+    price > $5, 20-day median dollar volume > $10M, at least 15% below the 252-day high, and PIT
+    `fund_ok`. It does NOT apply the live forward P/E valuation cap (no historical estimates).
+    """
+    close = pd.Series(np.asarray(d_close, dtype=float), index=d_index)
+    vol = pd.Series(np.asarray(d_vol, dtype=float), index=d_index)
+    med_dv = (close * vol).rolling(20, min_periods=10).median()
+    high_252 = close.rolling(252, min_periods=150).max()
+    dd = close / high_252 - 1.0
+    elig = (close > QUAL_MIN_PRICE) & (med_dv > QUAL_MIN_DOLLAR_VOL)
+    pullback = elig & (dd <= QUAL_MIN_DRAWDOWN)
+    fund_ok = pit_fund_ok_for_dates(d_index, ticker, sector, fund_df)
+    return (pullback.values & fund_ok).astype(np.bool_)
+
+
 def detect_new_trigger_5d(
     d_ns: np.ndarray,
     d_dow: np.ndarray,
@@ -1959,6 +2041,7 @@ def detect_new_trigger_5d(
     ml_arr: np.ndarray | None = None,
     mcnt_arr: np.ndarray | None = None,
     qualified: bool = False,
+    qual_hist: np.ndarray | None = None,
 ) -> tuple[bool, str | None]:
     """
     Strictly causal 5-trading-day crossing detector:
@@ -1972,8 +2055,12 @@ def detect_new_trigger_5d(
     within the last 5 trading days. Holds `fund_score` constant across the 5d window so
     PIT->Live discontinuities never fabricate false triggers. `qualified` is the screener's
     qualified_setup flag (ETFs, crypto and non-screener tickers pass False and never get New A+).
+    `qual_hist` (optional bool per daily bar, see `pit_qualified_daily`) lets a stock that already
+    scored 70+ become "New A+" the day it becomes qualified: an earlier day only counts as A+ if it
+    was qualified too. It is used only when it also says qualified on the last bar, so a gap between
+    the history rule and the live screener (live-only checks) can never fake a trigger.
     """
-    now_aplus = bool(qualified) and (not is_trap) and (cur_conv is not None) and (int(cur_conv) >= 70) and int(cur_exh) >= 10
+    now_aplus = is_full_aplus(qualified, is_trap, cur_conv, cur_exh)
     now_deep = cur_zone in ("3X DCA", "4X DCA")
     now_exh = int(cur_exh) >= 20
     if not (now_aplus or now_deep or now_exh):
@@ -2008,6 +2095,9 @@ def detect_new_trigger_5d(
 
     last_pos = n_d - 1
     lookback_start = max(0, last_pos - 5)
+    use_qual_hist = bool(
+        qual_hist is not None and len(qual_hist) == n_d and bool(qual_hist[last_pos])
+    )
 
     saw_below_aplus = False
     saw_not_deep = False
@@ -2079,7 +2169,8 @@ def detect_new_trigger_5d(
             if now_exh and int(sc_i["exhaustion"]) < 20:
                 saw_below_exh = True
             if now_aplus:
-                if sc_i["conviction"] is None or int(sc_i["conviction"]) < 70 or int(sc_i["exhaustion"]) < 10:
+                was_qualified = bool(qual_hist[pos]) if use_qual_hist else True
+                if not is_full_aplus(was_qualified, is_trap, sc_i["conviction"], sc_i["exhaustion"]):
                     saw_below_aplus = True
 
     if now_aplus and saw_below_aplus:
@@ -2228,6 +2319,13 @@ def build_dca_chart_payload(
     spy_d_vals = _align_series_ns(spy_d_close, d_ns)
     sec_d_vals = _align_series_ns(sec_d_close, d_ns)
 
+    # "Qualified setup" for every daily bar (history version: no forward P/E cap). ETFs/crypto never qualify.
+    if is_crypto_or_etf:
+        qual_daily = np.zeros(len(d_df), dtype=np.bool_)
+    else:
+        qual_daily = pit_qualified_daily(d_idx, d_c_arr, d_v_arr, ticker, sec_name, fund_df)
+    live_qualified = (not is_crypto_or_etf) and bool(meta.get("qualified_setup", False))
+
     # 1. score_series aligned 1-to-1 with candles (`view_df`, W or M)
     if not is_crypto_or_etf:
         pit_f_view, pit_tr_view = compute_pit_fund_for_dates(
@@ -2275,6 +2373,7 @@ def build_dca_chart_payload(
                 "conv": int(scores["conviction"]) if scores["conviction"] is not None else None,
                 "rs_spy": rs_spy_list[i],
                 "fund_mode": f_mode,
+                "aplus": is_full_aplus(live_qualified, is_trap, scores["conviction"], scores["exhaustion"]),
             })
             continue
 
@@ -2341,6 +2440,7 @@ def build_dca_chart_payload(
             "conv": int(sc_i["conviction"]) if sc_i["conviction"] is not None else None,
             "rs_spy": rs_spy_list[i],
             "fund_mode": f_mode,
+            "aplus": is_full_aplus(bool(qual_daily[t_pos]) if t_pos >= 0 else False, tr_val, sc_i["conviction"], sc_i["exhaustion"]),
         })
 
     # 2. daily_score_series: last min(365 if is_crypto else 252, available_bars) strictly causal daily bars
@@ -2482,7 +2582,8 @@ def build_dca_chart_payload(
         win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals, spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals,
         w_rets=w_rets, wg_arr=wg_arr, wl_arr=wl_arr, wcnt_arr=wcnt_arr,
         m_rets=m_rets, mg_arr=mg_arr, ml_arr=ml_arr, mcnt_arr=mcnt_arr,
-        qualified=(not is_crypto_or_etf) and bool(meta.get("qualified_setup", False)),
+        qualified=live_qualified,
+        qual_hist=qual_daily,
     )
     scores["new_trigger"] = new_trigger
     scores["trigger_reason"] = trigger_reason
