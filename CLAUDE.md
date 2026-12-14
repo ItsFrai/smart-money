@@ -32,12 +32,16 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
 - **Chart A+ dots use a history version of "qualified".** `pit_qualified_daily` rebuilds price > $5,
   liquidity, 15% pullback and profit/growth from history, but skips the live forward P/E cap (no
   historical estimates), so a past dot can be a setup the live screener would reject. The tooltip
-  says so. Real data: history Conviction rarely reaches 70 (2 dots in 152k bars), so dots are rare.
+  says so. Dots are uncommon but real: about 470 weekly and 120 monthly A+ dots across 630 S&P 500 stocks,
+  2008-2026, when history uses all SEC filings (the live app keeps ~5 years, so the site shows few before 2022).
 - **"New A+" counts qualification.** A stock already 70+ that becomes qualified today gets the badge:
   `detect_new_trigger_5d(qual_hist=...)`. The history flag is only used when it also says qualified
   today, so history-vs-live differences can't fake a badge.
 - **`build_dca_chart_payload` needs `val_df`.** Without it every stock is treated as an ETF
   (tech-only scores, no A+). Pass it in any script that measures real charts.
+- **Scripts must also pass `spy_d_close` and `sec_d_close`.** The payload falls back to `data/benchmarks.pkl` and
+  `data/sector_etfs.pkl`, which are not in the repo. Without them Exhaustion stays near 0 and almost no bar can be A+
+  (the PR 15 dot count of "2 dots" was this bug, not the scoring).
 - **RSI with no down moves is 100, not 50.** Use `dca_engine.rsi_from_wilder_avgs` for any new
   pandas RSI. Warm-up bars stay at a neutral 50.
 - **Daily RSI in the Universe list must match the chart.** Use `daily_rsi_matrix`, which drops
