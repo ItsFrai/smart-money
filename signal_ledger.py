@@ -44,6 +44,7 @@ from ledger_verify import (
     OUTCOME_COLUMNS,
     OUTCOMES_FILE,
     RULE_VERSION,
+    WEEK_CHECK_BARS,
     compute_day_hash,
     compute_row_hash,
     is_v1_header,
@@ -68,6 +69,8 @@ DELIST_AFTER_TRADING_DAYS = 10
 # from one day are closer to 1 observation than to 10 (see review 9, signal backtest).
 MIN_REPORT_N = 30
 MIN_REPORT_DATES = 10
+
+REPO_URL = "https://github.com/ItsFrai/smart-money"  # where the public record and its history live
 
 
 def _safe_float(val: Any) -> float | None:
@@ -291,6 +294,9 @@ def append_day(
         "n_picks": str(len(new_rows)),
         "universe": " ".join(sorted({u.strip().upper() for u in universe})),
         "note": "",
+        # Every stock that met the A+ rule today, including ones not logged because of the cooldown. It is
+        # what the "still A+ a week later" flag is read from. "none" (not blank) means nobody qualified.
+        "aplus": " ".join(sorted({str(pk["ticker"]).strip().upper() for pk in picks})) or "none",
     }
     prev_day = days[-1]["day_hash"] if days else GENESIS_HASH
     day["day_hash"] = compute_day_hash(prev_day, day, [r["row_hash"] for r in new_rows])
@@ -337,6 +343,44 @@ def fill_entries(rec: dict[str, Any], s_open: pd.DataFrame, spy_open: pd.Series 
                 r["spy_entry_open"] = f"{spy_al[j]:.4f}"
                 changed += 1
     return changed
+
+
+# ---------------------------------------------------------------- week-later flag (once)
+
+def fill_week_flags(rec: dict[str, Any], cal_dates: pd.DatetimeIndex) -> int:
+    """
+    Record, once, whether each signal was still A+ on the WEEK_CHECK_BARS-th trading day after its signal
+    date ("yes" / "no"). It is read from that day's recorded A+ list, never recomputed, and written to the
+    results file so the fact row is untouched. "n/a" = that day was not checked, or was checked before the
+    A+ list was recorded. Blank = that day has not happened yet.
+    """
+    days_by_date = {d["signal_date"]: d for d in rec["days"]}
+    if not rec["outcomes"] or len(cal_dates) == 0:
+        return 0
+    last_checked = max(days_by_date) if days_by_date else ""
+    cal_ns = cal_dates.values.astype("datetime64[ns]")
+    cells = 0
+    for o in rec["outcomes"]:
+        if o.get("aplus5", "") != "":
+            continue
+        pos = int(np.searchsorted(cal_ns, np.datetime64(pd.Timestamp(o["signal_date"]), "ns"), side="right")) - 1
+        tpos = pos + WEEK_CHECK_BARS
+        if pos < 0 or tpos >= len(cal_dates):
+            continue  # the check day has not happened yet
+        target = cal_dates[tpos].strftime("%Y-%m-%d")
+        day = days_by_date.get(target)
+        if day is None:
+            if last_checked > target:
+                o["aplus5"] = NA  # the job never checked that day; missed days are not back-filled
+                cells += 1
+            continue
+        listed = day.get("aplus", "")
+        if listed == "":
+            o["aplus5"] = NA  # that day was logged before the A+ list was recorded
+        else:
+            o["aplus5"] = "yes" if o["ticker"] in listed.split() else "no"
+        cells += 1
+    return cells
 
 
 # ---------------------------------------------------------------- results (once per horizon)
@@ -621,6 +665,7 @@ def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
 
     entries = fill_entries(rec, px["s_open"], px["spy_open"])
     cells = backfill_outcomes(rec, px["s_open"], s_close, px["spy_open"], px["spy_close"])
+    cells += fill_week_flags(rec, cal)
     save_record(rec)
     return {
         "entry_date": signal_date,
@@ -711,10 +756,111 @@ def _horizon_stats(joined: list[dict], h: int) -> dict[str, Any]:
     return out
 
 
+ZONE_GROUPS = (("4X", "4X DCA"), ("3X", "3X DCA"), ("2X_or_lower", "2X DCA or lower"))
+
+
+def zone_group(zone: Any) -> str:
+    """Group a signal's DCA zone: 4X, 3X, or everything shallower (2X, 1X, trim zones). Blank = 'unknown'."""
+    z = str(zone or "").strip().upper()
+    if not z:
+        return "unknown"
+    if z.startswith("4X"):
+        return "4X"
+    if z.startswith("3X"):
+        return "3X"
+    return "2X_or_lower"
+
+
+def _zone_breakdown(joined: list[dict]) -> list[dict[str, Any]]:
+    """
+    The same scorecard for each zone group. Each group has to clear the same 30-pick /
+    10-date bar on its own before anything is shown for it, so a thin group stays 'too early'.
+    """
+    out: list[dict[str, Any]] = []
+    for key, label in ZONE_GROUPS:
+        part = [j for j in joined if zone_group(j.get("dca_zone")) == key]
+        entry: dict[str, Any] = {"key": key, "label": label, "n_logged": len(part)}
+        for h in HORIZONS:
+            entry.update(_horizon_stats(part, h))
+        out.append(entry)
+    return out
+
+
+def _by_date_view(joined: list[dict], reportable: dict[int, bool]) -> list[dict[str, Any]]:
+    """
+    One row per signal date, newest first: how many were logged and, for each horizon that has
+    cleared the reporting bar, the average excess of that day's matured picks over SPY and over
+    the same-day universe. Ten picks on one day are one row, because they share one market move.
+    """
+    by: dict[str, list[dict]] = {}
+    for j in joined:
+        by.setdefault(j["signal_date"], []).append(j)
+    rows = []
+    for d in sorted(by, reverse=True):
+        grp = by[d]
+        row: dict[str, Any] = {"signal_date": d, "n": len(grp)}
+        for h in HORIZONS:
+            ex_spy, ex_uni = [], []
+            for j in grp:
+                r, sp, un = _num(j.get(f"r{h}")), _num(j.get(f"spy{h}")), _num(j.get(f"univ{h}"))
+                if r is not None and sp is not None:
+                    ex_spy.append(r - sp)
+                if r is not None and un is not None:
+                    ex_uni.append(r - un)
+            show = bool(reportable.get(h))
+            row[f"n_{h}d"] = len(ex_spy) if show else None
+            row[f"ex_spy_{h}d"] = round(float(np.mean(ex_spy)), 1) if (show and ex_spy) else None
+            row[f"ex_univ_{h}d"] = round(float(np.mean(ex_uni)), 1) if (show and ex_uni) else None
+        rows.append(row)
+    return rows
+
+
+def _confirm_view(joined: list[dict]) -> dict[str, Any]:
+    """
+    "Day one" (every signal) against "still A+ a week later" and "dropped out within a week", each with
+    the same per-horizon excess stats and the same 30-signal / 10-date bar. All three are measured from the
+    day-one entry, so the confirmed group's returns include the week it had to survive: a rough comparison,
+    not a rule that could have been traded.
+    """
+    yes = [j for j in joined if j.get("aplus5") == "yes"]
+    no = [j for j in joined if j.get("aplus5") == "no"]
+    unknown = [j for j in joined if j.get("aplus5") == NA]
+    out: dict[str, Any] = {
+        "n_yes": len(yes), "n_no": len(no), "n_unknown": len(unknown),
+        "n_pending": len(joined) - len(yes) - len(no) - len(unknown),
+        "groups": [],
+    }
+    for key, label, part in (("all", "Day one (every signal)", joined), ("yes", "Still A+ a week later", yes),
+                             ("no", "Dropped out within a week", no)):
+        g: dict[str, Any] = {"key": key, "label": label, "n_logged": len(part)}
+        for h in HORIZONS:
+            g.update(_horizon_stats(part, h))
+        out["groups"].append(g)
+    return out
+
+
+def _signal_row(j: dict, since_entry: dict[str, dict]) -> dict[str, Any]:
+    row = {
+        "signal_date": j["signal_date"], "ticker": j["ticker"],
+        "signal_close": _num(j["signal_close"]),
+        "entry_date": j["entry_date"] or None, "entry_open": _num(j["entry_open"]),
+        "conviction": _safe_int(j["conviction"]), "fund_score": _safe_int(j["fund_score"]),
+        "tech_score": _safe_int(j["tech_score"]), "exh_score": _safe_int(j["exh_score"]),
+        "dca_zone": j["dca_zone"], "zone_group": zone_group(j["dca_zone"]), "bear_state": j["bear_state"],
+        "mae90": _num(j.get("mae90")), "status": j.get("status") or "open",
+        "rule_version": j.get("rule_version") or "",
+        "aplus5": j.get("aplus5") or "",
+    }
+    for h in HORIZONS:
+        row[f"r{h}"], row[f"spy{h}"], row[f"univ{h}"] = _num(j.get(f"r{h}")), _num(j.get(f"spy{h}")), _num(j.get(f"univ{h}"))
+    row.update(since_entry.get(f"{j['signal_date']}|{j['ticker']}", {}))
+    return row
+
+
 def summarize_ledger(path: str = LEDGER_PATH, prices: tuple | None = None) -> dict[str, Any]:
     """
     JSON-safe summary for `/api/bootstrap` and static `bootstrap.json`.
-    `prices` = (s_open, s_close, benchmarks) adds the live "since entry" figure to each recent row.
+    `prices` = (s_open, s_close, benchmarks) adds the live "since entry" figure to each signal row.
     """
     rec = load_record(path)
     joined = _join(rec)
@@ -727,7 +873,7 @@ def summarize_ledger(path: str = LEDGER_PATH, prices: tuple | None = None) -> di
         "latest_row_hash": None, "latest_day_hash": None, "migrated_pending": bool(rec["migrated"]),
         **{k: None for h in HORIZONS for k in (f"first_{h}d_date",)},
         **{k: v for h in HORIZONS for k, v in _empty_horizon_stats(h).items()},
-        "recent": [],
+        "signals": [], "by_zone": [], "by_date": [], "confirm": None, "repo_url": REPO_URL,
     }
     if days:
         base["last_checked"] = max(d["signal_date"] for d in days)
@@ -763,21 +909,11 @@ def summarize_ledger(path: str = LEDGER_PATH, prices: tuple | None = None) -> di
         except Exception:
             since_entry = {}
 
-    recent = sorted(joined, key=lambda j: (j["signal_date"], _num(j["conviction"]) or 0), reverse=True)[:10]
-    for j in recent:
-        row = {
-            "signal_date": j["signal_date"], "ticker": j["ticker"],
-            "signal_close": _num(j["signal_close"]),
-            "entry_date": j["entry_date"] or None, "entry_open": _num(j["entry_open"]),
-            "conviction": _safe_int(j["conviction"]), "fund_score": _safe_int(j["fund_score"]),
-            "tech_score": _safe_int(j["tech_score"]), "exh_score": _safe_int(j["exh_score"]),
-            "dca_zone": j["dca_zone"], "bear_state": j["bear_state"],
-            "mae90": _num(j.get("mae90")), "status": j.get("status") or "open",
-        }
-        for h in HORIZONS:
-            row[f"r{h}"], row[f"spy{h}"], row[f"univ{h}"] = _num(j.get(f"r{h}")), _num(j.get(f"spy{h}")), _num(j.get(f"univ{h}"))
-        row.update(since_entry.get(f"{j['signal_date']}|{j['ticker']}", {}))
-        base["recent"].append(row)
+    ordered = sorted(joined, key=lambda j: (j["signal_date"], _num(j["conviction"]) or 0, j["ticker"]), reverse=True)
+    base["signals"] = [_signal_row(j, since_entry) for j in ordered]
+    base["by_zone"] = _zone_breakdown(joined)
+    base["confirm"] = _confirm_view(joined)
+    base["by_date"] = _by_date_view(joined, {h: bool(base[f"reportable_{h}d"]) for h in HORIZONS})
     return base
 
 
