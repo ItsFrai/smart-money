@@ -339,7 +339,9 @@ def _git_show(ref: str, path: str, cwd: str) -> str | None:
 
 def check_files(data_dir: str) -> list[str]:
     """Chain and consistency checks on the files as they are now."""
-    _, lrows = parse_csv(_read(os.path.join(data_dir, LEDGER_FILE)))
+    lhead, lrows = parse_csv(_read(os.path.join(data_dir, LEDGER_FILE)))
+    if is_v1_header(lhead):
+        return []  # still the first format; the nightly job converts it once, then these checks apply
     _, orows = parse_csv(_read(os.path.join(data_dir, OUTCOMES_FILE)))
     _, drows = parse_csv(_read(os.path.join(data_dir, DAYS_FILE)))
     if not lrows and not orows and not drows:

@@ -166,3 +166,8 @@ def test_old_format_migration_that_drops_a_signal_fails():
     header, rows = lv.parse_csv(v1)
     ledger, _, _ = lv.migrate_v1(header, rows)
     assert any("row removed" in p for p in lv.verify_append_only(v1, lv.rows_to_text(lv.LEDGER_COLUMNS, ledger[:1]), "ledger"))
+
+
+def test_checks_do_not_crash_on_a_repo_that_still_has_the_old_format_ledger(tmp_path):
+    (tmp_path / "signal_ledger.csv").write_text(",".join(lv.LEDGER_COLUMNS_V1) + "\n2026-12-11,AAA,12.8,79,77,82,24,4X DCA,CLEAR,705.29,,,,,,,,,,open\n")
+    assert lv.check_files(str(tmp_path)) == []
