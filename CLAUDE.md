@@ -72,3 +72,21 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
 - **Missed days** (no `signal_days` row for a trading day) are listed, never back-filled.
 - Tests for this use synthetic data only: `test_signal_ledger.py`, `test_ledger_append_only.py`,
   `test_ledger_summary.py`, `test_ledger_nightly.py`.
+- **The A+ Record tab** (`recordTabHtml` in `web_ui.html`, reads `BOOT.ledger` from `summarize_ledger`).
+  Results stay hidden behind the same 30-signal / 10-date bar per horizon, and again per zone group
+  (`by_zone`: 4X / 3X / 2X or lower, from the zone stored at signal time). The by-date rows (`by_date`) are
+  blanked server-side until the horizon is reportable. The page shows excess vs SPY and vs the same-day
+  universe, never raw win rates or an "average return" headline. Any new number on it needs that gate.
+- **Rings on the chart** mark logged signals (`ringBarIndexes`): a signal sits on the first W-FRI or month-end
+  bar dated on or after `signal_date`. They draw with the "A+ Dots" toggle. `summarize_ledger` now sends every
+  signal in `signals` (the old `recent` list is gone), so the payload grows by one row per signal.
+- Tests for the tab run its pure HTML builders in Node on fixture data (`tests/test_record_tab.py`, skipped
+  without Node); no browser test is in CI, so open `#record` by hand after changing the layout.
+- **"Still A+ a week later" flag.** `signal_days.csv` now has an `aplus` column (every ticker that met the A+ rule that
+  day, cooldown-blocked ones included; `none` = nobody, blank = recorded before the column existed). The outcomes file has
+  `aplus5`, written once by `fill_week_flags` from the day row 5 trading days after the signal (`yes` / `no` / `n/a`). The
+  fact row is never touched. Both columns sit at the END of their files and are listed in `ledger_verify.ADDED_LATER`, so a
+  file committed without them accepts them once; any other added or moved column is still tampering. `compute_day_hash`
+  only adds `aplus` when it is non-empty, so older day rows hash exactly as before. The page compares day one, still-A+ and
+  dropped-out groups from the day-one entry, which is a rough comparison (the confirmed group includes the week it had to
+  survive); a real wait-a-week rule would need its own later entry price.

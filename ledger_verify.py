@@ -53,8 +53,16 @@ OUTCOME_COLUMNS = (
     ["signal_date", "ticker"]
     + [f"{k}{h}" for h in HORIZONS for k in ("r", "spy", "univ")]
     + ["mae90", "status"]
+    + ["aplus5"]  # added later, at the end: was the stock still A+ 5 trading days after the signal? (yes / no / n/a)
 )
 DAYS_COLUMNS = ["signal_date", "run_utc", "rule_version", "n_universe", "n_picks", "universe", "day_hash", "note"]
+DAYS_COLUMNS += ["aplus"]  # added later, at the end: every ticker that met the A+ rule that day ("none" if nobody did)
+
+# Columns that may be appended to the END of a file that was committed without them. Adding any other
+# column, or one anywhere else, is still treated as tampering. A deliberate change to this list is a
+# deliberate change to the record's rules.
+ADDED_LATER = {"ledger": [], "outcomes": ["aplus5"], "days": ["aplus"]}
+WEEK_CHECK_BARS = 5  # trading days after the signal date on which "still A+?" is recorded
 
 LEDGER_FILE = "signal_ledger.csv"
 OUTCOMES_FILE = "signal_outcomes.csv"
@@ -100,6 +108,8 @@ def compute_day_hash(prev_hash: str, row: dict, pick_hashes: Iterable[str]) -> s
     """Chain hash for one checked day. Includes the hashes of that day's picks, sorted."""
     parts = [row.get(c, "") for c in ("signal_date", "rule_version", "n_universe", "n_picks", "universe")]
     parts.append(",".join(sorted(pick_hashes)))
+    if row.get("aplus", ""):  # rows written before this column existed hash exactly as they always did
+        parts.append(row["aplus"])
     return _sha(prev_hash + "\n" + "|".join(str(p) for p in parts))
 
 
@@ -166,6 +176,7 @@ def migrate_v1(header: list[str], rows: list[dict]) -> tuple[list[dict], list[di
         day = {
             "signal_date": d, "run_utc": "", "rule_version": RULE_VERSION, "n_universe": "",
             "n_picks": str(len(picks)), "universe": "",
+            "aplus": " ".join(sorted(p["ticker"] for p in picks)),
             "note": "migrated from the first ledger format; the scored universe was not recorded",
         }
         day["day_hash"] = compute_day_hash(prev, day, [p["row_hash"] for p in picks])
@@ -218,13 +229,16 @@ def verify_append_only(previous_text: str, current_text: str, kind: str) -> list
     if p_head != c_head:
         removed = [c for c in p_head if c not in c_head]
         added = [c for c in c_head if c not in p_head]
+        allowed = ADDED_LATER.get(kind, [])
+        if not removed and added and c_head == p_head + added and all(c in allowed for c in added):
+            added = []  # the columns this file is expected to grow, appended at the end: fine
         if removed:
             problems.append(f"{spec['file']}: columns removed: {removed}")
         if added:
             problems.append(f"{spec['file']}: columns added: {added}")
-        if not removed and not added:
+        if not removed and not added and c_head != p_head and set(c_head) == set(p_head):
             problems.append(f"{spec['file']}: columns reordered")
-        if removed or added:
+        if problems:
             return problems
 
     keys = spec["keys"]
@@ -241,7 +255,7 @@ def verify_append_only(previous_text: str, current_text: str, kind: str) -> list
         if crow is None:
             problems.append(f"{spec['file']}: row removed: {label}")
             continue
-        for col in p_head:
+        for col in c_head:
             p, c = prow.get(col, ""), crow.get(col, "")
             if p == c or col in spec["mutable"]:
                 continue

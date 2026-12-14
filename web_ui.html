@@ -862,10 +862,6 @@ tbody tr.row-item.active td { background: var(--raised); }
 }
 .wiki-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; white-space: normal; height: auto; }
 .wiki-tbl tr:last-child td { border-bottom: none; }
-.wiki-ledger-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
-@media (max-width: 620px) { .wiki-ledger-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.wiki-ledger-tkr { color: var(--z3); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: none; padding: 0; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
-.wiki-ledger-tkr:hover { color: var(--z4); }
 
 .foot {
   margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border);
@@ -940,6 +936,38 @@ tbody tr.row-item.active td { background: var(--raised); }
   .card-table tbody tr.row-item.active { background: var(--raised); }
 }
 
+/* A+ Signal Record tab */
+.rec-wrap { display: flex; flex-direction: column; gap: 14px; }
+.rec-wrap h2 { font-size: 18px; letter-spacing: -0.01em; margin: 0; }
+.rec-wrap h3 { font-size: 11px; font-weight: 600; color: var(--fg-3); letter-spacing: 0.07em; text-transform: uppercase; margin: 0 0 4px; }
+.rec-banner { border-color: rgba(0, 255, 102, 0.30); }
+.rec-banner p { margin: 0 0 6px; font-size: 13px; line-height: 20px; color: var(--fg-2); }
+.rec-banner p strong { color: var(--fg); }
+.rec-hz-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 980px) { .rec-hz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .rec-hz-grid { grid-template-columns: 1fr; } }
+.rec-hz { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rec-hz .big { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.rec-hz .line { font-size: 11.5px; color: var(--fg-2); display: flex; justify-content: space-between; gap: 8px; }
+.rec-hz .line b { color: var(--fg); font-weight: 600; }
+.rec-hz .bar-fill { background: var(--z3); }
+.rec-sub { font-size: 11.5px; line-height: 17px; color: var(--fg-3); margin: 6px 0 0; }
+.rec-tbl td, .rec-tbl th { white-space: normal; }
+.rec-tbl tbody td { height: auto; padding-top: 8px; padding-bottom: 8px; }
+.rec-tbl .sub { display: block; font-size: 10.5px; color: var(--fg-3); }
+.rec-tbl .th-btn { all: unset; cursor: pointer; text-transform: inherit; letter-spacing: inherit; }
+.rec-tbl .th-btn:focus-visible { outline: 2px solid var(--z3); outline-offset: 2px; }
+.rec-tkr { color: var(--z3); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: none; padding: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.rec-hash { font-family: 'JetBrains Mono', monospace; font-size: 11px; word-break: break-all; color: var(--fg-2); }
+.rec-code { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; white-space: pre-wrap; color: var(--fg-2); margin: 6px 0; }
+@media (max-width: 820px) {
+  .rec-tbl thead { display: none; }
+  .rec-tbl tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 11px 4px; border-bottom: 1px solid var(--border); }
+  .rec-tbl tbody td { display: block; padding: 0; border: none; text-align: left; }
+  .rec-tbl tbody td.cell-main { grid-column: 1 / -1; }
+  .rec-tbl td[data-label]::before { content: attr(data-label); display: block; font-family: 'Inter', sans-serif; font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); margin-bottom: 2px; }
+}
+
 /* Wiki on phones: horizontal topic chips, fixed-height search */
 .wiki-side > * { flex-shrink: 0; }
 #wikiSearch { min-height: 32px; }
@@ -990,6 +1018,9 @@ tbody tr.row-item.active td { background: var(--raised); }
       <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-stocks" data-tab="stocks">
         <span>Stocks</span><span class="tab-k mono">2</span>
       </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-record" data-tab="record">
+        <span>A+ Record</span><span class="tab-k mono">3</span>
+      </button>
     </nav>
 
     <div class="top-right">
@@ -1036,7 +1067,7 @@ tbody tr.row-item.active td { background: var(--raised); }
       <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
         <div class="card-title">Top 10 Highest-Conviction Dips <button type="button" class="q-help" data-wiki="conviction" title="Learn about Conviction">?</button></div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="View the live signal ledger in the Wiki"></button>
+          <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="Open the A+ Signal Record tab"></button>
           <button type="button" class="btn-link" id="btnViewAllSetups">Open all in Stocks →</button>
         </div>
       </div>
@@ -1136,7 +1167,7 @@ tbody tr.row-item.active td { background: var(--raised); }
               </div>
               <label class="chk-pill checked" id="lblShowVol"><input id="showVol" type="checkbox" checked /><span>Vol Demand</span></label>
               <label class="chk-pill" id="lblShowFib"><input id="showFib" type="checkbox" /><span>Fib .786–.843</span></label>
-              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where the full A+ rule held: qualified setup (price, volume, pulled back 15%+, profitable and growing), no trap, Conviction ≥ 70 and Selling Exhaustion ≥ 10. Past bars skip the live forward P/E valuation cap, so a few dots may be setups the live screener would have rejected. Research, not advice."><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
+              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where the full A+ rule held: qualified setup (price, volume, pulled back 15%+, profitable and growing), no trap, Conviction ≥ 70 and Selling Exhaustion ≥ 10. Past bars skip the live forward P/E valuation cap, so a few dots may be setups the live screener would have rejected. A hollow ring marks a day the A+ Signal Record actually logged. Research, not advice."><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
             </div>
             <div class="chart-ctrl-grp">
               <span class="mono muted" style="font-size:11px;" id="chartSubMeta"></span>
@@ -1224,10 +1255,15 @@ tbody tr.row-item.active td { background: var(--raised); }
       <div class="trunc-notice mono" id="tableTrunc" style="display:none;"></div>
     </div>
   </section>
+
+  <!-- ======================== TAB 3: A+ SIGNAL RECORD ======================== -->
+  <section class="view" id="view-record" role="tabpanel" aria-labelledby="recordHeading">
+    <div id="recordRoot"><div class="load-status mono" role="status">Loading the A+ Signal Record…</div></div>
+  </section>
   </main>
 
   <footer class="foot">
-    <span>Smart Money v2.2 · Keys: 1/2 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
+    <span>Smart Money v2.2 · Keys: 1/2/3 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
     <span class="foot-legal">Research, not investment advice · <a href="terms.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Disclaimer</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span>
     <span class="mono" id="footMeta"></span>
   </footer>
@@ -1523,6 +1559,7 @@ function monthShortFromIso(iso) {
 function syncHash(tab, tk, push = true) {
   let target = '#pulse';
   if (tab === 'stocks') target = tk ? `#t=${encodeURIComponent(tk)}` : '#stocks';
+  else if (tab === 'record') target = '#record';
   lastAppliedHash = target;
   if (window.location.hash !== target) {
     try {
@@ -1550,6 +1587,12 @@ function applyHashRoute(isInit = false) {
     if (!isInit && lastAppliedHash === '#stocks' && activeTab === 'stocks') return true;
     lastAppliedHash = '#stocks';
     switchTab('stocks', true);
+    return true;
+  }
+  if (normH === '#record') {
+    if (!isInit && lastAppliedHash === '#record' && activeTab === 'record') return true;
+    lastAppliedHash = '#record';
+    switchTab('record', true);
     return true;
   }
   if (normH === '#pulse' || rawH === '') {
@@ -1668,6 +1711,7 @@ async function bootstrap() {
   renderMarketPulse();
   renderMacroBearBanner();
   renderLedgerPill();
+  renderRecordTab();
   renderTop10Setups();
   applyStocksFilter();
 
@@ -1683,6 +1727,7 @@ function switchTab(tab, fromHash = false, skipLoad = false) {
   document.querySelectorAll('.tab-btn').forEach(b => { b.classList.toggle('active', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
   if (!fromHash) syncHash(tab, tab === 'stocks' ? (stocksMode === 'table' ? null : selectedTicker) : null, true);
+  if (tab === 'record') renderRecordTab();
   if (!skipLoad && tab === 'stocks' && stocksMode === 'chart' && selectedTicker && (!lastChartData || lastChartData.ticker !== selectedTicker)) {
     loadTicker(selectedTicker);
   } else if (tab === 'stocks' && stocksMode === 'chart') {
@@ -2031,13 +2076,262 @@ function renderPulseSectors() {
   });
 }
 
+/* ==================== TAB 3: A+ SIGNAL RECORD ==================== */
+// Pure builders (no DOM access) so tests can run them in Node: recordTabHtml(), ringBarIndexes().
+const REC_HORIZONS = [[30, '1 month'], [90, '3 months'], [180, '6 months'], [365, '12 months']];
+const REC_ZONE_RANK = { '4X': 3, '3X': 2, '2X_or_lower': 1, unknown: 0 };
+let recordSort = { k: 'signal_date', dir: -1 };
+
+function recRepoUrl(u) {
+  return /^https:\/\/github\.com\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(String(u || '')) ? String(u) : '';
+}
+const recExcess = (a, b) => (isNum(a) && isNum(b)) ? Number(a) - Number(b) : null;
+const recRet = v => isNum(v) ? `<span class="${Number(v) >= 0 ? 'c-good' : 'c-bad'}">${fmtPct(v, true, 1)}</span>` : '<span class="muted">—</span>';
+
+function recHorizonCard(lg, h, label) {
+  const minN = lg.min_report_n || 30, minD = lg.min_report_dates || 10;
+  const n = lg[`n_${h}d`] || 0, dates = lg[`dates_${h}d`] || 0;
+  if (!lg[`reportable_${h}d`]) {
+    const pct = Math.round(Math.min(1, n / minN, dates / minD) * 100);
+    const first = lg[`first_${h}d_date`];
+    return `<div class="rec-hz">
+      <span class="mini-lbl">${escHtml(label)} after entry</span>
+      <span class="big muted">Too early</span>
+      <div class="bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${escHtml(label)} progress"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="line"><span>Signals matured</span><b class="mono">${n} of ${minN}</b></div>
+      <div class="line"><span>Different dates</span><b class="mono">${dates} of ${minD}</b></div>
+      <div class="rec-sub" style="margin:0;">${n === 0 && first ? `Earliest possible first result: ${escHtml(first)}. ` : ''}Nothing is shown until both numbers are reached.</div>
+    </div>`;
+  }
+  const univOk = (lg[`n_univ_${h}d`] || 0) >= minN;
+  const pctDates = v => isNum(v) ? `${Number(v).toFixed(0)}%` : '—';
+  return `<div class="rec-hz">
+    <span class="mini-lbl">${escHtml(label)} after entry</span>
+    <span class="big ${Number(lg[`med_excess_${h}d`]) >= 0 ? 'c-good' : 'c-bad'}">${fmtPct(lg[`med_excess_${h}d`], true, 1)}</span>
+    <div class="rec-sub" style="margin:0;">Median excess vs SPY, after a ${isNum(lg.cost_pp) ? lg.cost_pp : 0.2}-point cost</div>
+    <div class="line"><span>Median vs same-day universe</span><b class="mono">${univOk ? fmtPct(lg[`med_excess_univ_${h}d`], true, 1) : 'building'}</b></div>
+    <div class="line"><span>Dates that beat SPY</span><b class="mono">${pctDates(lg[`dates_beat_spy_pct_${h}d`])}</b></div>
+    <div class="line"><span>Dates that beat universe</span><b class="mono">${univOk ? pctDates(lg[`dates_beat_univ_pct_${h}d`]) : 'building'}</b></div>
+    <div class="line"><span>Without the 3 best signals</span><b class="mono">${fmtPct(lg[`med_excess_ex_top3_${h}d`], true, 1)}</b></div>
+    <div class="line"><span>Signals · dates</span><b class="mono">${n} · ${dates}</b></div>
+  </div>`;
+}
+
+function recGroupTable(lg, zones, firstLabel, id) {
+  const minN = lg.min_report_n || 30, minD = lg.min_report_dates || 10;
+  const cell = (z, h) => {
+    const n = z[`n_${h}d`] || 0, dates = z[`dates_${h}d`] || 0;
+    if (z[`reportable_${h}d`]) {
+      const uOk = (z[`n_univ_${h}d`] || 0) >= minN && isNum(z[`med_excess_univ_${h}d`]);
+      return `${recRet(z[`med_excess_${h}d`])} <span class="sub">vs SPY · ${n} signals, ${dates} dates${uOk ? ` · ${fmtPct(z[`med_excess_univ_${h}d`], true, 1)} vs universe` : ''}</span>`;
+    }
+    return n > 0 ? `<span class="muted">Too early</span><span class="sub">${n} of ${minN} signals · ${dates} of ${minD} dates</span>` : '<span class="muted">—</span>';
+  };
+  return `<div class="tbl-wrap"><table class="rec-tbl" id="${id}">
+    <thead><tr><th>${escHtml(firstLabel)}</th><th class="num">Logged</th>${REC_HORIZONS.map(([, l]) => `<th>${escHtml(l)}</th>`).join('')}</tr></thead>
+    <tbody>${zones.map(z => `<tr>
+      <td class="cell-main" data-label="${escHtml(firstLabel)}"><strong>${escHtml(z.label)}</strong></td>
+      <td class="num mono" data-label="Logged">${z.n_logged || 0}</td>
+      ${REC_HORIZONS.map(([h, l]) => `<td data-label="${escHtml(l)}">${cell(z, h)}</td>`).join('')}
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+const recZoneTable = lg => recGroupTable(lg, Array.isArray(lg.by_zone) ? lg.by_zone : [], 'Zone when logged', 'recZoneTable');
+
+function recConfirmCard(lg) {
+  const c = lg.confirm;
+  if (!c || !Array.isArray(c.groups)) return '';
+  const minN = lg.min_report_n || 30, minD = lg.min_report_dates || 10;
+  return `<div class="card">
+    <div class="card-head"><span class="card-title">Day one vs still A+ a week later</span><span class="card-meta mono">does waiting a week help?</span></div>
+    <p class="rec-sub" style="margin:0 0 8px;">Every signal is logged on day one. Five trading days later the job also records whether the stock was <strong>still A+</strong>. So far: ${c.n_yes || 0} still A+, ${c.n_no || 0} dropped out, ${c.n_pending || 0} waiting for that day${c.n_unknown ? `, ${c.n_unknown} not checkable` : ''}. Each group needs its own ${minN} signals from ${minD} dates before a result is shown.</p>
+    ${recGroupTable(lg, c.groups, 'Group', 'recConfirmTable')}
+    <p class="rec-sub">Caution: all three rows are measured from the day-one entry, so the "still A+" row includes the week it had to survive. That makes it a rough comparison, not a rule you could have traded. A true wait-a-week rule would enter a week later.</p>
+  </div>`;
+}
+
+function recByDateTable(lg) {
+  const rows = Array.isArray(lg.by_date) ? lg.by_date : [];
+  const shown = REC_HORIZONS.filter(([h]) => lg[`reportable_${h}d`]);
+  if (!shown.length) {
+    return '<p class="rec-sub">The by-date view appears together with the scorecard, once a time horizon has enough signals from enough different dates.</p>';
+  }
+  return `<div class="tbl-wrap"><table class="rec-tbl" id="recDateTable">
+    <thead><tr><th>Signal date</th><th class="num">Signals</th>${shown.map(([, l]) => `<th>${escHtml(l)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>
+      <td class="cell-main mono" data-label="Signal date">${escHtml(r.signal_date)}</td>
+      <td class="num mono" data-label="Signals">${r.n}</td>
+      ${shown.map(([h, l]) => `<td data-label="${escHtml(l)}">${isNum(r[`ex_spy_${h}d`])
+        ? `${recRet(r[`ex_spy_${h}d`])}<span class="sub">vs SPY${isNum(r[`ex_univ_${h}d`]) ? ` · ${fmtPct(r[`ex_univ_${h}d`], true, 1)} vs universe` : ''} · ${r[`n_${h}d`]} matured</span>`
+        : '<span class="muted">not matured</span>'}</td>`).join('')}
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+function recSortedSignals(signals, sort) {
+  const val = (r) => {
+    switch (sort.k) {
+      case 'ticker': return r.ticker;
+      case 'zone': return REC_ZONE_RANK[r.zone_group] ?? 0;
+      case 'conviction': return isNum(r.conviction) ? Number(r.conviction) : null;
+      case 'since_entry': return isNum(r.since_entry) ? Number(r.since_entry) : null;
+      case 'excess': return recExcess(r.since_entry, r.spy_since_entry);
+      case 'status': return r.status;
+      default: return r.signal_date;
+    }
+  };
+  return [...signals].sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x === null && y === null) return 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    const c = x < y ? -1 : (x > y ? 1 : 0);
+    return (c * sort.dir) || (a.ticker < b.ticker ? -1 : 1);
+  });
+}
+
+function recSignalsTable(lg, sort) {
+  const rows = recSortedSignals(Array.isArray(lg.signals) ? lg.signals : [], sort);
+  const th = (k, label, cls = '') => {
+    const on = sort.k === k;
+    return `<th class="${cls}${on ? ' sorted' : ''}" aria-sort="${on ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="th-btn" data-rec-sort="${k}">${label}${on ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
+  };
+  const hzCell = (r, h, l) => isNum(r[`r${h}`])
+    ? `${recRet(r[`r${h}`])}<span class="sub">SPY ${fmtPct(r[`spy${h}`], true, 1)}</span>`
+    : '<span class="muted">—</span>';
+  return `<div class="tbl-wrap"><table class="rec-tbl" id="recSignalsTable">
+    <thead><tr>${th('signal_date', 'Signal date')}${th('ticker', 'Ticker')}${th('zone', 'Zone')}${th('conviction', 'Conv', 'num')}<th>Entry (next open)</th>${th('since_entry', 'Since entry', 'num')}${th('excess', 'vs SPY', 'num')}${REC_HORIZONS.map(([, l]) => `<th>${escHtml(l)}</th>`).join('')}<th>Still A+ a week later</th>${th('status', 'Status')}</tr></thead>
+    <tbody>${rows.map(r => {
+      const ex = recExcess(r.since_entry, r.spy_since_entry);
+      return `<tr>
+        <td data-label="Signal date" class="mono">${escHtml(r.signal_date)}</td>
+        <td data-label="Ticker" class="cell-main"><button type="button" class="rec-tkr" data-rec-jump="${escHtml(r.ticker)}">${escHtml(r.ticker)}</button></td>
+        <td data-label="Zone" style="color:${ZONE_COLOR[r.dca_zone] || 'var(--fg-2)'};">${escHtml(r.dca_zone || '—')}</td>
+        <td data-label="Conviction" class="num mono">${isNum(r.conviction) ? r.conviction : '—'}</td>
+        <td data-label="Entry (next open)" class="mono">${r.entry_date && isNum(r.entry_open) ? `${escHtml(r.entry_date)}<span class="sub">${fmtPrice(r.entry_open)}</span>` : '<span class="muted">waiting for next open</span>'}</td>
+        <td data-label="Since entry" class="num mono">${recRet(r.since_entry)}<span class="sub">${isNum(r.spy_since_entry) ? `SPY ${fmtPct(r.spy_since_entry, true, 1)}` : ''}</span></td>
+        <td data-label="vs SPY" class="num mono">${recRet(ex)}</td>
+        ${REC_HORIZONS.map(([h, l]) => `<td data-label="${escHtml(l)}" class="mono">${hzCell(r, h, l)}</td>`).join('')}
+        <td data-label="Still A+ a week later" class="muted">${r.aplus5 === 'yes' ? 'Yes' : (r.aplus5 === 'no' ? 'No' : (r.aplus5 === 'n/a' ? 'n/a' : 'not yet'))}</td>
+        <td data-label="Status" class="muted">${escHtml(r.status || 'open')}</td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function recVerifyHtml(lg) {
+  const repo = recRepoUrl(lg.repo_url);
+  const file = (name, what) => repo
+    ? `<li><a href="${repo}/blob/main/data/${name}" target="_blank" rel="noopener noreferrer"><code>${name}</code></a> ${what} · <a href="${repo}/commits/main/data/${name}" target="_blank" rel="noopener noreferrer">full history</a></li>`
+    : `<li><code>${name}</code> ${what}</li>`;
+  const missed = Array.isArray(lg.days_missed) ? lg.days_missed : [];
+  return `<div class="card">
+    <div class="card-head"><span class="card-title">Check it yourself</span></div>
+    <p class="rec-sub" style="margin-top:0;">The record is three plain CSV files in a public repository. The nightly job only adds to them, and the build refuses any change to something already written. Every commit is a public timestamp.</p>
+    <ul class="rec-sub" style="padding-left:18px;">
+      ${file('signal_ledger.csv', 'what was signalled, and the next-day entry')}
+      ${file('signal_outcomes.csv', 'results, each filled once when its time horizon matures')}
+      ${file('signal_days.csv', 'every day the job ran, including days with no signal')}
+    </ul>
+    <p class="rec-sub">Latest signal hash: <span class="rec-hash">${escHtml(lg.latest_row_hash || '—')}</span><br/>Latest day hash: <span class="rec-hash">${escHtml(lg.latest_day_hash || '—')}</span></p>
+    ${repo ? `<span class="rec-code">git clone ${repo}.git\ncd smart-money\npython ledger_verify.py --history</span>` : ''}
+    <p class="rec-sub">That command re-checks both hash chains and every commit in the history, and exits with an error if any row or result was changed or removed.</p>
+    <p class="rec-sub"><strong>Days checked:</strong> ${lg.days_checked || 0}${lg.since ? ` since ${escHtml(lg.since)}` : ''}. <strong>Missed days:</strong> ${missed.length ? escHtml(missed.join(', ')) : 'none'}. A missed day is listed and never filled in afterwards.</p>
+  </div>`;
+}
+
+function recordTabHtml(lg, sort) {
+  const banner = `<div class="card rec-banner">
+    <h2 id="recordHeading">A+ Signal Record</h2>
+    <p>A live, public record of every A+ signal, logged automatically <strong>before its outcome is known</strong>. <strong>Research, not advice.</strong> Past signals don't predict future results.</p>
+    <p>In our 2015–2026 backtest, A+ setups did not beat random stocks bought on the same days. This record tests it live.</p>
+  </div>`;
+  if (!lg) {
+    return `<div class="rec-wrap">${banner}<div class="card"><p class="rec-sub" style="margin:0;">The record is not available in this build.</p></div></div>`;
+  }
+  const total = lg.total_logged || 0;
+  const status = `<div class="info-note mono" style="margin:0;">${total > 0
+    ? `Logging live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · <strong style="color:var(--fg);">${total}</strong> signals logged · ${lg.open_count || 0} open · ${lg.matured_count || 0} matured${lg.delisted_count ? ` · ${lg.delisted_count} delisted` : ''} · ${lg.days_checked || 0} days checked`
+    : `No A+ signals logged yet · ${lg.days_checked || 0} days checked${lg.last_checked ? ` (last: ${escHtml(lg.last_checked)})` : ''}`}</div>`;
+  const earlyNote = total > 0 && !REC_HORIZONS.some(([h]) => lg[`reportable_${h}d`])
+    ? `<p class="rec-sub">It will take a while. Results come in after ${lg.min_report_n || 30} signals from ${lg.min_report_dates || 10} different dates have run their full time horizon, because signals on the same day share one market move. Until then the numbers stay hidden instead of showing a lucky or unlucky start.</p>` : '';
+  const firstNote = lg.since && lg.since <= '2026-12-11'
+    ? '<p class="rec-sub">The first signals (11 Dec 2026) were logged in an earlier file format, so they have no same-day universe comparison. They still count against SPY.</p>' : '';
+  const signals = Array.isArray(lg.signals) ? lg.signals : [];
+  return `<div class="rec-wrap">
+    ${banner}
+    ${status}
+    <div class="card">
+      <div class="card-head"><span class="card-title">Scorecard</span><span class="card-meta mono">excess return vs SPY and vs the same-day universe</span></div>
+      <div class="rec-hz-grid">${REC_HORIZONS.map(([h, l]) => recHorizonCard(lg, h, l)).join('')}</div>
+      <p class="rec-sub">Entry is the next trading day's open. Each signal is compared with SPY and with the equal-weighted average of every stock the screener scored that day, over the same dates. Returns are net of a ${isNum(lg.cost_pp) ? lg.cost_pp : 0.2}-point round-trip cost for the signal only. Rule version: ${escHtml(lg.rule_version || '—')}.</p>
+      ${earlyNote}${firstNote}
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">By zone when logged</span><span class="card-meta mono">does a deeper pullback do better?</span></div>
+      <p class="rec-sub" style="margin:0 0 8px;">A+ does not require a 3X or 4X zone, so each signal is logged with the zone it was in. Each zone group needs its own ${lg.min_report_n || 30} signals from ${lg.min_report_dates || 10} dates before a result is shown.</p>
+      ${recZoneTable(lg)}
+    </div>
+    ${recConfirmCard(lg)}
+    <div class="card">
+      <div class="card-head"><span class="card-title">By signal date</span><span class="card-meta mono">each date counts once</span></div>
+      ${recByDateTable(lg)}
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Every signal, losers included</span><span class="card-meta mono">${signals.length} logged</span></div>
+      ${signals.length ? recSignalsTable(lg, sort || recordSort) : '<p class="rec-sub" style="margin:0;">Nothing logged yet.</p>'}
+      <p class="rec-sub">"Since entry" is the latest close against the entry open, recalculated each night. It is shown for context and never feeds the scorecard. Click a ticker to open its chart; logged signals are marked with a ring when <strong>A+ Dots</strong> is on.</p>
+    </div>
+    ${recVerifyHtml(lg)}
+  </div>`;
+}
+
+function renderRecordTab() {
+  const root = document.getElementById('recordRoot');
+  if (!root || !BOOT) return;
+  root.innerHTML = recordTabHtml((BOOT && BOOT.ledger) || null, recordSort);
+  root.querySelectorAll('[data-rec-sort]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.recSort;
+    recordSort = recordSort.k === k ? { k, dir: -recordSort.dir } : { k, dir: (k === 'ticker' || k === 'status') ? 1 : -1 };
+    renderRecordTab();
+    const again = root.querySelector(`[data-rec-sort="${k}"]`);
+    if (again) again.focus();
+  }));
+  root.querySelectorAll('[data-rec-jump]').forEach(b => b.addEventListener('click', () => jumpToTicker(b.dataset.recJump)));
+}
+
+// Logged signals for one ticker, and the chart bar each one falls on. Bars are labelled by their last day
+// (W-FRI / month end), so a signal belongs to the first bar dated on or after its signal_date.
+function loggedSignalsFor(ticker) {
+  const lg = BOOT && BOOT.ledger;
+  if (!lg || !Array.isArray(lg.signals)) return [];
+  const t = String(ticker || '').toUpperCase();
+  return lg.signals.filter(x => x.ticker === t);
+}
+function ringBarIndexes(cs, signals, tf) {
+  const out = new Map();
+  if (!Array.isArray(cs) || !cs.length || !Array.isArray(signals)) return out;
+  const maxGap = tf === 'M' ? 31 : 7;
+  for (const sg of signals) {
+    const sd = sg && sg.signal_date;
+    if (!sd) continue;
+    const i = cs.findIndex(c => c.d >= sd);
+    if (i < 0) continue;
+    if (i === 0 && cs[0].d !== sd) {
+      const gap = (Date.parse(`${cs[0].d}T12:00:00Z`) - Date.parse(`${sd}T12:00:00Z`)) / 86400000;
+      if (!(gap <= maxGap)) continue;
+    }
+    if (!out.has(i)) out.set(i, []);
+    out.get(i).push(sg);
+  }
+  return out;
+}
+
 function renderLedgerPill() {
   const btn = document.getElementById('btnLedgerStatus');
   if (!btn) return;
   const lg = BOOT && BOOT.ledger;
   if (!lg) { btn.style.display = 'none'; return; }
   const total = Number(lg.total_logged || 0);
-  btn.textContent = total > 0 ? `Live Ledger: ${total} tracked` : 'Live Ledger: Ready';
+  btn.textContent = total > 0 ? `A+ Record: ${total} logged` : 'A+ Record: Ready';
   btn.style.display = 'inline-flex';
 }
 
@@ -2756,6 +3050,7 @@ function renderSyncedCharts(d) {
   }
 
   let maD = '', cdlSvg = '', apSvg = '';
+  const ringBars = ringBarIndexes(cs, loggedSignalsFor(d.ticker), d.tf);
   for (let i = 0; i < cs.length; i++) {
     const c = cs[i], cx = xAt(i), col = ZONE_COLOR[c.z] || '#8E9AAF';
     if (c.ma !== null) maD += `${maD === '' ? 'M' : 'L'}${cx.toFixed(1)},${yAt(c.ma).toFixed(1)} `;
@@ -2767,6 +3062,12 @@ function renderSyncedCharts(d) {
     if (showAplus && ss[i] && ss[i].aplus === true) {
       const dotY = Math.min(H - padB - 4, yL + 6);
       apSvg += `<circle cx="${cx.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.2" fill="#00FF66" stroke="#090C12" stroke-width="1"/>`;
+    }
+    // Hollow ring = a signal the A+ Signal Record actually logged on this bar (the dot is the history-score version).
+    if (showAplus && ringBars.has(i)) {
+      const ringY = Math.min(H - padB - 4, yL + 6);
+      const tip = ringBars.get(i).map(sg => `Logged in the A+ Signal Record: ${sg.signal_date}${sg.dca_zone ? ' · ' + sg.dca_zone : ''}`).join('\n');
+      apSvg += `<circle class="rec-ring" data-ring-date="${escHtml(ringBars.get(i)[0].signal_date)}" cx="${cx.toFixed(1)}" cy="${ringY.toFixed(1)}" r="7" fill="none" stroke="#F1F5F9" stroke-width="1.6"><title>${escHtml(tip)}</title></circle>`;
     }
   }
   const tickPos = W < 560 ? [0, Math.floor(cs.length * 0.5), cs.length - 1] : [0, Math.floor(cs.length * 0.25), Math.floor(cs.length * 0.5), Math.floor(cs.length * 0.75), cs.length - 1];
@@ -3541,93 +3842,12 @@ function wirePositionSizer(d) {
 /* ==================== SEARCHABLE 2-PANE WIKI ==================== */
 function renderWikiLedgerCard() {
   const lg = (BOOT && BOOT.ledger) || null;
-  if (!lg || !lg.total_logged) {
-    return `
-      <div class="wiki-card" id="wikiLedgerAnchor">
-        <h4>Live Forward Signal Ledger</h4>
-        <p>Every newly qualified, trap-free <strong>A+ (Conv ≥70, Gated Exh ≥10)</strong> setup is appended automatically to <code>data/signal_ledger.csv</code> (20-trading-day cooldown per ticker) entered at the next trading day's open, with its return (minus a 0.2-point trading cost) and the SPY and same-day-universe returns filled in once, as the 1, 3, 6 and 12 month horizons mature. Each entry is logged before its outcome is known, and delisted stocks stay in the record.</p>
-        <p class="mono muted" style="font-size:11.5px;">Status: Ready — awaiting first logged A+ signal.</p>
-      </div>`;
-  }
-
-  const HZ = ['30', '90', '180', '365'];
-  const hasAnyHorizon = HZ.some(h => (lg[`n_${h}d`] || 0) > 0);
-  const minN = lg.min_report_n || 30;
-  const minDates = lg.min_report_dates || 10;
-  const statusBanner = (lg.matured_count === 0)
-    ? `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · First 30d results mature <strong style="color:var(--z4);">${escHtml(lg.first_30d_date || '—')}</strong></div>`
-    : `<div class="info-note mono" style="margin-top:0; margin-bottom:9px; border-color:rgba(0,255,102,0.30);">Tracking live since <strong style="color:var(--fg);">${escHtml(lg.since || '—')}</strong> · <strong style="color:var(--z4);">${lg.matured_count}</strong> matured · <strong>${lg.open_count}</strong> open</div>`;
-
-  const horizonGrid = hasAnyHorizon ? `
-    <div class="wiki-ledger-grid mono">
-      ${HZ.map(h => {
-        const n = lg[`n_${h}d`] || 0;
-        const dates = lg[`dates_${h}d`] || 0;
-        const ok = !!lg[`reportable_${h}d`];
-        const beat = lg[`beat_spy_${h}d`];
-        const medEx = lg[`med_excess_${h}d`];
-        return `
-        <div class="mini-box">
-          <span class="mini-lbl">${h}d vs SPY</span>
-          <span class="mini-val ${ok ? 'sec-txt' : 'muted'}">${ok && isNum(beat) ? `${Number(beat).toFixed(0)}% beat SPY` : (n > 0 ? 'Too early' : 'Pending')}</span>
-          <span class="mini-sub">${ok && isNum(medEx) ? `Median excess ${fmtPct(medEx, true, 1)} · n=${n}` : `${n}/${minN} matured · ${dates}/${minDates} dates`}</span>
-        </div>`;
-      }).join('')}
-    </div>
-    <p class="mono muted" style="font-size:11px; margin:2px 0 8px;">Results are shown as excess return over SPY on the same dates, and only after ${minN} entries from ${minDates} different signal dates have matured. Entries logged on the same day share one market move.</p>` : '';
-
-  const recent = Array.isArray(lg.recent) ? lg.recent.slice(0, 10) : [];
-  const fmtRetCell = v => isNum(v)
-    ? `<span class="${Number(v) >= 0 ? 'c-good' : 'c-bad'}">${fmtPct(v, true, 1)}</span>`
-    : '<span class="muted">—</span>';
-
-  const recentTbl = recent.length ? `
-    <div class="tbl-wrap" style="margin-top:6px;">
-      <table class="wiki-tbl mono">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Ticker</th>
-            <th class="num" title="Next trading day's open">Entry</th>
-            <th class="num">Conv</th>
-            <th>Zone</th>
-            <th>Bear</th>
-            <th class="num">30d</th>
-            <th class="num">90d</th>
-            <th class="num">180d</th>
-            <th class="num">365d</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${recent.map(r => `
-            <tr>
-              <td class="muted">${escHtml(r.signal_date || '—')}</td>
-              <td><button type="button" class="wiki-ledger-tkr" data-wiki-jump="${escHtml(r.ticker)}">${escHtml(r.ticker)}</button></td>
-              <td class="num">${isNum(r.entry_open) ? fmtPrice(r.entry_open) : '<span class="muted">next open</span>'}</td>
-              <td class="num c-z4" style="font-weight:700;">${r.conviction ?? '—'}</td>
-              <td style="color:${ZONE_COLOR[r.dca_zone] || 'var(--fg-2)'};">${escHtml(r.dca_zone || '—')}</td>
-              <td style="color:${bearColor(r.bear_state)};">${escHtml(r.bear_state || '—')}</td>
-              <td class="num">${fmtRetCell(r.r30)}</td>
-              <td class="num">${fmtRetCell(r.r90)}</td>
-              <td class="num">${fmtRetCell(r.r180)}</td>
-              <td class="num">${fmtRetCell(r.r365)}</td>
-              <td class="muted">${escHtml(r.status || 'open')}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>` : '';
-
+  const n = lg && lg.total_logged ? ` ${lg.total_logged} signal${lg.total_logged === 1 ? '' : 's'} logged so far.` : '';
   return `
     <div class="wiki-card" id="wikiLedgerAnchor">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-        <h4 style="margin:0;">Live Forward Signal Ledger</h4>
-        <span class="mono muted" style="font-size:11px;">Logged: <strong style="color:var(--fg);">${lg.total_logged}</strong> · Open: ${lg.open_count} · Matured: ${lg.matured_count}</span>
-      </div>
-      ${statusBanner}
-      ${horizonGrid}
-      <p style="font-size:11.5px; color:var(--fg-3); margin-bottom:4px;">Recent logged A+ setups (click any ticker to inspect chart):</p>
-      ${recentTbl}
+      <h4>A+ Signal Record</h4>
+      <p>Every full <strong>A+</strong> setup (qualified, trap-free, Conviction ≥70, Selling Exhaustion ≥10) is logged automatically before its outcome is known, entered at the next trading day's open, and compared with SPY and with the same-day universe as each time horizon matures. Research, not advice.${escHtml(n)}</p>
+      <p><button type="button" class="btn-quiet" data-wiki-open-record>Open the A+ Record tab</button></p>
     </div>`;
 }
 
@@ -3789,8 +4009,8 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
   },
   {
     id: 'conviction',
-    title: 'Conviction, Guardrails & Live Ledger',
-    keywords: 'conviction geometric score tier cap trap quality floor falling knife still falling smooth ramp pit live divider fund line daily earnings a+ dots survivorship bias horizon sweet spot live signal ledger forward audit backtest results edge win rate performance disclaimer advice',
+    title: 'Conviction, Guardrails & A+ Signal Record',
+    keywords: 'conviction geometric score tier cap trap quality floor falling knife still falling smooth ramp pit live divider fund line daily earnings a+ dots survivorship bias horizon sweet spot live signal ledger a+ signal record forward audit backtest results edge win rate performance disclaimer advice',
     render: () => {
       const ex = (lastChartData && lastChartData.meta) || UNIVERSE.find(u => u.qualified_setup) || UNIVERSE[0];
       const sc = (lastChartData && lastChartData.scores) || null;
@@ -3801,9 +4021,9 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
       const exCap = (sc && sc.conviction_cap_reason) || (ex && ex.conviction_cap_reason) || 'None';
       const rawGeo = Math.round(Math.pow(Math.max(exFund, 1), 0.55) * Math.pow(Math.max(exTech, 1), 0.45));
       return `
-        <h3>Conviction, Guardrails &amp; Live Signal Ledger</h3>
+        <h3>Conviction, Guardrails &amp; A+ Signal Record</h3>
         <div class="wiki-tldr">
-          <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down, protected by 3 hard guardrails and audited forward in the Live Signal Ledger.<br/>
+          <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down, protected by 3 hard guardrails and audited forward in the A+ Signal Record.<br/>
           <strong>Sweet Spot Horizon:</strong> Scores are built to frame <strong>6–12+ month</strong> research, not short-term trades. They describe a stock's quality and how far it has pulled back; they are <strong>not predictions</strong> (see <em>Backtest Results</em> below).
         </div>
         <div class="wiki-card">
@@ -3818,7 +4038,7 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
           <h4>Score History, PIT | Live Divider &amp; Survivorship Bias Disclosure</h4>
           <p>Score History plots <strong style="color:var(--conv);">Conv</strong>, <strong style="color:var(--fund);">Fund</strong>, <strong style="color:var(--tech);">Tech</strong>, <strong style="color:var(--exh);">Exh</strong>, and optional <strong style="color:var(--rs);">RS/SPY</strong>. Historical bars use strictly causal point-in-time filings (<code>PIT</code>, starting ~2022) with zero lookahead; a dashed vertical <strong>PIT | Live</strong> divider marks the switch to the latest live fundamentals snapshot.<br/>
           <strong>Score History is not a track record.</strong> Historical points use a simplified point-in-time Quality score (annual filings only, no analyst estimates), which differs from the live score, so the line changes method at the divider.<br/>
-          <strong>Survivorship Bias Disclosure:</strong> The stock universe is today's index members. Companies that were acquired, delisted or went bankrupt since 2015 are missing from free Yahoo Finance data, which makes any historical result look better than it was. The <strong>Live Signal Ledger</strong> below avoids this going forward by logging every live A+ setup before its outcome is known.</p>
+          <strong>Survivorship Bias Disclosure:</strong> The stock universe is today's index members. Companies that were acquired, delisted or went bankrupt since 2015 are missing from free Yahoo Finance data, which makes any historical result look better than it was. The <strong>A+ Signal Record</strong> below avoids this going forward by logging every live A+ setup before its outcome is known.</p>
         </div>
         <div class="wiki-card" id="wikiBacktestAnchor">
           <h4>Backtest Results: What the Signals Have and Haven't Shown</h4>
@@ -3941,7 +4161,7 @@ Position-Size Calculator: eff_stop = max(stop_pct, 3.0%) if at_stop else stop_pc
         <p><strong>Market Regime:</strong> Pairs daily Climate (<code>Calm / Chop / Storm</code> + duration), Trend (<code>Bullish / Neutral / Bearish</code> across SPY/QQQ/IWM vs 20w SMA), and % of tracked equities above their 200d &amp; 50d SMAs.<br/>
         <strong>Fear &amp; Volatility:</strong> 5-factor Sentiment Gauge (0–100 with 1W/1M/1Y anchors) alongside live VIX level and 1Y percentile.<br/>
         <strong>11 Sectors (1M / YTD):</strong> Click any sector tile to filter Tab 2 to that sector; shows LEAD/LAG tags, DCA zone, and 200d breadth bar.<br/>
-        <strong>Index DCA Zones &amp; Top 10 Dips:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 highest-conviction clean Qualified Dips (with the clickable <strong>Live Ledger</strong> status pill).</p>
+        <strong>Index DCA Zones &amp; Top 10 Dips:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 highest-conviction clean Qualified Dips (with the clickable <strong>A+ Record</strong> status pill, which opens the A+ Record tab).</p>
       </div>
       <details class="wiki-details">
         <summary>Show exact Market Pulse formulas</summary>
@@ -3955,7 +4175,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
   {
     id: 'glossary',
     title: 'Glossary A–Z',
-    keywords: 'glossary terms definitions 1r sizer 4-year financials a+ dots at stop balance sheet breadth bull div capex cycle dip-gated exhaustion 12/12/12 exit status fund line high dilution live signal ledger new triggers 5d off 1y high pit live qualified dips roic rs/spy swing levels trap cap volume histogram',
+    keywords: 'glossary terms definitions 1r sizer 4-year financials a+ dots at stop balance sheet breadth bull div capex cycle dip-gated exhaustion 12/12/12 exit status fund line high dilution live signal ledger a+ signal record new triggers 5d off 1y high pit live qualified dips roic rs/spy swing levels trap cap volume histogram',
     render: () => `
       <h3>Glossary A–Z</h3>
       <div class="wiki-tldr">
@@ -3975,7 +4195,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
         <div class="gloss-item"><span class="gloss-term">Structure:</span> Descriptive pill inside Swing Levels — <em>Deep Discount Zone</em>, <em>Approaching 50W Resistance</em>, <em>Extended — Above Trend</em>, or <em>Neutral Structure</em>.</div>
         <div class="gloss-item"><span class="gloss-term">Fund Line:</span> Toggleable emerald line on the Score History chart plotting strictly causal point-in-time Quality alongside Conviction and Timing.</div>
         <div class="gloss-item"><span class="gloss-term">High Dilution:</span> Warning badge flagging companies expanding their share count faster than <code>+3.0%/yr</code> (3Y CAGR).</div>
-        <div class="gloss-item"><span class="gloss-term">Live Signal Ledger:</span> Append-only forward record (<code>data/signal_ledger.csv</code>) of every live Qualified A+ setup, logged before its outcome is known and entered at the next trading day's open, with its return, SPY's return and the same-day universe's return over 1, 3, 6 and 12 months filled in once as they mature.</div>
+        <div class="gloss-item"><span class="gloss-term">A+ Signal Record:</span> The A+ Record tab. An append-only forward record (<code>data/signal_ledger.csv</code> and two sibling files) of every live A+ setup, logged before its outcome is known and entered at the next trading day's open, with its return, SPY's return and the same-day universe's return over 1, 3, 6 and 12 months filled in once as they mature, plus a zone-by-zone breakdown. Rings on the chart mark signals that were actually logged.</div>
         <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
         <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage below the highest daily close of the past 52 weeks (split- and dividend-adjusted closes, so it can differ from a broker's intraday 52-week high). The same number is used in the screener, stock pages and sector cards.</div>
         <div class="gloss-item"><span class="gloss-term">PIT | Live:</span> Subtle dashed vertical divider on Score History marking where lagged point-in-time historical filings transition to the latest live fundamentals snapshot.</div>
@@ -4026,6 +4246,7 @@ function renderWiki() {
   document.getElementById('wikiHeading').textContent = cur.title;
   const body = document.getElementById('wikiBody');
   body.innerHTML = cur.render();
+  body.querySelectorAll('[data-wiki-open-record]').forEach(btn => btn.addEventListener('click', () => { closeWiki(); switchTab('record'); }));
   body.querySelectorAll('[data-wiki-jump]').forEach(btn => {
     btn.addEventListener('click', () => {
       const tk = btn.dataset.wikiJump;
@@ -4254,13 +4475,7 @@ document.getElementById('showRsSpy').addEventListener('change', e => {
   document.getElementById('lblShowRsSpy').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderScoreChart(lastChartData);
 });
-document.getElementById('btnLedgerStatus').addEventListener('click', () => {
-  openWiki('conviction');
-  setTimeout(() => {
-    const el = document.getElementById('wikiLedgerAnchor');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 60);
-});
+document.getElementById('btnLedgerStatus').addEventListener('click', () => switchTab('record'));
 window.addEventListener('popstate', () => applyHashRoute(false));
 window.addEventListener('hashchange', () => applyHashRoute(false));
 document.querySelectorAll('#scoreModeSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
@@ -4306,6 +4521,8 @@ document.addEventListener('keydown', e => {
     switchTab('pulse');
   } else if (!typing && e.key === '2') {
     switchTab('stocks');
+  } else if (!typing && e.key === '3') {
+    switchTab('record');
   } else if (!typing && activeTab === 'stocks' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredStocks.length) {
     e.preventDefault();
     const idx = filteredStocks.findIndex(r => r.ticker === selectedTicker);
