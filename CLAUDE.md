@@ -26,7 +26,18 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
   (correlation about 0.5 on the full universe). Don't promise users they match.
 - **One A+ rule.** A+ = qualified setup, no trap, Conviction >= 70, Exhaustion >= 10. It is used by the
   A+ filter, the tier badge (`isFullAplus` in `web_ui.html`), the "New A+" trigger and the signal
-  ledger. A 70+ score that misses the rest shows as "A".
+  ledger. A 70+ score that misses the rest shows as "A". Copies: `dca_engine.is_full_aplus` (Python,
+  also used by the trigger and the per-bar `aplus` flag the chart dots read) and `isFullAplus` (JS).
+  `tests/test_one_aplus_rule.py` pins the numbers. Change the rule in both, never in just one.
+- **Chart A+ dots use a history version of "qualified".** `pit_qualified_daily` rebuilds price > $5,
+  liquidity, 15% pullback and profit/growth from history, but skips the live forward P/E cap (no
+  historical estimates), so a past dot can be a setup the live screener would reject. The tooltip
+  says so. Real data: history Conviction rarely reaches 70 (2 dots in 152k bars), so dots are rare.
+- **"New A+" counts qualification.** A stock already 70+ that becomes qualified today gets the badge:
+  `detect_new_trigger_5d(qual_hist=...)`. The history flag is only used when it also says qualified
+  today, so history-vs-live differences can't fake a badge.
+- **`build_dca_chart_payload` needs `val_df`.** Without it every stock is treated as an ETF
+  (tech-only scores, no A+). Pass it in any script that measures real charts.
 - **RSI with no down moves is 100, not 50.** Use `dca_engine.rsi_from_wilder_avgs` for any new
   pandas RSI. Warm-up bars stay at a neutral 50.
 - **Daily RSI in the Universe list must match the chart.** Use `daily_rsi_matrix`, which drops

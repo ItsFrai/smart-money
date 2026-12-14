@@ -1136,7 +1136,7 @@ tbody tr.row-item.active td { background: var(--raised); }
               </div>
               <label class="chk-pill checked" id="lblShowVol"><input id="showVol" type="checkbox" checked /><span>Vol Demand</span></label>
               <label class="chk-pill" id="lblShowFib"><input id="showFib" type="checkbox" /><span>Fib .786–.843</span></label>
-              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where Conviction ≥ 70 and Selling Exhaustion ≥ 10 (A+ without the live-only qualified-setup check)"><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
+              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where the full A+ rule held: qualified setup (price, volume, pulled back 15%+, profitable and growing), no trap, Conviction ≥ 70 and Selling Exhaustion ≥ 10. Past bars skip the live forward P/E valuation cap, so a few dots may be setups the live screener would have rejected. Research, not advice."><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
             </div>
             <div class="chart-ctrl-grp">
               <span class="mono muted" style="font-size:11px;" id="chartSubMeta"></span>
@@ -2762,8 +2762,9 @@ function renderSyncedCharts(d) {
     const yH = yAt(c.h), yL = yAt(c.l), yO = yAt(c.o), yC = yAt(c.c);
     cdlSvg += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.25" opacity="0.92"/>`;
     cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${col}"/>`;
-    // History has no qualified-setup flag, so dots use the rest of the A+ rule: Conviction >= 70 (traps are already capped at 42) and Exhaustion >= 10.
-    if (showAplus && ss[i] && isNum(ss[i].conv) && Number(ss[i].conv) >= 70 && isNum(ss[i].exh) && Number(ss[i].exh) >= 10) {
+    // Same A+ rule as isFullAplus(): the server computes it per bar (`aplus`) from a point-in-time qualified setup
+    // (forward P/E cap skipped: no historical estimates), the trap flag, Conviction >= 70 and Exhaustion >= 10.
+    if (showAplus && ss[i] && ss[i].aplus === true) {
       const dotY = Math.min(H - padB - 4, yL + 6);
       apSvg += `<circle cx="${cx.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.2" fill="#00FF66" stroke="#090C12" stroke-width="1"/>`;
     }
@@ -3853,7 +3854,7 @@ Live example (${escHtml(exTkr)}): round(${exFund}^0.55 × ${exTech}^0.45) = ${ra
         <strong>50W / 12M SMA (Dashed Line):</strong> Primary structural anchor used to gauge stretch and overhead resistance.<br/>
         <strong>Volume Histogram (Bottom Strip):</strong> Plots real weekly/monthly volume; bars ≥<strong>1.5×</strong> their 20-bar average light up in emerald/cyan to expose institutional absorption spikes (compact volume &amp; spike multiple also appear in the hover readout).<br/>
         <strong>RS/SPY Line (Score History — Weekly / Monthly):</strong> Toggleable causal relative strength vs. S&amp;P 500 (normalized to <code>100</code> at window start, independently scaled to plot height). Automatically turns <strong style="color:var(--rs-up);">solid electric lime</strong> when stabilizing or outperforming SPY (3-bar RS slope ≥ 0 or curling off its 4-bar RS low — improving relative strength during dips) and fades to <strong style="color:var(--rs);">dashed rose</strong> while lagging SPY.<br/>
-        <strong>Vol Demand Shelf &amp; Fib .786–.843:</strong> Cyan volume-weighted institutional demand band and purple unbroken deep-retracement Fib pocket. Toggle <strong>A+ Dots</strong> for past 70+ entries and keep <strong>Log</strong> ON for multi-year views.</p>
+        <strong>Vol Demand Shelf &amp; Fib .786–.843:</strong> Cyan volume-weighted institutional demand band and purple unbroken deep-retracement Fib pocket. Toggle <strong>A+ Dots</strong> for past A+ setups and keep <strong>Log</strong> ON for multi-year views.</p>
       </div>
       <div class="wiki-card">
         <h4>Balanced 12 / 12 / 12 Dip-Gated Exhaustion (0–36)</h4>
@@ -3964,7 +3965,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
       <div class="wiki-card">
         <div class="gloss-item"><span class="gloss-term">Position-Size Calculator (1R):</span> Math-only calculator inside Swing Levels that converts any Account Size, Risk %, stop distance (with a 3.0% volatility-safe floor when At Stop) and regime multiplier into shares and dollars (capped at 100% cash). Not a recommendation.</div>
         <div class="gloss-item"><span class="gloss-term">4-Year Financials:</span> Annual USD Revenue, Net Income, Free Cash Flow, and Net/Op Margin % bar charts extracted from cached filings (ADR-adjusted, hidden on Crypto/ETFs).</div>
-        <div class="gloss-item"><span class="gloss-term">A+ Dots:</span> Neon-emerald dots plotted beneath historical chart candles where Conviction reached 70+ with Selling Exhaustion ≥10 (the Qualified Dip check is live-only, so past dots can include setups the screener would not have qualified).</div>
+        <div class="gloss-item"><span class="gloss-term">A+ Dots:</span> Neon-emerald dots plotted beneath historical chart candles where the full A+ rule held: Qualified Dip, trap-free, Conviction 70+ and Selling Exhaustion ≥10. Past bars cannot apply the live forward P/E valuation cap (no historical estimates), so a few dots may be setups the live screener would have rejected.</div>
         <div class="gloss-item"><span class="gloss-term">At Stop:</span> Shown in Swing Levels when price sits within <code>&lt;1.5%</code> of its structural invalidation stop; prevents artificial 30:1 R:R distortion and activates the 3.0% vol-safe stop floor in the 1R Sizer.</div>
         <div class="gloss-item"><span class="gloss-term">Balance Sheet:</span> Ticker Bar solvency pill — <strong class="c-z4">Net Cash</strong> (cash &gt; debt), <strong class="c-z3">Healthy</strong> (Net Debt/EBITDA ≤3.0×), or <strong class="c-st">High Debt</strong> (&gt;3.5× or negative FCF with material debt).</div>
         <div class="gloss-item"><span class="gloss-term">Breadth:</span> Percentage of tracked equities trading above their 200-day or 50-day simple moving average.</div>
