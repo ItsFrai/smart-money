@@ -90,3 +90,4 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
   only adds `aplus` when it is non-empty, so older day rows hash exactly as before. The page compares day one, still-A+ and
   dropped-out groups from the day-one entry, which is a rough comparison (the confirmed group includes the week it had to
   survive); a real wait-a-week rule would need its own later entry price.
+- **A+ Record tab is hidden (`SHOW_RECORD = false` in `web_ui.html`).** Button, `#record` route, key `3`, the Top-10 status pill, wiki card and chart rings are off; the builders, `BOOT.ledger`, the nightly log and the CI record checks are untouched. Flip to `true` to bring the page back. Don't link to the Record from new copy while it is off.
