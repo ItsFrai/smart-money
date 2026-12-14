@@ -619,6 +619,11 @@ tbody tr.row-item.active td { background: var(--raised); }
 .glance-row { font-size: 12.5px; line-height: 18px; color: var(--fg-2); }
 .glance-warn { color: var(--exh); font-weight: 600; }
 .glance-ok { color: var(--fund); font-weight: 600; }
+.card-sub { font-size: 11.5px; color: var(--fg-3); margin-top: 2px; }
+.more-pills[hidden] { display: none; }
+.more-pills { display: contents; }
+.filter-more { background: transparent; border: 1px dashed var(--border); color: var(--fg-3); border-radius: 999px; padding: 0 10px; height: 26px; font-size: 11.5px; cursor: pointer; }
+.warn-chips { display: flex; gap: 4px; flex-wrap: wrap; }
 .adv-details { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
 .adv-details > summary { cursor: pointer; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-2); list-style: none; }
 .adv-details > summary::-webkit-details-marker { display: none; }
@@ -1037,7 +1042,10 @@ tbody tr.row-item.active td { background: var(--raised); }
     </div>
     <div class="card" style="margin-top:14px;">
       <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
-        <div class="card-title">Top 10 Highest-Conviction Dips <button type="button" class="q-help" data-wiki="conviction" title="Learn about Conviction">?</button></div>
+        <div>
+          <div class="card-title">On sale today <button type="button" class="q-help" data-wiki="playbook" title="How to read this list">?</button></div>
+          <div class="card-sub">Sorted by how far below their usual price. Not ranked picks. Research, not advice.</div>
+        </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="Open the A+ Signal Record tab"></button>
           <button type="button" class="btn-link" id="btnViewAllSetups">Open all in Stocks →</button>
@@ -1049,10 +1057,9 @@ tbody tr.row-item.active td { background: var(--raised); }
             <tr>
               <th>Ticker</th>
               <th class="num">Price &amp; Off 1Y High</th>
-              <th class="num">Fwd P/E</th>
-              <th>DCA Zone &amp; Selling Status</th>
-              <th class="num">Quality</th>
-              <th class="num">Conviction</th>
+              <th>DCA Zone</th>
+              <th class="num">vs own 4Y</th>
+              <th>Watch for</th>
             </tr>
           </thead>
           <tbody id="top10Body"></tbody>
@@ -1076,25 +1083,29 @@ tbody tr.row-item.active td { background: var(--raised); }
       </div>
 
       <div class="pill-bar" id="filterPills" role="group" aria-label="Stock filters">
-        <button type="button" class="filter-pill active" data-f="SETUPS">Qualified Dips</button>
-        <button type="button" class="filter-pill" data-f="TRIG">New Triggers (5d)</button>
-        <button type="button" class="filter-pill" data-f="ALL">All 1,526</button>
-        <button type="button" class="filter-pill" data-f="APLUS">A+ (70+)</button>
-        <button type="button" class="filter-pill" data-f="DEEP">3X–4X</button>
-        <button type="button" class="filter-pill" data-f="EXH">Selling Exhausted</button>
+        <button type="button" class="filter-pill active" data-f="SETUPS">On sale</button>
+        <button type="button" class="filter-pill" data-f="DEEP" title="3X–4X DCA zones">Discount</button>
         <button type="button" class="filter-pill" data-f="WL">★ Watchlist</button>
-        <button type="button" class="filter-pill" data-f="CRYPTO">Crypto</button>
+        <button type="button" class="filter-pill" data-f="ALL">All 1,526</button>
+        <button type="button" class="filter-more" id="btnMoreFilters" aria-expanded="false" aria-controls="moreFilterPills">More ▾</button>
+        <span class="more-pills" id="moreFilterPills" hidden>
+          <button type="button" class="filter-pill" data-f="APLUS">A+ (70+)</button>
+          <button type="button" class="filter-pill" data-f="TRIG">New Triggers (5d)</button>
+          <button type="button" class="filter-pill" data-f="EXH">Selling Exhausted</button>
+        </span>
       </div>
 
       <select id="sectorSel" class="ctrl-select" aria-label="Sector"><option value="ALL">All sectors</option></select>
       <select id="sortSel" class="ctrl-select" aria-label="Sort by">
-        <option value="conviction">Sort: Conviction</option>
+        <option value="discount">Sort: Deepest discount</option>
+        <option value="vs_self_val">Sort: Below own 4Y usual</option>
         <option value="score">Sort: Quality Score</option>
         <option value="tech_score">Sort: Timing Score</option>
         <option value="dca_mult">Sort: DCA Zone</option>
         <option value="exhaustion_score">Sort: Selling Status</option>
         <option value="dd52">Sort: Deepest Off 1Y High</option>
         <option value="ticker">Sort: Ticker A–Z</option>
+        <option value="conviction">Sort: Conviction score</option>
       </select>
 
       <div style="margin-left:auto; display:flex; align-items:center; gap:10px; font-size:12px;" class="mono muted">
@@ -1105,7 +1116,7 @@ tbody tr.row-item.active td { background: var(--raised); }
     </div>
 
     <div class="filter-def-bar" id="filterDefBar">
-      <span><strong style="color:var(--fg-2);">Qualified Dips:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap</span>
+      <span><strong style="color:var(--fg-2);">On sale:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap · deepest discount first</span>
     </div>
 
     <!-- Chart View (Default) -->
@@ -1220,6 +1231,7 @@ tbody tr.row-item.active td { background: var(--raised); }
               <th data-k="ticker">Ticker</th>
               <th class="num" data-k="dd52">Price &amp; Off 1Y High</th>
               <th data-k="dca_mult">DCA Zone</th>
+              <th class="num" data-k="vs_self_val">vs Own 4Y</th>
               <th data-k="exhaustion_score">Selling Status</th>
               <th class="num" data-k="score">Quality</th>
               <th class="num" data-k="tech_score">Timing</th>
@@ -1288,7 +1300,7 @@ let activeTab = 'pulse';
 let stocksMode = 'chart';
 let activeFilter = 'SETUPS';
 let showTraps = false;
-let sortKey = 'conviction';
+let sortKey = 'discount';
 let sortDir = -1;
 let sectorReturnMode = '1m';
 let filteredStocks = [];
@@ -1312,14 +1324,13 @@ let lastAppliedHash = '';
 let bearBannerDismissed = false;
 
 const FILTER_DEFS = {
-  SETUPS: '<strong>Qualified Dips:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap',
+  SETUPS: '<strong>On sale:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap · deepest discount first',
   TRIG: '<strong>New Triggers (5d):</strong> Fresh crossings into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days',
-  ALL: '<strong>All Assets:</strong> Full tracked universe (equities, sector ETFs, and crypto) including traps and non-dips',
+  ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
   APLUS: '<strong>A+ (70+):</strong> Qualified Dips · Trap-free · Conviction ≥70 · Gated Exhaustion ≥10 (excludes Falling Knives)',
-  DEEP: '<strong>3X–4X DCA:</strong> Deepest pullback zones (3X or 4X DCA) across the tracked universe',
+  DEEP: '<strong>Discount:</strong> The deepest pullback zones (3X or 4X DCA) across the tracked universe',
   EXH: '<strong>Selling Exhausted:</strong> Dip-gated Exhaustion ≥20/36 — strongest institutional absorption and relative stabilization',
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
-  CRYPTO: '<strong>Crypto:</strong> Major digital assets scored strictly on technical Location + Exhaustion',
 };
 const RAIL_LIMIT = 180;
 const TABLE_LIMIT = 300;
@@ -1658,7 +1669,8 @@ async function bootstrap() {
   }
 
   STOCKS_BY_TK = new Map((BOOT.stocks || []).map(s => [s.ticker, s]));
-  UNIVERSE = (BOOT.directory || []).map(d => {
+  // Crypto is hidden in the UI (the pipeline still builds it).
+  UNIVERSE = (BOOT.directory || []).filter(d => d.sector !== 'Crypto').map(d => {
     const s = STOCKS_BY_TK.get(d.ticker);
     return s ? Object.assign({}, d, s, {
       dd52: d.dd52 ?? s.off_52wh,
@@ -2314,40 +2326,84 @@ function renderLedgerPill() {
   btn.style.display = 'inline-flex';
 }
 
+/* ==================== ON SALE LIST ==================== */
+// Sorted by how far below usual, never by Conviction: in the backtest, 4X + Conviction 60+ did worse than 4X alone.
+const ZONE_DEPTH = { '4X DCA': 4, '3X DCA': 3, '2X DCA': 2, '1X DCA': 1, 'Light Trim': 0, 'Strong Trim': -1 };
+function zoneDepth(z) { return ZONE_DEPTH[z] ?? -2; }
+// Deepest zone first, then furthest below its own 4-year usual, then furthest off its 1Y high, then ticker.
+function discountCmp(a, b) {
+  const dz = zoneDepth(b.dca_zone) - zoneDepth(a.dca_zone);
+  if (dz) return dz;
+  const num = (v, w) => (isNum(v) ? Number(v) : (isNum(w) ? Number(w) : Infinity));
+  const sa = num(a.vs_self_val), sb = num(b.vs_self_val);
+  if (sa !== sb) return sa < sb ? -1 : 1;
+  const da = num(a.dd52, a.off_52wh), db = num(b.dd52, b.off_52wh);
+  if (da !== db) return da < db ? -1 : 1;
+  return String(a.ticker).localeCompare(String(b.ticker));
+}
+function onSaleRows(universe, n = 10) {
+  return universe
+    .filter(u => u.qualified_setup && !u.cyclical_trap && !u.value_trap && u.sector !== 'Crypto')
+    .sort(discountCmp)
+    .slice(0, n);
+}
+// Up to two plain-words warnings for a row, most serious first.
+function rowWarnChips(s, max = 2) {
+  const out = [];
+  if (s.value_trap) out.push({ t: 'Weak-business flag', tip: s.val_reason || '' });
+  if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: s.cyc_reason || '' });
+  if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3)) out.push({ t: 'Shares diluting', tip: isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast' });
+  if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
+  if (isNum(s.eps_rev_down_30d) && isNum(s.eps_rev_up_30d) && Number(s.eps_rev_down_30d) > Number(s.eps_rev_up_30d)) out.push({ t: 'Estimates cut', tip: `${s.eps_rev_down_30d} analyst cuts vs ${s.eps_rev_up_30d} raises in 30 days` });
+  if (isErSoon(s.earnings)) out.push({ t: 'Earnings soon', tip: `Earnings ${s.earnings.date}` });
+  return out.slice(0, max);
+}
+function warnChipsHtml(s, max = 2) {
+  const c = rowWarnChips(s, max);
+  return c.length ? `<span class="warn-chips">${c.map(x => `<span class="sig-chip mono is-warn" title="${escHtml(x.tip)}">${escHtml(x.t)}</span>`).join('')}</span>` : '<span class="muted">—</span>';
+}
+function vsOwnHtml(v) {
+  if (!isNum(v)) return '<span class="muted">—</span>';
+  const r = Math.round(Math.abs(Number(v)));
+  if (Number(v) <= -1) return `<span class="${Number(v) <= -15 ? 'c-good' : 'sec-txt'}">${r}% below</span>`;
+  if (Number(v) >= 1) return `<span class="${Number(v) > 15 ? 'c-bad' : 'sec-txt'}">${r}% above</span>`;
+  return '<span class="sec-txt">in line</span>';
+}
+
 function renderTop10Setups() {
   const body = document.getElementById('top10Body');
   if (!body) return;
-  const top10 = UNIVERSE
-    .filter(u => u.qualified_setup && !u.cyclical_trap && !u.value_trap)
-    .sort((a, b) => (b.conviction ?? -1) - (a.conviction ?? -1) || (b.score ?? -1) - (a.score ?? -1))
-    .slice(0, 10);
+  const rows = onSaleRows(UNIVERSE, 10);
 
-  if (!top10.length) {
-    body.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--fg-3); padding:22px;">No clean setups available</td></tr>';
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--fg-3); padding:22px;">Nothing on sale right now</td></tr>';
     return;
   }
 
-  body.innerHTML = top10.map(s => {
-    const ex = exhStyle(s.exhaustion_state);
-    const tr = tierOf(s.conviction, false, s);
-    return `<tr class="row-item" data-jump="${escHtml(s.ticker)}">
-      <td class="cell-main"><div class="tkr-cell"><span class="tkr-sym">${escHtml(s.ticker)} ${trigBadgeHtml(s.new_trigger, s.trigger_reason)} ${divBadgeHtml(s.rsi_bull_div)} ${erBadgeHtml(s.earnings)}</span><span class="tkr-sub">${escHtml(s.industry || s.sector)}</span></div></td>
+  body.innerHTML = rows.map(s => `<tr class="row-item" data-jump="${escHtml(s.ticker)}">
+      <td class="cell-main"><div class="tkr-cell"><span class="tkr-sym">${escHtml(s.ticker)}</span><span class="tkr-sub">${escHtml(s.short_name || s.industry || s.sector)}</span></div></td>
       <td class="num mono" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
-      <td class="num mono" data-label="Fwd P/E">${fmtNum(s.fwd_pe, 'x')}</td>
-      <td class="cell-wide" data-label="Zone &amp; selling">${zonePillHtml(s.dca_zone)} <span class="mono ${ex.cls}" style="font-size:11px; margin-left:6px;">${ex.short} ${s.exhaustion_score ?? 0}/36</span></td>
-      <td class="num mono sec-txt" data-label="Quality">${s.score ?? '—'}</td>
-      <td class="num mono" data-label="Conviction"><span class="tier-badge" style="color:${tr.col}; margin-right:6px;">${tr.grade}</span><strong style="color:${tr.col};">${s.conviction ?? '—'}</strong></td>
-    </tr>`;
-  }).join('');
+      <td data-label="Zone">${zonePillHtml(s.dca_zone)}</td>
+      <td class="num mono" data-label="vs own 4Y">${vsOwnHtml(s.vs_self_val)}</td>
+      <td data-label="Watch for">${warnChipsHtml(s)}</td>
+    </tr>`).join('');
 
   body.querySelectorAll('tr[data-jump]').forEach(tr => tr.addEventListener('click', () => jumpToTicker(tr.dataset.jump)));
 }
 
 /* ==================== TAB 2: STOCKS FILTERING, RAIL & TABLE ==================== */
+function setMoreFilters(open) {
+  const box = document.getElementById('moreFilterPills'), btn = document.getElementById('btnMoreFilters');
+  if (!box || !btn) return;
+  box.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  btn.textContent = open ? 'Fewer ▴' : 'More ▾';
+}
 function syncFilterPills() {
   document.querySelectorAll('#filterPills .filter-pill').forEach(p => {
     p.classList.toggle('active', p.dataset.f === activeFilter);
   });
+  if (['APLUS', 'TRIG', 'EXH'].includes(activeFilter)) setMoreFilters(true);
   updateFilterDefBar();
 }
 
@@ -2390,21 +2446,20 @@ function applyStocksFilter() {
 
   const matchesCore = (u, ignoreTrap) => {
     const isTrap = Boolean(u.cyclical_trap || u.value_trap);
-    if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL' && activeFilter !== 'CRYPTO') return false;
+    if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL') return false;
     if (activeFilter === 'SETUPS' && !u.qualified_setup) return false;
     if (activeFilter === 'TRIG' && !u.new_trigger) return false;
     if (activeFilter === 'APLUS' && !isFullAplus(u)) return false;
     if (activeFilter === 'DEEP' && !['3X DCA', '4X DCA'].includes(u.dca_zone)) return false;
     if (activeFilter === 'EXH' && u.exhaustion_state !== 'Exhausted') return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
-    if (activeFilter === 'CRYPTO' && u.sector !== 'Crypto') return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
     if (q && !`${u.ticker} ${u.short_name} ${u.sector} ${u.industry}`.toLowerCase().includes(q)) return false;
     return true;
   };
 
   const btnTraps = document.getElementById('btnToggleTraps');
-  const hideTrapBtn = ['ALL', 'WL', 'CRYPTO', 'APLUS'].includes(activeFilter);
+  const hideTrapBtn = ['ALL', 'WL', 'APLUS'].includes(activeFilter);
   if (btnTraps) {
     btnTraps.style.display = hideTrapBtn ? 'none' : '';
     if (!hideTrapBtn) {
@@ -2416,6 +2471,7 @@ function applyStocksFilter() {
   filteredStocks = UNIVERSE.filter(u => matchesCore(u, false));
 
   filteredStocks.sort((a, b) => {
+    if (sortKey === 'discount') return discountCmp(a, b) * (sortDir === -1 ? 1 : -1);
     const getV = (r, k) => (k === 'fwd_rev_g_y1' ? (r.fwd_rev_g_y1 ?? r.rev_gr ?? null) : r[k]);
     const va = getV(a, sortKey), vb = getV(b, sortKey);
     if (va === null || va === undefined) return 1;
@@ -2493,7 +2549,7 @@ function renderStocksTable() {
   const trunc = document.getElementById('tableTrunc');
   if (!body) return;
   if (!filteredStocks.length) {
-    body.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:28px; color:var(--fg-3);">No stocks match current filters</td></tr>';
+    body.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:28px; color:var(--fg-3);">No stocks match current filters</td></tr>';
     if (trunc) trunc.style.display = 'none';
     return;
   }
@@ -2515,6 +2571,7 @@ function renderStocksTable() {
       </div></td>
       <td class="num mono" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
       <td data-label="DCA zone">${zonePillHtml(s.dca_zone)}</td>
+      <td class="num mono" data-label="vs own 4Y">${vsOwnHtml(s.vs_self_val)}</td>
       <td data-label="Selling" title="${escHtml(knifeTip)}"><span class="mono ${ex.cls}" style="font-size:12px; font-weight:600;">${ex.short}</span> <span class="mono muted" style="font-size:11px;">${s.exhaustion_score ?? 0}/36</span></td>
       <td class="num mono sec-txt" data-label="Quality">${isNum(s.score) ? s.score : '—'}</td>
       <td class="num mono c-tech" data-label="Timing">${isNum(s.tech_score) ? s.tech_score : '—'}</td>
@@ -2926,7 +2983,7 @@ function renderTickerBar(d) {
     sigChips.push(`<span class="sig-chip mono" title="No upcoming earnings date on file yet. Check the company's investor relations page before acting: an unknown date is not the same as no earnings soon.">Earnings date unknown</span>`);
   }
   if (!m.qualified_setup && m.setup_note) {
-    sigChips.push(`<span class="sig-chip" title="Outside default Qualified Dips filter">${escHtml(m.setup_note)}</span>`);
+    sigChips.push(`<span class="sig-chip" title="Outside the default On sale filter">${escHtml(m.setup_note)}</span>`);
   }
 
   bar.innerHTML = `
@@ -4013,7 +4070,7 @@ Dip-Gate: Exhaustion = round(raw_exh × clip((Loc − 20) / 20, 0, 1)); Timing =
         <p><strong>Market Regime:</strong> Pairs daily Climate (<code>Calm / Chop / Storm</code> + duration), Trend (<code>Bullish / Neutral / Bearish</code> across SPY/QQQ/IWM vs 20w SMA), and % of tracked equities above their 200d &amp; 50d SMAs.<br/>
         <strong>Fear &amp; Volatility:</strong> 5-factor Sentiment Gauge (0–100 with 1W/1M/1Y anchors) alongside live VIX level and 1Y percentile.<br/>
         <strong>11 Sectors (1M / YTD):</strong> Click any sector tile to filter Tab 2 to that sector; shows LEAD/LAG tags, DCA zone, and 200d breadth bar.<br/>
-        <strong>Index DCA Zones &amp; Top 10 Dips:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 highest-conviction clean Qualified Dips (with the clickable <strong>A+ Record</strong> status pill, which opens the A+ Record tab when that tab is switched on).</p>
+        <strong>Index DCA Zones &amp; On sale today:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 clean Qualified Dips that sit furthest below their usual price, with up to two warnings per row. It is sorted by discount depth, not ranked by score.</p>
       </div>
       <details class="wiki-details">
         <summary>Show exact Market Pulse formulas</summary>
@@ -4219,10 +4276,11 @@ document.querySelectorAll('#stocksModeSeg .seg-btn').forEach(b => b.addEventList
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
   activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter(); followFilterSelection();
 }));
+document.getElementById('btnMoreFilters').addEventListener('click', () => setMoreFilters(document.getElementById('moreFilterPills').hidden));
 document.getElementById('sectorSel').addEventListener('change', () => { applyStocksFilter(); followFilterSelection(); });
 document.getElementById('sortSel').addEventListener('change', e => {
   sortKey = e.target.value;
-  sortDir = ['ticker', 'fwd_pe', 'dd52'].includes(sortKey) ? 1 : -1;
+  sortDir = ['ticker', 'fwd_pe', 'dd52', 'vs_self_val'].includes(sortKey) ? 1 : -1;
   syncSortUI();
   applyStocksFilter();
 });
@@ -4263,7 +4321,7 @@ document.getElementById('btnDismissBear').addEventListener('click', () => {
 document.querySelectorAll('#stocksTableView thead th[data-k]').forEach(th => th.addEventListener('click', () => {
   const k = th.dataset.k;
   if (sortKey === k) sortDir *= -1;
-  else { sortKey = k; sortDir = ['ticker', 'dd52'].includes(k) ? 1 : -1; }
+  else { sortKey = k; sortDir = ['ticker', 'dd52', 'vs_self_val'].includes(k) ? 1 : -1; }
   syncSortUI();
   applyStocksFilter();
 }));
