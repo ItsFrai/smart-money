@@ -15,7 +15,7 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
 - `tests/golden/directory.json` pins Universe scores. After an intended scoring change, regenerate it
   with `UPDATE_GOLDEN=1 python -m pytest tests/test_directory_golden.py` and explain the diff in the PR.
 - The pipeline rewrites tracked data files (`data/*.pkl`, `results/screener_data.json`, `docs/index.html`).
-  Don't commit those from a feature branch. Never edit `data/signal_ledger.csv` by hand.
+  Don't commit those from a feature branch. Never edit the A+ record files (`data/signal_ledger.csv`, `signal_outcomes.csv`, `signal_days.csv`) by hand.
 
 ## Scoring gotchas
 - **Two copies of the history (PIT) Fundamental score.** `dca_engine.compute_pit_fund_for_dates`
@@ -41,3 +41,23 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
   FY+1 revenue is shrinking, or sales growth is under 3% (`is_shrinking_eps_trap`).
 - **pandas column names.** Don't name DataFrame columns `lt`, `gt`, `pt` etc. and read them as
   attributes: `df.lt` is the "less than" method, not your column. Use `df["lt"]`.
+
+## A+ Signal Record (ledger v2)
+- **Three files, written only by the nightly job.** `signal_ledger.csv` = facts (hash-chained, entry fields
+  filled once), `signal_outcomes.csv` = results (each horizon cell filled once, then frozen; only `status`
+  moves), `signal_days.csv` = one row per checked day, zero-pick days included. Rules and code: `signal_ledger.py`.
+- **`ledger_verify.py` is stdlib only on purpose** so CI can run it with no `pip install`. It fails the build
+  (`update_site.yml`) and the daily `verify_ledger.yml` (walks all git history) on any removed/changed row or
+  cell, refilled result, removed column, back-dated row or broken hash chain. If you add a column, change
+  `ledger_verify.py` deliberately: a changed header is treated as tampering.
+- **Entry = next trading day's open**, never the signal-day close. Returns use the same adjusted series at
+  calculation time, minus `COST_PP` (0.2) for the pick only. Horizons are 30/90/180/365 calendar days from entry.
+- **Universe benchmark** = equal-weighted average of the tickers listed in `signal_days.csv` for that signal
+  date, same next-open entry. Stopped tickers keep their last price. The 10 signals migrated from the first
+  format (11 Dec 2026) have no stored universe, so their universe cells are `n/a`.
+- **Bump `RULE_VERSION`** (in `ledger_verify.py`) whenever the A+ rule or scoring changes. Old rows are never re-scored.
+- **`n/a` in a result cell** means settled but not computable (price history gone, no usable open, universe not
+  recorded). It is never refilled and is ignored by the stats.
+- **Missed days** (no `signal_days` row for a trading day) are listed, never back-filled.
+- Tests for this use synthetic data only: `test_signal_ledger.py`, `test_ledger_append_only.py`,
+  `test_ledger_summary.py`, `test_ledger_nightly.py`.

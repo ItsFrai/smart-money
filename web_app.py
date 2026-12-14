@@ -455,7 +455,7 @@ def make_handler(state: AppState, local_only: bool = True):
                         "universe": state.screener_payload.get("universe", {}),
                         "stocks": state.screener_payload.get("stocks", []),
                         "directory": state.directory,
-                        "ledger": summarize_ledger(),
+                        "ledger": summarize_ledger(prices=(state.s_open, state.s_close, state.benchmarks)),
                         "watchlist": state.load_watchlist(),
                         "refresh": dict(state.refresh_state),
                         "market_holidays": holiday_list([datetime.now().year - 1, datetime.now().year, datetime.now().year + 1]),

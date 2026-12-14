@@ -1,15 +1,25 @@
 r"""
-Zero-Survivorship Live Forward Signal Ledger (`data/signal_ledger.csv`).
+The A+ Signal Record (ledger v2): a public, tamper-evident, forward-only log of every A+ signal.
 
-Maintains an append-only, idempotent forward audit log of every clean qualified A+ (70+)
-setup produced by the Smart Money Screener + DCA Conviction engine:
-  - Append rule: qualified_setup=True, non-trap (not cyclical_trap, not value_trap),
-    conviction >= 70, exhaustion_score >= 10, and not already logged within the last
-    20 trading days.
-  - Forward update rule: causally backfills r60 / r90 / r180 / r365, spy60 / spy90 /
-    spy180 / spy365, and mae90 from `data/sniper_close.pkl` & `data/benchmarks.pkl`
-    as calendar horizons mature (`status = "closed"` once `r365` fills).
-  - Exports `summarize_ledger()` for `/api/bootstrap` and static `bootstrap.json`.
+Three files under `data/` (all written only by the nightly job; see `ledger_verify.py`):
+  - `signal_ledger.csv`   FACTS. One row per signal: what the screener said at the close of
+                          `signal_date`, a row hash chained to the previous row, and the entry
+                          fields, filled exactly once on the next trading day.
+  - `signal_outcomes.csv` RESULTS. One row per signal. Each horizon (30/90/180/365 calendar days)
+                          is filled exactly once when it matures, then frozen, so a stock that
+                          later vanishes from the price files cannot vanish from the record.
+  - `signal_days.csv`     One row for every day the job ran, including days with zero signals,
+                          with the list of tickers it scored that day.
+
+Rules baked in here (each one has a test):
+  - A+ = qualified setup, no trap, Conviction >= 70, Exhaustion >= 10 (the one A+ rule).
+  - Entry is the NEXT trading day's open, never the close the signal was computed from.
+  - Returns come from the same adjusted price series at calculation time, minus a fixed
+    round-trip cost (COST_PP) that is charged to the picks only, not to SPY or the universe.
+  - Each pick is compared with SPY and with the equal-weighted average of that day's scored
+    universe over the same window (same next-open entry). A ticker that stops trading keeps
+    its last price, so dropped losers cannot flatter the comparison.
+  - At most one entry per ticker per 20 trading days.
 """
 
 from __future__ import annotations
@@ -17,45 +27,47 @@ from __future__ import annotations
 import json
 import math
 import os
+from datetime import datetime, timezone
 from typing import Any
 
 import numpy as np
 import pandas as pd
-from data_store import VALUATIONS_PATH, read_table
 
-from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
-import macro_pulse
+from ledger_verify import (
+    DAYS_COLUMNS,
+    DAYS_FILE,
+    GENESIS_HASH,
+    HORIZONS,
+    LEDGER_COLUMNS,
+    LEDGER_FILE,
+    NA,
+    OUTCOME_COLUMNS,
+    OUTCOMES_FILE,
+    RULE_VERSION,
+    compute_day_hash,
+    compute_row_hash,
+    is_v1_header,
+    migrate_v1,
+    missed_days,
+    parse_csv,
+    rows_to_text,
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 RESULTS_DIR = os.path.join(BASE_DIR, "results")
-LEDGER_PATH = os.path.join(DATA_DIR, "signal_ledger.csv")
-
-LEDGER_COLUMNS = [
-    "entry_date",
-    "ticker",
-    "entry_price",
-    "conviction",
-    "fund_score",
-    "tech_score",
-    "exh_score",
-    "dca_zone",
-    "bear_state",
-    "spy_entry",
-    "r60",
-    "r90",
-    "r180",
-    "r365",
-    "spy60",
-    "spy90",
-    "spy180",
-    "spy365",
-    "mae90",
-    "status",
-]
+LEDGER_PATH = os.path.join(DATA_DIR, LEDGER_FILE)
 
 COOLDOWN_TRADING_DAYS = 20
-HORIZONS = (60, 90, 180, 365)
+COST_PP = 0.2  # round-trip cost in percentage points, taken off every pick's return only
+GIVE_UP_ENTRY_BARS = 5  # no usable open this many bars after the signal: entry is settled as n/a
+DELIST_AFTER_TRADING_DAYS = 10
+
+# A ledger result is only reported once it has this many matured entries from this many
+# different signal dates. Entries logged on the same day share one market move, so 10 entries
+# from one day are closer to 1 observation than to 10 (see review 9, signal backtest).
+MIN_REPORT_N = 30
+MIN_REPORT_DATES = 10
 
 
 def _safe_float(val: Any) -> float | None:
@@ -75,190 +87,476 @@ def _safe_int(val: Any) -> int | None:
     return int(round(f)) if f is not None else None
 
 
+def _num(cell: Any) -> float | None:
+    """A CSV cell as a number; blank and 'n/a' are None."""
+    if cell is None:
+        return None
+    s = str(cell).strip()
+    if not s or s == NA:
+        return None
+    return _safe_float(s)
+
+
+def _fmt(x: float | None, nd: int) -> str:
+    return "" if x is None else f"{x:.{nd}f}"
+
+
 class LedgerReadError(RuntimeError):
-    """The ledger file exists but cannot be read safely. Never treat this as an empty ledger."""
+    """A record file exists but cannot be read safely. Never treat this as an empty record."""
 
 
 class LedgerShrinkError(RuntimeError):
-    """A save would leave fewer rows than the ledger already holds."""
+    """A save would leave fewer rows than the file already holds."""
 
 
-# Columns a readable ledger must already have; later columns may be added as NaN.
-_LEDGER_KEY_COLUMNS = ("entry_date", "ticker")
+# ---------------------------------------------------------------- file I/O
+
+def sibling_paths(ledger_path: str = LEDGER_PATH) -> dict[str, str]:
+    d = os.path.dirname(ledger_path) or "."
+    return {"ledger": ledger_path, "outcomes": os.path.join(d, OUTCOMES_FILE), "days": os.path.join(d, DAYS_FILE)}
 
 
-def _load_ledger_df(path: str = LEDGER_PATH) -> pd.DataFrame:
-    """
-    Load the ledger. A missing or empty file is a new, empty ledger. Any file that exists
-    but cannot be parsed raises LedgerReadError, so a bad line can never be mistaken for
-    "no signals yet" and saved over the real history.
-    """
+def _read_rows(path: str, columns: list[str], keys: tuple[str, ...]) -> list[dict]:
+    """Rows as dicts of exact text. Missing/empty file = empty. Any unreadable file raises."""
     if not os.path.exists(path) or os.path.getsize(path) == 0:
-        return pd.DataFrame(columns=LEDGER_COLUMNS)
+        return []
     try:
-        df = pd.read_csv(path, dtype={"entry_date": str, "ticker": str, "dca_zone": str, "bear_state": str, "status": str})
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read()
+        header, rows = parse_csv(text)
+        if text.count('"') % 2 == 1:
+            raise ValueError("unbalanced quote")
+        for r in rows:
+            if None in r:
+                raise ValueError("row with extra cells")
     except Exception as e:
-        raise LedgerReadError(f"Cannot read signal ledger {path}: {e}. Fix the file by hand; it was not changed.") from e
-    missing = [c for c in _LEDGER_KEY_COLUMNS if c not in df.columns]
+        raise LedgerReadError(f"Cannot read {path}: {e}. Fix the file by hand; it was not changed.") from e
+    missing = [k for k in keys if k not in header]
     if missing:
-        raise LedgerReadError(f"Signal ledger {path} is missing columns {missing}; it was not changed.")
-    for col in LEDGER_COLUMNS:
-        if col not in df.columns:
-            df[col] = np.nan
-    return df[LEDGER_COLUMNS].copy()
+        raise LedgerReadError(f"{path} is missing columns {missing}; it was not changed.")
+    return [{c: r.get(c, "") for c in columns} for r in rows]
 
 
-def _save_ledger_df(df: pd.DataFrame, path: str = LEDGER_PATH, min_rows: int = 0) -> None:
-    """
-    Write the ledger atomically (temp file, then rename), refusing to drop rows.
-    `min_rows` is the row count that was loaded; saving fewer raises LedgerShrinkError.
-    """
-    if len(df) < min_rows:
-        raise LedgerShrinkError(f"Refusing to save signal ledger with {len(df)} rows; it held {min_rows}.")
+def _write_rows(path: str, columns: list[str], rows: list[dict], min_rows: int = 0) -> None:
+    """Write atomically (temp file, then rename), refusing to drop rows."""
+    if len(rows) < min_rows:
+        raise LedgerShrinkError(f"Refusing to save {path} with {len(rows)} rows; it held {min_rows}.")
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    out = df[LEDGER_COLUMNS].copy()
-    if not out.empty:
-        out = out.sort_values(["entry_date", "conviction", "ticker"], ascending=[True, False, True]).reset_index(drop=True)
-    tmp_path = f"{path}.tmp"
-    out.to_csv(tmp_path, index=False)
-    os.replace(tmp_path, path)
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(rows_to_text(columns, rows))
+    os.replace(tmp, path)
 
 
-def _backfill_forward_returns(
-    df: pd.DataFrame,
+def load_record(ledger_path: str = LEDGER_PATH) -> dict[str, Any]:
+    """
+    Load the three files. An old-format ledger (first version of the file) is converted in
+    memory, once; nothing is written until the caller saves.
+    """
+    paths = sibling_paths(ledger_path)
+    migrated = False
+    if os.path.exists(ledger_path) and os.path.getsize(ledger_path) > 0:
+        try:
+            with open(ledger_path, encoding="utf-8", newline="") as f:
+                text = f.read()
+            header, rows = parse_csv(text)
+        except Exception as e:
+            raise LedgerReadError(f"Cannot read {ledger_path}: {e}. Fix the file by hand; it was not changed.") from e
+        if is_v1_header(header):
+            try:
+                ledger, outcomes, days = migrate_v1(header, rows)
+            except ValueError as e:
+                raise LedgerReadError(f"Cannot convert the old ledger: {e}") from e
+            return {"ledger": ledger, "outcomes": outcomes, "days": days, "migrated": True, "paths": paths,
+                    "held": {"ledger": 0, "outcomes": 0, "days": 0}}
+    ledger = _read_rows(paths["ledger"], LEDGER_COLUMNS, ("signal_date", "ticker"))
+    outcomes = _read_rows(paths["outcomes"], OUTCOME_COLUMNS, ("signal_date", "ticker"))
+    days = _read_rows(paths["days"], DAYS_COLUMNS, ("signal_date",))
+    return {"ledger": ledger, "outcomes": outcomes, "days": days, "migrated": migrated, "paths": paths,
+            "held": {"ledger": len(ledger), "outcomes": len(outcomes), "days": len(days)}}
+
+
+def save_record(rec: dict[str, Any]) -> None:
+    p, h = rec["paths"], rec["held"]
+    _write_rows(p["ledger"], LEDGER_COLUMNS, rec["ledger"], h["ledger"])
+    _write_rows(p["outcomes"], OUTCOME_COLUMNS, rec["outcomes"], h["outcomes"])
+    _write_rows(p["days"], DAYS_COLUMNS, rec["days"], h["days"])
+
+
+# ---------------------------------------------------------------- price helpers
+
+def _norm_index(frame: pd.DataFrame | pd.Series) -> pd.DatetimeIndex:
+    idx = pd.to_datetime(frame.index)
+    if idx.tz is not None:
+        idx = idx.tz_localize(None)
+    return idx.normalize()
+
+
+def _aligned(series: pd.Series | None, index: pd.DatetimeIndex, ffill: bool) -> np.ndarray:
+    """A series on `index` as floats (NaN where unknown). `ffill` carries the last value forward."""
+    if series is None or len(series) == 0:
+        return np.full(len(index), np.nan)
+    s = series.copy()
+    s.index = _norm_index(s)
+    s = s[~s.index.duplicated(keep="last")]
+    s = s.reindex(index)
+    if ffill:
+        s = s.ffill()
+    return s.values.astype(float)
+
+
+def _spy_series(benchmarks: Any, field: str) -> pd.Series | None:
+    try:
+        frame = benchmarks[field]
+        return frame["SPY"].dropna() if "SPY" in frame.columns else None
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------- appending a day
+
+def append_day(
+    rec: dict[str, Any],
+    signal_date: str,
+    run_utc: str,
+    picks: list[dict[str, Any]],
+    universe: list[str],
+    bear_state: str,
+    spy_signal_close: float | None,
+    cal_dates: pd.DatetimeIndex,
+) -> list[str]:
+    """
+    Log one checked day (even with zero picks) and its new signals. Idempotent: a date that
+    already has a row is never touched, so a second run on the same data adds nothing.
+    Returns the tickers added.
+    """
+    days, ledger, outcomes = rec["days"], rec["ledger"], rec["outcomes"]
+    if any(d["signal_date"] == signal_date for d in days):
+        return []
+    if days and signal_date < max(d["signal_date"] for d in days):
+        return []  # never back-fill an earlier date
+
+    cal_ns = cal_dates.values.astype("datetime64[ns]")
+    cur_pos = int(np.searchsorted(cal_ns, np.datetime64(pd.Timestamp(signal_date), "ns"), side="right")) - 1
+    last_logged_pos: dict[str, int] = {}
+    for r in ledger:
+        t_prev = r["ticker"].strip().upper()
+        dt_prev = pd.to_datetime(r["signal_date"], errors="coerce")
+        if pd.notna(dt_prev):
+            p_prev = int(np.searchsorted(cal_ns, np.datetime64(dt_prev.normalize(), "ns"), side="right")) - 1
+            if p_prev > last_logged_pos.get(t_prev, -10**9):
+                last_logged_pos[t_prev] = p_prev
+
+    prev_hash = ledger[-1]["row_hash"] if ledger else GENESIS_HASH
+    new_rows: list[dict] = []
+    seen: set[str] = set()
+    for pk in sorted(picks, key=lambda p: (-(p.get("conviction") or 0), str(p["ticker"]))):
+        tkr = str(pk["ticker"]).strip().upper()
+        if tkr in seen:
+            continue
+        prev_pos = last_logged_pos.get(tkr)
+        if prev_pos is not None and 0 <= (cur_pos - prev_pos) <= COOLDOWN_TRADING_DAYS:
+            continue
+        row = {
+            "signal_date": signal_date,
+            "ticker": tkr,
+            "signal_close": _fmt(_safe_float(pk.get("signal_close")), 2),
+            "conviction": str(_safe_int(pk.get("conviction")) if pk.get("conviction") is not None else ""),
+            "fund_score": str(_safe_int(pk.get("fund_score")) if pk.get("fund_score") is not None else ""),
+            "tech_score": str(_safe_int(pk.get("tech_score")) if pk.get("tech_score") is not None else ""),
+            "exh_score": str(_safe_int(pk.get("exh_score")) if pk.get("exh_score") is not None else ""),
+            "dca_zone": str(pk.get("dca_zone") or ""),
+            "bear_state": bear_state,
+            "spy_signal_close": _fmt(spy_signal_close, 2),
+            "rule_version": RULE_VERSION,
+            "entry_date": "", "entry_open": "", "spy_entry_open": "",
+        }
+        row["row_hash"] = compute_row_hash(prev_hash, row)
+        prev_hash = row["row_hash"]
+        new_rows.append(row)
+        seen.add(tkr)
+        last_logged_pos[tkr] = cur_pos
+
+    ledger.extend(new_rows)
+    for r in new_rows:
+        o = {c: "" for c in OUTCOME_COLUMNS}
+        o["signal_date"], o["ticker"], o["status"] = r["signal_date"], r["ticker"], "open"
+        outcomes.append(o)
+
+    day = {
+        "signal_date": signal_date,
+        "run_utc": run_utc,
+        "rule_version": RULE_VERSION,
+        "n_universe": str(len(universe)),
+        "n_picks": str(len(new_rows)),
+        "universe": " ".join(sorted({u.strip().upper() for u in universe})),
+        "note": "",
+    }
+    prev_day = days[-1]["day_hash"] if days else GENESIS_HASH
+    day["day_hash"] = compute_day_hash(prev_day, day, [r["row_hash"] for r in new_rows])
+    days.append(day)
+    return [r["ticker"] for r in new_rows]
+
+
+# ---------------------------------------------------------------- entry fill (once)
+
+def fill_entries(rec: dict[str, Any], s_open: pd.DataFrame, spy_open: pd.Series | None) -> int:
+    """
+    Fill entry_date / entry_open / spy_entry_open for signals whose next trading day has a bar.
+    The entry is the first bar strictly after `signal_date`. Written once, then frozen.
+    A signal with no usable open GIVE_UP_ENTRY_BARS bars later is settled as n/a (kept, not dropped).
+    """
+    if s_open is None or s_open.empty:
+        return 0
+    idx = _norm_index(s_open)
+    ns = idx.values.astype("datetime64[ns]")
+    n = len(ns)
+    spy_al = _aligned(spy_open, idx, ffill=False)
+    changed = 0
+    for r in rec["ledger"]:
+        if r["entry_date"] == "":
+            j = int(np.searchsorted(ns, np.datetime64(pd.Timestamp(r["signal_date"]), "ns"), side="right"))
+            if j >= n:
+                continue  # the next trading day has not happened yet
+            tkr = r["ticker"]
+            px = float(s_open[tkr].values[j]) if tkr in s_open.columns else math.nan
+            if math.isfinite(px) and px > 0:
+                r["entry_date"] = idx[j].strftime("%Y-%m-%d")
+                r["entry_open"] = f"{px:.4f}"
+            elif (n - 1 - j) >= GIVE_UP_ENTRY_BARS:
+                r["entry_date"] = idx[j].strftime("%Y-%m-%d")
+                r["entry_open"] = NA
+            else:
+                continue
+            if math.isfinite(spy_al[j]) and spy_al[j] > 0:
+                r["spy_entry_open"] = f"{spy_al[j]:.4f}"
+            changed += 1
+        elif r["spy_entry_open"] == "":
+            j = int(np.searchsorted(ns, np.datetime64(pd.Timestamp(r["entry_date"]), "ns"), side="left"))
+            if j < n and ns[j] == np.datetime64(pd.Timestamp(r["entry_date"]), "ns") and math.isfinite(spy_al[j]) and spy_al[j] > 0:
+                r["spy_entry_open"] = f"{spy_al[j]:.4f}"
+                changed += 1
+    return changed
+
+
+# ---------------------------------------------------------------- results (once per horizon)
+
+def _universe_excess_inputs(
+    tickers: list[str], s_open: pd.DataFrame, s_close_ff: pd.DataFrame, d0: int, d1: int
+) -> float | None:
+    cols = [t for t in tickers if t in s_open.columns and t in s_close_ff.columns]
+    if not cols:
+        return None
+    p0 = s_open[cols].iloc[d0].values.astype(float)
+    p1 = s_close_ff[cols].iloc[d1].values.astype(float)
+    ok = np.isfinite(p0) & (p0 > 0) & np.isfinite(p1) & (p1 > 0)
+    if not ok.any():
+        return None
+    return float(np.mean((p1[ok] / p0[ok] - 1.0) * 100.0))
+
+
+def backfill_outcomes(
+    rec: dict[str, Any],
+    s_open: pd.DataFrame,
     s_close: pd.DataFrame,
-    spy_series: pd.Series,
+    spy_open: pd.Series | None,
+    spy_close: pd.Series | None,
 ) -> int:
     """
-    Causally backfill matured r60/r90/r180/r365, spy60/90/180/365, mae90, and status.
-    Uses same-series auto_adjust=True entry prices (`p0` at `d0` in `sniper_close.pkl`
-    and `spy_p0` at `d0` in `benchmarks.pkl`, falling back to CSV entry values only if
-    unavailable) to prevent post-entry split/dividend corruption. Marks tickers missing
-    or ended >10 trading days past a target horizon as `status = "delisted"`.
+    Fill each matured horizon exactly once: r{h} (pick, net of COST_PP), spy{h}, univ{h}, mae90.
+    Returns the number of cells written. Existing cells are never touched; only `status` moves.
     """
-    if df.empty or s_close is None or s_close.empty:
+    ledger, outcomes, days = rec["ledger"], rec["outcomes"], rec["days"]
+    if not ledger or s_close is None or s_close.empty:
         return 0
-
-    d_idx = pd.to_datetime(s_close.index)
-    if d_idx.tz is not None:
-        d_idx = d_idx.tz_localize(None)
-    d_idx = d_idx.normalize()
+    s_open = s_open.reindex(s_close.index) if s_open is not None and not s_open.index.equals(s_close.index) else s_open
+    d_idx = _norm_index(s_close)
     d_ns = d_idx.values.astype("datetime64[ns]")
     nd = len(d_ns)
+    spy_o = _aligned(spy_open, d_idx, ffill=False)
+    spy_c = _aligned(spy_close, d_idx, ffill=True)
+    s_close_ff = s_close.ffill()
+    universe_by_day = {d["signal_date"]: d["universe"].split() for d in days if d.get("universe")}
+    out_by_key = {(o["signal_date"], o["ticker"]): o for o in outcomes}
+    cells = 0
 
-    spy_aligned = spy_series.reindex(s_close.index).ffill().values.astype(float) if (spy_series is not None and not spy_series.empty) else np.full(nd, np.nan)
-    updated_rows = 0
-
-    for row_i in range(len(df)):
-        changed = False
-        tkr = str(df.at[row_i, "ticker"]).strip().upper()
-        ent_dt = pd.to_datetime(df.at[row_i, "entry_date"], errors="coerce")
-        csv_ent_px = _safe_float(df.at[row_i, "entry_price"])
-        csv_spy_ent = _safe_float(df.at[row_i, "spy_entry"])
-
-        if pd.isna(ent_dt) or csv_ent_px is None or csv_ent_px <= 0.0:
+    for r in ledger:
+        key = (r["signal_date"], r["ticker"])
+        o = out_by_key.get(key)
+        if o is None:
+            o = {c: "" for c in OUTCOME_COLUMNS}
+            o["signal_date"], o["ticker"], o["status"] = key[0], key[1], "open"
+            outcomes.append(o)
+            out_by_key[key] = o
+        ent_open_stored = _num(r["entry_open"])
+        if not r["entry_date"] or r["entry_open"] == NA:
             continue
-
-        ent_ns = np.datetime64(ent_dt.normalize(), "ns")
-        d0 = int(np.searchsorted(d_ns, ent_ns, side="right")) - 1
-        if d0 < 0 or d0 >= nd:
+        ent_ns = np.datetime64(pd.Timestamp(r["entry_date"]), "ns")
+        d0 = int(np.searchsorted(d_ns, ent_ns, side="left"))
+        if d0 >= nd or d_ns[d0] != ent_ns:
             continue
-
+        tkr = r["ticker"]
         has_tkr = tkr in s_close.columns
-        px_col = s_close[tkr].values.astype(float) if has_tkr else None
-
-        # Same-series auto_adjust=True entry baselines (immune to future splits/dividends)
-        p0 = csv_ent_px
+        px_close = s_close[tkr].values.astype(float) if has_tkr else None
+        p0 = ent_open_stored
+        if tkr in s_open.columns:
+            v = float(s_open[tkr].values[d0])
+            if math.isfinite(v) and v > 0:
+                p0 = v
+        if p0 is None or p0 <= 0:
+            continue
+        spy_p0 = _num(r["spy_entry_open"])
+        if math.isfinite(spy_o[d0]) and spy_o[d0] > 0:
+            spy_p0 = float(spy_o[d0])
         last_valid_idx = -1
-        if px_col is not None:
-            fin_idx = np.where(np.isfinite(px_col) & (px_col > 0.0))[0]
-            if len(fin_idx) > 0:
-                last_valid_idx = int(fin_idx[-1])
-            if math.isfinite(px_col[d0]) and px_col[d0] > 0.0:
-                p0 = float(px_col[d0])
-
-        spy_p0 = csv_spy_ent
-        if math.isfinite(spy_aligned[d0]) and spy_aligned[d0] > 0.0:
-            spy_p0 = float(spy_aligned[d0])
-
-        is_delisted = str(df.at[row_i, "status"]).strip().lower() == "delisted"
+        if px_close is not None:
+            fin = np.where(np.isfinite(px_close) & (px_close > 0))[0]
+            if len(fin):
+                last_valid_idx = int(fin[-1])
+        is_delisted = o["status"] == "delisted"
+        tickers_u = universe_by_day.get(r["signal_date"])
 
         for h in HORIZONS:
-            tgt_ns = ent_ns + np.timedelta64(h, "D")
-            d1 = int(np.searchsorted(d_ns, tgt_ns, side="left"))
+            d1 = int(np.searchsorted(d_ns, ent_ns + np.timedelta64(h, "D"), side="left"))
             if d1 >= nd or d1 <= d0:
                 continue
-
-            past_by_td = (nd - 1) - d1
             ended_early = (not has_tkr) or (last_valid_idx < d1)
-            if ended_early and past_by_td > 10:
+            if ended_early and ((nd - 1) - d1) > DELIST_AFTER_TRADING_DAYS:
                 is_delisted = True
 
-            r_col = f"r{h}"
-            if _safe_float(df.at[row_i, r_col]) is None and px_col is not None:
-                p1 = float(px_col[d1]) if (d1 <= last_valid_idx) else math.nan
-                if not (math.isfinite(p1) and p1 > 0.0) and is_delisted and last_valid_idx > d0:
-                    p1 = float(px_col[last_valid_idx])
-                if math.isfinite(p1) and p1 > 0.0:
-                    df.at[row_i, r_col] = round((p1 / p0 - 1.0) * 100.0, 2)
-                    changed = True
+            if o[f"r{h}"] == "" and px_close is not None:
+                p1 = float(px_close[d1]) if d1 <= last_valid_idx else math.nan
+                if not (math.isfinite(p1) and p1 > 0) and is_delisted and last_valid_idx > d0:
+                    p1 = float(px_close[last_valid_idx])
+                if math.isfinite(p1) and p1 > 0:
+                    o[f"r{h}"] = f"{(p1 / p0 - 1.0) * 100.0 - COST_PP:.2f}"
+                    cells += 1
+            elif o[f"r{h}"] == "" and is_delisted and not has_tkr:
+                o[f"r{h}"] = NA  # settled: the price history is gone, so the result can never be computed
+                cells += 1
 
-            s_col = f"spy{h}"
-            if _safe_float(df.at[row_i, s_col]) is None and spy_p0 is not None and spy_p0 > 0.0:
-                sp1 = float(spy_aligned[d1])
-                if math.isfinite(sp1) and sp1 > 0.0:
-                    df.at[row_i, s_col] = round((sp1 / spy_p0 - 1.0) * 100.0, 2)
-                    changed = True
+            if o[f"spy{h}"] == "" and spy_p0 is not None and spy_p0 > 0:
+                sp1 = spy_c[d1]
+                if math.isfinite(sp1) and sp1 > 0:
+                    o[f"spy{h}"] = f"{(sp1 / spy_p0 - 1.0) * 100.0:.2f}"
+                    cells += 1
 
-            if h == 90 and _safe_float(df.at[row_i, "mae90"]) is None and px_col is not None:
+            if o[f"univ{h}"] == "":
+                if tickers_u is None:
+                    o[f"univ{h}"] = NA  # the scored universe was not recorded for this day
+                    cells += 1
+                else:
+                    u = _universe_excess_inputs(tickers_u, s_open, s_close_ff, d0, d1)
+                    if u is not None:
+                        o[f"univ{h}"] = f"{u:.2f}"
+                        cells += 1
+
+            if h == 90 and o["mae90"] == "" and px_close is not None:
                 end_mae = min(d1, last_valid_idx) if last_valid_idx >= 0 else -1
                 if end_mae > d0:
-                    seg = px_col[d0 + 1 : end_mae + 1]
-                    fin_seg = seg[np.isfinite(seg) & (seg > 0.0)]
-                    if len(fin_seg) > 0:
-                        df.at[row_i, "mae90"] = round((float(np.min(fin_seg)) / p0 - 1.0) * 100.0, 2)
-                        changed = True
+                    seg = px_close[d0 + 1 : end_mae + 1]
+                    seg = seg[np.isfinite(seg) & (seg > 0)]
+                    if len(seg):
+                        o["mae90"] = f"{(float(np.min(seg)) / p0 - 1.0) * 100.0:.2f}"
+                        cells += 1
 
         if is_delisted:
             new_status = "delisted"
-        elif _safe_float(df.at[row_i, "r365"]) is not None:
-            new_status = "closed"
+        elif _num(o["r365"]) is not None:
+            new_status = "matured"
         else:
             new_status = "open"
-
-        if str(df.at[row_i, "status"]) != new_status:
-            df.at[row_i, "status"] = new_status
-            changed = True
-
-        if changed:
-            updated_rows += 1
-
-    return updated_rows
+        if o["status"] != new_status:
+            o["status"] = new_status
+    return cells
 
 
-def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
+def compute_since_entry(
+    rec_or_rows: dict[str, Any],
+    s_open: pd.DataFrame,
+    s_close: pd.DataFrame,
+    spy_open: pd.Series | None,
+    spy_close: pd.Series | None,
+) -> dict[str, dict[str, Any]]:
     """
-    Append newly qualified clean A+ (70+, Exh >= 10) setups not logged within the last
-    20 trading days, causally backfill matured forward returns, and persist `data/signal_ledger.csv`.
+    Live "since entry" return for every signal with an entry: latest close vs entry open, minus
+    COST_PP for the pick. Recomputed on every build and never stored, so it never feeds the
+    scorecard. Key is "signal_date|ticker".
     """
+    out: dict[str, dict[str, Any]] = {}
+    if s_close is None or s_close.empty:
+        return out
+    s_open = s_open.reindex(s_close.index) if not s_open.index.equals(s_close.index) else s_open
+    d_idx = _norm_index(s_close)
+    d_ns = d_idx.values.astype("datetime64[ns]")
+    close_ff = s_close.ffill()
+    last_close = close_ff.iloc[-1]
+    spy_o = _aligned(spy_open, d_idx, ffill=False)
+    spy_c = _aligned(spy_close, d_idx, ffill=True)
+    for r in rec_or_rows["ledger"]:
+        if not r["entry_date"] or r["entry_open"] == NA:
+            continue
+        ent_ns = np.datetime64(pd.Timestamp(r["entry_date"]), "ns")
+        d0 = int(np.searchsorted(d_ns, ent_ns, side="left"))
+        if d0 >= len(d_ns) or d_ns[d0] != ent_ns:
+            continue
+        tkr = r["ticker"]
+        p0 = _num(r["entry_open"])
+        if tkr in s_open.columns and math.isfinite(float(s_open[tkr].values[d0])) and float(s_open[tkr].values[d0]) > 0:
+            p0 = float(s_open[tkr].values[d0])
+        p1 = _safe_float(last_close.get(tkr)) if tkr in close_ff.columns else None
+        if not p0 or not p1:
+            continue
+        entry: dict[str, Any] = {"since_entry": round((p1 / p0 - 1.0) * 100.0 - COST_PP, 2),
+                                 "price_date": d_idx[-1].strftime("%Y-%m-%d")}
+        sp0 = spy_o[d0] if math.isfinite(spy_o[d0]) else _num(r["spy_entry_open"])
+        sp1 = spy_c[-1]
+        if sp0 and math.isfinite(sp1) and sp0 > 0:
+            entry["spy_since_entry"] = round((float(sp1) / float(sp0) - 1.0) * 100.0, 2)
+        out[f"{r['signal_date']}|{tkr}"] = entry
+    return out
+
+
+# ---------------------------------------------------------------- nightly job
+
+def _load_prices() -> dict[str, Any]:
     s_open = pd.read_pickle(os.path.join(DATA_DIR, "sniper_open.pkl"))
     s_close = pd.read_pickle(os.path.join(DATA_DIR, "sniper_close.pkl"))
+    benchmarks = pd.read_pickle(os.path.join(DATA_DIR, "benchmarks.pkl"))
+    return {
+        "s_open": s_open,
+        "s_close": s_close,
+        "benchmarks": benchmarks,
+        "spy_open": _spy_series(benchmarks, "open"),
+        "spy_close": _spy_series(benchmarks, "close"),
+    }
+
+
+def _todays_picks(s_close: pd.DataFrame, benchmarks: Any) -> tuple[list[dict], list[str], str]:
+    """Run the screener's directory for the latest bar and return (A+ picks, scored universe, bear state)."""
+    from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
+    import macro_pulse
+    from data_store import VALUATIONS_PATH, read_table
+
+    s_open = pd.read_pickle(os.path.join(DATA_DIR, "sniper_open.pkl"))
     s_vol = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
     hi_p = os.path.join(DATA_DIR, "sniper_high.pkl")
     lo_p = os.path.join(DATA_DIR, "sniper_low.pkl")
     s_high = pd.read_pickle(hi_p) if os.path.exists(hi_p) else s_close
     s_low = pd.read_pickle(lo_p) if os.path.exists(lo_p) else s_close
-    benchmarks = pd.read_pickle(os.path.join(DATA_DIR, "benchmarks.pkl"))
-    sec_etf_p = os.path.join(DATA_DIR, "sector_etfs.pkl")
-    sector_etfs = pd.read_pickle(sec_etf_p) if os.path.exists(sec_etf_p) else {}
-    crypto_p = os.path.join(DATA_DIR, "crypto_ohlcv.pkl")
-    crypto_ohlcv = pd.read_pickle(crypto_p) if os.path.exists(crypto_p) else {}
-    bear_p = os.path.join(DATA_DIR, "bear_indices.pkl")
-    bear_indices = pd.read_pickle(bear_p) if os.path.exists(bear_p) else {}
 
-    val_p = VALUATIONS_PATH
-    val_df = read_table(val_p).drop_duplicates(subset=["ticker"], keep="last").set_index("ticker") if os.path.exists(val_p) else pd.DataFrame()
+    def _opt(name: str, default: Any) -> Any:
+        p = os.path.join(DATA_DIR, name)
+        return pd.read_pickle(p) if os.path.exists(p) else default
 
+    sector_etfs = _opt("sector_etfs.pkl", {})
+    crypto_ohlcv = _opt("crypto_ohlcv.pkl", {})
+    bear_indices = _opt("bear_indices.pkl", {})
+
+    val_df = (
+        read_table(VALUATIONS_PATH).drop_duplicates(subset=["ticker"], keep="last").set_index("ticker")
+        if os.path.exists(VALUATIONS_PATH) else pd.DataFrame()
+    )
     meta_p = os.path.join(DATA_DIR, "universe_meta.csv")
     if not os.path.exists(meta_p):
         meta_p = os.path.join(DATA_DIR, "sp500_meta.csv")
@@ -266,137 +564,78 @@ def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
     sector_map = dict(zip(sp_meta["Symbol"], sp_meta["GICS Sector"]))
     sector_map.update(EXTRA_SECTOR_OVERRIDES)
 
-    scr_path = os.path.join(RESULTS_DIR, "screener_data.json")
-    with open(scr_path, "r", encoding="utf-8") as f:
+    with open(os.path.join(RESULTS_DIR, "screener_data.json"), "r", encoding="utf-8") as f:
         screener_payload = json.load(f)
     screener_by_ticker = {s["ticker"]: s for s in screener_payload.get("stocks", [])}
 
     directory = build_universe_directory(
-        s_open, s_high, s_low, s_close,
-        benchmarks, val_df, sector_map, screener_by_ticker,
+        s_open, s_high, s_low, s_close, benchmarks, val_df, sector_map, screener_by_ticker,
         s_vol=s_vol, sector_etfs=sector_etfs, crypto_ohlcv=crypto_ohlcv,
     )
+    bear_state = str(macro_pulse._eval_bear_signal(bear_indices).get("status") or "CLEAR")
 
-    bear_info = macro_pulse._eval_bear_signal(bear_indices)
-    bear_state = str(bear_info.get("status") or "CLEAR")
-
-    cal_idx = pd.to_datetime(s_close.index)
-    if cal_idx.tz is not None:
-        cal_idx = cal_idx.tz_localize(None)
-    cal_idx = cal_idx.normalize()
-    cal_ns = cal_idx.values.astype("datetime64[ns]")
-    entry_ts = pd.Timestamp(cal_idx[-1])
-    entry_date_str = entry_ts.strftime("%Y-%m-%d")
-    cur_pos = len(cal_ns) - 1
-
-    spy_s = benchmarks["close"]["SPY"].dropna() if (isinstance(benchmarks, dict) and "close" in benchmarks and "SPY" in benchmarks["close"].columns) else pd.Series(dtype=float)
-    spy_entry = round(float(spy_s.reindex(s_close.index).ffill().iloc[-1]), 2) if not spy_s.empty else None
-
-    df = _load_ledger_df(path)
-    rows_loaded = len(df)
-
-    # Track the most recent logged trading-day index per ticker for 20-trading-day deduplication
-    last_logged_pos: dict[str, int] = {}
-    same_day_tickers: set[str] = set()
-    for _, row in df.iterrows():
-        t_prev = str(row["ticker"]).strip().upper()
-        d_prev_str = str(row["entry_date"]).strip()
-        if d_prev_str == entry_date_str:
-            same_day_tickers.add(t_prev)
-        dt_prev = pd.to_datetime(d_prev_str, errors="coerce")
-        if pd.notna(dt_prev):
-            p_prev = int(np.searchsorted(cal_ns, np.datetime64(dt_prev.normalize(), "ns"), side="right")) - 1
-            if t_prev not in last_logged_pos or p_prev > last_logged_pos[t_prev]:
-                last_logged_pos[t_prev] = p_prev
-
-    new_rows: list[dict[str, Any]] = []
+    picks: list[dict] = []
     for d in directory:
         tkr = str(d.get("ticker", "")).strip().upper()
         scr = screener_by_ticker.get(tkr)
-        if not scr:
-            continue
-        if not bool(scr.get("qualified_setup")):
+        if not scr or not bool(scr.get("qualified_setup")):
             continue
         if bool(scr.get("cyclical_trap")) or bool(scr.get("value_trap")):
             continue
-        conv = _safe_int(d.get("conviction"))
-        exh = _safe_int(d.get("exhaustion_score"))
+        conv, exh = _safe_int(d.get("conviction")), _safe_int(d.get("exhaustion_score"))
         if conv is None or conv < 70 or exh is None or exh < 10:
             continue
-
-        if tkr in same_day_tickers:
-            continue
-        prev_pos = last_logged_pos.get(tkr)
-        if prev_pos is not None and 0 <= (cur_pos - prev_pos) <= COOLDOWN_TRADING_DAYS:
-            continue
-
         px = _safe_float(d.get("price"))
         if px is None or px <= 0.0:
             continue
-
-        new_rows.append({
-            "entry_date": entry_date_str,
-            "ticker": tkr,
-            "entry_price": round(px, 2),
-            "conviction": conv,
-            "fund_score": _safe_int(scr.get("score")),
-            "tech_score": _safe_int(d.get("tech_score")),
-            "exh_score": exh,
-            "dca_zone": str(d.get("dca_zone") or ""),
-            "bear_state": bear_state,
-            "spy_entry": spy_entry,
-            "r60": np.nan,
-            "r90": np.nan,
-            "r180": np.nan,
-            "r365": np.nan,
-            "spy60": np.nan,
-            "spy90": np.nan,
-            "spy180": np.nan,
-            "spy365": np.nan,
-            "mae90": np.nan,
-            "status": "open",
+        picks.append({
+            "ticker": tkr, "signal_close": px, "conviction": conv, "fund_score": _safe_int(scr.get("score")),
+            "tech_score": _safe_int(d.get("tech_score")), "exh_score": exh, "dca_zone": str(d.get("dca_zone") or ""),
         })
-        last_logged_pos[tkr] = cur_pos
-        same_day_tickers.add(tkr)
+    return picks, sorted(screener_by_ticker), bear_state
 
-    if new_rows:
-        df = pd.concat([df, pd.DataFrame(new_rows, columns=LEDGER_COLUMNS)], ignore_index=True)
 
-    updated_fwd = _backfill_forward_returns(df, s_close, spy_s)
-    _save_ledger_df(df, path, min_rows=rows_loaded)
+def update_signal_ledger(path: str = LEDGER_PATH) -> dict:
+    """
+    One nightly run: log today's check (and any new A+ signals), fill entries for yesterday's
+    signals, fill any horizon that matured, and save the three files.
+    """
+    px = _load_prices()
+    s_close, benchmarks = px["s_close"], px["benchmarks"]
+    rec = load_record(path)
 
+    cal = _norm_index(s_close)
+    signal_date = cal[-1].strftime("%Y-%m-%d")
+    spy_c = px["spy_close"]
+    spy_signal_close = None
+    if spy_c is not None and not spy_c.empty:
+        spy_signal_close = _safe_float(pd.Series(_aligned(spy_c, cal, ffill=True)).iloc[-1])
+
+    added: list[str] = []
+    bear_state = "CLEAR"
+    already_checked = any(d["signal_date"] == signal_date for d in rec["days"])
+    if not already_checked:
+        picks, universe, bear_state = _todays_picks(s_close, benchmarks)
+        run_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        added = append_day(rec, signal_date, run_utc, picks, universe, bear_state, spy_signal_close, cal)
+
+    entries = fill_entries(rec, px["s_open"], px["spy_open"])
+    cells = backfill_outcomes(rec, px["s_open"], s_close, px["spy_open"], px["spy_close"])
+    save_record(rec)
     return {
-        "entry_date": entry_date_str,
+        "entry_date": signal_date,
         "bear_state": bear_state,
-        "added": len(new_rows),
-        "updated_fwd": updated_fwd,
-        "total": len(df),
-        "added_tickers": [r["ticker"] for r in new_rows],
+        "migrated": rec["migrated"],
+        "checked_new_day": not already_checked,
+        "added": len(added),
+        "entries_filled": entries,
+        "cells_filled": cells,
+        "total": len(rec["ledger"]),
+        "added_tickers": added,
     }
 
 
-def missing_from_ledger(previous_csv: str, path: str = LEDGER_PATH) -> list[str]:
-    """
-    Return the "entry_date ticker" keys present in `previous_csv` (the committed ledger text)
-    but absent from the ledger at `path`. An empty list means no past signal was lost.
-    Used by CI before it commits the refreshed ledger.
-    """
-    import io
-
-    if not previous_csv.strip():
-        return []
-    prev = pd.read_csv(io.StringIO(previous_csv), dtype=str)
-    cur = _load_ledger_df(path)
-    have = set(zip(cur["entry_date"].astype(str), cur["ticker"].astype(str)))
-    return [f"{d} {t}" for d, t in zip(prev["entry_date"].astype(str), prev["ticker"].astype(str)) if (d, t) not in have]
-
-
-# A ledger result is only reported once it has this many matured entries from this many
-# different signal dates. Entries logged on the same day share one market move, so 10 entries
-# from one day are closer to 1 observation than to 10 (see review 9, signal backtest).
-MIN_REPORT_N = 30
-MIN_REPORT_DATES = 10
-
+# ---------------------------------------------------------------- statistics
 
 def _empty_horizon_stats(h: int) -> dict[str, Any]:
     return {
@@ -405,114 +644,152 @@ def _empty_horizon_stats(h: int) -> dict[str, Any]:
         f"beat_spy_{h}d": None,
         f"med_excess_{h}d": None,
         f"mean_excess_{h}d": None,
+        f"n_univ_{h}d": 0,
+        f"med_excess_univ_{h}d": None,
+        f"by_date_med_excess_{h}d": None,
+        f"dates_beat_spy_pct_{h}d": None,
+        f"dates_beat_univ_pct_{h}d": None,
+        f"med_excess_ex_top3_{h}d": None,
         f"reportable_{h}d": False,
     }
 
 
-def _horizon_stats(df: pd.DataFrame, h: int) -> dict[str, Any]:
+def _join(rec_rows: dict[str, list[dict]]) -> list[dict]:
+    out_by = {(o["signal_date"], o["ticker"]): o for o in rec_rows["outcomes"]}
+    joined = []
+    for r in rec_rows["ledger"]:
+        o = out_by.get((r["signal_date"], r["ticker"]), {})
+        joined.append({**r, **{k: v for k, v in o.items() if k not in ("signal_date", "ticker")}})
+    return joined
+
+
+def _by_date_pct_positive(pairs: list[tuple[str, float]]) -> tuple[float | None, float | None]:
+    """Average excess per signal date, then (median across dates, % of dates above zero)."""
+    by: dict[str, list[float]] = {}
+    for d, x in pairs:
+        by.setdefault(d, []).append(x)
+    if not by:
+        return None, None
+    means = [float(np.mean(v)) for v in by.values()]
+    return round(float(np.median(means)), 1), round(100.0 * sum(1 for m in means if m > 0) / len(means), 1)
+
+
+def _horizon_stats(joined: list[dict], h: int) -> dict[str, Any]:
     """
-    Forward-ledger stats for one horizon, measured as excess return over SPY on the same dates.
-    Raw "% positive" win rates are deliberately not reported: in a rising market most stocks are
-    up over 60-365 days, so a raw win rate says nothing about the signal.
+    Stats for one horizon, as excess return over SPY and over the same-day universe. Raw
+    "% positive" win rates are deliberately not reported: in a rising market most stocks are
+    up over 1-12 months, so a raw win rate says nothing about the signal.
     """
     out = _empty_horizon_stats(h)
-    if df is None or df.empty:
-        return out
-    r = pd.to_numeric(df[f"r{h}"], errors="coerce")
-    sp = pd.to_numeric(df[f"spy{h}"], errors="coerce")
-    ok = r.notna() & sp.notna()
-    if not ok.any():
-        return out
-    ex = (r[ok] - sp[ok]).values.astype(float)
-    n_dates = int(pd.to_datetime(df.loc[ok, "entry_date"], errors="coerce").dropna().dt.normalize().nunique())
-    out[f"n_{h}d"] = int(len(ex))
-    out[f"dates_{h}d"] = n_dates
-    out[f"beat_spy_{h}d"] = round(float((ex > 0.0).mean() * 100.0), 1)
-    out[f"med_excess_{h}d"] = round(float(np.median(ex)), 1)
-    out[f"mean_excess_{h}d"] = round(float(np.mean(ex)), 1)
-    out[f"reportable_{h}d"] = bool(len(ex) >= MIN_REPORT_N and n_dates >= MIN_REPORT_DATES)
+    spy_pairs: list[tuple[str, float, float]] = []   # date, excess, (unused)
+    univ_pairs: list[tuple[str, float]] = []
+    for j in joined:
+        r, sp, un = _num(j.get(f"r{h}")), _num(j.get(f"spy{h}")), _num(j.get(f"univ{h}"))
+        if r is not None and sp is not None:
+            spy_pairs.append((j["signal_date"], r - sp, 0.0))
+        if r is not None and un is not None:
+            univ_pairs.append((j["signal_date"], r - un))
+    if spy_pairs:
+        ex = np.array([x for _, x, _ in spy_pairs], dtype=float)
+        n_dates = len({d for d, _, _ in spy_pairs})
+        out[f"n_{h}d"] = int(len(ex))
+        out[f"dates_{h}d"] = n_dates
+        out[f"beat_spy_{h}d"] = round(float((ex > 0.0).mean() * 100.0), 1)
+        out[f"med_excess_{h}d"] = round(float(np.median(ex)), 1)
+        out[f"mean_excess_{h}d"] = round(float(np.mean(ex)), 1)
+        bd_med, bd_pct = _by_date_pct_positive([(d, x) for d, x, _ in spy_pairs])
+        out[f"by_date_med_excess_{h}d"] = bd_med
+        out[f"dates_beat_spy_pct_{h}d"] = bd_pct
+        if len(ex) > 3:
+            out[f"med_excess_ex_top3_{h}d"] = round(float(np.median(np.sort(ex)[:-3])), 1)
+        out[f"reportable_{h}d"] = bool(len(ex) >= MIN_REPORT_N and n_dates >= MIN_REPORT_DATES)
+    if univ_pairs:
+        ux = np.array([x for _, x in univ_pairs], dtype=float)
+        out[f"n_univ_{h}d"] = int(len(ux))
+        out[f"med_excess_univ_{h}d"] = round(float(np.median(ux)), 1)
+        out[f"dates_beat_univ_pct_{h}d"] = _by_date_pct_positive(univ_pairs)[1]
     return out
 
 
-def summarize_ledger(path: str = LEDGER_PATH) -> dict[str, Any]:
+def summarize_ledger(path: str = LEDGER_PATH, prices: tuple | None = None) -> dict[str, Any]:
     """
-    Return JSON-safe live forward ledger summary for `/api/bootstrap` and static `bootstrap.json`.
+    JSON-safe summary for `/api/bootstrap` and static `bootstrap.json`.
+    `prices` = (s_open, s_close, benchmarks) adds the live "since entry" figure to each recent row.
     """
-    df = _load_ledger_df(path)
-    if df.empty:
-        return {
-            "since": None,
-            "total_logged": 0,
-            "open_count": 0,
-            "closed_count": 0,
-            "delisted_count": 0,
-            "first_60d_date": None,
-            "min_report_n": MIN_REPORT_N,
-            "min_report_dates": MIN_REPORT_DATES,
-            **{k: v for h in HORIZONS for k, v in _empty_horizon_stats(h).items()},
-            "recent": [],
-        }
-
-    dates_s = pd.to_datetime(df["entry_date"], errors="coerce").dropna()
-    since_ts = dates_s.min() if not dates_s.empty else None
-    since_str = since_ts.strftime("%Y-%m-%d") if since_ts is not None else None
-    first_60d_date = (since_ts + pd.Timedelta(days=60)).strftime("%Y-%m-%d") if since_ts is not None else None
-
-    statuses = df["status"].fillna("open").astype(str).str.lower()
-    closed_count = int((statuses == "closed").sum())
-    delisted_count = int((statuses == "delisted").sum())
-    open_count = int(len(df) - closed_count - delisted_count)
-
-    out: dict[str, Any] = {
-        "since": since_str,
-        "total_logged": int(len(df)),
-        "open_count": open_count,
-        "closed_count": closed_count,
-        "delisted_count": delisted_count,
-        "first_60d_date": first_60d_date,
+    rec = load_record(path)
+    joined = _join(rec)
+    days = rec["days"]
+    base: dict[str, Any] = {
+        "since": None, "total_logged": 0, "open_count": 0, "matured_count": 0, "delisted_count": 0,
+        "unpriced_count": 0, "rule_version": RULE_VERSION, "cost_pp": COST_PP,
+        "min_report_n": MIN_REPORT_N, "min_report_dates": MIN_REPORT_DATES,
+        "days_checked": len(days), "days_missed": [], "last_checked": None,
+        "latest_row_hash": None, "latest_day_hash": None, "migrated_pending": bool(rec["migrated"]),
+        **{k: None for h in HORIZONS for k in (f"first_{h}d_date",)},
+        **{k: v for h in HORIZONS for k, v in _empty_horizon_stats(h).items()},
+        "recent": [],
     }
+    if days:
+        base["last_checked"] = max(d["signal_date"] for d in days)
+        base["latest_day_hash"] = days[-1]["day_hash"]
+        try:
+            base["days_missed"] = missed_days(days, pd.Timestamp(base["last_checked"]).date())
+        except Exception:
+            pass
+    if not joined:
+        return base
 
-    out["min_report_n"] = MIN_REPORT_N
-    out["min_report_dates"] = MIN_REPORT_DATES
+    since_ts = min(pd.Timestamp(r["signal_date"]) for r in joined)
+    base["since"] = since_ts.strftime("%Y-%m-%d")
     for h in HORIZONS:
-        out.update(_horizon_stats(df, h))
+        base[f"first_{h}d_date"] = (since_ts + pd.Timedelta(days=h + 1)).strftime("%Y-%m-%d")
+    statuses = [(j.get("status") or "open") for j in joined]
+    base["total_logged"] = len(joined)
+    base["matured_count"] = statuses.count("matured")
+    base["delisted_count"] = statuses.count("delisted")
+    base["open_count"] = len(joined) - base["matured_count"] - base["delisted_count"]
+    base["unpriced_count"] = sum(1 for j in joined if j.get("r365") == NA or j.get("r30") == NA)
+    base["latest_row_hash"] = rec["ledger"][-1]["row_hash"]
+    for h in HORIZONS:
+        base.update(_horizon_stats(joined, h))
 
-    recent_df = df.sort_values(["entry_date", "conviction", "ticker"], ascending=[False, False, True]).head(10)
-    recent_list: list[dict[str, Any]] = []
-    for _, r in recent_df.iterrows():
-        recent_list.append({
-            "entry_date": str(r["entry_date"]),
-            "ticker": str(r["ticker"]),
-            "entry_price": _safe_float(r["entry_price"]),
-            "conviction": _safe_int(r["conviction"]),
-            "fund_score": _safe_int(r["fund_score"]),
-            "tech_score": _safe_int(r["tech_score"]),
-            "exh_score": _safe_int(r["exh_score"]),
-            "dca_zone": str(r["dca_zone"]) if pd.notna(r["dca_zone"]) else "",
-            "bear_state": str(r["bear_state"]) if pd.notna(r["bear_state"]) else "",
-            "spy_entry": _safe_float(r["spy_entry"]),
-            "r60": _safe_float(r["r60"]),
-            "r90": _safe_float(r["r90"]),
-            "r180": _safe_float(r["r180"]),
-            "r365": _safe_float(r["r365"]),
-            "spy60": _safe_float(r["spy60"]),
-            "spy90": _safe_float(r["spy90"]),
-            "spy180": _safe_float(r["spy180"]),
-            "spy365": _safe_float(r["spy365"]),
-            "mae90": _safe_float(r["mae90"]),
-            "status": str(r["status"]) if pd.notna(r["status"]) else "open",
-        })
-    out["recent"] = recent_list
-    return out
+    since_entry: dict[str, dict] = {}
+    if prices is not None:
+        try:
+            s_open, s_close, benchmarks = prices
+            since_entry = compute_since_entry(
+                rec, s_open, s_close, _spy_series(benchmarks, "open"), _spy_series(benchmarks, "close")
+            )
+        except Exception:
+            since_entry = {}
+
+    recent = sorted(joined, key=lambda j: (j["signal_date"], _num(j["conviction"]) or 0), reverse=True)[:10]
+    for j in recent:
+        row = {
+            "signal_date": j["signal_date"], "ticker": j["ticker"],
+            "signal_close": _num(j["signal_close"]),
+            "entry_date": j["entry_date"] or None, "entry_open": _num(j["entry_open"]),
+            "conviction": _safe_int(j["conviction"]), "fund_score": _safe_int(j["fund_score"]),
+            "tech_score": _safe_int(j["tech_score"]), "exh_score": _safe_int(j["exh_score"]),
+            "dca_zone": j["dca_zone"], "bear_state": j["bear_state"],
+            "mae90": _num(j.get("mae90")), "status": j.get("status") or "open",
+        }
+        for h in HORIZONS:
+            row[f"r{h}"], row[f"spy{h}"], row[f"univ{h}"] = _num(j.get(f"r{h}")), _num(j.get(f"spy{h}")), _num(j.get(f"univ{h}"))
+        row.update(since_entry.get(f"{j['signal_date']}|{j['ticker']}", {}))
+        base["recent"].append(row)
+    return base
 
 
 if __name__ == "__main__":
     res = update_signal_ledger()
     summary = summarize_ledger()
     print(
-        f"[Signal Ledger | {res['entry_date']} | Bear={res['bear_state']}] "
-        f"added={res['added']} | fwd_updated={res['updated_fwd']} | total={res['total']} "
-        f"(open={summary['open_count']}, closed={summary['closed_count']}, delisted={summary['delisted_count']}, first_60d={summary['first_60d_date']})"
+        f"[A+ Signal Record | {res['entry_date']} | Bear={res['bear_state']}] "
+        f"new_day={res['checked_new_day']} added={res['added']} entries_filled={res['entries_filled']} "
+        f"cells_filled={res['cells_filled']} total={res['total']} migrated={res['migrated']} "
+        f"(open={summary['open_count']}, matured={summary['matured_count']}, delisted={summary['delisted_count']}, "
+        f"days_checked={summary['days_checked']}, missed={len(summary['days_missed'])})"
     )
     if res["added_tickers"]:
         print(f"  Logged A+ setups: {', '.join(res['added_tickers'])}")

@@ -65,23 +65,11 @@ jobs:
         if: github.event_name != 'push'
         run: python signal_ledger.py
 
-      - name: Verify no past ledger signal was lost
+      - name: Verify the A+ record was only appended to
+        # Fails the run (and so the commit) if any committed row, cell or column in the three
+        # record files was removed or changed, or a hash chain no longer verifies. See ledger_verify.py.
         if: github.event_name != 'push'
-        run: |
-          python - <<'EOF'
-          import subprocess, sys
-          from signal_ledger import missing_from_ledger
-
-          prev = subprocess.run(["git", "show", "HEAD:data/signal_ledger.csv"], capture_output=True, text=True)
-          if prev.returncode != 0:
-              print("No committed ledger yet; nothing to compare.")
-              sys.exit(0)
-          lost = missing_from_ledger(prev.stdout)
-          if lost:
-              print(f"ABORT: {len(lost)} committed ledger rows are missing: {lost[:10]}")
-              sys.exit(1)
-          print("Ledger check passed: every committed signal is still present.")
-          EOF
+        run: python ledger_verify.py --against HEAD
 
       - name: Export static GitHub Pages bundle
         run: python build_static_site.py --no-earnings
@@ -108,6 +96,8 @@ jobs:
             data/history_metrics.parquet
             data/earnings_dates.json
             data/signal_ledger.csv
+            data/signal_outcomes.csv
+            data/signal_days.csv
             results/screener_data.json
 
       - name: Upload static site artifact
@@ -138,7 +128,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html data/fundamentals.parquet data/valuations_full.parquet data/history_metrics.parquet data/earnings_dates.json data/signal_ledger.csv results/screener_data.json
+          git add docs/index.html data/fundamentals.parquet data/valuations_full.parquet data/history_metrics.parquet data/earnings_dates.json data/signal_ledger.csv data/signal_outcomes.csv data/signal_days.csv results/screener_data.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0
