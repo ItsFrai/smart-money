@@ -182,6 +182,7 @@ body {
   display: inline-flex; align-items: center; gap: 3px; padding: 3px;
   background: var(--card); border: 1px solid var(--border); border-radius: 10px;
 }
+.tab-btn[hidden] { display: none; }
 .tab-btn {
   display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 15px;
   border: 1px solid transparent; border-radius: 7px; background: transparent;
@@ -1018,7 +1019,7 @@ tbody tr.row-item.active td { background: var(--raised); }
       <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-stocks" data-tab="stocks">
         <span>Stocks</span><span class="tab-k mono">2</span>
       </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-record" data-tab="record">
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-record" data-tab="record" hidden id="tabRecordBtn">
         <span>A+ Record</span><span class="tab-k mono">3</span>
       </button>
     </nav>
@@ -1167,7 +1168,7 @@ tbody tr.row-item.active td { background: var(--raised); }
               </div>
               <label class="chk-pill checked" id="lblShowVol"><input id="showVol" type="checkbox" checked /><span>Vol Demand</span></label>
               <label class="chk-pill" id="lblShowFib"><input id="showFib" type="checkbox" /><span>Fib .786–.843</span></label>
-              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where the full A+ rule held: qualified setup (price, volume, pulled back 15%+, profitable and growing), no trap, Conviction ≥ 70 and Selling Exhaustion ≥ 10. Past bars skip the live forward P/E valuation cap, so a few dots may be setups the live screener would have rejected. A hollow ring marks a day the A+ Signal Record actually logged. Research, not advice."><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
+              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where the full A+ rule held: qualified setup (price, volume, pulled back 15%+, profitable and growing), no trap, Conviction ≥ 70 and Selling Exhaustion ≥ 10. Past bars skip the live forward P/E valuation cap, so a few dots may be setups the live screener would have rejected. Research, not advice."><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
             </div>
             <div class="chart-ctrl-grp">
               <span class="mono muted" style="font-size:11px;" id="chartSubMeta"></span>
@@ -1298,6 +1299,8 @@ tbody tr.row-item.active td { background: var(--raised); }
 
 <script>
 /* ==================== STATE ==================== */
+// Public A+ Record tab. Off while the nightly log builds up: the ledger, CSVs and CI checks keep running, only the page is hidden.
+const SHOW_RECORD = false;
 let BOOT = null;
 let STATIC_MODE = false;
 let UNIVERSE = [];
@@ -1589,7 +1592,7 @@ function applyHashRoute(isInit = false) {
     switchTab('stocks', true);
     return true;
   }
-  if (normH === '#record') {
+  if (normH === '#record' && SHOW_RECORD) {
     if (!isInit && lastAppliedHash === '#record' && activeTab === 'record') return true;
     lastAppliedHash = '#record';
     switchTab('record', true);
@@ -1723,6 +1726,7 @@ async function bootstrap() {
 
 /* ==================== TAB SWITCHING ==================== */
 function switchTab(tab, fromHash = false, skipLoad = false) {
+  if (tab === 'record' && !SHOW_RECORD) tab = 'pulse';
   activeTab = tab;
   document.querySelectorAll('.tab-btn').forEach(b => { b.classList.toggle('active', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
@@ -2329,7 +2333,7 @@ function renderLedgerPill() {
   const btn = document.getElementById('btnLedgerStatus');
   if (!btn) return;
   const lg = BOOT && BOOT.ledger;
-  if (!lg) { btn.style.display = 'none'; return; }
+  if (!lg || !SHOW_RECORD) { btn.style.display = 'none'; return; }
   const total = Number(lg.total_logged || 0);
   btn.textContent = total > 0 ? `A+ Record: ${total} logged` : 'A+ Record: Ready';
   btn.style.display = 'inline-flex';
@@ -3064,7 +3068,7 @@ function renderSyncedCharts(d) {
       apSvg += `<circle cx="${cx.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.2" fill="#00FF66" stroke="#090C12" stroke-width="1"/>`;
     }
     // Hollow ring = a signal the A+ Signal Record actually logged on this bar (the dot is the history-score version).
-    if (showAplus && ringBars.has(i)) {
+    if (SHOW_RECORD && showAplus && ringBars.has(i)) {
       const ringY = Math.min(H - padB - 4, yL + 6);
       const tip = ringBars.get(i).map(sg => `Logged in the A+ Signal Record: ${sg.signal_date}${sg.dca_zone ? ' · ' + sg.dca_zone : ''}`).join('\n');
       apSvg += `<circle class="rec-ring" data-ring-date="${escHtml(ringBars.get(i)[0].signal_date)}" cx="${cx.toFixed(1)}" cy="${ringY.toFixed(1)}" r="7" fill="none" stroke="#F1F5F9" stroke-width="1.6"><title>${escHtml(tip)}</title></circle>`;
@@ -3841,6 +3845,7 @@ function wirePositionSizer(d) {
 
 /* ==================== SEARCHABLE 2-PANE WIKI ==================== */
 function renderWikiLedgerCard() {
+  if (!SHOW_RECORD) return '';
   const lg = (BOOT && BOOT.ledger) || null;
   const n = lg && lg.total_logged ? ` ${lg.total_logged} signal${lg.total_logged === 1 ? '' : 's'} logged so far.` : '';
   return `
@@ -4023,7 +4028,7 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
       return `
         <h3>Conviction, Guardrails &amp; A+ Signal Record</h3>
         <div class="wiki-tldr">
-          <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down, protected by 3 hard guardrails and audited forward in the A+ Signal Record.<br/>
+          <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down, protected by 3 hard guardrails.<br/>
           <strong>Sweet Spot Horizon:</strong> Scores are built to frame <strong>6–12+ month</strong> research, not short-term trades. They describe a stock's quality and how far it has pulled back; they are <strong>not predictions</strong> (see <em>Backtest Results</em> below).
         </div>
         <div class="wiki-card">
@@ -4038,7 +4043,7 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
           <h4>Score History, PIT | Live Divider &amp; Survivorship Bias Disclosure</h4>
           <p>Score History plots <strong style="color:var(--conv);">Conv</strong>, <strong style="color:var(--fund);">Fund</strong>, <strong style="color:var(--tech);">Tech</strong>, <strong style="color:var(--exh);">Exh</strong>, and optional <strong style="color:var(--rs);">RS/SPY</strong>. Historical bars use strictly causal point-in-time filings (<code>PIT</code>, starting ~2022) with zero lookahead; a dashed vertical <strong>PIT | Live</strong> divider marks the switch to the latest live fundamentals snapshot.<br/>
           <strong>Score History is not a track record.</strong> Historical points use a simplified point-in-time Quality score (annual filings only, no analyst estimates), which differs from the live score, so the line changes method at the divider.<br/>
-          <strong>Survivorship Bias Disclosure:</strong> The stock universe is today's index members. Companies that were acquired, delisted or went bankrupt since 2015 are missing from free Yahoo Finance data, which makes any historical result look better than it was. The <strong>A+ Signal Record</strong> below avoids this going forward by logging every live A+ setup before its outcome is known.</p>
+          <strong>Survivorship Bias Disclosure:</strong> The stock universe is today's index members. Companies that were acquired, delisted or went bankrupt since 2015 are missing from free Yahoo Finance data, which makes any historical result look better than it was. A nightly log of live A+ setups, written before their outcomes are known, avoids this going forward.</p>
         </div>
         <div class="wiki-card" id="wikiBacktestAnchor">
           <h4>Backtest Results: What the Signals Have and Haven't Shown</h4>
@@ -4161,7 +4166,7 @@ Position-Size Calculator: eff_stop = max(stop_pct, 3.0%) if at_stop else stop_pc
         <p><strong>Market Regime:</strong> Pairs daily Climate (<code>Calm / Chop / Storm</code> + duration), Trend (<code>Bullish / Neutral / Bearish</code> across SPY/QQQ/IWM vs 20w SMA), and % of tracked equities above their 200d &amp; 50d SMAs.<br/>
         <strong>Fear &amp; Volatility:</strong> 5-factor Sentiment Gauge (0–100 with 1W/1M/1Y anchors) alongside live VIX level and 1Y percentile.<br/>
         <strong>11 Sectors (1M / YTD):</strong> Click any sector tile to filter Tab 2 to that sector; shows LEAD/LAG tags, DCA zone, and 200d breadth bar.<br/>
-        <strong>Index DCA Zones &amp; Top 10 Dips:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 highest-conviction clean Qualified Dips (with the clickable <strong>A+ Record</strong> status pill, which opens the A+ Record tab).</p>
+        <strong>Index DCA Zones &amp; Top 10 Dips:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 highest-conviction clean Qualified Dips (with the clickable <strong>A+ Record</strong> status pill, which opens the A+ Record tab when that tab is switched on).</p>
       </div>
       <details class="wiki-details">
         <summary>Show exact Market Pulse formulas</summary>
@@ -4195,7 +4200,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
         <div class="gloss-item"><span class="gloss-term">Structure:</span> Descriptive pill inside Swing Levels — <em>Deep Discount Zone</em>, <em>Approaching 50W Resistance</em>, <em>Extended — Above Trend</em>, or <em>Neutral Structure</em>.</div>
         <div class="gloss-item"><span class="gloss-term">Fund Line:</span> Toggleable emerald line on the Score History chart plotting strictly causal point-in-time Quality alongside Conviction and Timing.</div>
         <div class="gloss-item"><span class="gloss-term">High Dilution:</span> Warning badge flagging companies expanding their share count faster than <code>+3.0%/yr</code> (3Y CAGR).</div>
-        <div class="gloss-item"><span class="gloss-term">A+ Signal Record:</span> The A+ Record tab. An append-only forward record (<code>data/signal_ledger.csv</code> and two sibling files) of every live A+ setup, logged before its outcome is known and entered at the next trading day's open, with its return, SPY's return and the same-day universe's return over 1, 3, 6 and 12 months filled in once as they mature, plus a zone-by-zone breakdown. Rings on the chart mark signals that were actually logged.</div>
+        ${SHOW_RECORD ? `<div class="gloss-item"><span class="gloss-term">A+ Signal Record:</span> The A+ Record tab. An append-only forward record (<code>data/signal_ledger.csv</code> and two sibling files) of every live A+ setup, logged before its outcome is known and entered at the next trading day's open, with its return, SPY's return and the same-day universe's return over 1, 3, 6 and 12 months filled in once as they mature, plus a zone-by-zone breakdown. Rings on the chart mark signals that were actually logged.</div>` : ''}
         <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
         <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage below the highest daily close of the past 52 weeks (split- and dividend-adjusted closes, so it can differ from a broker's intraday 52-week high). The same number is used in the screener, stock pages and sector cards.</div>
         <div class="gloss-item"><span class="gloss-term">PIT | Live:</span> Subtle dashed vertical divider on Score History marking where lagged point-in-time historical filings transition to the latest live fundamentals snapshot.</div>
@@ -4521,7 +4526,7 @@ document.addEventListener('keydown', e => {
     switchTab('pulse');
   } else if (!typing && e.key === '2') {
     switchTab('stocks');
-  } else if (!typing && e.key === '3') {
+  } else if (!typing && e.key === '3' && SHOW_RECORD) {
     switchTab('record');
   } else if (!typing && activeTab === 'stocks' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredStocks.length) {
     e.preventDefault();
