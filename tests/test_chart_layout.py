@@ -58,3 +58,10 @@ def test_weekly_and_monthly_mean_what_they_say_at_every_range():
 def test_zone_legend_and_footnote_removed():
     assert "W+M aligned" not in HTML
     assert 'class="sw zf-deep"' not in HTML
+
+
+def test_candle_readout_has_fixed_height_and_no_wrapping_zone_label():
+    """Hovering changes the readout text; its box must not change size or the chart jumps."""
+    m = re.search(r"#candleReadout \{[^}]*\}", HTML)
+    assert m and "height:" in m.group(0) and "flex-wrap: nowrap" in m.group(0)
+    assert "#candleReadout > span:not(:first-child) { flex: none; white-space: nowrap; }" in HTML

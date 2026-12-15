@@ -1508,6 +1508,15 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .score-avg .arr { margin-left: 2px; }
 }
 .score-avg-cap { margin-top: 6px; font-size: var(--fs-13); color: var(--ink-2); }
+
+/* Chart readout: fixed height so hovering never moves the chart (zone label never wraps). */
+#candleReadout { flex-wrap: nowrap; align-items: flex-start; height: 28px; line-height: 28px; overflow: hidden; }
+#candleReadout > span:first-child { min-width: 0; flex: 1 1 auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+#candleReadout > span:not(:first-child) { flex: none; white-space: nowrap; }
+@media (max-width: 640px) {
+  #candleReadout { height: 46px; line-height: 23px; }
+  #candleReadout > span:first-child { -webkit-line-clamp: 2; }
+}
 </style>
 </head>
 <body>
