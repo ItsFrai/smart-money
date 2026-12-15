@@ -1439,7 +1439,10 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .comp-row .comp-name { grid-area: name; }
 .comp-row .bar-track { grid-area: bar; }
 .comp-row .num { grid-area: num; text-align: right; }
-.comp-name { gap: 1px; }
+.comp-name { gap: 2px; }
+.bear-grid { flex: 0 0 auto; align-content: start; }
+.breadth-block { margin-top: 14px; }
+.comp-row .comp-name .sec-txt { font-size: 15px; font-weight: 700; color: var(--ink); }
 @media (max-width: 820px) {
   /* Market "On sale today": same card shape as the On sale list, so the zone pill never runs into the next column */
   #top10Body tr.row-item { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main px" "zone vs" "warn warn"; align-items: center; gap: 8px 12px; padding: 14px 4px; }
@@ -2460,7 +2463,6 @@ function renderMarketPulse() {
         <div class="card-title">Market mood <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <span class="card-meta mono">${durTxt}Since ${escHtml(cl.since || '—')}</span>
       </div>
-      <p class="card-says">${escHtml(regimeSentence(cl, tm, tIdx))}</p>
       <div class="regime-pills">
         <span class="status-chip mono" style="color:${clCol};"><span class="status-chip-lbl">Climate:</span>${escHtml(cl.state || '—')}</span>
         <span class="status-chip mono" style="color:${tCol};"><span class="status-chip-lbl">Trend:</span>${escHtml(tm.status || '—')}</span>
@@ -2472,7 +2474,6 @@ function renderMarketPulse() {
           return `<div class="mini-box">
             <span class="mini-lbl mono">${sym}</span>
             <span class="mini-val" style="color:${ic}; font-size:13px;">${escHtml(it.status || '—')}</span>
-            <span class="mini-sub mono">${fmtPct(it.vs_20w_pct, true, 1)}</span>
           </div>`;
         }).join('')}
       </div>
@@ -2490,19 +2491,6 @@ function renderMarketPulse() {
 
   // 2. Monthly Bear Signal (Compact 2x2 + at most ONE short muted live-pace line)
   const idxNames = { SPY: 'S&P 500', QQQ: 'Nasdaq', IWM: 'Small caps', DIA: 'Dow' };
-  const diffItems = ['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => ({ sym, b: bs[sym] || {} })).filter(x => x.b.preview_state && x.b.state && x.b.preview_state !== x.b.state);
-  let bearPaceLine = '';
-  if (diffItems.length) {
-    const mo = monthShortFromIso(diffItems[0].b.preview_date || p.as_of);
-    const bearList = diffItems.filter(x => x.b.preview_state === 'BEAR').map(x => x.sym);
-    const warnList = diffItems.filter(x => x.b.preview_state === 'WARNING').map(x => x.sym);
-    const clearList = diffItems.filter(x => x.b.preview_state === 'CLEAR').map(x => x.sym);
-    const segs = [];
-    if (bearList.length) segs.push(`${bearList.join(' & ')} < 10M (BEAR)`);
-    if (warnList.length) segs.push(`${warnList.join(' & ')} < 10M (WARN)`);
-    if (clearList.length) segs.push(`${clearList.join(' & ')} > 10M`);
-    bearPaceLine = `Could change at month-end: ${diffItems.map(x => x.sym).join(', ')}.`;
-  }
 
   const bearCard = `
     <div class="card span-4">
@@ -2510,7 +2498,6 @@ function renderMarketPulse() {
         <div class="card-title">Long-term trend <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <span class="card-meta mono">${escHtml(bs.as_of_month ? 'Month-end ' + monthShortFromIso(bs.as_of_month) : '')}</span>
       </div>
-      <p class="card-says">${escHtml(bearSentence(bs))}</p>
       <div class="bear-grid">
         ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
           const b = bs[sym] || {};
@@ -2521,13 +2508,11 @@ function renderMarketPulse() {
           return `<div class="bear-tile" title="${escHtml(tileTip)}">
             <div style="min-width:0;">
               <div class="mono bear-tile-title">${sym} <span class="muted" style="font-weight:400; font-size:13px;">${idxNames[sym]}</span></div>
-              <div class="mono muted" style="font-size:13px; margin-top:2px;">${fmtPct(b.vs_sma10_pct, true, 1)}</div>
             </div>
             <span class="pill mono" style="color:${c}; flex-shrink:0;">${escHtml(b.state || '—')}</span>
           </div>`;
         }).join('')}
       </div>
-      ${bearPaceLine ? `<div class="bear-foot mono" title="${escHtml(bearPaceLine)}">${escHtml(bearPaceLine)}</div>` : ''}
     </div>`;
 
   // 3. Fear & Volatility (Compact Sentiment Gauge + synced VIX + 1W/1M/1Y + 5 slim bars)
@@ -2629,21 +2614,6 @@ function renderMarketPulse() {
   });
 }
 
-function regimeSentence(cl, tm, idx) {
-  const st = { Storm: 'stormy', Chop: 'choppy', Calm: 'calm' }[cl.state];
-  const names = { SPY: 'the S&P 500', QQQ: 'the Nasdaq-100', IWM: 'small companies' };
-  const word = { Bullish: 'above', Neutral: 'near', Bearish: 'below' };
-  const bits = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && word[idx[k].status]).map(k => `${names[k]} ${word[idx[k].status]}`);
-  if (!st) return 'No market reading yet.';
-  return `The market is ${st}${bits.length ? `: ${bits.join(', ')} their 20-week averages` : ''}.`;
-}
-function bearSentence(bs) {
-  const ks = ['SPY', 'QQQ', 'DIA'].filter(k => bs[k] && bs[k].state); // IWM is shown for information only
-  if (!ks.length) return 'No long-term reading yet.';
-  const bad = ks.filter(k => bs[k].state !== 'CLEAR');
-  if (!bad.length) return 'The S&P 500, Nasdaq-100 and Dow are above their 10-month average at the last month-end. No warning.';
-  return `${bad.join(' and ')} ${bad.length > 1 ? 'are' : 'is'} under the 10-month average at the last month-end. That is a warning to read about, not a trade signal.`;
-}
 /* Plain-words line under each Fear and swings reading, so a 0 or 100 shows what drove it */
 function pctYearText(c) {
   const p = c && c.pct_1y;
