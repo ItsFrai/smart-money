@@ -65,3 +65,10 @@ def test_candle_readout_has_fixed_height_and_no_wrapping_zone_label():
     m = re.search(r"#candleReadout \{[^}]*\}", HTML)
     assert m and "height:" in m.group(0) and "flex-wrap: nowrap" in m.group(0)
     assert "#candleReadout > span:not(:first-child) { flex: none; white-space: nowrap; }" in HTML
+
+
+def test_score_readout_has_fixed_height_too():
+    """Hovering the price chart updates the score readout; it must not change size and shift the page."""
+    m = re.search(r"#scoreReadout \{ flex-wrap: nowrap;[^}]*\}", HTML)
+    assert m and "height: 28px" in m.group(0)
+    assert re.search(r"@media \(max-width: 640px\) \{ #scoreReadout \{ height: 56px", HTML)

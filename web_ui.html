@@ -1518,6 +1518,9 @@ tbody tr.row-item:hover td { background: var(--hover); }
   #candleReadout { height: 46px; line-height: 23px; }
   #candleReadout > span:first-child { -webkit-line-clamp: 2; }
 }
+/* Score readout: fixed height too, or hovering the price chart (it syncs this line) shifts everything below. */
+#scoreReadout { flex-wrap: nowrap; align-items: flex-start; height: 28px; line-height: 28px; overflow: hidden; }
+@media (max-width: 640px) { #scoreReadout { height: 56px; line-height: 28px; } }
 </style>
 </head>
 <body>
