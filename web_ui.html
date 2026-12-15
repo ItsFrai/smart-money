@@ -1485,6 +1485,18 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sp-val { font-size: 18px; }
 }
+
+/* Score averages table under the Scores and price chart */
+.score-avg-wrap:empty { display: none; }
+.score-avg-wrap { margin-top: 14px; }
+.score-avg { width: 100%; border-collapse: collapse; font-size: var(--fs-16); }
+.score-avg th, .score-avg td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--rule-soft); font-weight: 400; }
+.score-avg thead th { font-size: var(--fs-13); color: var(--ink-2); font-weight: 600; }
+.score-avg th:first-child, .score-avg td:first-child { text-align: left; padding-left: 0; font-weight: 600; color: var(--ink); }
+.score-avg tr:last-child td, .score-avg tr:last-child th { border-bottom: none; }
+.score-avg .arr { color: var(--ink-2); margin-left: 4px; }
+.score-avg .none { color: var(--ink-2); }
+.score-avg-cap { margin-top: 6px; font-size: var(--fs-13); color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -1692,6 +1704,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <div class="plot-readout" id="scoreReadout">—</div>
             <div id="scoreSvgWrap"></div>
           </div>
+          <div id="scoreAvg" class="score-avg-wrap"></div>
           <div class="score-disc">History scores only approximate today's live score.</div>
         </section>
 
@@ -1810,6 +1823,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <article class="how-card" id="how-checks">
             <h3>Timing and the checks</h3>
             <p>Timing scores the pullback. Conviction blends Timing with Quality, so a weak side pulls it down.</p>
+            <p>The averages table under the chart uses the chart line, so today's score above the chart can differ a little.</p>
             <dl>
               <div><dt>Selling status</dt><dd>Still falling, Stabilizing or Exhausted: is heavy selling drying up?</dd></div>
               <div><dt>Weak-business flag</dt><dd>Caps Conviction low, whatever the chart says.</dd></div>
@@ -3605,6 +3619,7 @@ function renderChartLoadError(tk, err) {
   document.getElementById('candleReadout').innerHTML = `<div class="chart-err"><span class="c-bad">${escHtml(msg)}</span>${canRetry ? '<button type="button" class="btn-quiet" id="btnChartRetry" style="height:28px; padding:0 12px; font-size:13px;">Retry</button>' : ''}</div>`;
   document.getElementById('candleSvgWrap').innerHTML = '';
   document.getElementById('scoreSvgWrap').innerHTML = '';
+  const sa = document.getElementById('scoreAvg'); if (sa) sa.innerHTML = '';
   document.getElementById('scoreReadout').textContent = '—';
   const fv = document.getElementById('fvPanel');
   if (fv) fv.innerHTML = '';
@@ -3926,7 +3941,62 @@ function fmtScorePrice(v) {
   const n = Number(v);
   return n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n.toFixed(2);
 }
+// Score averages (past week / month / 6 months / year) from the DAILY series, history version only.
+// The last bar uses conv_hist / fund_hist so today's number is the same kind as the averages it is compared to.
+const SCORE_AVG_WINDOWS = [['w5', 5], ['w21', 21], ['w126', 126], ['w252', 252]];
+function scoreAverages(series) {
+  const rows = Array.isArray(series) ? series : [];
+  const n = rows.length;
+  if (n < 2) return {};
+  const last = rows[n - 1];
+  const isEtf = last.fund_mode === 'tech_only';
+  const pick = (r, key, isLast) => {
+    if (key === 'conv') return isLast && isNum(r.conv_hist) ? r.conv_hist : r.conv;
+    if (key === 'fund') return isLast && isNum(r.fund_hist) ? r.fund_hist : r.fund;
+    return r[key];
+  };
+  const out = {};
+  for (const key of ['conv', 'fund', 'tech', 'exh']) {
+    if (isEtf && (key === 'conv' || key === 'fund')) continue;
+    const vals = rows.map((r, i) => { const v = pick(r, key, i === n - 1); return isNum(v) ? Number(v) : null; });
+    const now = vals[n - 1];
+    if (now === null) continue;
+    const o = { now };
+    let any = false;
+    for (const [name, len] of SCORE_AVG_WINDOWS) {
+      const w = vals.slice(-len);
+      const ok = w.filter(v => v !== null);
+      // A window needs 80% of its bars (and the series must be at least that long) or it shows a dash.
+      o[name] = (n >= len && ok.length >= 0.8 * len) ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : null;
+      if (o[name] !== null) any = true;
+    }
+    if (any) out[key] = o;
+  }
+  return out;
+}
+function scoreAvgHtml(avgs) {
+  const defs = [['conv', 'Conviction', 3, ''], ['fund', 'Quality', 3, ''], ['tech', 'Timing', 3, ''], ['exh', 'Selling', 1, '/36']];
+  const wins = [['w5', 'Past week', 'past week'], ['w21', 'Past month', 'past month'], ['w126', '6 months', '6-month'], ['w252', '1 year', '1-year']];
+  const body = defs.filter(([k]) => avgs && avgs[k]).map(([k, lbl, gap, suf]) => {
+    const a = avgs[k];
+    const cells = wins.map(([w, , nm]) => {
+      const v = a[w];
+      if (v === null || v === undefined) return '<td class="none">—</td>';
+      const diff = a.now - v;
+      let arr = '', ttl = `Today ${a.now}${suf}, about the same as its ${nm} average`;
+      if (diff >= gap) { arr = '<span class="arr">▲</span>'; ttl = `Today ${a.now}${suf}, above its ${nm} average`; }
+      else if (diff <= -gap) { arr = '<span class="arr">▼</span>'; ttl = `Today ${a.now}${suf}, below its ${nm} average`; }
+      return `<td title="${escHtml(ttl)}">${v}${suf}${arr}</td>`;
+    }).join('');
+    return `<tr><th scope="row">${lbl}</th>${cells}</tr>`;
+  }).join('');
+  if (!body) return '';
+  return `<table class="score-avg"><thead><tr><th scope="col">Score</th>${wins.map(([, h]) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table><div class="score-avg-cap">Averages of the chart line. ▲ today is higher, ▼ lower.</div>`;
+}
+
 function renderScoreChart(d) {
+  const avgEl = document.getElementById('scoreAvg');
+  if (avgEl) avgEl.innerHTML = scoreAvgHtml(scoreAverages(d.daily_score_series));
   const wrap = document.getElementById('scoreSvgWrap');
   const rd = document.getElementById('scoreReadout');
   document.getElementById('dailyWinSeg').style.display = scoreMode === 'daily' ? 'inline-flex' : 'none';
