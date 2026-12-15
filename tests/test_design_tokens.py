@@ -71,3 +71,9 @@ def test_dark_theme_follows_the_system_and_can_be_switched():
 def test_no_visible_font_size_under_13px():
     for m in re.finditer(r"font-size:\s*(\d+(?:\.\d+)?)px", HTML):
         assert float(m.group(1)) >= 13, m.group(0)
+
+
+def test_accessibility_polish_rules_present():
+    assert ":focus-visible { outline: 3px solid var(--link)" in HTML
+    assert "prefers-reduced-motion: reduce" in HTML
+    assert ".seg-btn { min-height: 44px; }" in HTML
