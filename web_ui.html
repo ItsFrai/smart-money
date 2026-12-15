@@ -33,7 +33,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 :root {
   color-scheme: light;
   /* Price scale (zone fills). Each step differs in lightness, so it still reads in greyscale. */
-  --z-deep: #1D3B9E; --z-disc: #3D63D1; --z-mild: #A9BDF0; --z-fair: #E4E8ED; --z-above: #F2C46D; --z-far: #8F4B14;
+  --z-deep: #1D3B9E; --z-disc: #3D63D1; --z-mild: #A9BDF0; --z-fair: #C3CBD6; --z-above: #F2C46D; --z-far: #8F4B14;
   --z-deep-tint: #D5DDF3; --z-disc-tint: #DCE4F8; --z-mild-tint: #E9EEFB; --z-fair-tint: #EEF1F4; --z-above-tint: #FBF0DA; --z-far-tint: #F3E3D4;
   /* Text that sits ON a zone fill */
   --on-deep: #FFFFFF; --on-disc: #FFFFFF; --on-mild: #142030; --on-fair: #142030; --on-above: #142030; --on-far: #FFFFFF;
@@ -52,7 +52,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   /* Candles: direction only (the one place colour is not price or a warning) and chart overlay lines */
   --up: #1F7A4D; --down: #C23B33; --ov-fib: #6B4FBB; --ov-shelf: #1D3B9E;
   /* Chart series (Advanced section) */
-  --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #3D63D1; --series-rs-dn: #8F4B14;
+  --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #6B4FBB; --series-rs-dn: #8F4B14;
   /* Scale */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --fs-13: 13px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-44: 44px;
@@ -84,7 +84,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
-  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #7C9AF0; --series-rs-dn: #F0A56B;
+  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -377,10 +377,6 @@ body {
 .bar-fill { height: 100%; border-radius: 999px; transition: width 320ms var(--ease-out); }
 
 /* Bear Signal 2x2 */
-.bear-hero {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px;
-}
-.bear-state-big { font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .bear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; flex: 1; align-content: stretch; }
 .bear-tile {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
@@ -1460,15 +1456,35 @@ tbody tr.row-item:hover td { background: var(--hover); }
 /* ---- FEEDBACK FIX: Advanced is one flat section, not cards inside a card ---- */
 #advDetails .fv-grid { gap: 0 32px; }
 #advDetails .fv-col { gap: 0; }
-#advDetails .fv-col > .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 20px 0 0; margin-top: 20px; border-top: 1px solid var(--rule); }
+#advDetails .fv-grid > .card, #advDetails .fv-col > .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 20px 0 0; margin-top: 20px; border-top: 1px solid var(--rule); }
 #advDetails .card-title { font-size: 17px; }
 #advDetails .exh-pills { display: none; }
 #advDetails .moat-pills-2 .moat-pill, #advDetails .mini-box { background: var(--paper); border-color: transparent; }
 #advDetails .score-panel-wrap { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
-#advDetails .score-panel-wrap .chk-pill { min-height: 36px; padding: 0 10px; font-size: var(--fs-13); }
-#advDetails .score-panel-wrap .chart-ctrl-grp { gap: 6px; flex-wrap: wrap; }
 .zl-sw { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 @media (max-width: 640px) { .chart-opts-pop { left: 0; right: auto; } }
+/* ---- Score history: stat tiles double as the legend and the line toggles ---- */
+#advDetails .sp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+#advDetails .sp-head .sec-h-sm { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.sp-range { display: flex; gap: 8px; flex-wrap: wrap; }
+.sp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.sp-stat { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 10px; border-radius: var(--radius-sm); border: 1px solid var(--rule); background: var(--card); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s, opacity .15s; }
+.sp-stat input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.sp-stat:not(.checked):not(.is-fixed) { opacity: .55; }
+.sp-stat:not(.checked):not(.is-fixed) .sp-sw { opacity: .35; }
+.sp-stat.checked, .sp-stat.is-fixed { background: var(--paper); }
+.sp-stat.is-fixed { cursor: default; }
+.sp-stat:hover:not(.is-fixed) { border-color: var(--ink-2); }
+.sp-stat:focus-within { outline: 3px solid var(--link); outline-offset: 2px; }
+.sp-stat.is-disabled { opacity: .35; pointer-events: none; }
+.sp-lbl { display: block; font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-sw { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--sw); }
+.sp-val { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.2; white-space: nowrap; }
+#scoreReadout { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-13); color: var(--ink-2); margin-bottom: 4px; }
+@media (max-width: 640px) {
+  .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sp-val { font-size: 18px; }
+}
 </style>
 </head>
 <body>
@@ -1658,30 +1674,25 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <div class="tb-signals" id="advSignals"></div>
             <div class="fv-grid" id="fvPanel"></div>
             <div class="score-panel-wrap">
-              <div class="chart-controls" style="margin-bottom:7px;">
-                <div class="chart-ctrl-grp">
-                  <h3 class="sec-h-sm">Score history</h3>
+              <div class="sp-head">
+                <h3 class="sec-h-sm">Score history <button type="button" class="q-help" data-wiki="conviction" title="How the scores work" aria-label="How the scores work">?</button></h3>
+                <div class="sp-range">
                   <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
                     <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
-                    <button type="button" class="seg-btn" data-sm="daily" aria-pressed="false">Daily (90D / 1Y)</button>
+                    <button type="button" class="seg-btn" data-sm="daily" aria-pressed="false">Daily</button>
                   </div>
                   <div class="seg-group" id="dailyWinSeg" style="display:none;">
                     <button type="button" class="seg-btn active" data-dw="90">90D</button>
                     <button type="button" class="seg-btn" data-dw="365">1Y</button>
                   </div>
-                  <label class="chk-pill fund-toggle checked" id="lblShowFund" title="Historical Quality (Fund) score line"><input id="showFund" type="checkbox" checked /><span>Quality</span></label>
-                  <label class="chk-pill tech-toggle" id="lblShowTech" title="Historical Timing (Tech) score line"><input id="showTech" type="checkbox" /><span>Timing</span></label>
-                  <label class="chk-pill exh-toggle" id="lblShowExh" title="Historical Selling Exhaustion score line"><input id="showExh" type="checkbox" /><span>Selling</span></label>
-                  <label class="chk-pill rs-toggle checked" id="lblShowRsSpy" title="Relative strength versus SPY: solid when stabilizing or beating SPY, dashed when lagging"><input id="showRsSpy" type="checkbox" checked /><span>Vs SPY</span></label>
                 </div>
-                <div class="chart-ctrl-grp score-legend">
-                  <span style="color:var(--conv);">— Conviction</span>
-                  <span id="fundLegendItem" style="color:var(--fund);">— Quality</span>
-                  <span id="techLegendItem" style="color:var(--tech); display:none;">-- Timing</span>
-                  <span id="exhLegendItem" style="color:var(--exh); display:none;">— Selling</span>
-                  <span id="rsLegendItem" title="Solid = stabilizing or beating SPY; dashed = lagging SPY"><span style="color:var(--rs-up); font-weight:700;">—</span><span class="muted">/</span><span style="color:var(--rs);">╌</span> <span style="color:var(--fg-2);">Vs SPY</span></span>
-                  <button type="button" class="q-help" data-wiki="conviction" title="How the history scores work" aria-label="How the history scores work">?</button>
-                </div>
+              </div>
+              <div class="sp-stats" role="group" aria-label="Scores shown on the chart. Tap one to show or hide its line.">
+                <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-conv);"></span>Conviction</span><span class="sp-val" id="svConv">—</span></div>
+                <label class="sp-stat checked" id="lblShowFund"><input id="showFund" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-fund);"></span>Quality</span><span class="sp-val" id="svFund">—</span></label>
+                <label class="sp-stat" id="lblShowTech"><input id="showTech" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-tech);"></span>Timing</span><span class="sp-val" id="svTech">—</span></label>
+                <label class="sp-stat" id="lblShowExh"><input id="showExh" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-exh);"></span>Selling</span><span class="sp-val" id="svExh">—</span></label>
+                <label class="sp-stat checked" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span></label>
               </div>
               <div class="plot-box">
                 <div class="plot-readout" id="scoreReadout">—</div>
@@ -2443,7 +2454,6 @@ function renderMarketPulse() {
     </div>`;
 
   // 2. Monthly Bear Signal (Compact 2x2 + at most ONE short muted live-pace line)
-  const bCol = bearColor(bs.status);
   const idxNames = { SPY: 'S&P 500', QQQ: 'Nasdaq', IWM: 'Small caps', DIA: 'Dow' };
   const diffItems = ['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => ({ sym, b: bs[sym] || {} })).filter(x => x.b.preview_state && x.b.state && x.b.preview_state !== x.b.state);
   let bearPaceLine = '';
@@ -2466,9 +2476,6 @@ function renderMarketPulse() {
         <span class="card-meta mono">${escHtml(bs.as_of_month ? 'Month-end ' + monthShortFromIso(bs.as_of_month) : '')}</span>
       </div>
       <p class="card-says">${escHtml(bearSentence(bs))}</p>
-      <div class="bear-hero">
-        <span class="bear-state-big mono" style="color:${bCol};">${escHtml(bs.status || 'CLEAR')}</span>
-      </div>
       <div class="bear-grid">
         ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
           const b = bs[sym] || {};
@@ -3809,17 +3816,17 @@ function renderSyncedCharts(d) {
   const thinBars = slotW < 4;
   const ringBars = ringBarIndexes(cs, loggedSignalsFor(d.ticker), d.tf);
   for (let i = 0; i < cs.length; i++) {
-    const c = cs[i], cx = xAt(i), col = c.c >= c.o ? 'var(--up)' : 'var(--down)';
+    const c = cs[i], cx = xAt(i), col = ZONE_LINE[c.z] || 'var(--ink-2)', isUp = c.c >= c.o;
     if (c.ma !== null) maD += `${maD === '' ? 'M' : 'L'}${cx.toFixed(1)},${yAt(c.ma).toFixed(1)} `;
     const yH = yAt(c.h), yL = yAt(c.l), yO = yAt(c.o), yC = yAt(c.c);
     if (chartCandles) {
-      // Candles show direction only (green up, red down, both filled). The zone lives in the line, strip and legend.
+      // Candle colour = price zone (same as the line, strip and legend). Direction: hollow = closed up, filled = closed down.
       // When a slot is too narrow for a body (long weekly views), each bar is one high-low stroke in the same colour.
       if (thinBars) {
         cdlSvg += `<line x1="${cx.toFixed(2)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(2)}" y2="${Math.max(yL, yH + 1).toFixed(1)}" stroke="${col}" stroke-width="${Math.max(0.8, slotW * 0.8).toFixed(2)}"/>`;
       } else {
         cdlSvg += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.25"/>`;
-        cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${col}" stroke="${col}" stroke-width="1"/>`;
+        cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${isUp ? 'var(--card)' : col}" stroke="${col}" stroke-width="1.25"/>`;
       }
     }
     // Same A+ rule as isFullAplus(): the server computes it per bar (`aplus`) from a point-in-time qualified setup
@@ -3926,19 +3933,17 @@ function renderScoreChart(d) {
   const yAt = v => padT + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
 
   // Subtle horizontal tier backdrop bands (A+ 70-100 emerald tint, <50 quiet base)
-  const y70 = yAt(70), y50 = yAt(50), yBase = H - padB;
-  const tierBandsSvg = `
-    <rect x="${padL}" y="${padT}" width="${plotW.toFixed(1)}" height="${(y70 - padT).toFixed(1)}" fill="var(--link-tint)"/>
-    <rect x="${padL}" y="${y50.toFixed(1)}" width="${plotW.toFixed(1)}" height="${(yBase - y50).toFixed(1)}" fill="var(--hover)"/>`;
+  const yBase = H - padB;
+  const tierBandsSvg = '';
 
   const yLines = [
-    { v: 85, lbl: '85', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '2 4' },
-    { v: 70, lbl: '70', col: 'var(--border-accent)', txtCol: 'var(--z-deep)', dash: '4 3' },
-    { v: 50, lbl: '50', col: 'var(--z-above)', txtCol: 'var(--zt-above)', dash: '4 3' },
-    { v: 20, lbl: '20', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '2 3' },
+    { v: 100, lbl: '100', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '' },
+    { v: 70, lbl: '70', col: 'var(--rule-strong)', txtCol: 'var(--ink-2)', dash: '4 4' },
+    { v: 50, lbl: '50', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '' },
+    { v: 0, lbl: '0', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '' },
   ].map(l => {
     const y = yAt(l.v).toFixed(1);
-    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${l.col}" stroke-dasharray="${l.dash}" stroke-width="1"/>
+    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${l.col}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} stroke-width="1"/>
             <text x="${W - padR + 7}" y="${(Number(y) + 3.5).toFixed(1)}" fill="${l.txtCol}" font-size="13" class="mono">${l.lbl}</text>`;
   }).join('');
 
@@ -3957,7 +3962,7 @@ function renderScoreChart(d) {
     const lblX = roomRight ? (divX + 4) : (divX - 4);
     const lblAnchor = roomRight ? 'start' : 'end';
     pitLiveSvg = `<line x1="${divX.toFixed(1)}" y1="${padT}" x2="${divX.toFixed(1)}" y2="${H - padB}" stroke="var(--ink-2)" stroke-dasharray="3 3" stroke-width="1"/>
-                  <text x="${lblX.toFixed(1)}" y="${padT + 9}" text-anchor="${lblAnchor}" fill="var(--fg-3)" font-size="13" class="mono">${roomRight ? 'Live' : 'PIT | Live'}</text>`;
+                  <text x="${lblX.toFixed(1)}" y="${padT + 9}" text-anchor="${lblAnchor}" fill="var(--fg-3)" font-size="13" class="mono">${roomRight ? 'Today' : 'History | Today'}</text>`;
   }
 
   const buildPath = key => {
@@ -3997,12 +4002,6 @@ function renderScoreChart(d) {
   const hasFund = series.some(pt => pt.fund_mode !== 'tech_only' && (isNum(pt.fund) || pt.fund_mode === 'live'));
   const fundToggleEl = document.getElementById('lblShowFund');
   if (fundToggleEl) fundToggleEl.classList.toggle('is-disabled', !hasFund);
-  const fundLegEl = document.getElementById('fundLegendItem');
-  if (fundLegEl) fundLegEl.style.display = (hasFund && showFundLine) ? '' : 'none';
-  const techLegEl = document.getElementById('techLegendItem');
-  if (techLegEl) techLegEl.style.display = showTechLine ? '' : 'none';
-  const exhLegEl = document.getElementById('exhLegendItem');
-  if (exhLegEl) exhLegEl.style.display = showExhLine ? '' : 'none';
 
   // Causal RS/SPY line (synced Weekly/Monthly mode, scaled independently to plot height)
   // Dynamic 2-state coloring: solid electric lime when stabilizing/beating SPY vs dashed rose when lagging SPY
@@ -4042,9 +4041,7 @@ function renderScoreChart(d) {
   }
 
   const rsToggleEl = document.getElementById('lblShowRsSpy');
-  const rsLegEl = document.getElementById('rsLegendItem');
   if (rsToggleEl) rsToggleEl.classList.toggle('is-disabled', !hasRsSpy);
-  if (rsLegEl) rsLegEl.style.opacity = hasRsSpy ? '1' : '0.32';
 
   let rsDownPath = '', rsUpPath = '';
   let yRsAtFn = null;
@@ -4077,8 +4074,8 @@ function renderScoreChart(d) {
     <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:216px; display:block; cursor:crosshair;">
       <defs>
         <linearGradient id="scoreConvGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--link)" stop-opacity="0.18"/>
-          <stop offset="100%" stop-color="var(--link)" stop-opacity="0.0"/>
+          <stop offset="0%" stop-color="var(--series-conv)" stop-opacity="0.10"/>
+          <stop offset="100%" stop-color="var(--series-conv)" stop-opacity="0.0"/>
         </linearGradient>
       </defs>
       ${tierBandsSvg}${yLines}${pitLiveSvg}
@@ -4086,12 +4083,12 @@ function renderScoreChart(d) {
       ${rsDownPath ? `<path d="${rsDownPath}" fill="none" stroke="var(--series-rs-dn)" stroke-dasharray="3 2.5" stroke-width="1.35" opacity="0.52"/>` : ''}
       ${rsUpPath ? `<path d="${rsUpPath}" fill="none" stroke="var(--series-rs-up)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>` : ''}
       ${exhPath ? `<path d="${exhPath}" fill="none" stroke="var(--series-exh)" stroke-width="1.45" stroke-linejoin="round" opacity="0.86"/>` : ''}
-      ${techPath ? `<path d="${techPath}" fill="none" stroke="var(--series-tech)" stroke-dasharray="4 3" stroke-width="1.5" opacity="0.88"/>` : ''}
-      ${fundPath ? `<path d="${fundPath}" fill="none" stroke="var(--series-fund)" stroke-width="1.7" stroke-linejoin="round" opacity="0.92"/>` : ''}
-      ${convPath ? `<path d="${convPath}" fill="none" stroke="var(--link)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      ${techPath ? `<path d="${techPath}" fill="none" stroke="var(--series-tech)" stroke-width="1.6" stroke-linejoin="round" opacity="0.9"/>` : ''}
+      ${fundPath ? `<path d="${fundPath}" fill="none" stroke="var(--series-fund)" stroke-width="2" stroke-linejoin="round"/>` : ''}
+       ${convPath ? `<path d="${convPath}" fill="none" stroke="var(--series-conv)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
       <line id="sGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <circle id="sRsDot" cx="0" cy="0" r="3.4" fill="var(--series-rs-up)" stroke="var(--card)" stroke-width="1" opacity="0"/>
-      <circle id="sDot" cx="0" cy="0" r="4.0" fill="var(--link)" stroke="var(--card)" stroke-width="1.2" opacity="0"/>
+      <circle id="sDot" cx="0" cy="0" r="4.0" fill="var(--series-conv)" stroke="var(--card)" stroke-width="1.2" opacity="0"/>
       ${xTicks}
     </svg>`;
 
@@ -4100,27 +4097,25 @@ function renderScoreChart(d) {
   const sDot = document.getElementById('sDot');
   const sRsDot = document.getElementById('sRsDot');
 
-  const modeLbl = fm => fm === 'live' ? 'Latest fundamentals' : (fm === 'tech_only' ? 'Technical only' : 'Historical data (as of date)');
   const liveFundFallback = (d.scores && isNum(d.scores.fundamental)) ? d.scores.fundamental : ((d.meta && isNum(d.meta.score)) ? d.meta.score : null);
 
   const showScoreIdx = idx => {
     const pt = series[idx];
-    const prevPt = idx > 0 ? series[idx - 1] : null;
-    const modeShift = (prevPt && prevPt.fund_mode === 'pit' && pt.fund_mode === 'live') ? ' · PIT → Live fundamentals' : '';
     const dConvStr = (isDaily && isNum(pt.d_conv)) ? ` (${pt.d_conv > 0 ? '+' : ''}${pt.d_conv})` : '';
     const dTechStr = (isDaily && isNum(pt.d_tech)) ? ` (${pt.d_tech > 0 ? '+' : ''}${pt.d_tech})` : '';
     const pxBit = (isDaily && isNum(pt.c)) ? ` · $${Number(pt.c).toFixed(2)}` : '';
     const fundVal = isNum(pt.fund) ? pt.fund : (pt.fund_mode === 'live' ? liveFundFallback : null);
-    const fundSpan = pt.fund_mode !== 'tech_only' ? ` · <span style="color:var(--series-fund); font-weight:600;">Fund ${isNum(fundVal) ? fundVal : '—'}</span>` : '';
     const rsVal = rsNorm[idx];
     const isRsUp = rsState[idx] === 'up';
     const rsCol = isRsUp ? 'var(--series-rs-up)' : 'var(--series-rs-dn)';
-    const rsTag = isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'RS Improving' : 'Beating SPY') : 'Lagging SPY';
-    const rsSpan = (hasRsSpy && isNum(rsVal))
-      ? ` · <span style="color:${rsCol}; font-weight:${isRsUp ? '600' : '500'};">RS/SPY ${rsVal.toFixed(1)} (${rsVal - 100 >= 0 ? '+' : ''}${(rsVal - 100).toFixed(1)}% · ${rsTag})</span>`
-      : '';
-    const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? ' · Conv/Fund start ~2022 (Yahoo filing limit)' : '';
-    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit} · <strong style="color:var(--link);">Conv ${pt.conv ?? '—'}${dConvStr}</strong>${fundSpan} · <span style="color:var(--series-tech);">Tech ${pt.tech ?? '—'}${dTechStr}</span> · Loc ${pt.loc ?? '—'}/63 · <span style="color:var(--series-exh);">Exh ${pt.exh ?? 0}/36</span>${rsSpan}</span><span class="muted">${modeLbl(pt.fund_mode)}${modeShift}${pre2022Note}</span>`;
+    const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? 'Conviction and Quality history starts around 2022.' : '';
+    const setV = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setV('svConv', `${pt.conv ?? '—'}${dConvStr}`);
+    setV('svFund', pt.fund_mode !== 'tech_only' && isNum(fundVal) ? String(fundVal) : '—');
+    setV('svTech', `${pt.tech ?? '—'}${dTechStr}`);
+    setV('svExh', `${pt.exh ?? 0}/36`);
+    setV('svRs', (hasRsSpy && isNum(rsVal)) ? `${rsVal - 100 >= 0 ? '+' : '−'}${Math.abs(rsVal - 100).toFixed(0)}%` : '—');
+    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
   };
   showScoreIdx(series.length - 1);
 
@@ -4298,10 +4293,10 @@ function renderAnalysisGrid(d) {
   if (!isTechOnly && m.score_parts) {
     const sp = m.score_parts;
     const pillars = [
-      { lbl: 'Growth Power', val: sp.growth ?? 0, max: 30, col: 'var(--z4)' },
-      { lbl: 'Valuation Discount', val: sp.valuation ?? 0, max: 30, col: 'var(--z3)' },
-      { lbl: 'Moat & Health', val: sp.health ?? 0, max: 25, col: 'var(--z2)' },
-      { lbl: 'Forward & Rev', val: sp.forward ?? 0, max: 15, col: 'var(--tech)' },
+      { lbl: 'Growth', val: sp.growth ?? 0, max: 30, col: 'var(--z4)' },
+      { lbl: 'Value', val: sp.valuation ?? 0, max: 30, col: 'var(--z3)' },
+      { lbl: 'Business health', val: sp.health ?? 0, max: 25, col: 'var(--z2)' },
+      { lbl: 'Analyst outlook', val: sp.forward ?? 0, max: 15, col: 'var(--tech)' },
     ];
 
     const roicLbl = m.is_fin ? 'ROE' : 'ROIC';
@@ -4357,10 +4352,10 @@ function renderAnalysisGrid(d) {
           </div>`).join('')}
         <div class="moat-pills-2">
           <div class="moat-pill"><span class="moat-pill-lbl">${roicLbl}</span><span class="moat-pill-val mono ${roicCls}">${roicVal}</span></div>
-          <div class="moat-pill"><span class="moat-pill-lbl">90d Analyst Revisions</span><span class="moat-pill-val mono ${rev90Cls}">${rev90Val}</span></div>
+          <div class="moat-pill"><span class="moat-pill-lbl">Forecast changes, 90 days</span><span class="moat-pill-val mono ${rev90Cls}">${rev90Val}</span></div>
         </div>
         ${capexNote}
-        ${moreItems.length ? `<details class="more-metrics"><summary><span>More Quality Metrics</span>${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</summary><div class="more-metrics-grid">${moreItems.join('')}</div></details>` : ''}
+        ${moreItems.length ? `<details class="more-metrics"><summary><span>More numbers</span>${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</summary><div class="more-metrics-grid">${moreItems.join('')}</div></details>` : ''}
       </div>`;
   }
 
@@ -4395,17 +4390,17 @@ function renderAnalysisGrid(d) {
   const timingCard = `
     <div class="card">
       <div class="card-head">
-        <div class="card-title">How far it has fallen (${sc.technical ?? '—'}/99) <button type="button" class="q-help" data-wiki="dca">?</button></div>
+        <div class="card-title">Timing (${sc.technical ?? '—'}/99) <button type="button" class="q-help" data-wiki="dca">?</button></div>
         <span class="card-meta mono">${isNum(dRsi) ? `Daily RSI ${Number(dRsi).toFixed(1)}` : ''}</span>
       </div>
       <div class="loc-exh-split">
         <div class="mini-box">
-          <span class="mini-lbl">Location (Pullback Depth)</span>
+          <span class="mini-lbl">Pullback depth</span>
           <span class="mini-val mono c-tech">${isNum(locVal) ? `${locVal}/63` : '—'}</span>
           <div class="bar-track" style="height:4px; margin-top:4px;"><div class="bar-fill" style="width:${isNum(locVal) ? Math.round((locVal / 63) * 100) : 0}%; background:var(--tech);"></div></div>
         </div>
         <div class="mini-box">
-          <span class="mini-lbl">Exhaustion (Dip-Gated)</span>
+          <span class="mini-lbl">Selling slowing</span>
           <span class="mini-val mono c-exh">${exhVal}/36</span>
           <div class="bar-track" style="height:4px; margin-top:4px;"><div class="bar-fill" style="width:${Math.round((exhVal / 36) * 100)}%; background:var(--exh);"></div></div>
         </div>
@@ -4427,11 +4422,11 @@ function renderAnalysisGrid(d) {
     valCard = `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">Support &amp; Key Levels <button type="button" class="q-help" data-wiki="dca">?</button></div>
+          <div class="card-title">Price levels <button type="button" class="q-help" data-wiki="dca">?</button></div>
         </div>
         <div class="mini-grid-2">
-          <div class="mini-box"><span class="mini-lbl">Volume Demand Shelf</span><span class="mini-val mono">${sm ? `$${sm.low.toFixed(0)}–$${sm.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${sm ? (sm.in_zone ? 'Inside shelf' : `${fmtPct(sm.dist_pct, true)} away`) : '—'}</span></div>
-          <div class="mini-box"><span class="mini-lbl">Fib .786–.843 Pocket</span><span class="mini-val mono">${fb ? `$${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${fb ? `${fb.low_date} → ${fb.high_date}` : 'No unbroken pocket'}</span></div>
+          <div class="mini-box"><span class="mini-lbl">Volume shelf</span><span class="mini-val mono">${sm ? `$${sm.low.toFixed(0)}–$${sm.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${sm ? (sm.in_zone ? 'Inside shelf' : `${fmtPct(sm.dist_pct, true)} away`) : '—'}</span></div>
+          <div class="mini-box"><span class="mini-lbl">Fib pocket</span><span class="mini-val mono">${fb ? `$${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${fb ? `${fb.low_date} → ${fb.high_date}` : 'No unbroken pocket'}</span></div>
         </div>
       </div>`;
   } else {
