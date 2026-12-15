@@ -1352,6 +1352,16 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .wiki-foot { margin: 0; padding: 12px 20px; border-top: 1px solid var(--rule); font-size: var(--fs-13); color: var(--ink-2); }
 .wiki-foot strong { color: var(--ink); }
 .disc-dialog { font-size: 15px; line-height: 1.55; }
+/* ---- R6: accessibility polish ---- */
+.bear-tile-title { white-space: normal; overflow: visible; text-overflow: clip; }
+.bear-tile-title .muted { display: block; }
+.bear-foot { white-space: normal; overflow: visible; text-overflow: clip; }
+.q-help { position: relative; }
+.q-help::after { content: ''; position: absolute; inset: -10px; }
+.seg-btn { min-height: 44px; }
+.disc-note a, .disc-note button, .site-foot a, footer a { display: inline-block; padding: 12px 6px; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
@@ -2401,10 +2411,10 @@ function regimeSentence(cl, tm, idx) {
   return `The market is ${st}${bits.length ? `: ${bits.join(', ')} their 20-week averages` : ''}.`;
 }
 function bearSentence(bs) {
-  const ks = ['SPY', 'QQQ', 'IWM', 'DIA'].filter(k => bs[k] && bs[k].state);
+  const ks = ['SPY', 'QQQ', 'DIA'].filter(k => bs[k] && bs[k].state); // IWM is shown for information only
   if (!ks.length) return 'No long-term reading yet.';
   const bad = ks.filter(k => bs[k].state !== 'CLEAR');
-  if (!bad.length) return 'All four major indexes are above their 10-month average at the last month-end. No warning.';
+  if (!bad.length) return 'The S&P 500, Nasdaq-100 and Dow are above their 10-month average at the last month-end. No warning.';
   return `${bad.join(' and ')} ${bad.length > 1 ? 'are' : 'is'} under the 10-month average at the last month-end. That is a warning to read about, not a trade signal.`;
 }
 function fearSentence(sNow, vx) {

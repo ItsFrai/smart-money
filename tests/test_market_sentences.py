@@ -23,7 +23,7 @@ def test_clear_bear_signal_reads_as_no_warning():
 
 
 def test_warning_names_the_index_and_is_not_a_trade_signal():
-    s = _run("bearSentence({SPY:{state:'WARNING'},QQQ:{state:'CLEAR'}})")
+    s = _run("bearSentence({SPY:{state:'WARNING'},QQQ:{state:'CLEAR'},IWM:{state:'BEAR'}})")
     assert s.startswith("SPY is under") and "not a trade signal" in s
 
 
@@ -37,3 +37,8 @@ def test_regime_and_fear_sentences_use_plain_words():
 def test_missing_data_does_not_crash():
     assert _run("regimeSentence({},{},{})")
     assert _run("fearSentence({},{})")
+
+
+def test_iwm_is_information_only():
+    s = _run("bearSentence({SPY:{state:'CLEAR'},QQQ:{state:'CLEAR'},DIA:{state:'CLEAR'},IWM:{state:'BEAR'}})")
+    assert "No warning" in s
