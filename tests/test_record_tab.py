@@ -22,6 +22,8 @@ def _js() -> str:
         parts.append(re.search(pat, html, re.M).group(0))
     z0 = html.index("const ZONE_COLOR = {")
     parts.append(html[z0 : html.index("};", z0) + 3])
+    l0 = html.index("const ZONE_LABEL = {")
+    parts.append(html[l0 : html.index("const zoneShort", l0)])
     a = html.index("const REC_HORIZONS")
     parts.append(html[a : html.index("function renderRecordTab()", a)])
     r0 = html.index("function ringBarIndexes(")

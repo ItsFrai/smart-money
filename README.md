@@ -4,7 +4,7 @@
 
 A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GICS sector ETFs, 4 major index ETFs, and 3 cryptos** (`BTC-USD`, `ETH-USD`, `SOL-USD`), auto-updated every weekday after US market close via GitHub Actions.
 
-> **Research, not investment advice.** Scores and DCA zones describe business quality and how far a stock has pulled back. A 2015–2026 backtest (next-day entry, 0.1% cost per side, one open trade per stock) found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or median returns as performance claims; the only performance record is the forward `data/signal_ledger.csv`, reported as excess return over SPY once enough independent entries have matured.
+> **Research, not investment advice.** Scores and price zones (Deep discount to Far above usual) describe business quality and how far a stock has pulled back. A 2015–2026 backtest (next-day entry, 0.1% cost per side, one open trade per stock) found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or median returns as performance claims; the only performance record is the forward `data/signal_ledger.csv`, reported as excess return over SPY once enough independent entries have matured.
 
 ## Architecture Overview
 
@@ -12,15 +12,15 @@ A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GIC
   - **Market Climate** (`Calm` / `Chop` / `Storm`) with regime duration and concise *Investors* vs. *Traders* guidance.
   - **Market Temperature** (`Bullish` / `Neutral` / `Bearish`) with `SPY`, `QQQ`, and `IWM` status vs. 20-week average.
   - **Monthly Bear Signal** (`CLEAR` / `WARNING` / `BEAR`) computed strictly on completed month-end bars (`1995–present` daily proxies `^GSPC`, `^NDX`, `^RUT`, `^DJI`) plus intra-month preview note.
-  - **Sentiment Gauge** (0–100 with `1W` / `1M` / `1Y` history and component breakdown), **VIX** (level + 1Y percentile), **Market Breadth** (`% > 200d` & `% > 50d`), **11-Sector Leaders & Laggards** (`1M` / `YTD` toggle + DCA zone), **Index DCA Zones** (`SPY`, `QQQ`, `IWM`, `DIA`), **Cross-Assets** (`10Y Yield`, `Short Yield`, `DXY`, `Gold`, `Oil`, `BTC`), and **Top 10 Highest-Conviction Setups**.
+  - **Sentiment Gauge** (0–100 with `1W` / `1M` / `1Y` history and component breakdown), **VIX** (level + 1Y percentile), **Market Breadth** (`% > 200d` & `% > 50d`), **11-Sector Leaders & Laggards** (`1M` / `YTD` toggle + price zone), **Index price vs usual** (`SPY`, `QQQ`, `IWM`, `DIA`), **Cross-Assets** (`10Y Yield`, `Short Yield`, `DXY`, `Gold`, `Oil`, `BTC`), and the **On sale today** card.
 - **Tab 2 — `Stocks` (Unified Screener + Chart Lab):**
-  - **`Chart View` (default) & `Table View`** sharing one filter bar (`Setups`, `All 1,526`, `A+ (70+)`, `3X–4X`, `Exhausted`, `★ Watchlist`, `Crypto`, Sector & Sort).
+  - **`On sale` list (the landing page) & `Chart View`** sharing one filter bar (`On sale`, `Discount`, `★ Watchlist`, `All`, plus `More`: `Meets all checks`, `New Triggers`, `Selling Exhausted`; Sector & Sort). Sorted by discount depth, with warning chips per row. Crypto is hidden in the UI.
   - **Full-Universe Fundamental Scoring (`smart_money_sniper.py`):** Every equity receives a **Pure Fundamental Score (1–99)** across 4 pillars (**A. Growth Power 0–30**, **B. Valuation Discount 0–30**, **C. Moat, Cash Flow & Health 0–25**, **D. Forward Consensus & Revision Momentum 0–15**) plus Cyclical/Value Trap guards. Pullback/quality screening is surfaced as `qualified_setup` + `setup_note` rather than hiding scores.
   - **Smooth Technical & Selling Exhaustion Engine (`dca_engine.py`):** Continuous **Location (1–63)** + strictly causal 3-signal **Selling Exhaustion (0–36)** (`Vol-Absorb` using True Range with 3-week decay & floor-break invalidation, `RS-Sec`, `RS-SPY`), combined into **Geometric Conviction** (`Fund^0.55 × Tech^0.45`) with smooth quality-floor & falling-knife caps and a hard Trap cap (`≤ 42`).
   - **Synchronized Score Chart:** Plotted directly beneath the Weekly/Monthly DCA candlestick chart (`Vol Demand` & `Fib .786–.843` toggles) in two modes:
     - **`Synced (W/M)`** — shares exact horizontal axis and crosshair with the DCA candles using point-in-time historical fundamentals (`available_date <= bar_date`) and live fundamentals pinned on the final bar.
     - **`Daily (90D / 1Y)`** — true day-by-day causal score series (`252` trading days for equities, `365` calendar days for crypto) using a shared rolling 5d/7d partial-week helper so the latest daily bar matches the weekly snapshot identically.
-- **Searchable `Wiki` Overlay:** Two-pane documentation (*30-Second Playbook*, *Conviction & Guardrail Caps*, *Fundamentals A–D*, *DCA Zones & Exhaustion*, *Market Pulse & Bear Signal*, *Glossary A–Z*) with plain-English explanations first and exact formulas + dynamic live worked examples inside collapsible dropdowns.
+- **Searchable `Wiki` Overlay:** Two-pane documentation (*30-Second Playbook*, *Conviction & Guardrail Caps*, *Fundamentals A–D*, *Discount Zones & Exhaustion*, *How I use it*, *Market Pulse & Bear Signal*, *Glossary A–Z*) with plain-English explanations first and exact formulas + dynamic live worked examples inside collapsible dropdowns.
 
 ## Core Pipeline & Validation Scripts
 
