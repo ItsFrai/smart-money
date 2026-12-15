@@ -48,11 +48,10 @@ def test_score_prices_match_candles_by_date_and_use_daily_close():
     assert json.loads(r.stdout) == [[10, 12, None], [5, None]]
 
 
-def test_exhaustion_tile_label_and_vs_spy_tag():
+def test_vs_spy_tag_stays_and_exhaustion_tile_is_gone():
     import pathlib
     html = (pathlib.Path(__file__).resolve().parent.parent / "web_ui.html").read_text()
-    assert "</span>Exhaustion</span>" in html
-    assert "</span>Selling</span>" not in html
+    assert "svExh" not in html and "showExh" not in html
     assert 'id="svRsTag"' in html
     for word in ("Beating SPY", "Lagging SPY", "Catching up"):
         assert word in html

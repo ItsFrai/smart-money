@@ -114,19 +114,19 @@ def test_mostly_null_window_gives_null():
 
 
 @needs_node
-def test_etf_gives_only_timing_and_selling_rows():
+def test_etf_gives_only_timing_row():
     s = _series()  # an ETF still has a Conviction number (tech only), but no Quality: it must not be shown
     for r in s:
         r["fund_mode"] = "tech_only"
     html = _run("scoreAvgHtml(scoreAverages(input))", s)
-    assert "Timing" in html and "Seller exhaustion" in html
+    assert "Timing" in html and "Seller exhaustion" not in html
     assert "Conviction" not in html and "Quality" not in html
 
 
 @needs_node
 def test_arrows_only_at_the_gap_and_no_hex_colours():
-    # now = 50 everywhere, except tech: now 40 vs avg 40+3 -> arrow; selling gap of 1 -> arrow
-    s = _series(tech=lambda i: 43 if i < 251 else 40, exh=lambda i: 10 if i < 251 else 9,
+    # now = 50 everywhere, except tech: now 40 vs avg 40+3 -> arrow
+    s = _series(tech=lambda i: 43 if i < 251 else 40,
                 last_hist={"conv_hist": 52, "fund_hist": 50})
     a = _run("scoreAverages(input)", s)
     html = _run("scoreAvgHtml(scoreAverages(input))", s)
