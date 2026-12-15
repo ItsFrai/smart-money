@@ -492,6 +492,9 @@ tbody tr.row-item.active td { background: var(--raised); }
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
 }
 .pill-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.wl-alert { margin:8px 16px 0; padding:9px 12px; border:1px solid var(--border-strong); border-radius:8px; background:var(--bg-elev, rgba(0,212,255,.08)); display:flex; gap:10px; align-items:center; justify-content:space-between; font-size:13px; }
+.wl-alert[hidden] { display:none; }
+.filter-pill.has-alert::after { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#00D4FF; margin-left:6px; vertical-align:middle; }
 .filter-pill {
   height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--border);
   background: var(--card); color: var(--fg-2); font-size: 13px; font-weight: 500;
@@ -1400,6 +1403,8 @@ tbody tr.row-item:hover td { background: var(--hover); }
     </div>
   </div>
 
+  <div class="wl-alert" id="wlAlert" role="status" hidden></div>
+
   <!-- ======================== TAB 1: MARKET PULSE ======================== -->
   <main id="main">
   <div class="load-status mono" id="loadStatus" role="status">Loading market data…</div>
@@ -2091,12 +2096,49 @@ async function bootstrap() {
   renderLedgerPill();
   renderRecordTab();
   renderTop10Setups();
+  checkWatchlistAlerts();
   applyStocksFilter();
 
   const defaultPick = (filteredStocks[0] && filteredStocks[0].ticker) || (UNIVERSE[0] && UNIVERSE[0].ticker) || 'NVDA';
   selectedTicker = defaultPick;
   syncSortUI();
   applyHashRoute(true);
+}
+
+/* ==================== WATCHLIST ZONE ALERTS (in page, no email/push) ==================== */
+const WL_ZONES_KEY = 'sm_wl_zones';
+/* prev/current: { TICKER: zoneKey }. Returns tickers that moved INTO Discount or Deep discount
+   (or deeper within them) since prev. First visit (prev null), new tickers, removed tickers and
+   moves toward higher prices give nothing. */
+function watchlistZoneChanges(prev, current) {
+  if (!prev || typeof prev !== 'object') return [];
+  const out = [];
+  for (const tk of Object.keys(current || {})) {
+    if (!(tk in prev)) continue;
+    const was = zoneDepth(prev[tk]), now = zoneDepth(current[tk]);
+    if (now >= 3 && now > was) out.push({ ticker: tk, zone: current[tk] });
+  }
+  return out;
+}
+function watchlistZoneSnapshot(tickers, byTk) {
+  const out = {};
+  for (const tk of tickers) { const u = byTk.get(tk); if (u && u.dca_zone) out[tk] = u.dca_zone; }
+  return out;
+}
+function checkWatchlistAlerts() {
+  const box = document.getElementById('wlAlert');
+  let prev = null;
+  try { prev = JSON.parse(localStorage.getItem(WL_ZONES_KEY) || 'null'); } catch (_) {}
+  const cur = watchlistZoneSnapshot(watchlistTickers, UNIVERSE_BY_TK);
+  const moved = watchlistZoneChanges(prev, cur);
+  try { localStorage.setItem(WL_ZONES_KEY, JSON.stringify(cur)); } catch (_) {}
+  const pill = document.querySelector('#filterPills [data-f="WL"]');
+  if (pill) pill.classList.toggle('has-alert', moved.length > 0);
+  if (!moved.length) { box.hidden = true; return; }
+  const txt = moved.map(m => `<strong>${escHtml(m.ticker)}</strong> moved into ${escHtml(zoneLabel(m.zone))}`).join(', ');
+  box.innerHTML = `<span>Since your last visit: ${txt}.</span><button type="button" class="btn-quiet" id="btnWlAlertOk" style="height:26px; padding:0 10px; font-size:12px;">Dismiss</button>`;
+  box.hidden = false;
+  document.getElementById('btnWlAlertOk').addEventListener('click', () => { box.hidden = true; });
 }
 
 /* ==================== TAB SWITCHING ==================== */
