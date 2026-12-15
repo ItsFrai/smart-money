@@ -4306,7 +4306,6 @@ function priceCardHtml(d, fund) {
   const items = [];
   const own = cmp(m.vs_self_val, 'cheaper', 'pricier', 'About its usual');
   items.push(['Versus its own 4-year usual', own ? own[0] : 'No history', own ? own[1] : '']);
-  if (fund) { const pe = cmp(m.vs_peers_pe, 'cheaper', 'pricier', 'In line'); if (pe) items.push(['Versus similar companies (P/E)', pe[0], pe[1]]); }
   const off = m.off_52wh ?? m.dd52 ?? c.dd_1y;
   if (isNum(off)) items.push(['From its 1-year high', `${Number(off) <= 0 ? '−' : '+'}${Math.abs(Math.round(Number(off)))}%`, '']);
   return `<article class="card info-card"><h2>The price</h2><dl class="price-kv">${items.map(([k, v, cl]) => `<div><dt>${escHtml(k)}</dt><dd class="${cl}">${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
@@ -4326,6 +4325,20 @@ function renderGlance(d) {
 }
 
 /* ==================== 2x2 ANALYSIS GRID BELOW CHARTS ==================== */
+// Valuation table: only rows with something to compare (a 4-year usual, plus Forward P/E with Now only).
+function valTableHtml(m, bands) {
+  const vrows = (bands || []).filter(b => (b.basis || '').includes('4Y') || b.name === 'Forward P/E').map(b => {
+    const is4Y = (b.basis || '').includes('4Y');
+    const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
+    const isAnnPe = b.name === 'Annual P/E';
+    const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
+    const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
+    const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history for forecasts">—</span>';
+    return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${usual}</td></tr>`;
+  }).join('');
+  return vrows ? `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>` : '';
+}
+
 function renderAnalysisGrid(d) {
   const wrap = document.getElementById('fvPanel');
   if (!wrap) return;
@@ -4476,40 +4489,7 @@ function renderAnalysisGrid(d) {
         </div>
       </div>`;
   } else {
-    const peerDiff = isNum(m.vs_peers_pe) ? `<span class="${m.vs_peers_pe <= -10 ? 'c-good' : (m.vs_peers_pe > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(m.vs_peers_pe, true)} peers</span>` : '';
-    const selfDiff = isNum(m.vs_self_val) ? `<span class="${m.vs_self_val <= -15 ? 'c-good' : (m.vs_self_val > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(m.vs_self_val, true)} 4Y</span>` : '';
-    const rowsHtml = bands.map(b => {
-      const is4Y = (b.basis || '').includes('4Y');
-      const u = escHtml(b.unit || 'x');
-      const isAnnPe = b.name === 'Annual P/E';
-      const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
-      const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
-      const nowCol = b.cheap ? 'var(--z4)' : 'var(--zst)';
-      const peerVal = b.peer ?? (!is4Y ? b.med : null);
-      let peerCell = '<span class="muted">—</span>';
-      if (isNum(peerVal) && peerVal > 0 && isNum(nowVal)) {
-        const pct = Math.round(((nowVal / peerVal) - 1) * 100);
-        const pc = pct <= -10 ? 'c-good' : (pct > 15 ? 'c-bad' : 'muted');
-        peerCell = `<span class="sec-txt">${peerVal}${u}</span> <span class="${pc}" style="font-size:13px;">(${pct > 0 ? '+' : ''}${pct}%)</span>`;
-      }
-      const histCell = is4Y
-        ? `<span class="sec-txt">${b.low}–${b.high}${u}</span> <span class="${b.cheap ? 'c-good' : 'c-bad'}" style="font-size:13px;">(${b.med}${u})</span>`
-        : '<span class="muted">—</span>';
-      return `<tr><td style="color:var(--fg); font-weight:500;">${escHtml(lbl)}</td><td class="mono" style="color:${nowCol}; font-weight:700;">${nowVal}${u}</td><td class="mono">${peerCell}</td><td class="mono">${histCell}</td></tr>`;
-    }).join('');
-
-    const vrows = bands.map(b => {
-      const is4Y = (b.basis || '').includes('4Y');
-      const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
-      const isAnnPe = b.name === 'Annual P/E';
-      const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
-      const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
-      const peerVal = b.peer ?? (!is4Y ? b.med : null);
-      const peer = (isNum(peerVal) && peerVal > 0) ? `${peerVal}${u}` : '<span class="none">No data</span>';
-      const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history">—</span>';
-      return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${peer}</td><td>${usual}</td></tr>`;
-    }).join('');
-    valSectionHtml = `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Similar companies</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>`;
+    valSectionHtml = valTableHtml(m, bands);
   }
 
   wrap.classList.toggle('is-tech-only', isTechOnly);

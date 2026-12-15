@@ -99,3 +99,40 @@ def test_etf_shows_no_business_score():
     assert out["warnings"] == []
     assert "Index fund: no business score" in out["html"]
     assert "No warning signs" not in out["html"]
+
+
+# ---- peer averages are gone from the stock page ----
+def _price_val_js(d):
+    html = open(UI, encoding="utf-8").read()
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
+    p0 = html.index("function priceCardHtml(")
+    parts.append(html[p0 : html.index("\n}\n", p0) + 3])
+    v0 = html.index("function valTableHtml(")
+    parts.append(html[v0 : html.index("\n}\n", v0) + 3])
+    parts.append(
+        'const d = JSON.parse(require("fs").readFileSync(0, "utf8"));'
+        "console.log(JSON.stringify({ price: priceCardHtml(d, true), val: valTableHtml(d.meta, d.meta.val_bands) }));"
+    )
+    r = subprocess.run(["node", "-e", "\n".join(parts)], input=json.dumps(d), capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_no_peer_text_in_price_card_or_valuation_table():
+    bands = [
+        {"name": "Annual P/E", "basis": "4Y history", "unit": "x", "val": 30, "low": 20, "high": 40, "med": 28, "peer": 25, "cheap": False},
+        {"name": "Forward P/E", "basis": "vs 12 peers", "unit": "x", "val": 22, "peer": 24},
+        {"name": "PEG ratio", "basis": "vs 12 peers", "unit": "x", "val": 1.5, "peer": 1.7},
+        {"name": "Price/Book", "basis": "vs 12 peers", "unit": "x", "val": 5, "peer": 6},
+        {"name": "EV/EBITDA", "basis": "vs 12 peers", "unit": "x", "val": 15, "peer": 16},
+        {"name": "Price/Sales", "basis": "4Y history", "unit": "x", "val": 6, "low": 4, "high": 9, "med": 6.5},
+    ]
+    d = {"ticker": "X", "meta": {"vs_peers_pe": -20, "vs_self_val": -10, "trail_pe": 31, "val_bands": bands}, "current": {}}
+    out = _price_val_js(d)
+    blob = (out["price"] + out["val"]).lower()
+    assert "similar companies" not in blob and "peer" not in blob
+    for gone in ("PEG", "Price/Book", "EV/EBITDA"):
+        assert gone not in out["val"]
+    assert "Trailing P/E" in out["val"] and "Forward P/E" in out["val"] and "Price/Sales" in out["val"]
+    assert out["val"].count("<th scope=\"col\">") == 3
+    assert "Versus its own 4-year usual" in out["price"]
