@@ -46,3 +46,13 @@ def test_score_prices_match_candles_by_date_and_use_daily_close():
     r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout) == [[10, 12, None], [5, None]]
+
+
+def test_exhaustion_tile_label_and_vs_spy_tag():
+    import pathlib
+    html = (pathlib.Path(__file__).resolve().parent.parent / "web_ui.html").read_text()
+    assert "</span>Exhaustion</span>" in html
+    assert "</span>Selling</span>" not in html
+    assert 'id="svRsTag"' in html
+    for word in ("Beating SPY lately", "Lagging lately", "Catching up lately"):
+        assert word in html

@@ -119,7 +119,7 @@ def test_etf_gives_only_timing_and_selling_rows():
     for r in s:
         r["fund_mode"] = "tech_only"
     html = _run("scoreAvgHtml(scoreAverages(input))", s)
-    assert "Timing" in html and "Selling" in html
+    assert "Timing" in html and "Seller exhaustion" in html
     assert "Conviction" not in html and "Quality" not in html
 
 

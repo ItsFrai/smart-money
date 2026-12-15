@@ -1479,6 +1479,8 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .sp-stat.is-disabled { opacity: .35; pointer-events: none; }
 .sp-lbl { display: block; font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-sw { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--sw); }
+.sp-tag { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); min-height: 1.2em; line-height: 1.2; white-space: nowrap; }
+.sp-tag.is-up { color: var(--ink); }
 .sp-val { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.2; white-space: nowrap; }
 #scoreReadout { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-13); color: var(--ink-2); margin-bottom: 4px; }
 @media (max-width: 640px) {
@@ -1706,8 +1708,8 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <label class="sp-stat checked" id="lblShowPrice" title="Share price on its own scale, so you can see how the scores moved with it."><input id="showPrice" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></label>
             <label class="sp-stat checked" id="lblShowFund"><input id="showFund" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-fund);"></span>Quality</span><span class="sp-val" id="svFund">—</span></label>
             <label class="sp-stat" id="lblShowTech"><input id="showTech" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-tech);"></span>Timing</span><span class="sp-val" id="svTech">—</span></label>
-            <label class="sp-stat" id="lblShowExh"><input id="showExh" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-exh);"></span>Selling</span><span class="sp-val" id="svExh">—</span></label>
-            <label class="sp-stat" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span></label>
+            <label class="sp-stat" id="lblShowExh" title="Seller exhaustion: are sellers running out on this dip? Higher is better for a buyer. 0 to 36."><input id="showExh" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-exh);"></span>Exhaustion</span><span class="sp-val" id="svExh">—</span></label>
+            <label class="sp-stat" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span><span class="sp-tag" id="svRsTag"></span></label>
           </div>
           <div class="plot-box">
             <div class="plot-readout" id="scoreReadout">—</div>
@@ -3984,7 +3986,7 @@ function scoreAverages(series) {
   return out;
 }
 function scoreAvgHtml(avgs) {
-  const defs = [['conv', 'Conviction', 3, ''], ['fund', 'Quality', 3, ''], ['tech', 'Timing', 3, ''], ['exh', 'Selling', 1, '/36']];
+  const defs = [['conv', 'Conviction', 3, ''], ['fund', 'Quality', 3, ''], ['tech', 'Timing', 3, ''], ['exh', 'Seller exhaustion', 1, '/36']];
   const wins = [['w5', 'Past week', 'past week', 'Week'], ['w21', 'Past month', 'past month', 'Month'], ['w126', '6 months', '6-month', '6 mo'], ['w252', '1 year', '1-year', '1 yr']];
   const body = defs.filter(([k]) => avgs && avgs[k]).map(([k, lbl, gap, suf]) => {
     const a = avgs[k];
@@ -4240,6 +4242,12 @@ function renderScoreChart(d) {
     setV('svTech', `${pt.tech ?? '—'}${dTechStr}`);
     setV('svExh', `${pt.exh ?? 0}/36`);
     setV('svRs', (hasRsSpy && isNum(rsVal)) ? `${rsVal - 100 >= 0 ? '+' : '−'}${Math.abs(rsVal - 100).toFixed(0)}%` : '—');
+    const rsTagEl = document.getElementById('svRsTag');
+    if (rsTagEl) {
+      const has = hasRsSpy && isNum(rsVal);
+      rsTagEl.textContent = has ? (isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'Catching up lately' : 'Beating SPY lately') : 'Lagging lately') : '';
+      rsTagEl.classList.toggle('is-up', has && isRsUp);
+    }
     rd.innerHTML = `<span>${displayDate(pt.d)}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
   };
   showScoreIdx(series.length - 1);
