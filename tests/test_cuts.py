@@ -30,3 +30,11 @@ def test_meets_all_checks_badge_is_hidden():
         assert word not in HTML, word
     assert "reason === 'New A+'" in HTML  # the trigger badge skips the A+ crossing
     assert "function isFullAplus" in HTML  # the rule itself stays
+
+
+def test_list_has_no_new_triggers_or_selling_filters_or_selling_sort():
+    for word in ('data-f="TRIG"', 'data-f="EXH"', "New triggers (5d)", "Selling exhausted", 'value="exhaustion_score"',
+                 "btnMoreFilters", "New Selling Exhausted"):
+        assert word not in HTML, word
+    # the Exhausted trigger crossing is never shown as a badge either
+    assert "reason === 'New Exhausted'" in HTML
