@@ -137,3 +137,11 @@ def test_arrows_only_at_the_gap_and_no_hex_colours():
     # conv now 52 vs avg 50 -> gap 2 < 3 -> no arrow in the Conviction row
     conv_row = html.split("Conviction")[1].split("</tr>")[0]
     assert "▲" not in conv_row and "▼" not in conv_row
+
+
+@needs_node
+def test_column_headings_say_average():
+    html = _run("scoreAvgHtml(scoreAverages(input))", _series())
+    for label in ("Past week average", "Past month average", "6-month average", "1-year average"):
+        assert label in html
+    assert ">Past week<" not in html

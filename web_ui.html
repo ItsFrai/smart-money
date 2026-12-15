@@ -1503,6 +1503,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 @media (max-width: 520px) {
   .score-avg { font-size: var(--fs-13); }
   .score-avg th, .score-avg td { padding: 8px 3px; white-space: nowrap; }
+  .score-avg thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
   .score-avg .lg { display: none; }
   .score-avg .sm { display: inline; }
   .score-avg .arr { margin-left: 2px; }
@@ -3987,7 +3988,7 @@ function scoreAverages(series) {
 }
 function scoreAvgHtml(avgs) {
   const defs = [['conv', 'Conviction', 3, ''], ['fund', 'Quality', 3, ''], ['tech', 'Timing', 3, ''], ['exh', 'Seller exhaustion', 1, '/36']];
-  const wins = [['w5', 'Past week', 'past week', 'Week'], ['w21', 'Past month', 'past month', 'Month'], ['w126', '6 months', '6-month', '6 mo'], ['w252', '1 year', '1-year', '1 yr']];
+  const wins = [['w5', 'Past week average', 'past week', 'Week avg'], ['w21', 'Past month average', 'past month', 'Month avg'], ['w126', '6-month average', '6-month', '6 mo avg'], ['w252', '1-year average', '1-year', '1 yr avg']];
   const body = defs.filter(([k]) => avgs && avgs[k]).map(([k, lbl, gap, suf]) => {
     const a = avgs[k];
     const cells = wins.map(([w, , nm]) => {
