@@ -100,8 +100,8 @@ body {
 }
 
 /* Old class name kept so existing markup still works: same family, even-width numbers, no monospace. */
-.mono { font-family: inherit; font-variant-numeric: tabular-nums; }
-.num { font-variant-numeric: tabular-nums; text-align: right; }
+.mono { font-family: inherit; font-variant-numeric: normal; }
+.num { font-variant-numeric: normal; text-align: right; }
 .muted { color: var(--fg-3); }
 .sec-txt { color: var(--fg-2); }
 
@@ -447,7 +447,7 @@ body {
    TABLES
    ===================================================================== */
 .tbl-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: normal; }
 thead th {
   text-align: left; height: 36px; padding: 0 12px;
   border-bottom: 1px solid var(--border);
@@ -1361,7 +1361,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .how-hero .page-title { max-width: 18ch; }
 .how-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
 .how-steps li { counter-increment: step; background: var(--card); padding: 24px; display: flex; flex-direction: column; gap: 6px; }
-.how-steps li::before { content: counter(step, decimal-leading-zero); font-size: var(--fs-13); font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.how-steps li::before { content: counter(step, decimal-leading-zero); font-size: var(--fs-13); font-weight: 700; color: var(--ink-2); font-variant-numeric: normal; margin-bottom: 6px; }
 .how-steps h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
 .how-steps p { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.5; }
 .how-sec { display: flex; flex-direction: column; gap: 8px; }
@@ -1432,7 +1432,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .fin-m h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
 .fin-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; height: 132px; }
 .fin-bars .fb { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; min-width: 0; }
-.fin-bars .fv { font-size: var(--fs-13); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-bars .fv { font-size: var(--fs-13); color: var(--ink-2); font-variant-numeric: normal; white-space: nowrap; }
 .fin-bars i { display: block; width: 100%; max-width: 44px; height: calc(var(--h) * 80px); min-height: 3px; border-radius: 4px 4px 0 0; background: var(--rule-strong); }
 .fin-bars .fb.last i { background: var(--ink); }
 .fin-bars .fb.neg i { background: var(--warn); }
@@ -1450,6 +1450,61 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .val-tbl th:first-child, .val-tbl td:first-child, .val-tbl tbody th:first-child { padding-left: 12px; }
   .val-tbl th:last-child, .val-tbl td:last-child { padding-right: 12px; }
   .fin-bars .fv { font-size: var(--fs-13); letter-spacing: -0.01em; }
+}
+.how-keys { margin: 16px 0 0; font-size: var(--fs-13); color: var(--ink-2); }
+@media (max-width: 640px) { .how-keys { display: none; } }
+/* ---- POLISH: Market page ---- */
+#pulseBento { gap: 24px; }
+.mk-head { display: flex; flex-direction: column; gap: 4px; }
+.mk-head .page-sub { max-width: 64ch; }
+.mk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
+.mk-stat { background: var(--card); padding: 22px 24px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mk-lbl { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.mk-big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--ink); }
+.mk-big.is-warn { color: var(--warn-text); }
+.mk-unit { font-size: 17px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+.mk-sub { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.45; }
+.mk-meter { position: relative; height: 6px; border-radius: 3px; margin: 6px 0 4px; background: linear-gradient(90deg, var(--z-deep), var(--z-fair) 50%, var(--z-above)); }
+.mk-meter i { position: absolute; top: -5px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+.mk-idx { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; }
+.mk-tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tk px" "zone chg"; gap: 10px 12px; align-items: baseline; text-align: left; padding: 18px 20px; border-radius: var(--radius-card); border: 1px solid var(--rule); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.mk-tile:hover { border-color: var(--link); }
+.mk-tk { grid-area: tk; font-size: 17px; font-weight: 800; display: flex; flex-direction: column; }
+.mk-nm { font-size: var(--fs-13); font-weight: 500; color: var(--ink-2); }
+.mk-px { grid-area: px; justify-self: end; font-size: 17px; font-weight: 700; font-variant-numeric: normal; }
+.mk-zone { grid-area: zone; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.mk-zone .zdot { width: 10px; height: 10px; border-radius: 50%; background: var(--lc); flex: none; }
+.mk-chg { grid-area: chg; font-size: var(--fs-13); color: var(--ink-2); font-variant-numeric: normal; text-align: right; }
+.mk-sectors .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.mk-sectors .card-title { margin: 0; }
+.mk-sectors .sector-grid { gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-sm); overflow: hidden; }
+.mk-sectors .sec-tile { border: 0; border-radius: 0; background: var(--card); padding: 14px 16px; gap: 8px; }
+.mk-sectors .sec-tile:hover { background: var(--hover); }
+.mk-sectors .sec-tile .bar-track { display: none; }
+/* ---- POLISH: On sale list ---- */
+.list-hero { margin-bottom: 28px; }
+.lk-bar { height: 12px; gap: 3px; }
+.lk-bar span:first-child { border-radius: 6px 0 0 6px; } .lk-bar span:last-child { border-radius: 0 6px 6px 0; }
+.lk-labels { font-size: var(--fs-13); }
+.lk-labels.lk-3 { display: flex; justify-content: space-between; }
+.lk-labels span { white-space: nowrap; }
+.stocks-toolbar { margin-bottom: 16px; }
+.list-find { gap: 10px 12px; margin-bottom: 28px; }
+.list-find .find-lbl { flex: 1 1 260px; max-width: none; }
+.list-find .sel-lbl .ctrl-select { min-width: 150px; }
+.list-count { margin-left: 8px; }
+.sale-tbl { border-radius: var(--radius-card); }
+.sale-tbl tbody th, .sale-tbl tbody td { padding: 16px 20px; }
+.sale-tbl thead th { padding: 12px 20px; }
+.star-btn { border-color: transparent; background: transparent; }
+.star-btn:hover { background: var(--hover); border-color: transparent; }
+.star-btn.on { border-color: transparent; }
+.no-warn { color: var(--ink-2); opacity: .85; }
+.zone-h { font-size: 24px; }
+@media (max-width: 640px) {
+  .list-find .sel-lbl { flex: 1 1 140px; }
+  .list-find .sel-lbl .ctrl-select { min-width: 0; width: 100%; }
+  .list-count { margin-left: 0; }
 }
 /* ---- R6: accessibility polish ---- */
 .bear-tile-title { white-space: normal; overflow: visible; text-overflow: clip; }
@@ -1513,7 +1568,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
   <div class="stale-banner" id="staleBanner" role="status" hidden></div>
 
   <div class="disc-banner" id="discBanner" role="region" aria-label="Research disclaimer">
-    <div class="disc-banner-txt"><strong class="intro-line">You pick the companies. SmartMoney tells you when one is on sale and what could be wrong with it.</strong><br/><strong>Research, not advice.</strong> Scores come from an automated model and third-party data that may be delayed or wrong. They are the same for every user and don't consider your goals or finances. Historical results are hypothetical.</div>
+    <div class="disc-banner-txt"><strong class="intro-line">You pick the companies. SmartMoney tells you when one is on sale and what could be wrong with it.</strong><br/><strong>Research, not advice.</strong> Automated scores from data that can be late or wrong.</div>
     <div class="disc-banner-actions">
       <button type="button" class="btn-link" id="btnIntroHow">How to use it</button>
       <button type="button" class="btn-link" id="btnDiscMore">Read full disclaimer</button>
@@ -1533,33 +1588,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
       <div class="card span-8 skel skel-card"></div>
       <div class="card span-4 skel skel-card"></div>
     </div>
-    <div class="card" style="margin-top:14px;">
-      <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
-        <div>
-          <div class="card-title">On sale today <button type="button" class="q-help" data-wiki="playbook" title="How to read this list">?</button></div>
-          <div class="card-sub">Sorted by how far below their usual price. Not ranked picks. Research, not advice.</div>
-        </div>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="Open the A+ Signal Record tab"></button>
-          <button type="button" class="btn-link" id="btnViewAllSetups">Open all in Stocks →</button>
-        </div>
-      </div>
-      <div class="tbl-wrap">
-        <table class="card-table">
-          <thead>
-            <tr>
-              <th>Ticker</th>
-              <th class="num">Price &amp; Off 1Y High</th>
-              <th>Zone</th>
-              <th class="num">vs own 4Y</th>
-              <th>Watch for</th>
-            </tr>
-          </thead>
-          <tbody id="top10Body"></tbody>
-        </table>
-      </div>
-      <div class="disc-note">Research, not advice. Scores come from an automated model and third-party data that may be delayed or wrong. Historical results are hypothetical. <button type="button" data-disc-open>Full disclaimer</button></div>
-    </div>
   </section>
 
   <!-- ======================== ON SALE: LIST PAGE + STOCK PAGE ======================== -->
@@ -1574,11 +1602,11 @@ tbody tr.row-item:hover td { background: var(--hover); }
       <section class="list-hero">
         <div class="hero-txt">
           <h1 class="page-title" id="listTitle">On sale today</h1>
-          <p class="page-sub" id="listSub">Quality companies trading below their own usual price, deepest discount first. A list to research, not ranked picks.</p>
+          <p class="page-sub" id="listSub">Profitable, growing companies below their own usual price.</p>
         </div>
         <div class="ladder-key" role="img" aria-label="Price scale from Deep discount to Far above usual">
           <div class="lk-bar" aria-hidden="true"><span class="zf-deep"></span><span class="zf-disc"></span><span class="zf-mild"></span><span class="zf-fair"></span><span class="zf-above"></span><span class="zf-far"></span></div>
-          <div class="lk-labels" aria-hidden="true"><span class="on">Deep discount</span><span class="on">Discount</span><span>Mild discount</span><span>Fair price</span><span>Above usual</span><span>Far above usual</span></div>
+          <div class="lk-labels lk-3" aria-hidden="true"><span class="on">Deep discount</span><span>Fair price</span><span>Far above usual</span></div>
         </div>
       </section>
 
@@ -1595,19 +1623,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <button type="button" class="filter-pill" data-f="EXH" aria-pressed="false">Selling exhausted</button>
           </span>
         </div>
-        <span class="grow"></span>
-        <label class="sel-lbl">Sector <select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-        <label class="sel-lbl">Sort <select id="sortSel" class="ctrl-select">
-          <option value="discount">Deepest discount</option>
-          <option value="vs_self_val">Below its own 4Y usual</option>
-          <option value="score">Quality score</option>
-          <option value="tech_score">Timing score</option>
-          <option value="dca_mult">Zone (depth)</option>
-          <option value="exhaustion_score">Selling status</option>
-          <option value="dd52">Deepest off 1Y high</option>
-          <option value="ticker">Ticker A–Z</option>
-          <option value="conviction">Conviction score</option>
-        </select></label>
       </div>
       <div class="filter-def-bar" id="filterDefBar"></div>
     </div>
@@ -1716,6 +1731,18 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <label class="find-lbl"><span class="sr-only">Filter this list</span>
           <input id="tableSearch" class="ctrl-input plain" placeholder="Filter this list by name, ticker or industry (/)" autocomplete="off" spellcheck="false" />
         </label>
+        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
+        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
+          <option value="discount">Deepest discount</option>
+          <option value="vs_self_val">Below its own 4Y usual</option>
+          <option value="score">Quality score</option>
+          <option value="tech_score">Timing score</option>
+          <option value="dca_mult">Zone (depth)</option>
+          <option value="exhaustion_score">Selling status</option>
+          <option value="dd52">Deepest off 1Y high</option>
+          <option value="ticker">Ticker A–Z</option>
+          <option value="conviction">Conviction score</option>
+        </select></label>
         <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
         <button type="button" class="btn-quiet" id="btnCopyTickers" title="Copy comma-separated tickers, for a TradingView watchlist import">Copy tickers</button>
         <button type="button" class="btn-link" id="btnToggleTraps">Show traps</button>
@@ -1786,6 +1813,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <button type="button" class="how-link" data-wiki="pulse">The Market page</button>
           <button type="button" class="how-link" data-wiki="glossary">Glossary</button>
         </div>
+        <p class="how-keys">Keys: 1/2 tabs · Ctrl+K search · / filter · ↑ ↓ step · Esc close</p>
       </section>
     </div>
   </section>
@@ -1796,7 +1824,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
     <div class="wrap foot-in">
       <p class="foot-disc"><strong>Research, not advice.</strong> Scores come from an automated model and data that can be late or wrong. They are the same for everyone and don't know your goals or finances. <a href="terms.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Full disclaimer</a></p>
       <p class="foot-meta" id="footMeta"></p>
-      <p class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <span class="foot-keys">Smart Money v2.2 · Keys: 1/2 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span></p>
+      <p class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <span class="foot-keys">SmartMoney</span></p>
     </div>
   </footer>
   <nav class="tabbar" aria-label="Main">
@@ -2369,197 +2397,71 @@ function renderMarketPulse() {
   const br = p.breadth || {};
   const iz = p.index_zones || {};
 
-  // 1. Market Regime (Climate + Trend matching pills, spelled-out duration, SPY/QQQ/IWM tiles, Breadth bars)
-  const clCol = climateColor(cl.state);
-  const tCol = tempColor(tm.status);
   const tIdx = tm.indices || {};
   const b200 = isNum(br.above_200d_pct) ? Number(br.above_200d_pct) : 0;
-  const b50 = isNum(br.above_50d_pct) ? Number(br.above_50d_pct) : 0;
   const durTxt = isNum(cl.days_in_state) ? `${fmtDays(cl.days_in_state)} · ` : '';
-
-  const regimeCard = `
-    <div class="card span-4">
-      <div class="card-head">
-        <div class="card-title">Market mood <button type="button" class="q-help" data-wiki="pulse">?</button></div>
-        <span class="card-meta mono">${durTxt}Since ${escHtml(cl.since || '—')}</span>
-      </div>
-      <p class="card-says">${escHtml(regimeSentence(cl, tm, tIdx))}</p>
-      <div class="regime-pills">
-        <span class="status-chip mono" style="color:${clCol};"><span class="status-chip-lbl">Climate:</span>${escHtml(cl.state || '—')}</span>
-        <span class="status-chip mono" style="color:${tCol};"><span class="status-chip-lbl">Trend:</span>${escHtml(tm.status || '—')}</span>
-      </div>
-      <div class="mini-grid-3">
-        ${['SPY', 'QQQ', 'IWM'].map(sym => {
-          const it = tIdx[sym] || {};
-          const ic = tempColor(it.status);
-          return `<div class="mini-box">
-            <span class="mini-lbl mono">${sym}</span>
-            <span class="mini-val" style="color:${ic}; font-size:13px;">${escHtml(it.status || '—')}</span>
-            <span class="mini-sub mono">${fmtPct(it.vs_20w_pct, true, 1)} 20w</span>
-          </div>`;
-        }).join('')}
-      </div>
-      <div class="breadth-block">
-        <div>
-          <div class="breadth-top"><span class="sec-txt">Above 200d SMA (${isNum(br.total_equities) ? br.total_equities.toLocaleString() : '—'} eq)</span><span class="mono" style="font-weight:600; color:${b200 >= 52 ? 'var(--z4)' : 'var(--zst)'};">${b200.toFixed(1)}%</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${b200}%; background:${b200 >= 52 ? 'var(--z4)' : 'var(--zst)'};"></div></div>
-        </div>
-        <div>
-          <div class="breadth-top"><span class="sec-txt">Above 50d SMA</span><span class="mono" style="font-weight:600; color:${b50 >= 50 ? 'var(--z4)' : 'var(--zlt)'};">${b50.toFixed(1)}%</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${b50}%; background:${b50 >= 50 ? 'var(--z4)' : 'var(--zlt)'};"></div></div>
-        </div>
-      </div>
-    </div>`;
-
-  // 2. Monthly Bear Signal (Compact 2x2 + at most ONE short muted live-pace line)
-  const bCol = bearColor(bs.status);
-  const idxNames = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'R2K · info', DIA: 'Dow 30' };
   const diffItems = ['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => ({ sym, b: bs[sym] || {} })).filter(x => x.b.preview_state && x.b.state && x.b.preview_state !== x.b.state);
-  let bearPaceLine = '';
-  if (diffItems.length) {
-    const mo = monthShortFromIso(diffItems[0].b.preview_date || p.as_of);
-    const bearList = diffItems.filter(x => x.b.preview_state === 'BEAR').map(x => x.sym);
-    const warnList = diffItems.filter(x => x.b.preview_state === 'WARNING').map(x => x.sym);
-    const clearList = diffItems.filter(x => x.b.preview_state === 'CLEAR').map(x => x.sym);
-    const segs = [];
-    if (bearList.length) segs.push(`${bearList.join(' & ')} < 10M (BEAR)`);
-    if (warnList.length) segs.push(`${warnList.join(' & ')} < 10M (WARN)`);
-    if (clearList.length) segs.push(`${clearList.join(' & ')} > 10M`);
-    bearPaceLine = `${mo} pace: ${segs.join(' · ')}`;
-  }
-
-  const bearCard = `
-    <div class="card span-4">
-      <div class="card-head">
-        <div class="card-title">Long-term trend check <button type="button" class="q-help" data-wiki="pulse">?</button></div>
-        <span class="card-meta mono">Closed ${escHtml(bs.as_of_month || '—')}</span>
-      </div>
-      <p class="card-says">${escHtml(bearSentence(bs))}</p>
-      <div class="bear-hero">
-        <span class="bear-state-big mono" style="color:${bCol};">${escHtml(bs.status || 'CLEAR')}</span>
-        <span class="card-meta">Completed month-end</span>
-      </div>
-      <div class="bear-grid">
-        ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
-          const b = bs[sym] || {};
-          const c = bearColor(b.state);
-          const tileTip = sym === 'IWM'
-            ? 'Russell 2000 — Informational only; small-cap whipsaws do not trigger aggregate BEAR/WARNING'
-            : `${sym} (${idxNames[sym]}) monthly 10M SMA signal`;
-          return `<div class="bear-tile" title="${escHtml(tileTip)}">
-            <div style="min-width:0;">
-              <div class="mono bear-tile-title">${sym} <span class="muted" style="font-weight:400; font-size:13px;">${idxNames[sym]}</span></div>
-              <div class="mono muted" style="font-size:13px; margin-top:2px;">${isNum(b.months_in_state) ? `${b.months_in_state}mo` : '—'} · ${fmtPct(b.vs_sma10_pct, true, 1)}</div>
-            </div>
-            <span class="pill mono" style="color:${c}; flex-shrink:0;">${escHtml(b.state || '—')}</span>
-          </div>`;
-        }).join('')}
-      </div>
-      ${bearPaceLine ? `<div class="bear-foot mono" title="${escHtml(bearPaceLine)}">${escHtml(bearPaceLine)}</div>` : ''}
-    </div>`;
-
-  // 3. Fear & Volatility (Compact Sentiment Gauge + synced VIX + 1W/1M/1Y + 5 slim bars)
   const sNow = sn.now || {};
   const sc = isNum(sNow.score) ? Number(sNow.score) : 50;
-  const angle = -90 + (sc / 100) * 180;
-  const sComps = sNow.components || [];
-  const vBandCol = vx.band === 'High' ? 'var(--danger)' : (vx.band === 'Elevated' ? 'var(--zlt)' : (vx.band === 'Calm' ? 'var(--z4)' : 'var(--fg)'));
   const vixDisp = isNum(sNow.vix) ? sNow.vix : vx.level;
-  const brDate = sNow.breadth_date || (br.breadth_date && br.breadth_date !== p.as_of ? br.breadth_date : null);
-  const metaDate = `${escHtml(sNow.date || p.as_of || '')}${brDate && brDate !== (sNow.date || p.as_of) ? ` · breadth as of ${escHtml(brDate)}` : ''}`;
 
-  const fearVolCard = `
-    <div class="card span-4">
+  // Calm layout: one sentence, three readings, four indexes, sectors. Detail lives behind the ? buttons.
+  const climateWord = { Storm: 'Stormy', Chop: 'Choppy', Calm: 'Calm' }[cl.state] || '—';
+  const anyWarn = ['SPY', 'QQQ', 'DIA'].some(k => bs[k] && bs[k].state && bs[k].state !== 'CLEAR');
+  const bearWord = bs.status === 'CLEAR' && anyWarn ? 'Mixed' : ({ CLEAR: 'Intact', WARNING: 'Warning', BEAR: 'Bear signal' }[bs.status] || '—');
+  const bearCls = bs.status === 'BEAR' || bs.status === 'WARNING' ? 'is-warn' : '';
+  const paceLine = (() => {
+    const rank = { CLEAR: 0, WARNING: 1, BEAR: 2 };
+    const worse = diffItems.filter(x => (rank[x.b.preview_state] ?? 0) > (rank[x.b.state] ?? 0)).map(x => x.sym);
+    return worse.length ? 'Month-end could change this.' : '';
+  })();
+  const mkHead = `<header class="mk-head span-12">
+      <h1 class="page-title">Market</h1>
+      <p class="page-sub">${escHtml(regimeSentence(cl, tm, tIdx))}</p>
+    </header>`;
+  const mkStats = `<section class="mk-stats span-12" aria-label="Market readings">
+      <div class="mk-stat">
+        <div class="mk-lbl">Short term <button type="button" class="q-help" data-wiki="pulse" aria-label="About the short-term reading">?</button></div>
+        <div class="mk-big">${escHtml(climateWord)}</div>
+        <p class="mk-sub">${isNum(br.above_200d_pct) ? `${Math.round(b200)}% of stocks are above their 200-day average.` : escHtml(durTxt ? `${durTxt}since ${cl.since || ''}` : '')}</p>
+      </div>
+      <div class="mk-stat">
+        <div class="mk-lbl">Long-term trend <button type="button" class="q-help" data-wiki="pulse" aria-label="About the long-term trend">?</button></div>
+        <div class="mk-big ${bearCls}">${escHtml(bearWord)}</div>
+        <p class="mk-sub">${escHtml(bearSentence(bs))}${paceLine ? ' ' + escHtml(paceLine) : ''}</p>
+      </div>
+      <div class="mk-stat">
+        <div class="mk-lbl">Fear and greed <button type="button" class="q-help" data-wiki="pulse" aria-label="About fear and greed">?</button></div>
+        <div class="mk-big">${isNum(sNow.score) ? sc : '—'} <span class="mk-unit">${escHtml(sNow.label || '')}</span></div>
+        <div class="mk-meter" aria-hidden="true"><i style="left:${Math.max(0, Math.min(100, sc))}%"></i></div>
+        <p class="mk-sub">VIX ${fmtNum(vixDisp, '', 1)}${vx.band ? `, ${escHtml(String(vx.band).toLowerCase())}` : ''}.</p>
+      </div>
+    </section>`;
+  const mkIdx = `<section class="mk-idx span-12" aria-label="Indexes">
+      ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
+        const z = iz[sym] || {}, it = tIdx[sym] || {};
+        const nm = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'Russell 2000', DIA: 'Dow 30' }[sym];
+        const slug = ZONE_SLUG[z.zone] || 'fair';
+        return `<button type="button" class="mk-tile" data-jump="${sym}" aria-label="Open ${sym} chart">
+          <span class="mk-tk">${sym}<span class="mk-nm">${nm}</span></span>
+          <span class="mk-px">${fmtPrice(z.price)}</span>
+          <span class="mk-zone lz-${slug}"><span class="zdot"></span>${escHtml(zoneLabel(z.zone))}</span>
+          <span class="mk-chg">${isNum(z.dd52) ? `${fmtPct(z.dd52, false, 0)} from high` : ''}</span>
+        </button>`;
+      }).join('')}
+    </section>`;
+  const mkSectors = `
+    <section class="card span-12 mk-sectors">
       <div class="card-head">
-        <div class="card-title">Fear and swings <button type="button" class="q-help" data-wiki="pulse">?</button></div>
-        <span class="card-meta mono">${metaDate}</span>
-      </div>
-      <p class="card-says">${escHtml(fearSentence(sNow, vx))}</p>
-      <div class="fv-top">
-        <svg viewBox="0 0 136 82" style="width:102px; height:60px; flex-shrink:0; overflow:visible;">
-          <path d="M 14 66 A 54 54 0 0 1 30 27" fill="none" stroke="var(--z-deep)" stroke-width="10" opacity="0.92"/>
-          <path d="M 32 25 A 54 54 0 0 1 58 13" fill="none" stroke="var(--link)" stroke-width="10" opacity="0.92"/>
-          <path d="M 60 12.5 A 54 54 0 0 1 76 12.5" fill="none" stroke="var(--ink-2)" stroke-width="10"/>
-          <path d="M 78 13 A 54 54 0 0 1 104 25" fill="none" stroke="var(--zt-above)" stroke-width="10" opacity="0.92"/>
-          <path d="M 106 27 A 54 54 0 0 1 122 66" fill="none" stroke="var(--warn)" stroke-width="10" opacity="0.92"/>
-          <g style="transform-origin:68px 66px; transform:rotate(${angle.toFixed(1)}deg);">
-            <line x1="68" y1="66" x2="68" y2="21" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="68" cy="21" r="2.6" fill="var(--link)"/>
-          </g>
-          <circle cx="68" cy="66" r="4.5" fill="var(--ink)"/>
-          <text x="10" y="79" fill="var(--ink-2)" font-size="13" class="mono">FEAR</text>
-          <text x="126" y="79" text-anchor="end" fill="var(--ink-2)" font-size="13" class="mono">GREED</text>
-        </svg>
-        <div style="min-width:64px;">
-          <div class="mono" style="font-size:26px; line-height:28px; font-weight:700; color:${sentColor(sc)};">${sc}</div>
-          <div style="font-size:13px; font-weight:600; color:${sentColor(sc)};">${escHtml(sNow.label || '—')}</div>
-        </div>
-        <div class="vix-box">
-          <div class="mono muted" style="font-size:13px;">VIX · <span style="color:${vBandCol}; font-weight:600;">${escHtml(vx.band || '—')}</span></div>
-          <div class="mono" style="font-size:21px; font-weight:700; color:${vBandCol}; line-height:25px;">${fmtNum(vixDisp, '', 1)}</div>
-          <div class="mono muted" style="font-size:13px;">${isNum(vx.pct_1y) ? `${Math.round(vx.pct_1y)}th pct (1Y)` : ''}</div>
-        </div>
-      </div>
-      <div class="mini-grid-3" style="margin-top:10px;">
-        ${[['1W ago', sn.week_ago], ['1M ago', sn.month_ago], ['1Y ago', sn.year_ago]].map(([lbl, obj]) => {
-          const v = obj && obj.score;
-          return `<div class="mini-box" style="padding:6px 8px;">
-            <span class="mini-lbl">${lbl}</span>
-            <span class="mini-val mono" style="color:${sentColor(v)}; font-size:13px;">${isNum(v) ? v : '—'}</span>
-            <span class="mini-sub" style="font-size:13px;">${escHtml((obj && obj.label) || '—')}</span>
-          </div>`;
-        }).join('')}
-      </div>
-      <div class="comp-list">
-        ${sComps.map(c => `
-          <div class="comp-row" title="${escHtml(c.detail || '')}">
-            <span class="sec-txt">${escHtml(c.name)}</span>
-            <div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, c.score || 0))}%; background:${sentColor(c.score)};"></div></div>
-            <span class="num mono" style="color:${sentColor(c.score)}; font-weight:600;">${c.score}</span>
-          </div>`).join('')}
-      </div>
-    </div>`;
-
-  // 4. 11 Sectors (1M / YTD)
-  const sectorsCard = `
-    <div class="card span-8">
-      <div class="card-head">
-        <div class="card-title">Sectors: 1 month and this year <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <h2 class="card-title">Sectors</h2>
         <div class="seg-group" id="secRetSeg">
-          <button type="button" class="seg-btn ${sectorReturnMode === '1m' ? 'active' : ''}" data-sr="1m">1M</button>
-          <button type="button" class="seg-btn ${sectorReturnMode === 'ytd' ? 'active' : ''}" data-sr="ytd">YTD</button>
+          <button type="button" class="seg-btn ${sectorReturnMode === '1m' ? 'active' : ''}" data-sr="1m">1 month</button>
+          <button type="button" class="seg-btn ${sectorReturnMode === 'ytd' ? 'active' : ''}" data-sr="ytd">This year</button>
         </div>
       </div>
       <div class="sector-grid" id="pulseSectorGrid"></div>
-    </div>`;
-
-  // 5. Index price vs usual
-  const idxZonesCard = `
-    <div class="card span-4">
-      <div class="card-head">
-        <div class="card-title">Index price vs usual <button type="button" class="q-help" data-wiki="dca">?</button></div>
-        <span class="card-meta">Click to chart</span>
-      </div>
-      <div class="idx-zone-grid">
-        ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
-          const z = iz[sym] || {};
-          return `<div class="idx-zone-tile" data-jump="${sym}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <span class="mono" style="font-weight:700; font-size:13.5px;">${sym}</span>
-              ${zonePillHtml(z.zone)}
-            </div>
-            <div class="mono sec-txt" style="font-size:13px; margin-top:2px;">${fmtPrice(z.price)} <span class="muted">(${fmtPct(z.dd52, false, 1)} Off H)</span></div>
-            <div class="mono muted" style="font-size:13px;">Since ${escHtml(z.since || '—')} · Monthly: ${escHtml(zoneLabel(z.zone_m))}</div>
-          </div>`;
-        }).join('')}
-      </div>
-      <div class="idx-zone-foot mono">
-        <span>Weekly zone vs its own history</span>
-        <span style="color:var(--z3);">Click any card →</span>
-      </div>
-    </div>`;
-
-  wrap.innerHTML = buildPulseSummaryCard(p, diffItems) + regimeCard + bearCard + fearVolCard + sectorsCard + idxZonesCard;
+    </section>`;
+  wrap.innerHTML = mkHead + mkStats + mkIdx + mkSectors;
   renderPulseSectors();
 
   wrap.querySelectorAll('[data-jump]').forEach(el => {
@@ -2651,9 +2553,7 @@ function renderPulseSectors() {
     const ret = s[key];
     const zc = ZONE_TEXT[s.dca_zone] || 'var(--ink-2)';
     const rCls = isNum(ret) ? (ret >= 0 ? 'c-good' : 'c-bad') : 'muted';
-    const tag = idx < 3
-      ? '<span class="mono c-good" style="font-size:13px; font-weight:700;">LEAD</span>'
-      : (idx >= list.length - 3 ? '<span class="mono c-bad" style="font-size:13px; font-weight:700;">LAG</span>' : '');
+    const tag = '';
     return `<div class="sec-tile" data-sec="${escHtml(s.sector)}" title="Filter Stocks tab by ${escHtml(s.sector)}">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
         <span style="font-size:13px; font-weight:600; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(s.label)}</span>
@@ -3020,7 +2920,7 @@ function saleRowHtml(s, watched) {
   const chips = all.slice(0, 2).map(x => `<span class="sig-chip is-warn" title="${escHtml(x.tip)}">${escHtml(x.t)}</span>`).join('');
   const more = all.length > 1 ? `<span class="warn-more">+${all.length - 1} more</span>` : '';
   const warn = all.length ? `<span class="warn-chips">${chips}</span>${more}` : '<span class="no-warn">No warning signs found</span>';
-  const off = isNum(s.dd52) ? `${Math.abs(Math.round(Number(s.dd52)))}% from 1-yr high` : '';
+  const off = '';
   const on = Boolean(watched);
   return `<tr class="sale-row" data-t="${tk}">
       <th scope="row" class="c-company"><a class="co-link" href="#t=${encodeURIComponent(s.ticker)}"><span class="co-tk">${tk}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></a></th>
@@ -3086,13 +2986,13 @@ function syncFilterPills() {
 }
 
 const LIST_HEAD = {
-  SETUPS: ['On sale today', 'Quality companies trading below their own usual price, deepest discount first. A list to research, not ranked picks.', 'On sale today'],
-  DEEP: ['Deep discount only', 'Companies in the deepest price zone, furthest below their own usual first. A list to research, not ranked picks.', 'Deep discount list'],
-  WL: ['Your watchlist', 'The companies you follow, with the price zone each one is in today.', 'Your watchlist'],
-  ALL: ['All companies', 'Every company SmartMoney tracks, including ones with warning signs. Sorted the way you choose.', 'All companies'],
-  APLUS: ['Meets all checks', 'On sale, no trap, and the timing scores line up. A shortlist to research, not a signal.', 'Meets all checks'],
-  TRIG: ['New in the last 5 days', 'Companies that crossed into a new zone or check in the last 5 trading days.', 'New in the last 5 days'],
-  EXH: ['Selling exhausted', 'Companies where selling pressure looks used up. A list to research, not a signal.', 'Selling exhausted'],
+  SETUPS: ['On sale today', 'Profitable, growing companies below their own usual price.', 'On sale today'],
+  DEEP: ['Deep discount', 'The furthest below their own usual price.', 'Deep discount'],
+  WL: ['Your watchlist', 'The companies you follow and where each price sits today.', 'Your watchlist'],
+  ALL: ['All companies', 'Everything SmartMoney tracks, warnings included.', 'All companies'],
+  APLUS: ['Meets all checks', 'On sale, no trap, and the timing scores line up.', 'Meets all checks'],
+  TRIG: ['New in the last 5 days', 'Crossed into a new zone or check this week.', 'New in the last 5 days'],
+  EXH: ['Selling exhausted', 'Selling pressure looks used up.', 'Selling exhausted'],
 };
 function updateFilterDefBar() {
   const bar = document.getElementById('filterDefBar');
@@ -3106,7 +3006,9 @@ function updateFilterDefBar() {
   const secEl = document.getElementById('sectorSel');
   const sec = secEl ? secEl.value : 'ALL';
   const secBit = (sec && sec !== 'ALL') ? ` · <strong>Sector: ${escHtml(sec)}</strong>` : '';
-  bar.innerHTML = `<span>${def}${secBit}</span>`;
+  bar.innerHTML = '';
+  const pill = document.querySelector(`#filterPills .filter-pill[data-f="${activeFilter}"]`);
+  if (pill) pill.title = String(def + secBit).replace(/<[^>]+>/g, '');
 }
 
 function syncSortUI() {
@@ -3281,7 +3183,7 @@ function renderStocksTable() {
   if (!box) return;
   if (note) {
     note.textContent = (activeFilter === 'SETUPS' && !showTraps && lastTrapCount)
-      ? `Companies with a value or cyclical trap are left out of this list (${lastTrapCount}). Find them with search, or press "Show ${lastTrapCount} traps".` : '';
+      ? `${lastTrapCount} companies with a trap flag are hidden.` : '';
   }
   if (!filteredStocks.length) {
     const wl = activeFilter === 'WL';
@@ -4993,9 +4895,7 @@ document.getElementById('btnCloseWiki').addEventListener('click', closeWiki);
 document.getElementById('wikiOverlay').addEventListener('click', e => { if (e.target.id === 'wikiOverlay') closeWiki(); });
 document.getElementById('wikiSearch').addEventListener('input', renderWiki);
 document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
-document.getElementById('btnViewAllSetups').addEventListener('click', () => {
-  activeFilter = 'SETUPS'; syncFilterPills(); applyStocksFilter(); setStocksMode('table'); switchTab('stocks');
-});
+
 
 document.addEventListener('click', e => {
   const qBtn = e.target.closest && e.target.closest('.q-help[data-wiki], .how-link[data-wiki]');
@@ -5118,7 +5018,7 @@ document.getElementById('showRsSpy').addEventListener('change', e => {
   document.getElementById('lblShowRsSpy').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderScoreChart(lastChartData);
 });
-document.getElementById('btnLedgerStatus').addEventListener('click', () => switchTab('record'));
+document.getElementById('btnLedgerStatus')?.addEventListener('click', () => switchTab('record'));
 window.addEventListener('popstate', () => applyHashRoute(false));
 window.addEventListener('hashchange', () => applyHashRoute(false));
 document.querySelectorAll('#scoreModeSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
