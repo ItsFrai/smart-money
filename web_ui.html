@@ -1479,7 +1479,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .sp-stat.is-disabled { opacity: .35; pointer-events: none; }
 .sp-lbl { display: block; font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-sw { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--sw); }
-.sp-tag { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); min-height: 1.2em; line-height: 1.2; white-space: nowrap; }
+.sp-tag { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); min-height: 1.2em; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
 .sp-tag.is-up { color: var(--ink); }
 .sp-val { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.2; white-space: nowrap; }
 #scoreReadout { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-13); color: var(--ink-2); margin-bottom: 4px; }
@@ -4265,8 +4265,9 @@ function renderScoreChart(d) {
     const rsTagEl = document.getElementById('svRsTag');
     if (rsTagEl) {
       const has = hasRsSpy && isNum(rsVal);
-      rsTagEl.textContent = has ? (isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'Catching up lately' : 'Beating SPY lately') : 'Lagging lately') : '';
+      rsTagEl.textContent = has ? (isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'Catching up' : 'Beating SPY') : 'Lagging SPY') : '';
       rsTagEl.classList.toggle('is-up', has && isRsUp);
+      rsTagEl.title = !has ? '' : !isRsUp ? 'Lagging the S&P 500 over the last few weeks.' : rsTagEl.textContent === 'Catching up' ? 'Gaining on the S&P 500 over the last few weeks while the stock is in a dip.' : 'Keeping up with or beating the S&P 500 over the last few weeks.';
     }
     rd.innerHTML = `<span>${displayDate(pt.d)}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
   };
