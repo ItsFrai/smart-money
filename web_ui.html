@@ -1440,8 +1440,15 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .comp-row .bar-track { grid-area: bar; }
 .comp-row .num { grid-area: num; text-align: right; }
 .comp-name { gap: 2px; }
-.bear-grid { flex: 0 0 auto; align-content: start; }
+@media (min-width: 1121px) { .pulse-fear { grid-row: span 2; } .idx-wide .idx-zone-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.breadth-block { margin-top: auto; }
+.bear-grid { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.bear-tile { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap; }
+.bear-tile-title { display: flex; align-items: baseline; gap: 8px; }
+.bear-tile-title .muted { display: inline; }
 .breadth-block { margin-top: 14px; }
+.comp-row .comp-sub { font-size: 15px; color: var(--ink); line-height: 1.4; }
+.comp-scale { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
 .comp-row .comp-name .sec-txt { font-size: 15px; font-weight: 700; color: var(--ink); }
 @media (max-width: 820px) {
   /* Market "On sale today": same card shape as the On sale list, so the zone pill never runs into the next column */
@@ -2471,7 +2478,7 @@ function renderMarketPulse() {
         ${['SPY', 'QQQ', 'IWM'].map(sym => {
           const it = tIdx[sym] || {};
           const ic = tempColor(it.status);
-          return `<div class="mini-box">
+          return `<div class="mini-box" title="Bullish: above its 20-week average. Bearish: below it and 10% or more under its 1-year high. Neutral: anything in between.">
             <span class="mini-lbl mono">${sym}</span>
             <span class="mini-val" style="color:${ic}; font-size:13px;">${escHtml(it.status || '—')}</span>
           </div>`;
@@ -2524,7 +2531,7 @@ function renderMarketPulse() {
   const metaDate = `${escHtml(sNow.date || p.as_of || '')}${brDate && brDate !== (sNow.date || p.as_of) ? ` · breadth as of ${escHtml(brDate)}` : ''}`;
 
   const fearVolCard = `
-    <div class="card span-4">
+    <div class="card span-4 pulse-fear">
       <div class="card-head">
         <div class="card-title">Fear and swings <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <span class="card-meta mono">${metaDate}</span>
@@ -2567,11 +2574,12 @@ function renderMarketPulse() {
             <span class="num mono" style="color:${sentColor(c.score)}; font-weight:600;">${c.score}</span>
           </div>`).join('')}
       </div>
+      <p class="comp-scale">Bars run from 0 (fear) to 100 (greed).</p>
     </div>`;
 
   // 4. 11 Sectors (1M / YTD)
   const sectorsCard = `
-    <div class="card span-8">
+    <div class="card span-12">
       <div class="card-head">
         <div class="card-title">Sectors <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <div class="seg-group" id="secRetSeg">
@@ -2584,7 +2592,7 @@ function renderMarketPulse() {
 
   // 5. Index price vs usual
   const idxZonesCard = `
-    <div class="card span-4">
+    <div class="card span-8 idx-wide">
       <div class="card-head">
         <div class="card-title">Indexes vs usual <button type="button" class="q-help" data-wiki="dca">?</button></div>
       </div>
@@ -2599,7 +2607,7 @@ function renderMarketPulse() {
       </div>
     </div>`;
 
-  wrap.innerHTML = regimeCard + bearCard + fearVolCard + sectorsCard + idxZonesCard;
+  wrap.innerHTML = regimeCard + bearCard + fearVolCard + idxZonesCard + sectorsCard;
   renderPulseSectors();
 
   wrap.querySelectorAll('[data-jump]').forEach(el => {
