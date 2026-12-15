@@ -33,7 +33,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 :root {
   color-scheme: light;
   /* Price scale (zone fills). Each step differs in lightness, so it still reads in greyscale. */
-  --z-deep: #1D3B9E; --z-disc: #3D63D1; --z-mild: #A9BDF0; --z-fair: #E4E8ED; --z-above: #F2C46D; --z-far: #8F4B14;
+  --z-deep: #1D3B9E; --z-disc: #3D63D1; --z-mild: #A9BDF0; --z-fair: #C3CBD6; --z-above: #F2C46D; --z-far: #8F4B14;
   --z-deep-tint: #D5DDF3; --z-disc-tint: #DCE4F8; --z-mild-tint: #E9EEFB; --z-fair-tint: #EEF1F4; --z-above-tint: #FBF0DA; --z-far-tint: #F3E3D4;
   /* Text that sits ON a zone fill */
   --on-deep: #FFFFFF; --on-disc: #FFFFFF; --on-mild: #142030; --on-fair: #142030; --on-above: #142030; --on-far: #FFFFFF;
@@ -377,10 +377,6 @@ body {
 .bar-fill { height: 100%; border-radius: 999px; transition: width 320ms var(--ease-out); }
 
 /* Bear Signal 2x2 */
-.bear-hero {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px;
-}
-.bear-state-big { font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .bear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; flex: 1; align-content: stretch; }
 .bear-tile {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
@@ -2458,7 +2454,6 @@ function renderMarketPulse() {
     </div>`;
 
   // 2. Monthly Bear Signal (Compact 2x2 + at most ONE short muted live-pace line)
-  const bCol = bearColor(bs.status);
   const idxNames = { SPY: 'S&P 500', QQQ: 'Nasdaq', IWM: 'Small caps', DIA: 'Dow' };
   const diffItems = ['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => ({ sym, b: bs[sym] || {} })).filter(x => x.b.preview_state && x.b.state && x.b.preview_state !== x.b.state);
   let bearPaceLine = '';
@@ -2481,9 +2476,6 @@ function renderMarketPulse() {
         <span class="card-meta mono">${escHtml(bs.as_of_month ? 'Month-end ' + monthShortFromIso(bs.as_of_month) : '')}</span>
       </div>
       <p class="card-says">${escHtml(bearSentence(bs))}</p>
-      <div class="bear-hero">
-        <span class="bear-state-big mono" style="color:${bCol};">${escHtml(bs.status || 'CLEAR')}</span>
-      </div>
       <div class="bear-grid">
         ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
           const b = bs[sym] || {};
@@ -4301,10 +4293,10 @@ function renderAnalysisGrid(d) {
   if (!isTechOnly && m.score_parts) {
     const sp = m.score_parts;
     const pillars = [
-      { lbl: 'Growth Power', val: sp.growth ?? 0, max: 30, col: 'var(--z4)' },
-      { lbl: 'Valuation Discount', val: sp.valuation ?? 0, max: 30, col: 'var(--z3)' },
-      { lbl: 'Moat & Health', val: sp.health ?? 0, max: 25, col: 'var(--z2)' },
-      { lbl: 'Forward & Rev', val: sp.forward ?? 0, max: 15, col: 'var(--tech)' },
+      { lbl: 'Growth', val: sp.growth ?? 0, max: 30, col: 'var(--z4)' },
+      { lbl: 'Value', val: sp.valuation ?? 0, max: 30, col: 'var(--z3)' },
+      { lbl: 'Business health', val: sp.health ?? 0, max: 25, col: 'var(--z2)' },
+      { lbl: 'Analyst outlook', val: sp.forward ?? 0, max: 15, col: 'var(--tech)' },
     ];
 
     const roicLbl = m.is_fin ? 'ROE' : 'ROIC';
@@ -4360,10 +4352,10 @@ function renderAnalysisGrid(d) {
           </div>`).join('')}
         <div class="moat-pills-2">
           <div class="moat-pill"><span class="moat-pill-lbl">${roicLbl}</span><span class="moat-pill-val mono ${roicCls}">${roicVal}</span></div>
-          <div class="moat-pill"><span class="moat-pill-lbl">90d Analyst Revisions</span><span class="moat-pill-val mono ${rev90Cls}">${rev90Val}</span></div>
+          <div class="moat-pill"><span class="moat-pill-lbl">Forecast changes, 90 days</span><span class="moat-pill-val mono ${rev90Cls}">${rev90Val}</span></div>
         </div>
         ${capexNote}
-        ${moreItems.length ? `<details class="more-metrics"><summary><span>More Quality Metrics</span>${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</summary><div class="more-metrics-grid">${moreItems.join('')}</div></details>` : ''}
+        ${moreItems.length ? `<details class="more-metrics"><summary><span>More numbers</span>${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</summary><div class="more-metrics-grid">${moreItems.join('')}</div></details>` : ''}
       </div>`;
   }
 
@@ -4398,17 +4390,17 @@ function renderAnalysisGrid(d) {
   const timingCard = `
     <div class="card">
       <div class="card-head">
-        <div class="card-title">How far it has fallen (${sc.technical ?? '—'}/99) <button type="button" class="q-help" data-wiki="dca">?</button></div>
+        <div class="card-title">Timing (${sc.technical ?? '—'}/99) <button type="button" class="q-help" data-wiki="dca">?</button></div>
         <span class="card-meta mono">${isNum(dRsi) ? `Daily RSI ${Number(dRsi).toFixed(1)}` : ''}</span>
       </div>
       <div class="loc-exh-split">
         <div class="mini-box">
-          <span class="mini-lbl">Location (Pullback Depth)</span>
+          <span class="mini-lbl">Pullback depth</span>
           <span class="mini-val mono c-tech">${isNum(locVal) ? `${locVal}/63` : '—'}</span>
           <div class="bar-track" style="height:4px; margin-top:4px;"><div class="bar-fill" style="width:${isNum(locVal) ? Math.round((locVal / 63) * 100) : 0}%; background:var(--tech);"></div></div>
         </div>
         <div class="mini-box">
-          <span class="mini-lbl">Exhaustion (Dip-Gated)</span>
+          <span class="mini-lbl">Selling slowing</span>
           <span class="mini-val mono c-exh">${exhVal}/36</span>
           <div class="bar-track" style="height:4px; margin-top:4px;"><div class="bar-fill" style="width:${Math.round((exhVal / 36) * 100)}%; background:var(--exh);"></div></div>
         </div>
@@ -4430,11 +4422,11 @@ function renderAnalysisGrid(d) {
     valCard = `
       <div class="card">
         <div class="card-head">
-          <div class="card-title">Support &amp; Key Levels <button type="button" class="q-help" data-wiki="dca">?</button></div>
+          <div class="card-title">Price levels <button type="button" class="q-help" data-wiki="dca">?</button></div>
         </div>
         <div class="mini-grid-2">
-          <div class="mini-box"><span class="mini-lbl">Volume Demand Shelf</span><span class="mini-val mono">${sm ? `$${sm.low.toFixed(0)}–$${sm.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${sm ? (sm.in_zone ? 'Inside shelf' : `${fmtPct(sm.dist_pct, true)} away`) : '—'}</span></div>
-          <div class="mini-box"><span class="mini-lbl">Fib .786–.843 Pocket</span><span class="mini-val mono">${fb ? `$${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${fb ? `${fb.low_date} → ${fb.high_date}` : 'No unbroken pocket'}</span></div>
+          <div class="mini-box"><span class="mini-lbl">Volume shelf</span><span class="mini-val mono">${sm ? `$${sm.low.toFixed(0)}–$${sm.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${sm ? (sm.in_zone ? 'Inside shelf' : `${fmtPct(sm.dist_pct, true)} away`) : '—'}</span></div>
+          <div class="mini-box"><span class="mini-lbl">Fib pocket</span><span class="mini-val mono">${fb ? `$${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}` : '—'}</span><span class="mini-sub mono">${fb ? `${fb.low_date} → ${fb.high_date}` : 'No unbroken pocket'}</span></div>
         </div>
       </div>`;
   } else {
