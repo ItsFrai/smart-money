@@ -45,8 +45,8 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --on-ink: #FFFFFF;
   /* Warning: icon and chips only */
   --warn: #B3261E; --warn-text: #9F1F17; --warn-tint: #FCEDEB; --warn-rule: #F1C7C2;
-  --hover: var(--link-tint); --scrim: var(--border-accent);
-  --shadow-pop: 0 12px 32px var(--border-accent);
+  --hover: var(--link-tint); --scrim: color-mix(in srgb, var(--ink) 45%, transparent);
+  --shadow-pop: 0 12px 32px color-mix(in srgb, var(--ink) 14%, transparent);
   /* Candles: direction only (the one place colour is not price or a warning) and chart overlay lines */
   --up: #1F7A4D; --down: #C23B33; --ov-fib: #6B4FBB; --ov-shelf: #1D3B9E;
   /* Chart series (Advanced section) */
@@ -78,7 +78,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --link: #9DB4FF; --link-tint: #1E2D4D;
   --on-ink: #0E1726;
   --warn: #FF7B6E; --warn-text: #FF9A8F; --warn-tint: #2A1618; --warn-rule: #6B2E2A;
-  --hover: var(--link-tint); --scrim: var(--border-accent);
+  --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
   --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #7C9AF0; --series-rs-dn: #F0A56B;
@@ -1355,6 +1355,50 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .wiki-foot { margin: 0; padding: 12px 20px; border-top: 1px solid var(--rule); font-size: var(--fs-13); color: var(--ink-2); }
 .wiki-foot strong { color: var(--ink); }
 .disc-dialog { font-size: 15px; line-height: 1.55; }
+/* ---- POLISH: How I use it page ---- */
+.how-page { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; padding: 8px 0 24px; }
+.eyebrow { margin: 0 0 12px; font-size: var(--fs-13); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); }
+.how-hero .page-title { max-width: 18ch; }
+.how-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
+.how-steps li { counter-increment: step; background: var(--card); padding: 24px; display: flex; flex-direction: column; gap: 6px; }
+.how-steps li::before { content: counter(step, decimal-leading-zero); font-size: var(--fs-13); font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.how-steps h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.how-steps p { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.5; }
+.how-sec { display: flex; flex-direction: column; gap: 8px; }
+.how-h { margin: 0; font-size: var(--fs-28); font-weight: 800; letter-spacing: -0.02em; }
+.how-lead { margin: 0 0 12px; font-size: var(--fs-16); color: var(--ink-2); max-width: 60ch; }
+.how-scale, .how-warn { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.how-scale > div, .how-warn > div { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 4px 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.how-scale dt { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+.how-scale .sw { width: 28px; height: 14px; border-radius: 3px; flex: none; }
+.how-scale dd, .how-warn dd { margin: 0; color: var(--ink-2); }
+.how-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.how-link { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+.how-link:hover { border-color: var(--link); color: var(--link); background: var(--link-tint); }
+@media (max-width: 640px) {
+  .how-page { gap: 40px; }
+  .how-scale > div, .how-warn > div { grid-template-columns: 1fr; }
+}
+
+/* ---- POLISH: Wiki pop-up, calmer ---- */
+.wiki-backdrop, .disc-backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
+.wiki-shell { max-width: 1000px; height: min(86vh, 800px); border-radius: 16px; box-shadow: var(--shadow-pop); grid-template-columns: 240px minmax(0, 1fr); }
+.wiki-side { background: var(--card); border-right: 1px solid var(--rule); padding: 20px 14px; gap: 14px; }
+.wiki-nav { gap: 2px; }
+.wiki-nav-btn { border: 0; border-radius: 8px; padding: 10px 12px; color: var(--ink-2); font-weight: 500; line-height: 1.3; }
+.wiki-nav-btn.active { background: var(--paper); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--link); }
+.wiki-head { padding: 16px 28px; }
+.wiki-body { padding: 28px 40px 40px; color: var(--ink-2); font-size: 16px; line-height: 1.65; }
+.wiki-body > * { max-width: 64ch; }
+.wiki-body h3 { font-size: var(--fs-28); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 16px; color: var(--ink); }
+.wiki-body h4 { font-size: 17px; font-weight: 700; margin: 0 0 6px; color: var(--ink); }
+.wiki-body strong { color: var(--ink); }
+.wiki-tldr { background: none; border: 0; border-radius: 0; padding: 0 0 20px; margin: 0 0 8px; font-size: 17px; line-height: 1.6; color: var(--ink); border-bottom: 1px solid var(--rule); }
+.wiki-card, .wiki-details { background: none !important; border: 0 !important; border-radius: 0; padding: 20px 0 !important; margin: 0 !important; border-bottom: 1px solid var(--rule) !important; box-shadow: none; }
+.wiki-callout { background: var(--paper); border: 0; border-left: 3px solid var(--z-above); border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 20px 0; font-size: 15px; }
+.wiki-arch-grid { gap: 12px; }
+.wiki-arch { background: var(--paper) !important; border: 0 !important; border-left: 3px solid var(--rule-strong) !important; border-radius: 0 8px 8px 0; }
+@media (max-width: 720px) { .wiki-body { padding: 20px; } .wiki-side { padding: 12px; } }
 /* ---- R6: accessibility polish ---- */
 .bear-tile-title { white-space: normal; overflow: visible; text-overflow: clip; }
 .bear-tile-title .muted { display: block; }
@@ -1634,6 +1678,65 @@ tbody tr.row-item:hover td { background: var(--hover); }
   <!-- ======================== TAB 3: A+ SIGNAL RECORD ======================== -->
   <section class="view" id="view-record" role="tabpanel" aria-labelledby="recordHeading">
     <div id="recordRoot"><div class="load-status mono" role="status">Loading the A+ Signal Record…</div></div>
+  </section>
+
+  <!-- ======================== HOW I USE IT (a page, not a pop-up) ======================== -->
+  <section class="view" id="view-how" role="tabpanel" aria-labelledby="howTitle">
+    <div class="how-page">
+      <header class="how-hero">
+        <p class="eyebrow">How I use it</p>
+        <h1 class="page-title" id="howTitle">You pick the companies. SmartMoney tells you when one is on sale.</h1>
+        <p class="page-sub">One person's routine, written down so you can compare it with yours. Not advice.</p>
+      </header>
+
+      <ol class="how-steps">
+        <li><h2>Index fund first</h2><p>Most of my money goes into an index fund on autopilot, whatever the market does.</p></li>
+        <li><h2>Pick companies I'd keep</h2><p>Businesses I'd happily own for years. SmartMoney doesn't pick them.</p></li>
+        <li><h2>Add when on sale</h2><p>Extra cash goes in when one shows Discount or Deep discount.</p></li>
+        <li><h2>Read the warnings first</h2><p>A discount with a warning is a reason to look closer, not to buy.</p></li>
+        <li><h2>Don't wait forever</h2><p>Holding cash for months for a perfect price has a cost too.</p></li>
+        <li><h2>Don't sell winners on price</h2><p>Above usual is where the price sits, not a sell signal.</p></li>
+      </ol>
+
+      <section class="how-sec" aria-labelledby="howScaleH">
+        <h2 class="how-h" id="howScaleH">The price scale</h2>
+        <p class="how-lead">Each company is compared with its own price history, not with other stocks.</p>
+        <dl class="how-scale">
+          <div><dt><span class="sw zf-deep"></span>Deep discount</dt><dd>Far below its usual price.</dd></div>
+          <div><dt><span class="sw zf-disc"></span>Discount</dt><dd>Well below its usual price.</dd></div>
+          <div><dt><span class="sw zf-mild"></span>Mild discount</dt><dd>A little below usual.</dd></div>
+          <div><dt><span class="sw zf-fair"></span>Fair price</dt><dd>Close to its usual price.</dd></div>
+          <div><dt><span class="sw zf-above"></span>Above usual</dt><dd>Pricier than usual.</dd></div>
+          <div><dt><span class="sw zf-far"></span>Far above usual</dt><dd>Much pricier than usual.</dd></div>
+        </dl>
+      </section>
+
+      <section class="how-sec" aria-labelledby="howWarnH">
+        <h2 class="how-h" id="howWarnH">Warning signs</h2>
+        <p class="how-lead">Shown on every list row and stock page. None of them means a stock is bad, only that it needs a closer look.</p>
+        <dl class="how-warn">
+          <div><dt><span class="sig-chip is-warn">Weak-business flag</span></dt><dd>Earnings, debt or cash flow look like a value trap.</dd></div>
+          <div><dt><span class="sig-chip is-warn">Cyclical peak</span></dt><dd>Profits may be at the top of a boom.</dd></div>
+          <div><dt><span class="sig-chip is-warn">Shares diluting</span></dt><dd>The share count grows more than 3% a year.</dd></div>
+          <div><dt><span class="sig-chip is-warn">Lost money</span></dt><dd>A net loss in some of the last four years.</dd></div>
+          <div><dt><span class="sig-chip is-warn">Estimates cut</span></dt><dd>More analysts cut forecasts than raised them this month.</dd></div>
+          <div><dt><span class="sig-chip is-warn">Earnings soon</span></dt><dd>Results are due within 7 days, so the price can jump.</dd></div>
+        </dl>
+      </section>
+
+      <section class="how-sec" aria-labelledby="howMoreH">
+        <h2 class="how-h" id="howMoreH">How the scores work</h2>
+        <p class="how-lead">For the curious. The price scale and the warnings above are the main check.</p>
+        <div class="how-links">
+          <button type="button" class="how-link" data-wiki="guide3x4x">Reading a discount</button>
+          <button type="button" class="how-link" data-wiki="fundamentals">Quality and 4-year financials</button>
+          <button type="button" class="how-link" data-wiki="conviction">How the checks work</button>
+          <button type="button" class="how-link" data-wiki="dca">Charts and zones</button>
+          <button type="button" class="how-link" data-wiki="pulse">The Market page</button>
+          <button type="button" class="how-link" data-wiki="glossary">Glossary</button>
+        </div>
+      </section>
+    </div>
   </section>
   </main>
 
@@ -1955,6 +2058,7 @@ function syncHash(tab, tk, push = true) {
   let target = '#pulse';
   if (tab === 'stocks') target = tk ? `#t=${encodeURIComponent(tk)}` : '#stocks';
   else if (tab === 'record') target = '#record';
+  else if (tab === 'how') target = '#how';
   lastAppliedHash = target;
   if (window.location.hash !== target) {
     try {
@@ -1992,6 +2096,12 @@ function applyHashRoute(isInit = false) {
     if (!isInit && lastAppliedHash === '#record' && activeTab === 'record') return true;
     lastAppliedHash = '#record';
     switchTab('record', true);
+    return true;
+  }
+  if (normH === '#how') {
+    if (!isInit && lastAppliedHash === '#how' && activeTab === 'how') return true;
+    lastAppliedHash = '#how';
+    switchTab('how', true);
     return true;
   }
   if (normH === '#pulse') {
@@ -2980,6 +3090,7 @@ function setStocksMode(mode, skipLoad = false) {
 function navKeyNow() {
   if (activeTab === 'pulse') return 'market';
   if (activeTab === 'record') return 'record';
+  if (activeTab === 'how') return 'how';
   return (activeFilter === 'WL' && stocksMode === 'table') ? 'watch' : 'sale';
 }
 function syncNav() {
@@ -2998,7 +3109,7 @@ function goNav(k) {
     setStocksMode('table'); switchTab('stocks');
   } else if (k === 'market') switchTab('pulse');
   else if (k === 'record') switchTab('record');
-  else if (k === 'how') openWiki('howiuse');
+  else if (k === 'how') { switchTab('how'); window.scrollTo(0, 0); }
 }
 function goBackToList() {
   setStocksMode('table', true);
@@ -4924,7 +5035,7 @@ document.getElementById('btnViewAllSetups').addEventListener('click', () => {
 });
 
 document.addEventListener('click', e => {
-  const qBtn = e.target.closest && e.target.closest('.q-help[data-wiki]');
+  const qBtn = e.target.closest && e.target.closest('.q-help[data-wiki], .how-link[data-wiki]');
   if (qBtn) { e.stopPropagation(); openWiki(qBtn.dataset.wiki); }
 });
 
@@ -5103,7 +5214,7 @@ document.addEventListener('keydown', e => {
   }
 });
 
-document.getElementById('btnIntroHow').addEventListener('click', () => openWiki('howiuse'));
+document.getElementById('btnIntroHow').addEventListener('click', () => goNav('how'));
 document.getElementById('btnDiscOk').addEventListener('click', () => {
   try { localStorage.setItem(DISC_ACK_KEY, '1'); } catch (_) {}
   document.getElementById('discBanner').classList.remove('open');
