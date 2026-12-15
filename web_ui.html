@@ -1370,7 +1370,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .how-scale, .how-warn { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
 .how-scale > div, .how-warn > div { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 4px 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
 .how-scale dt { display: flex; align-items: center; gap: 12px; font-weight: 700; }
-.how-scale .sw { width: 28px; height: 14px; border-radius: 3px; flex: none; }
+.how-scale .hsw { width: 28px; height: 14px; border-radius: 3px; flex: none; }
 .how-scale dd, .how-warn dd { margin: 0; color: var(--ink-2); }
 .how-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .how-link { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -1399,6 +1399,58 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .wiki-arch-grid { gap: 12px; }
 .wiki-arch { background: var(--paper) !important; border: 0 !important; border-left: 3px solid var(--rule-strong) !important; border-radius: 0 8px 8px 0; }
 @media (max-width: 720px) { .wiki-body { padding: 20px; } .wiki-side { padding: 12px; } }
+/* ---- POLISH: stock page = chart beside the verdict, business history full width ---- */
+#glanceCard { display: contents; }
+.chart-main > .back-link { order: 1; } .chart-main > .stock-head { order: 2; } .glance-side { order: 3; }
+.chart-main > .chart-card { order: 4; } .glance-biz { order: 5; } .chart-main > #valSection { order: 6; } .chart-main > #advDetails { order: 7; }
+.glance-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.glance-side .verdict { padding: 20px 22px; gap: 14px; }
+.glance-side .verdict-top { flex-direction: column; align-items: flex-start; gap: 4px; }
+.glance-side .verdict-line { font-size: 15px; color: var(--ink-2); }
+.glance-side .lad-labels { display: none; }
+.glance-side .lad-ends { display: flex; }
+.glance-side .lad-big .lc { height: 10px; } .glance-side .lad-big .lc.on { height: 28px; }
+.glance-side .info-card { padding: 18px 22px; gap: 10px; }
+.glance-side .info-card h2 { font-size: 17px; }
+.glance-side .all-clear { color: var(--ink-2); font-size: 15px; }
+.glance-side .warn-list { font-size: 15px; gap: 10px; }
+.glance-side .price-kv { gap: 0; }
+.glance-side .price-kv > div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule-soft); }
+.glance-side .price-kv > div:first-child { border-top: 0; padding-top: 2px; }
+.glance-side .price-kv dt { font-size: 15px; }
+.glance-side .price-kv dd { font-size: 17px; white-space: nowrap; }
+@media (min-width: 1000px) {
+  .chart-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .chart-main > .back-link, .chart-main > .stock-head, .glance-biz, .chart-main > #valSection, .chart-main > #advDetails { grid-column: 1 / -1; }
+  .chart-main > .chart-card { grid-column: 1; grid-row: 3; }
+  .glance-side { grid-column: 2; grid-row: 3; }
+  .chart-main > .back-link { margin-bottom: -16px; }
+}
+.biz-card { gap: 20px; }
+.biz-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.biz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 24px 40px; align-items: end; }
+.fin-m h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.fin-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; height: 132px; }
+.fin-bars .fb { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; min-width: 0; }
+.fin-bars .fv { font-size: var(--fs-13); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-bars i { display: block; width: 100%; max-width: 44px; height: calc(var(--h) * 80px); min-height: 3px; border-radius: 4px 4px 0 0; background: var(--rule-strong); }
+.fin-bars .fb.last i { background: var(--ink); }
+.fin-bars .fb.neg i { background: var(--warn); }
+.fin-bars .fb.last .fv { color: var(--ink); font-weight: 700; }
+.fin-bars .fy { font-size: var(--fs-13); color: var(--ink-2); border-top: 1px solid var(--rule); width: 100%; text-align: center; padding-top: 6px; }
+.biz-kv { display: flex; flex-direction: column; gap: 0; align-self: stretch; justify-content: flex-end; }
+.biz-kv > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule-soft); }
+.biz-kv > div:first-child { border-top: 0; }
+.biz-kv dt { color: var(--ink-2); } .biz-kv dd { margin: 0; font-weight: 700; text-align: right; }
+.fv-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+.val-tbl .none { color: var(--ink-2); }
+@media (max-width: 640px) {
+  .val-tbl { min-width: 0; font-size: 14px; }
+  .val-tbl th, .val-tbl td, .val-tbl tbody th { padding: 10px 8px; font-size: 14px; white-space: normal; }
+  .val-tbl th:first-child, .val-tbl td:first-child, .val-tbl tbody th:first-child { padding-left: 12px; }
+  .val-tbl th:last-child, .val-tbl td:last-child { padding-right: 12px; }
+  .fin-bars .fv { font-size: var(--fs-13); letter-spacing: -0.01em; }
+}
 /* ---- R6: accessibility polish ---- */
 .bear-tile-title { white-space: normal; overflow: visible; text-overflow: clip; }
 .bear-tile-title .muted { display: block; }
@@ -1613,7 +1665,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <details class="adv-card" id="advDetails">
           <summary>Advanced: scores and timing</summary>
           <div class="adv-body">
-            <p class="adv-intro">Quality and timing scores, selling pressure, score history and chart overlays. Closed by default: the price, the warnings and the business history above are the main check.</p>
             <div class="tb-signals" id="advSignals"></div>
             <div class="adv-overlays" role="group" aria-label="Chart overlays">
               <span class="adv-lbl">Chart overlays</span>
@@ -1702,12 +1753,12 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <h2 class="how-h" id="howScaleH">The price scale</h2>
         <p class="how-lead">Each company is compared with its own price history, not with other stocks.</p>
         <dl class="how-scale">
-          <div><dt><span class="sw zf-deep"></span>Deep discount</dt><dd>Far below its usual price.</dd></div>
-          <div><dt><span class="sw zf-disc"></span>Discount</dt><dd>Well below its usual price.</dd></div>
-          <div><dt><span class="sw zf-mild"></span>Mild discount</dt><dd>A little below usual.</dd></div>
-          <div><dt><span class="sw zf-fair"></span>Fair price</dt><dd>Close to its usual price.</dd></div>
-          <div><dt><span class="sw zf-above"></span>Above usual</dt><dd>Pricier than usual.</dd></div>
-          <div><dt><span class="sw zf-far"></span>Far above usual</dt><dd>Much pricier than usual.</dd></div>
+          <div><dt><span class="hsw zf-deep"></span>Deep discount</dt><dd>Far below its usual price.</dd></div>
+          <div><dt><span class="hsw zf-disc"></span>Discount</dt><dd>Well below its usual price.</dd></div>
+          <div><dt><span class="hsw zf-mild"></span>Mild discount</dt><dd>A little below usual.</dd></div>
+          <div><dt><span class="hsw zf-fair"></span>Fair price</dt><dd>Close to its usual price.</dd></div>
+          <div><dt><span class="hsw zf-above"></span>Above usual</dt><dd>Pricier than usual.</dd></div>
+          <div><dt><span class="hsw zf-far"></span>Far above usual</dt><dd>Much pricier than usual.</dd></div>
         </dl>
       </section>
 
@@ -3691,7 +3742,7 @@ function renderSyncedCharts(d) {
   const showFib = document.getElementById('showFib').checked;
   const showAplus = document.getElementById('showAplus').checked;
   const useLog = document.getElementById('chkLogScale').checked;
-  const W = chartDrawWidth('candleSvgWrap'), H = 292, padL = 12, padR = 66, padT = 16, padB = 24;
+  const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 300 : 392, padL = 12, padR = 66, padT = 16, padB = 24;
   const highs = cs.map(x => x.h), lows = cs.map(x => x.l);
   const mas = cs.map(x => x.ma).filter(v => v !== null);
   const sm = d.smart_money_zone, fb = d.fib_zone;
@@ -3795,7 +3846,7 @@ function renderSyncedCharts(d) {
   const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13" class="mono">${displayDate(cs[idx].d).slice(0, 7)}</text>`).join('');
 
   document.getElementById('candleSvgWrap').innerHTML = `
-    <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:288px; display:block; cursor:crosshair;">
+    <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
       ${gridSvg}${volHistSvg}${smSvg}${fibSvg}
       ${maD ? `<path d="${maD}" fill="none" stroke="var(--ink-2)" stroke-dasharray="4 3" stroke-width="1.25"/>` : ''}
       ${chartCandles ? cdlSvg : `<path d="${lineD}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}${apSvg}
@@ -4119,99 +4170,6 @@ function renderScoreChart(d) {
   });
 }
 
-/* ==================== 4-YEAR FINANCIALS MINI BAR CHARTS ==================== */
-function buildFinMiniSvg(rows, key, posCol) {
-  const vals = rows.map(r => isNum(r[key]) ? Number(r[key]) : null);
-  const finite = vals.filter(v => v !== null);
-  if (!finite.length) {
-    return '<div class="muted mono" style="font-size:13px; padding:26px 0; text-align:center;">No data</div>';
-  }
-  const hasNeg = finite.some(v => v < 0);
-  const maxPos = Math.max(0, ...finite);
-  const minNeg = Math.min(0, ...finite);
-  const span = Math.max(1e-6, maxPos - minNeg);
-
-  const W = 200, H = 112, padT = 20, padB = hasNeg ? 30 : 20, padX = 14;
-  const chartH = H - padT - padB;
-  const zeroY = hasNeg ? (padT + (maxPos / span) * chartH) : (H - padB);
-  const slotW = (W - padX * 2) / rows.length;
-  const barW = Math.min(26, slotW * 0.56);
-  const shortStrs = vals.map(v => v === null ? '—' : fmtDollarShort(v));
-  const maxLblLen = Math.max(...shortStrs.map(s => s.length));
-  const valFont = maxLblLen >= 7 ? 7.5 : (maxLblLen >= 6 ? 8 : 8.5);
-
-  const bars = rows.map((r, i) => {
-    const v = vals[i];
-    const cx = padX + (i + 0.5) * slotW;
-    const yr = `'${String(r.year).slice(-2)}`;
-    const yrTxt = `<text x="${cx.toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="var(--ink-2)" font-size="13" class="mono">${yr}</text>`;
-    if (v === null) {
-      return `${yrTxt}<text x="${cx.toFixed(1)}" y="${(zeroY - 4).toFixed(1)}" text-anchor="middle" fill="var(--ink-2)" font-size="13" class="mono">—</text>`;
-    }
-    const bh = Math.max(3, (Math.abs(v) / span) * chartH);
-    const y = v >= 0 ? (zeroY - bh) : zeroY;
-    const fill = v >= 0 ? posCol : 'var(--warn)';
-    const lblY = v >= 0 ? Math.max(11, y - 4) : Math.min(H - 16, y + bh + 10);
-    const shortV = shortStrs[i];
-    return `<rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2.5" fill="${fill}" opacity="0.92"/>
-            <text x="${cx.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" fill="${v < 0 ? 'var(--warn)' : 'var(--ink)'}" font-size="13" font-weight="600" class="mono">${shortV}</text>
-            ${yrTxt}`;
-  }).join('');
-
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:104px; display:block; overflow:visible;">
-    <line x1="${padX - 4}" y1="${zeroY.toFixed(1)}" x2="${W - padX + 4}" y2="${zeroY.toFixed(1)}" stroke="var(--hover)" stroke-width="1" ${hasNeg ? 'stroke-dasharray="2 2"' : ''}/>
-    ${bars}
-  </svg>`;
-}
-
-function renderFinancials4yCard(rows) {
-  if (!Array.isArray(rows) || !rows.length) return '';
-  let netCount = 0, opFallbackCount = 0;
-  const parsedRows = rows.map(r => {
-    const netM = (isNum(r.ni) && isNum(r.rev) && Number(r.rev) > 0) ? ((Number(r.ni) / Number(r.rev)) * 100) : null;
-    const opM = isNum(r.margin_pct) ? Number(r.margin_pct) : null;
-    const usedOp = !isNum(netM) && isNum(opM);
-    if (isNum(netM)) netCount++;
-    else if (usedOp) opFallbackCount++;
-    return { r, netM, opM, usedOp, dispM: isNum(netM) ? netM : opM };
-  });
-  const isMixed = netCount > 0 && opFallbackCount > 0;
-  const mgnTitle = (netCount === 0 && opFallbackCount > 0) ? 'Op Margin %' : (isMixed ? 'Net / Op Margin %' : 'Net Margin %');
-
-  const mgnBadges = parsedRows.map(({ r, netM, opM, usedOp, dispM }) => {
-    const col = !isNum(dispM) ? 'muted' : (dispM >= 15 ? 'c-good' : (dispM < 0 ? 'c-bad' : 'sec-txt'));
-    const tip = `FY${r.year}: ${isNum(netM) ? `Net Margin ${netM.toFixed(1)}%` : ''}${isNum(opM) ? `${isNum(netM) ? ' · ' : ''}Op Margin ${opM.toFixed(1)}%` : ''}`;
-    const opTag = (isMixed && usedOp) ? '<span class="muted" style="font-size:13px;">Op</span>' : '';
-    return `<span class="mgn-chip mono" title="${escHtml(tip)}"><span class="muted">${r.year}</span><strong class="${col}">${isNum(dispM) ? `${dispM.toFixed(1)}%` : '—'}</strong>${opTag}</span>`;
-  }).join('');
-
-  return `
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">4-Year Financials <button type="button" class="q-help" data-wiki="fundamentals">?</button></div>
-        <span class="card-meta mono">Annual USD · FY${rows[0].year}–FY${rows[rows.length - 1].year}</span>
-      </div>
-      <div class="fin4y-charts">
-        <div class="fin4y-sub">
-          <div class="fin4y-sub-head"><span>Revenue</span><span class="dot" style="background:var(--link); width:6px; height:6px;"></span></div>
-          ${buildFinMiniSvg(rows, 'rev', 'var(--link)')}
-        </div>
-        <div class="fin4y-sub">
-          <div class="fin4y-sub-head"><span>Net Income</span><span class="dot" style="background:var(--series-fund); width:6px; height:6px;"></span></div>
-          ${buildFinMiniSvg(rows, 'ni', 'var(--series-fund)')}
-        </div>
-        <div class="fin4y-sub">
-          <div class="fin4y-sub-head"><span>Free Cash Flow</span><span class="dot" style="background:var(--link); width:6px; height:6px;"></span></div>
-          ${buildFinMiniSvg(rows, 'fcf', 'var(--link)')}
-        </div>
-      </div>
-      <div class="fin4y-margins">
-        <span class="card-meta" style="font-size:13px; text-transform:uppercase; letter-spacing:0.05em; font-weight:600;">${mgnTitle}</span>
-        <div class="fin4y-mgn-pills">${mgnBadges}</div>
-      </div>
-    </div>`;
-}
-
 /* ==================== AT A GLANCE (stock page) ==================== */
 // Warning signs are built from raw facts (traps, dilution, losses, margin, estimate cuts, earnings), never from the
 // Quality grade: a name can score "Strong" and still be losing money or diluting holders.
@@ -4263,7 +4221,6 @@ function verdictHtml(d, zoneKey) {
     ${ladderHtml(zoneKey, 'big').replace('lad lad-big', `lad lad-big lz-${ZONE_SLUG[zoneKey]}`)}
     <div class="lad-labels" aria-hidden="true">${labels}</div>
     <div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div>
-    <p class="verdict-note">The zone says how cheap the price is compared with this company's own history. It doesn't say the business is good. Check what could be wrong first.</p>
   </section>`;
 }
 function warnCardHtml(d) {
@@ -4271,26 +4228,37 @@ function warnCardHtml(d) {
   if (!w.length) return `<article class="card info-card"><h2>What could be wrong</h2><p class="all-clear">No warning signs found</p></article>`;
   return `<article class="card info-card is-warn"><h2>What could be wrong <span class="cnt">(${w.length})</span></h2><ul class="warn-list">${w.map(t => `<li>${WARN_ICON}<span>${escHtml(t)}</span></li>`).join('')}</ul></article>`;
 }
+// Bar height as a 0..1 share of the biggest absolute value in the row. Pure so a test can pin it.
+function finBarShares(vals) {
+  const max = Math.max(0, ...vals.filter(v => v !== null).map(v => Math.abs(v)));
+  return vals.map(v => (v === null || max <= 0) ? 0 : Math.max(0.04, Math.abs(v) / max));
+}
+function finMetricHtml(rows, key, label) {
+  const vals = rows.map(r => (isNum(r[key]) ? Number(r[key]) : null));
+  if (!vals.some(v => v !== null)) return '';
+  const sh = finBarShares(vals);
+  const cols = rows.map((r, i) => {
+    const v = vals[i], neg = v !== null && v < 0;
+    const txt = v === null ? '—' : (neg ? '−' : '') + fmtDollarShort(Math.abs(v));
+    return `<div class="fb${i === rows.length - 1 ? ' last' : ''}${neg ? ' neg' : ''}"><span class="fv">${escHtml(txt)}</span><i style="--h:${sh[i].toFixed(3)}"></i><span class="fy">${escHtml(String(r.year))}</span></div>`;
+  }).join('');
+  return `<div class="fin-m"><h3>${escHtml(label)}</h3><div class="fin-bars" role="img" aria-label="${escHtml(label)} by year: ${escHtml(rows.map((r, i) => `${r.year} ${vals[i] === null ? 'no data' : fmtDollarShort(vals[i])}`).join(', '))}">${cols}</div></div>`;
+}
 function bizCardHtml(d) {
   const m = d.meta || {};
   const rows = Array.isArray(m.financials_4y) ? m.financials_4y.filter(Boolean) : [];
-  if (!rows.length) return `<article class="card info-card"><h2>How the business has done</h2><p class="all-clear">No financial history on file</p></article>`;
+  if (!rows.length) return `<article class="card info-card biz-card"><h2>How the business has done</h2><p class="all-clear">No financial history on file</p></article>`;
   const f = glanceFin(m);
-  const revs = rows.map(r => (isNum(r.rev) ? Number(r.rev) : null));
-  const maxRev = Math.max(0, ...revs.filter(v => v !== null));
-  const bars = maxRev > 0 ? `<div class="biz-bars" role="img" aria-label="Revenue by year: ${escHtml(rows.map((r, i) => `${r.year} ${fmtDollarShort(revs[i])}`).join(', '))}">${rows.map((r, i) => `<div class="bb${i === rows.length - 1 ? ' last' : ''}"><i style="height:${revs[i] === null ? 0 : Math.max(4, Math.round(revs[i] / maxRev * 100))}%"></i><span>${escHtml(r.year)}</span></div>`).join('')}</div>` : '';
   const kv = [];
-  const rv = revs.filter(v => v !== null);
-  if (rv.length >= 2) kv.push(['Revenue', `${fmtDollarShort(rv[0])} to ${fmtDollarShort(rv[rv.length - 1])} in ${rv.length - 1} years`]);
-  const margins = rows.map(r => {
-    const net = (isNum(r.ni) && isNum(r.rev) && Number(r.rev) > 0) ? Number(r.ni) / Number(r.rev) * 100 : (isNum(r.margin_pct) ? Number(r.margin_pct) : null);
-    return net === null ? null : fmtPct(net, false, 1).replace('-', '−');
-  }).filter(Boolean);
-  if (margins.length) kv.push(['Profit margin', margins.join(', ')]);
+  const last = rows[rows.length - 1];
+  const lastM = (isNum(last.ni) && isNum(last.rev) && Number(last.rev) > 0) ? Number(last.ni) / Number(last.rev) * 100 : (isNum(last.margin_pct) ? Number(last.margin_pct) : null);
+  if (lastM !== null) kv.push(['Profit margin', `${fmtPct(lastM, false, 1).replace('-', '−')} in ${last.year}`]);
   if (f.n) kv.push(['Profitable', `${f.profitable} of the last ${f.n} years`]);
   const bs = m.balance_sheet && m.balance_sheet.status && m.balance_sheet.status !== 'N/A' ? m.balance_sheet.status : '';
   if (bs) kv.push(['Balance sheet', BS_PLAIN[bs] || bs]);
-  return `<article class="card info-card"><h2>How the business has done</h2>${bars}<dl class="kv">${kv.map(([k, v]) => `<dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd>`).join('')}</dl></article>`;
+  const charts = finMetricHtml(rows, 'rev', 'Revenue') + finMetricHtml(rows, 'ni', 'Profit') + finMetricHtml(rows, 'fcf', 'Free cash flow');
+  return `<article class="card info-card biz-card"><div class="biz-head"><h2>How the business has done</h2><span class="card-meta">Fiscal years, USD</span></div>
+    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
 }
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};
@@ -4311,10 +4279,10 @@ function priceCardHtml(d, fund) {
 }
 function glanceHtml(d, zoneKey) {
   const fund = glanceIsFund(d);
-  const cards = fund
-    ? warnCardHtml(d) + bizCardHtml(d) + priceCardHtml(d, true)
-    : `<article class="card info-card"><h2>About this fund</h2><p class="all-clear">Index fund: no business score</p><p class="card-sub">There are no company warning signs to check. The zone compares the price with its own history only.</p></article>` + priceCardHtml(d, false);
-  return verdictHtml(d, zoneKey) + `<section class="three-cards">${cards}</section>`;
+  const side = fund
+    ? warnCardHtml(d) + priceCardHtml(d, true)
+    : `<article class="card info-card"><h2>About this fund</h2><p class="all-clear">Index fund: no business score</p></article>` + priceCardHtml(d, false);
+  return `<div class="glance-side">${verdictHtml(d, zoneKey)}${side}</div>` + (fund ? `<div class="glance-biz">${bizCardHtml(d)}</div>` : '');
 }
 function renderGlance(d) {
   const el = document.getElementById('glanceCard');
@@ -4458,11 +4426,6 @@ function renderAnalysisGrid(d) {
       ${(d.trap_warn || m.val_reason || m.cyc_reason) ? `<div class="trap-alert mono">Trap alert: ${escHtml(d.trap_warn || m.val_reason || m.cyc_reason)}</div>` : ''}
     </div>`;
 
-  // Card 3: 4-Year Financials (hidden cleanly if empty / Crypto / ETF)
-  const fin4yCard = (!isTechOnly && Array.isArray(m.financials_4y) && m.financials_4y.length)
-    ? renderFinancials4yCard(m.financials_4y)
-    : '';
-
   // Card 4: Valuation vs. Peers & 4Y (or Support & Key Levels for Crypto/ETFs)
   const bands = m.val_bands || [];
   let valCard = '', valSectionHtml = '';
@@ -4509,16 +4472,16 @@ function renderAnalysisGrid(d) {
       const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
       const peerVal = b.peer ?? (!is4Y ? b.med : null);
       const peer = (isNum(peerVal) && peerVal > 0) ? `${peerVal}${u}` : '<span class="none">No data</span>';
-      const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none">No history</span>';
+      const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history">—</span>';
       return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${peer}</td><td>${usual}</td></tr>`;
     }).join('');
-    valSectionHtml = `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Similar companies</th><th scope="col">Its usual, 4 years</th></tr></thead><tbody>${vrows}</tbody></table></div>`;
+    valSectionHtml = `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Similar companies</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>`;
   }
 
   wrap.classList.toggle('is-tech-only', isTechOnly);
   wrap.innerHTML = isTechOnly
     ? (timingCard + valCard)
-    : `<div class="fv-col">${qualityCard}${fin4yCard}</div><div class="fv-col">${timingCard}${valCard}</div>`;
+    : `<div class="fv-col">${qualityCard}</div><div class="fv-col">${timingCard}${valCard}</div>`;
   const vs = document.getElementById('valSection');
   if (vs) { vs.innerHTML = valSectionHtml; vs.hidden = !valSectionHtml; }
 
