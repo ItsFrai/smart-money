@@ -1061,7 +1061,7 @@ tbody tr.row-item.active td { background: var(--raised); }
             <tr>
               <th>Ticker</th>
               <th class="num">Price &amp; Off 1Y High</th>
-              <th>DCA Zone</th>
+              <th>Zone</th>
               <th class="num">vs own 4Y</th>
               <th>Watch for</th>
             </tr>
@@ -1088,12 +1088,12 @@ tbody tr.row-item.active td { background: var(--raised); }
 
       <div class="pill-bar" id="filterPills" role="group" aria-label="Stock filters">
         <button type="button" class="filter-pill active" data-f="SETUPS">On sale</button>
-        <button type="button" class="filter-pill" data-f="DEEP" title="3X–4X DCA zones">Discount</button>
+        <button type="button" class="filter-pill" data-f="DEEP" title="Discount and Deep discount zones">Discount</button>
         <button type="button" class="filter-pill" data-f="WL">★ Watchlist</button>
         <button type="button" class="filter-pill" data-f="ALL">All 1,526</button>
         <button type="button" class="filter-more" id="btnMoreFilters" aria-expanded="false" aria-controls="moreFilterPills">More ▾</button>
         <span class="more-pills" id="moreFilterPills" hidden>
-          <button type="button" class="filter-pill" data-f="APLUS">A+ (70+)</button>
+          <button type="button" class="filter-pill" data-f="APLUS" title="Qualified, no trap, Conviction 70+, Selling Exhaustion 10+">Meets all checks</button>
           <button type="button" class="filter-pill" data-f="TRIG">New Triggers (5d)</button>
           <button type="button" class="filter-pill" data-f="EXH">Selling Exhausted</button>
         </span>
@@ -1105,7 +1105,7 @@ tbody tr.row-item.active td { background: var(--raised); }
         <option value="vs_self_val">Sort: Below own 4Y usual</option>
         <option value="score">Sort: Quality Score</option>
         <option value="tech_score">Sort: Timing Score</option>
-        <option value="dca_mult">Sort: DCA Zone</option>
+        <option value="dca_mult">Sort: Zone (depth)</option>
         <option value="exhaustion_score">Sort: Selling Status</option>
         <option value="dd52">Sort: Deepest Off 1Y High</option>
         <option value="ticker">Sort: Ticker A–Z</option>
@@ -1155,7 +1155,7 @@ tbody tr.row-item.active td { background: var(--raised); }
               </div>
               <label class="chk-pill checked" id="lblShowVol"><input id="showVol" type="checkbox" checked /><span>Vol Demand</span></label>
               <label class="chk-pill" id="lblShowFib"><input id="showFib" type="checkbox" /><span>Fib .786–.843</span></label>
-              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where the full A+ rule held: qualified setup (price, volume, pulled back 15%+, profitable and growing), no trap, Conviction ≥ 70 and Selling Exhaustion ≥ 10. Past bars skip the live forward P/E valuation cap, so a few dots may be setups the live screener would have rejected. Research, not advice."><input id="showAplus" type="checkbox" /><span>A+ Dots</span></label>
+              <label class="chk-pill" id="lblShowAplus" title="Plot emerald dots beneath historical candles where all the checks held: qualified setup (price, volume, pulled back 15%+, profitable and growing), no trap, Conviction ≥ 70 and Selling Exhaustion ≥ 10. Past bars skip the live forward P/E valuation cap, so a few dots may be setups the live screener would have rejected. Research, not advice."><input id="showAplus" type="checkbox" /><span>All-checks dots</span></label>
             </div>
             <div class="chart-ctrl-grp">
               <span class="mono muted" style="font-size:11px;" id="chartSubMeta"></span>
@@ -1169,12 +1169,12 @@ tbody tr.row-item.active td { background: var(--raised); }
           </div>
 
           <div class="legend-strip mono">
-            <span class="leg-item"><span class="dot" style="background:var(--z4);"></span><span class="c-z4">4X DCA</span></span>
-            <span class="leg-item"><span class="dot" style="background:var(--z3);"></span><span class="c-z3">3X DCA</span></span>
-            <span class="leg-item"><span class="dot" style="background:var(--z2);"></span><span class="c-z2">2X DCA</span></span>
-            <span class="leg-item"><span class="dot" style="background:var(--z1);"></span><span class="c-z1">1X DCA</span></span>
-            <span class="leg-item"><span class="dot" style="background:var(--zlt);"></span><span class="c-lt">Light Trim</span></span>
-            <span class="leg-item"><span class="dot" style="background:var(--zst);"></span><span class="c-st">Strong Trim</span></span>
+            <span class="leg-item"><span class="dot" style="background:var(--z4);"></span><span class="c-z4">Deep discount</span></span>
+            <span class="leg-item"><span class="dot" style="background:var(--z3);"></span><span class="c-z3">Discount</span></span>
+            <span class="leg-item"><span class="dot" style="background:var(--z2);"></span><span class="c-z2">Mild discount</span></span>
+            <span class="leg-item"><span class="dot" style="background:var(--z1);"></span><span class="c-z1">Fair price</span></span>
+            <span class="leg-item"><span class="dot" style="background:var(--zlt);"></span><span class="c-lt">Above usual</span></span>
+            <span class="leg-item"><span class="dot" style="background:var(--zst);"></span><span class="c-st">Far above usual</span></span>
             <span class="leg-item" style="margin-left:auto;"><span class="sma-swatch"></span><span id="smaLegendLbl" class="sec-txt">50W SMA</span></span>
           </div>
 
@@ -1234,7 +1234,7 @@ tbody tr.row-item.active td { background: var(--raised); }
             <tr>
               <th data-k="ticker">Ticker</th>
               <th class="num" data-k="dd52">Price &amp; Off 1Y High</th>
-              <th data-k="dca_mult">DCA Zone</th>
+              <th data-k="dca_mult">Zone</th>
               <th class="num" data-k="vs_self_val">vs Own 4Y</th>
               <th data-k="exhaustion_score">Selling Status</th>
               <th class="num" data-k="score">Quality</th>
@@ -1329,10 +1329,10 @@ let bearBannerDismissed = false;
 
 const FILTER_DEFS = {
   SETUPS: '<strong>On sale:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap · deepest discount first',
-  TRIG: '<strong>New Triggers (5d):</strong> Fresh crossings into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days',
+  TRIG: '<strong>New Triggers (5d):</strong> Fresh crossings into Meets all checks, Discount or Deep discount, or Selling Exhausted within the last 5 trading days',
   ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
-  APLUS: '<strong>A+ (70+):</strong> Qualified Dips · Trap-free · Conviction ≥70 · Gated Exhaustion ≥10 (excludes Falling Knives)',
-  DEEP: '<strong>Discount:</strong> The deepest pullback zones (3X or 4X DCA) across the tracked universe',
+  APLUS: '<strong>Meets all checks:</strong> On sale · Trap-free · Conviction ≥70 · Gated Exhaustion ≥10 (excludes Falling Knives)',
+  DEEP: '<strong>Discount:</strong> The Discount and Deep discount zones across the tracked universe',
   EXH: '<strong>Selling Exhausted:</strong> Dip-gated Exhaustion ≥20/36 — strongest institutional absorption and relative stabilization',
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
 };
@@ -1361,6 +1361,18 @@ const ZONE_BG = {
   'Strong Trim': 'rgba(255, 46, 76, 0.12)',
 };
 
+// Display names only. The internal keys ('4X DCA' ...) are stored in the hash-chained signal ledger, the golden
+// file and the Python logic, so they are never renamed. Every on-screen zone name goes through these two maps.
+const ZONE_LABEL = {
+  '4X DCA': 'Deep discount', '3X DCA': 'Discount', '2X DCA': 'Mild discount',
+  '1X DCA': 'Fair price', 'Light Trim': 'Above usual', 'Strong Trim': 'Far above usual',
+};
+const ZONE_SHORT = {
+  '4X DCA': 'Deep', '3X DCA': 'Disc', '2X DCA': 'Mild',
+  '1X DCA': 'Fair', 'Light Trim': 'High', 'Strong Trim': 'V.High',
+};
+const zoneLabel = z => ZONE_LABEL[z] || z || '—';
+const zoneShort = z => ZONE_SHORT[z] || (z ? String(z).split(' ')[0] : '—');
 function zoneDotHtml(z, extraStyle = '') {
   const c = ZONE_COLOR[z] || '#8E9AAF';
   return `<span class="dot" style="background:${c}; ${extraStyle}"></span>`;
@@ -1368,16 +1380,19 @@ function zoneDotHtml(z, extraStyle = '') {
 function zonePillHtml(z) {
   const c = ZONE_COLOR[z] || '#8E9AAF';
   const bg = ZONE_BG[z] || 'rgba(142, 154, 175, 0.10)';
-  return `<span class="pill mono" style="color:${c}; border-color:${c}; background:${bg};">${zoneDotHtml(z)}${escHtml(z || '—')}</span>`;
+  return `<span class="pill mono" style="color:${c}; border-color:${c}; background:${bg};">${zoneDotHtml(z)}${escHtml(zoneLabel(z))}</span>`;
 }
 function bsPillHtml(bs) {
   if (!bs || !bs.status || bs.status === 'N/A') return '';
   const col = bs.status === 'Net Cash' ? 'var(--z4)' : (bs.status === 'High Debt' ? 'var(--zst)' : 'var(--z3)');
   return `<span class="pill mono" style="color:${col};" title="${escHtml(bs.detail || bs.status)}">${escHtml(bs.status)}</span>`;
 }
+// The server writes the internal trigger names; this is what people read.
+const TRIG_LABEL = { 'New A+': 'Newly meets all checks', 'New 4X': 'New Deep discount', 'New 3X': 'New Discount', 'New Exhausted': 'New Selling Exhausted' };
+const trigLabel = r => TRIG_LABEL[r] || r;
 function trigBadgeHtml(isNew, reason) {
   if (!isNew || !reason) return '';
-  return `<span class="trig-badge mono" title="New 5-day signal crossing">${escHtml(reason)}</span>`;
+  return `<span class="trig-badge mono" title="New 5-day signal crossing">${escHtml(trigLabel(reason))}</span>`;
 }
 function divBadgeHtml(isDiv) {
   if (!isDiv) return '';
@@ -1928,11 +1943,11 @@ function renderMarketPulse() {
       <div class="sector-grid" id="pulseSectorGrid"></div>
     </div>`;
 
-  // 5. Index DCA Zones
+  // 5. Index price vs usual
   const idxZonesCard = `
     <div class="card span-4">
       <div class="card-head">
-        <div class="card-title">Index DCA Zones <button type="button" class="q-help" data-wiki="dca">?</button></div>
+        <div class="card-title">Index price vs usual <button type="button" class="q-help" data-wiki="dca">?</button></div>
         <span class="card-meta">Click to chart</span>
       </div>
       <div class="idx-zone-grid">
@@ -1944,12 +1959,12 @@ function renderMarketPulse() {
               ${zonePillHtml(z.zone)}
             </div>
             <div class="mono sec-txt" style="font-size:11.5px; margin-top:2px;">${fmtPrice(z.price)} <span class="muted">(${fmtPct(z.dd52, false, 1)} Off H)</span></div>
-            <div class="mono muted" style="font-size:10px;">Since ${escHtml(z.since || '—')} · M: ${escHtml(z.zone_m || '—')}</div>
+            <div class="mono muted" style="font-size:10px;">Since ${escHtml(z.since || '—')} · Monthly: ${escHtml(zoneLabel(z.zone_m))}</div>
           </div>`;
         }).join('')}
       </div>
       <div class="idx-zone-foot mono">
-        <span>Weekly &amp; Monthly index DCA bands</span>
+        <span>Weekly zone vs its own history</span>
         <span style="color:var(--z3);">Click any card →</span>
       </div>
     </div>`;
@@ -2035,7 +2050,7 @@ function renderPulseSectors() {
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
         <span class="mono ${rCls}" style="font-size:13.5px; font-weight:700;">${fmtPct(ret, true, 1)}</span>
-        <span class="mono" style="font-size:10.5px; font-weight:600; color:${zc}; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">${zoneDotHtml(s.dca_zone)}${escHtml(s.dca_zone)}</span>
+        <span class="mono" style="font-size:10.5px; font-weight:600; color:${zc}; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">${zoneDotHtml(s.dca_zone)}${escHtml(zoneLabel(s.dca_zone))}</span>
       </div>
       <div class="bar-track" style="height:4px;">
         <div class="bar-fill" style="width:${s.breadth_200d || 0}%; background:${(s.breadth_200d || 0) >= 52 ? 'var(--z4)' : 'var(--zst)'};"></div>
@@ -2050,7 +2065,7 @@ function renderPulseSectors() {
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
       <span class="mono ${avgCls}" style="font-size:13.5px; font-weight:700;">${fmtPct(avgRet, true, 1)}</span>
-      <span class="mono sec-txt" style="font-size:10px; white-space:nowrap;">${dipCnt}/${list.length} in 2X–4X</span>
+      <span class="mono sec-txt" style="font-size:10px; white-space:nowrap;">${dipCnt}/${list.length} at a discount</span>
     </div>
     <div class="bar-track" style="height:4px;">
       <div class="bar-fill" style="width:${avgBr.toFixed(0)}%; background:var(--z3);"></div>
@@ -2200,7 +2215,7 @@ function recSignalsTable(lg, sort) {
       return `<tr>
         <td data-label="Signal date" class="mono">${escHtml(r.signal_date)}</td>
         <td data-label="Ticker" class="cell-main"><button type="button" class="rec-tkr" data-rec-jump="${escHtml(r.ticker)}">${escHtml(r.ticker)}</button></td>
-        <td data-label="Zone" style="color:${ZONE_COLOR[r.dca_zone] || 'var(--fg-2)'};">${escHtml(r.dca_zone || '—')}</td>
+        <td data-label="Zone" style="color:${ZONE_COLOR[r.dca_zone] || 'var(--fg-2)'};">${escHtml(zoneLabel(r.dca_zone))}</td>
         <td data-label="Conviction" class="num mono">${isNum(r.conviction) ? r.conviction : '—'}</td>
         <td data-label="Entry (next open)" class="mono">${r.entry_date && isNum(r.entry_open) ? `${escHtml(r.entry_date)}<span class="sub">${fmtPrice(r.entry_open)}</span>` : '<span class="muted">waiting for next open</span>'}</td>
         <td data-label="Since entry" class="num mono">${recRet(r.since_entry)}<span class="sub">${isNum(r.spy_since_entry) ? `SPY ${fmtPct(r.spy_since_entry, true, 1)}` : ''}</span></td>
@@ -2262,7 +2277,7 @@ function recordTabHtml(lg, sort) {
     </div>
     <div class="card">
       <div class="card-head"><span class="card-title">By zone when logged</span><span class="card-meta mono">does a deeper pullback do better?</span></div>
-      <p class="rec-sub" style="margin:0 0 8px;">A+ does not require a 3X or 4X zone, so each signal is logged with the zone it was in. Each zone group needs its own ${lg.min_report_n || 30} signals from ${lg.min_report_dates || 10} dates before a result is shown.</p>
+      <p class="rec-sub" style="margin:0 0 8px;">The checks do not require a Discount or Deep discount zone, so each signal is logged with the zone it was in. Each zone group needs its own ${lg.min_report_n || 30} signals from ${lg.min_report_dates || 10} dates before a result is shown.</p>
       ${recZoneTable(lg)}
     </div>
     ${recConfirmCard(lg)}
@@ -2514,7 +2529,6 @@ function renderRailList() {
   const shown = filteredStocks.slice(0, RAIL_LIMIT);
   el.innerHTML = shown.map(u => {
     const ex = exhStyle(u.exhaustion_state);
-    const tr = tierOf(u.conviction, Boolean(u.cyclical_trap || u.value_trap), u);
     const star = watchlistTickers.includes(u.ticker) ? '<span class="star-mark">★</span>' : '';
     const trig = trigBadgeHtml(u.new_trigger, u.trigger_reason);
     return `<div class="rail-row ${u.ticker === selectedTicker ? 'active' : ''}" data-t="${escHtml(u.ticker)}">
@@ -2523,8 +2537,8 @@ function renderRailList() {
         <div class="mono ${ex.cls}" style="font-size:10px; margin-top:2px;">${ex.short} · ${fmtPct(u.dd52, false, 0)}</div>
       </div>
       <div style="text-align:right; flex-shrink:0;" class="mono">
-        <div style="font-size:13.5px; font-weight:700; color:${tr.col};">${u.conviction ?? '—'}</div>
-        <div class="muted" style="font-size:10px;">${isNum(u.score) ? `Q${u.score}` : (u.dca_zone ? u.dca_zone.split(' ')[0] : '—')}</div>
+        <div style="font-size:13.5px; font-weight:700;">${u.conviction ?? '—'}</div>
+        <div class="muted" style="font-size:10px;">${isNum(u.score) ? `Q${u.score}` : zoneShort(u.dca_zone)}</div>
       </div>
     </div>`;
   }).join('');
@@ -2563,9 +2577,8 @@ function renderStocksTable() {
     const star = watchlistTickers.includes(s.ticker) ? '<span class="star-mark">★</span>' : '';
     const noteBadge = (!s.qualified_setup && s.setup_note) ? `<span class="note-tag">${escHtml(s.setup_note)}</span>` : '';
     const ex = exhStyle(s.exhaustion_state);
-    const tr = tierOf(s.conviction, isTrap, s);
     const knifeTip = s.exhaustion_state === 'Falling Knife'
-      ? 'High Quality + deep DCA dip does NOT mean the business broke — capped ≤68 while Exh < 10. Scale in small (Tranche 1) and save heavier size as Exh crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).'
+      ? 'High Quality + deep discount does NOT mean the business broke — capped ≤68 while Exh < 10. Scale in small (Tranche 1) and save heavier size as Exh crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).'
       : '';
 
     return `<tr class="row-item ${s.ticker === selectedTicker ? 'active' : ''}" data-t="${escHtml(s.ticker)}">
@@ -2574,12 +2587,12 @@ function renderStocksTable() {
         <span class="tkr-sub">${escHtml(s.short_name || s.industry || s.sector)}</span>
       </div></td>
       <td class="num mono" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
-      <td data-label="DCA zone">${zonePillHtml(s.dca_zone)}</td>
+      <td data-label="Zone">${zonePillHtml(s.dca_zone)}</td>
       <td class="num mono" data-label="vs own 4Y">${vsOwnHtml(s.vs_self_val)}</td>
       <td data-label="Selling" title="${escHtml(knifeTip)}"><span class="mono ${ex.cls}" style="font-size:12px; font-weight:600;">${ex.short}</span> <span class="mono muted" style="font-size:11px;">${s.exhaustion_score ?? 0}/36</span></td>
       <td class="num mono sec-txt" data-label="Quality">${isNum(s.score) ? s.score : '—'}</td>
       <td class="num mono c-tech" data-label="Timing">${isNum(s.tech_score) ? s.tech_score : '—'}</td>
-      <td class="num mono" data-label="Conviction"><span class="tier-badge" style="color:${tr.col}; margin-right:6px;">${tr.grade}</span><strong style="color:${tr.col};">${s.conviction ?? '—'}</strong></td>
+      <td class="num mono" data-label="Conviction"><strong>${s.conviction ?? '—'}</strong></td>
     </tr>`;
   }).join('');
 
@@ -2950,7 +2963,7 @@ function renderTickerBar(d) {
   const ex = exhStyle(sc.exhaustion_state);
   const inWl = watchlistTickers.includes(d.ticker);
   const knifeTip = sc.exhaustion_state === 'Falling Knife'
-    ? 'High Quality + deep DCA dip does NOT mean the business broke — capped ≤68 while Exh < 10. Scale in small (Tranche 1) and save heavier size as Exh crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).'
+    ? 'High Quality + deep discount does NOT mean the business broke — capped ≤68 while Exh < 10. Scale in small (Tranche 1) and save heavier size as Exh crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).'
     : '';
 
   const dRsi = d.daily_rsi ?? c.daily_rsi;
@@ -2997,7 +3010,7 @@ function renderTickerBar(d) {
         <span class="tb-name">${escHtml(m.short_name || d.ticker)}</span>
         <span class="mono" style="font-size:15px; font-weight:700;">${fmtPrice(c.price)} <span class="muted" style="font-size:12px; font-weight:500;">(${fmtPct(m.off_52wh ?? m.dd52 ?? c.dd_1y, false, 1)} Off 1Y H)</span></span>
         ${zonePillHtml(c.zone)}
-        <span class="mono" style="font-size:13px;"><span class="tier-badge" style="color:${tr.col}; margin-right:5px;">${tr.grade}</span><strong style="color:${tr.col};">Conv ${sc.conviction ?? '—'}</strong></span>
+        <span class="mono" style="font-size:13px;"><strong>Conviction ${sc.conviction ?? '—'}</strong></span>${tr.grade === 'A+' ? '<span class="sig-chip mono is-good" title="Qualified setup, no trap, Conviction 70+ and Selling Exhaustion 10+">Meets all checks</span>' : ''}
       </div>
       <div class="tb-right">
         <button type="button" class="star-btn ${inWl ? 'on' : ''}" id="btnBarStar">${inWl ? '★ Saved' : '☆ Watch'}</button>
@@ -3107,7 +3120,7 @@ function renderSyncedCharts(d) {
     // Hollow ring = a signal the A+ Signal Record actually logged on this bar (the dot is the history-score version).
     if (SHOW_RECORD && showAplus && ringBars.has(i)) {
       const ringY = Math.min(H - padB - 4, yL + 6);
-      const tip = ringBars.get(i).map(sg => `Logged in the A+ Signal Record: ${sg.signal_date}${sg.dca_zone ? ' · ' + sg.dca_zone : ''}`).join('\n');
+      const tip = ringBars.get(i).map(sg => `Logged in the A+ Signal Record: ${sg.signal_date}${sg.dca_zone ? ' · ' + zoneLabel(sg.dca_zone) : ''}`).join('\n');
       apSvg += `<circle class="rec-ring" data-ring-date="${escHtml(ringBars.get(i)[0].signal_date)}" cx="${cx.toFixed(1)}" cy="${ringY.toFixed(1)}" r="7" fill="none" stroke="#F1F5F9" stroke-width="1.6"><title>${escHtml(tip)}</title></circle>`;
     }
   }
@@ -3139,7 +3152,7 @@ function renderSyncedCharts(d) {
         ? ` · <span style="color:var(--z3); font-weight:600;">Vol ${vTxt} (${vRatio.toFixed(1)}×)</span>`
         : ` · Vol ${vTxt}`)
       : '';
-    cRd.innerHTML = `<span>${displayDate(c.d)} · O $${c.o.toFixed(2)} · H $${c.h.toFixed(2)} · L $${c.l.toFixed(2)} · C <strong style="color:var(--fg);">$${c.c.toFixed(2)}</strong>${volBit} · RSI ${c.rsi}${useLog ? ' · Log' : ''}</span><span style="color:${col}; font-weight:700;">${c.z} (${fmtPct(c.dd)} Off H)</span>`;
+    cRd.innerHTML = `<span>${displayDate(c.d)} · O $${c.o.toFixed(2)} · H $${c.h.toFixed(2)} · L $${c.l.toFixed(2)} · C <strong style="color:var(--fg);">$${c.c.toFixed(2)}</strong>${volBit} · RSI ${c.rsi}${useLog ? ' · Log' : ''}</span><span style="color:${col}; font-weight:700;">${escHtml(zoneLabel(c.z))} (${fmtPct(c.dd)} Off H)</span>`;
   };
   showCandleIdx(cs.length - 1);
 
@@ -3199,8 +3212,8 @@ function renderScoreChart(d) {
 
   const yLines = [
     { v: 85, lbl: '85', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '2 4' },
-    { v: 70, lbl: '70 A+', col: 'rgba(0,255,102,0.38)', txtCol: '#00FF66', dash: '4 3' },
-    { v: 50, lbl: '50 Pass', col: 'rgba(250,204,21,0.34)', txtCol: '#FACC15', dash: '4 3' },
+    { v: 70, lbl: '70', col: 'rgba(0,255,102,0.38)', txtCol: '#00FF66', dash: '4 3' },
+    { v: 50, lbl: '50', col: 'rgba(250,204,21,0.34)', txtCol: '#FACC15', dash: '4 3' },
     { v: 20, lbl: '20', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '2 3' },
   ].map(l => {
     const y = yAt(l.v).toFixed(1);
@@ -3593,7 +3606,7 @@ function renderGlance(d) {
   const el = document.getElementById('glanceCard');
   if (!el) return;
   const c = d.current || {};
-  el.innerHTML = glanceHtml(d, c.zone || (d.meta && d.meta.dca_zone) || '');
+  el.innerHTML = glanceHtml(d, zoneLabel(c.zone || (d.meta && d.meta.dca_zone) || ''));
 }
 
 /* ==================== 2x2 ANALYSIS GRID BELOW CHARTS ==================== */
@@ -3676,7 +3689,7 @@ function renderAnalysisGrid(d) {
       </div>`;
   }
 
-  // Card 2: Timing & Exhaustion (X/99) — Separate card
+  // Card 2: How far it has fallen (Timing & Exhaustion, X/99) — Separate card
   const locVal = isNum(sc.location) ? Number(sc.location) : null;
   const exhVal = isNum(sc.exhaustion) ? Number(sc.exhaustion) : 0;
   const dipGateFrac = isNum(locVal) ? Math.max(0, Math.min(1, (locVal - 20) / 20)) : 1;
@@ -3707,7 +3720,7 @@ function renderAnalysisGrid(d) {
   const timingCard = `
     <div class="card">
       <div class="card-head">
-        <div class="card-title">Timing &amp; Exhaustion (${sc.technical ?? '—'}/99) <button type="button" class="q-help" data-wiki="dca">?</button></div>
+        <div class="card-title">How far it has fallen (${sc.technical ?? '—'}/99) <button type="button" class="q-help" data-wiki="dca">?</button></div>
         <span class="card-meta mono">${isNum(dRsi) ? `Daily RSI ${Number(dRsi).toFixed(1)}` : ''}</span>
       </div>
       <div class="loc-exh-split">
@@ -3726,8 +3739,8 @@ function renderAnalysisGrid(d) {
         ${exhPillsHtml}
       </div>
       ${rsiDiv ? '<div class="info-note" style="border-color:rgba(52,211,153,0.40); color:var(--fund);">✓ <strong>Daily 14d RSI Bullish Divergence</strong> active — price printed a lower 30d swing low while Daily RSI held a higher low.</div>' : ''}
-      ${showDipGateNote ? `<div class="info-note"><strong>Dip-Gate Active (${dipGatePct}%):</strong> Location is ${locVal}/63 (shallow pullback or 1X/Trim), so raw Exhaustion (${rawExhSum}/36) scales smoothly to ${exhVal}/36. Deep 3X–4X dips (Loc ≥40) receive 100%.</div>` : ''}
-      ${isKnifeDip ? '<div class="cap-alert"><strong>Still Falling (Capped ≤68 while Exh &lt;10):</strong> ' + (isTechOnly ? 'A deep DCA dip' : 'High Quality + deep DCA dip') + ' does <strong>not</strong> mean the business broke — selling pressure simply hasn\'t cooled yet. Scale in small (Tranche 1) and save heavier size as gated Exhaustion crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).</div>' : (sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : '')}
+      ${showDipGateNote ? `<div class="info-note"><strong>Dip-Gate Active (${dipGatePct}%):</strong> Location is ${locVal}/63 (shallow pullback, fair price or above usual), so raw Exhaustion (${rawExhSum}/36) scales smoothly to ${exhVal}/36. Deep 3X–4X dips (Loc ≥40) receive 100%.</div>` : ''}
+      ${isKnifeDip ? '<div class="cap-alert"><strong>Still Falling (Capped ≤68 while Exh &lt;10):</strong> ' + (isTechOnly ? 'A deep discount' : 'High Quality + deep discount') + ' does <strong>not</strong> mean the business broke — selling pressure simply hasn\'t cooled yet. Scale in small (Tranche 1) and save heavier size as gated Exhaustion crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).</div>' : (sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : '')}
       ${(d.trap_warn || m.val_reason || m.cyc_reason) ? `<div class="trap-alert mono">Trap alert: ${escHtml(d.trap_warn || m.val_reason || m.cyc_reason)}</div>` : ''}
     </div>`;
 
@@ -3838,18 +3851,40 @@ const WIKI_SECTIONS = [
       </div>`,
   },
   {
+    id: 'howiuse',
+    title: 'How I use it',
+    keywords: 'how i use it routine index fund autopilot extra cash discount deep discount warning signs hold cash sell winners expensive above usual',
+    render: () => `
+      <h3>How I use it</h3>
+      <div class="wiki-tldr">
+        <strong>In 1 Sentence:</strong> This is one person's routine, written down so you can compare it with your own. It is not advice, and it doesn't know your goals or finances.
+      </div>
+      <div class="wiki-card">
+        <h4>The routine</h4>
+        <p><strong>1. Most of my money goes into an index fund on autopilot.</strong> The same amount on the same schedule, whatever the market is doing.<br/>
+        <strong>2. I pick companies I'd be happy to own for years.</strong> SmartMoney doesn't pick them for me. It only tells me about the ones I already follow.<br/>
+        <strong>3. Extra cash goes into those companies when they show Discount or Deep discount.</strong> That means the price is well below where the stock has usually traded.<br/>
+        <strong>4. I read the warning signs first.</strong> On every stock, the <strong>At a glance</strong> card lists what could be wrong before anything else. A discount with a warning sign is a reason to look closer, not a reason to buy.<br/>
+        <strong>5. I don't hold cash for months waiting for a perfect price.</strong> Waiting has a cost too.<br/>
+        <strong>6. I don't sell a winner just because it looks expensive.</strong> <em>Above usual</em> and <em>Far above usual</em> describe where the price sits. They are not sell signals.</p>
+      </div>
+      <div class="wiki-callout">
+        <strong>Research, not advice.</strong> The scores come from an automated model and third-party data that may be wrong. They are the same for everyone. Your situation is different from mine, so check whether any of this fits it.
+      </div>`,
+  },
+  {
     id: 'guide3x4x',
-    title: '3X / 4X Zones: Reading Guide & Examples',
+    title: 'Discount Zones: Reading Guide & Examples',
     keywords: '3x 4x buying guide checklist examples archetype green light tranche starter yellow flag skip hard pass trap exhaustion entry trigger never exit whipsaw falling knife',
     render: () => `
-      <h3>3X / 4X Zones: Reading Guide &amp; Archetypes</h3>
+      <h3>Discount Zones: Reading Guide &amp; Archetypes</h3>
       <div class="wiki-tldr">
-        <strong>In 1 Sentence:</strong> A 3X or 4X candle alone says little — the model also weighs business durability, balance-sheet safety and selling exhaustion to tell deep discounts apart from value traps.<br/>
+        <strong>In 1 Sentence:</strong> A Discount or Deep discount candle alone says little — the model also weighs business durability, balance-sheet safety and selling exhaustion to tell deep discounts apart from value traps.<br/>
         <strong>Core Idea:</strong> The 5 factors below are what the model looks at on every deep dip.
       </div>
       <div class="wiki-card">
-        <h4>5 Factors the Model Weighs on 3X / 4X Dips</h4>
-        <p><strong>1. No Trap + Qualified:</strong> Confirm zero <code>Trap</code> banner and ideally <code>Qualified Dips</code> pass (<code>qualified_setup = True</code>).<br/>
+        <h4>5 Factors the Model Weighs on Discount Dips</h4>
+        <p><strong>1. No Trap + Qualified:</strong> Confirm zero <code>Trap</code> banner and ideally the On-sale gate passes (<code>qualified_setup = True</code>).<br/>
         <strong>2. Quality ≥ 70:</strong> Check Pillars A–D, 4-Year Financials, and the emerald <strong>Fund</strong> line — revenue and margins should be compounding, not rolling over.<br/>
         <strong>3. Balance Sheet Safety:</strong> Prefer <strong class="c-z4">Net Cash</strong> or <strong class="c-z3">Healthy</strong> (Net Debt ≤3× EBITDA). Avoid <strong class="c-st">High Debt</strong> during deep drawdowns.<br/>
         <strong>4. Selling Status:</strong> <strong class="c-z4">Selling Exhausted (20+)</strong> = strongest absorption reading · <strong class="c-z3">Stabilizing (10–19)</strong> = partial absorption · <strong class="c-lt">Still Falling (&lt;10)</strong> = no absorption yet.<br/>
@@ -3858,7 +3893,7 @@ const WIKI_SECTIONS = [
       <div class="wiki-callout">
         <strong>Key Point: Exhaustion measures dip absorption. It is not an exit signal.</strong><br/>
         When a stock's Exhaustion drops from <strong>20 → 0</strong>, that alone doesn't mean the setup failed. There are 3 completely different reasons Exhaustion resets to 0:<br/>
-        <strong>1. Good Bounce (Most Common):</strong> Price rallied out of 3X/4X, so Location dropped and the dip-gate dialed Exhaustion back toward 0.<br/>
+        <strong>1. Good Bounce (Most Common):</strong> Price rallied out of Discount/Deep discount, so Location dropped and the dip-gate dialed Exhaustion back toward 0.<br/>
         <strong>2. Noisy Sideways Wobble:</strong> The 3-week absorption spike aged past 3 weeks or relative strength paused while price bases sideways — trend structure is intact.<br/>
         <strong>3. Bad Floor-Break:</strong> Price closed below the absorption bar's weekly low (invalidating the floor). Check the <strong>At a glance</strong> warning signs and the 4-Year Financials for real damage, not an Exhaustion reset.
       </div>
@@ -3867,34 +3902,34 @@ const WIKI_SECTIONS = [
         <div class="wiki-arch" style="border-left-color:var(--z4);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
             <strong class="c-z4">1. Strongest Profile</strong>
-            <span class="mono c-z4" style="font-weight:700;">A+ Conv 79</span>
+            <span class="mono c-z4" style="font-weight:700;">Conviction 79</span>
           </div>
-          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 84 · 3X/4X DCA · Selling Exhausted (24/36) · Net Cash · Earnings in 42d</p>
-          <p>High-margin compounder down −28% Off 1Y High with a 1.9× weekly absorption candle, RS/SPY curling higher, and zero traps. <strong>How the model reads it:</strong> Every factor lines up; this is the profile the A+ grade is designed to find.</p>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 84 · Discount or Deep discount · Selling Exhausted (24/36) · Net Cash · Earnings in 42d</p>
+          <p>High-margin compounder down −28% Off 1Y High with a 1.9× weekly absorption candle, RS/SPY curling higher, and zero traps. <strong>How the model reads it:</strong> Every factor lines up; this is the profile the checks are designed to find.</p>
         </div>
         <div class="wiki-arch" style="border-left-color:var(--z3);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
             <strong class="c-z3">2. Strong Business, Still Falling</strong>
-            <span class="mono c-z3" style="font-weight:700;">A- Conv 66</span>
+            <span class="mono c-z3" style="font-weight:700;">Conviction 66</span>
           </div>
-          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 91 · 4X DCA · Still Falling (Exh 4/36, capped ≤68) · Net Cash · Bull Div</p>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 91 · Deep discount · Still Falling (Exh 4/36, capped ≤68) · Net Cash · Bull Div</p>
           <p>Elite business on an extreme washout with early daily Bull Div, but weekly selling pressure has not cooled yet. <strong>How the model reads it:</strong> Quality is high, but there is no absorption yet, so Timing is capped until Exhaustion reaches 10–20.</p>
         </div>
         <div class="wiki-arch" style="border-left-color:var(--zlt);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
             <strong class="c-lt">3. Yellow Flag (Not Qualified)</strong>
-            <span class="mono c-lt" style="font-weight:700;">B Conv 54</span>
+            <span class="mono c-lt" style="font-weight:700;">Conviction 54</span>
           </div>
-          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 56 (thin-margin cap ≤60) · 4X DCA · Thin margins · Still Falling (Exh 3/36)</p>
-          <p>Deep pullback, not a broken Trap, but low operating/FCF margins fail the Qualified Dips gate (<code>qualified_setup = False</code>). <strong>How the model reads it:</strong> The discount is real, but thin margins keep it off the Qualified Dips list.</p>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Quality 56 (thin-margin cap ≤60) · Deep discount · Thin margins · Still Falling (Exh 3/36)</p>
+          <p>Deep pullback, not a broken Trap, but low operating/FCF margins fail the On-sale gate (<code>qualified_setup = False</code>). <strong>How the model reads it:</strong> The discount is real, but thin margins keep it off the On sale list list.</p>
         </div>
         <div class="wiki-arch" style="border-left-color:var(--zst);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
             <strong class="c-st">4. Trap Flag (Capped ≤42)</strong>
-            <span class="mono c-st" style="font-weight:700;">Trap Conv 42</span>
+            <span class="mono c-st" style="font-weight:700;">Conviction 42</span>
           </div>
-          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">4X DCA · Selling Exhausted (22/36) · Value/Cyclical Trap (High Debt or −16% 90d EPS slash)</p>
-          <p>Even with a textbook 4X candle and Exhausted 20+ bounce signal, deteriorating earnings, excess leverage vs sector, or distressed cash burn triggers the Trap hard cap. <strong>How the model reads it:</strong> The Trap cap overrides every bullish technical signal.</p>
+          <p class="mono" style="font-size:11px; color:var(--fg-2); margin-bottom:6px;">Deep discount · Selling Exhausted (22/36) · Value/Cyclical Trap (High Debt or −16% 90d EPS slash)</p>
+          <p>Even with a textbook Deep discount candle and Exhausted 20+ bounce signal, deteriorating earnings, excess leverage vs sector, or distressed cash burn triggers the Trap hard cap. <strong>How the model reads it:</strong> The Trap cap overrides every bullish technical signal.</p>
         </div>
       </div>`,
   },
@@ -3934,9 +3969,9 @@ const WIKI_SECTIONS = [
                 <td>Solvency badge in Ticker Bar. Informational warning — does <em>not</em> by itself ban a stock or cap Conviction.</td>
               </tr>
               <tr>
-                <td><strong class="c-z4">2. Qualified Dips Gate</strong></td>
+                <td><strong class="c-z4">2. On-sale Gate</strong></td>
                 <td class="mono">Price &gt;$5 · Liq ≥$10M/d · Off 1Y H ≤−15% · NI &gt;0 · RevGr ≥0% · OpM ≥15% or FCFM ≥10% (Fin: ROE ≥10%) · Val cap</td>
-                <td>Controls the default <strong>Qualified Dips</strong> list. A solid thin-margin contractor (e.g., 7% OpM) fails <em>Qualified</em> (<code>Thin margins</code>) without being a broken <em>Trap</em>.</td>
+                <td>Controls the default <strong>On sale</strong> list. A solid thin-margin contractor (e.g., 7% OpM) fails <em>Qualified</em> (<code>Thin margins</code>) without being a broken <em>Trap</em>.</td>
               </tr>
               <tr>
                 <td><strong class="c-st">3. Trap Hard Cap (≤42)</strong></td>
@@ -3966,7 +4001,7 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
   },
   {
     id: 'conviction',
-    title: 'Conviction, Guardrails & A+ Signal Record',
+    title: 'How the checks work',
     keywords: 'conviction geometric score tier cap trap quality floor falling knife still falling smooth ramp pit live divider fund line daily earnings a+ dots survivorship bias horizon sweet spot live signal ledger a+ signal record forward audit backtest results edge win rate performance disclaimer advice',
     render: () => {
       const ex = (lastChartData && lastChartData.meta) || UNIVERSE.find(u => u.qualified_setup) || UNIVERSE[0];
@@ -3978,17 +4013,17 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
       const exCap = (sc && sc.conviction_cap_reason) || (ex && ex.conviction_cap_reason) || 'None';
       const rawGeo = Math.round(Math.pow(Math.max(exFund, 1), 0.55) * Math.pow(Math.max(exTech, 1), 0.45));
       return `
-        <h3>Conviction, Guardrails &amp; A+ Signal Record</h3>
+        <h3>How the checks work</h3>
         <div class="wiki-tldr">
           <strong>In 1 Sentence:</strong> Conviction (1–99) multiplies Quality and Timing so a weak score on either side drags the total down, protected by 3 hard guardrails.<br/>
           <strong>Sweet Spot Horizon:</strong> Scores are built to frame <strong>6–12+ month</strong> research, not short-term trades. They describe a stock's quality and how far it has pulled back; they are <strong>not predictions</strong> (see <em>Backtest Results</em> below).
         </div>
         <div class="wiki-card">
           <h4>Conviction Tiers &amp; Three Protective Guardrails</h4>
-          <p><strong class="c-z4">70+ (A+)</strong> = Highest-conviction pitch (Qualified Dip, trap-free, Exh ≥10) · <strong class="c-z3">70+ (A)</strong> = 70+ score that is not a full A+ setup (not a Qualified Dip, or Exh &lt;10) · <strong class="c-z3">60–69 (A-)</strong> = Solid accumulation · <strong class="c-z2">50–59 (B)</strong> = Selective / smaller sizing · <strong class="muted">&lt;50 (Pass)</strong> = Thesis only · <strong class="c-danger">Trap</strong> = Hard stop.</p>
+          <p><strong class="c-z4">70+ and Meets all checks</strong> = a high score that is also a qualified setup, trap-free, with Selling Exhaustion ≥10 · <strong class="c-z3">70+</strong> = a high score that misses one of those checks · <strong class="c-z3">60–69</strong> = solid · <strong class="c-z2">50–59</strong> = mixed · <strong class="muted">&lt;50</strong> = weak · <strong class="c-danger">Trap</strong> = capped for a warning sign. These describe the score. They are not buy or sell instructions.</p>
           <p><strong>1. Trap Hard Cap (≤42):</strong> Cyclical peak, heavy-debt, distressed cash-burn, or severe estimate-slash traps are capped at 42.<br/>
           <strong>2. Quality Floor:</strong> Weak businesses (Quality &lt;55) have a smoothly rising ceiling from 49 (at Quality 45) to 99 (at Quality 55).<br/>
-          <strong>3. Falling Knife Ramp (Exh &lt;10 → ≤68; Exh 10 → 16 lifts 70 → 99):</strong> In 2X–4X pullbacks, Still Falling dips (Exh &lt;10) stay capped ≤68 (64 at Exh 0 → 68 at Exh 9) so they can never print A+ (70+); once Exhaustion reaches 10–15, the ceiling lifts smoothly 70 → 99 (uncapped at 16+).<br/>
+          <strong>3. Falling Knife Ramp (Exh &lt;10 → ≤68; Exh 10 → 16 lifts 70 → 99):</strong> In Mild to Deep discount pullbacks, Still Falling dips (Exh &lt;10) stay capped ≤68 (64 at Exh 0 → 68 at Exh 9) so they can never print A+ (70+); once Exhaustion reaches 10–15, the ceiling lifts smoothly 70 → 99 (uncapped at 16+).<br/>
           <strong>⚠ Earnings Guardrail (≤7d):</strong> Amber pill flags imminent binary event risk.</p>
         </div>
         <div class="wiki-card">
@@ -3999,9 +4034,9 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
         </div>
         <div class="wiki-card" id="wikiBacktestAnchor">
           <h4>Backtest Results: What the Signals Have and Haven't Shown</h4>
-          <p>An independent backtest (2015 to December 2026, about 1,500 stocks, entry at the next day's open, 0.1% cost per side, one open trade per stock at a time) found that <strong>no DCA zone, Conviction tier or A+ setup beat random stocks bought on the same days</strong> by a reliable margin. Weekly 4X entries beat SPY over 3 months about half the time (51%); against random stocks bought the same week, the average edge was +0.1%. 4X mostly fires after market-wide selloffs, when nearly all stocks rebound.</p>
-          <p><strong>What the zones are good for:</strong> context on how far a stock has fallen relative to its own history and volatility, and on the pain that can follow. After a weekly 4X signal, the typical stock still dropped <strong>17%</strong> from its peak at some point in the next 3 months, and 1 in 10 trailed SPY by <strong>23 points</strong> or more.</p>
-          <p><strong>What they are not:</strong> buy or sell instructions. Strong Trim stocks often kept rising, and Conviction and A+ have too little history (2023 onward) to show any edge. Treat every score as research, not investment advice.</p>
+          <p>An independent backtest (2015 to December 2026, about 1,500 stocks, entry at the next day's open, 0.1% cost per side, one open trade per stock at a time) found that <strong>no zone, Conviction tier or all-checks setup beat random stocks bought on the same days</strong> by a reliable margin. Deep discount mostly shows up after market-wide selloffs, when nearly all stocks rebound. The test only includes stocks that still trade today, which flatters every result.</p>
+          <p><strong>What the zones are good for:</strong> context on how far a stock has fallen relative to its own history and volatility, and on the pain that can follow. A stock at a discount can keep falling before it recovers, and some never do.</p>
+          <p><strong>What they are not:</strong> buy or sell instructions. Above-usual stocks often kept rising, and Conviction and the all-checks setup have too little history (2023 onward) to show any edge. Treat every score as research, not investment advice.</p>
         </div>
         ${renderWikiLedgerCard()}
         <details class="wiki-details">
@@ -4009,7 +4044,7 @@ History line (PIT): same −25 / −18 penalties and ≤60 cap from annual filin
           <div class="wiki-eq">Raw Conviction = round(max(Quality, 1)^0.55 × max(Timing, 1)^0.45)<br/>
 Trap Cap: if Trap → min(Conv, 42)<br/>
 Quality Floor: if Quality &lt; 55 → ceiling = 49 + 50 × clip((Quality − 45) / 10, 0, 1)<br/>
-Falling Knife Ramp (in 2X–4X): Exh ≤ 0 → 64; 0 &lt; Exh &lt; 10 → round(64 + (Exh / 9) × 4) (≤68); 10 ≤ Exh &lt; 16 → round(70 + ((Exh − 10) / 6) × 29) (70 → 99); Exh ≥ 16 → 99<br/>
+Falling Knife Ramp (in Mild to Deep discount): Exh ≤ 0 → 64; 0 &lt; Exh &lt; 10 → round(64 + (Exh / 9) × 4) (≤68); 10 ≤ Exh &lt; 16 → round(70 + ((Exh − 10) / 6) × 29) (70 → 99); Exh ≥ 16 → 99<br/>
 Crypto / ETFs: Conviction = Timing (with Falling Knife Ramp)<br/><br/>
 Live example (${escHtml(exTkr)}): round(${exFund}^0.55 × ${exTech}^0.45) = ${rawGeo} → Final Conv ${exConv} (Cap: ${escHtml(exCap)})</div>
         </details>`;
@@ -4020,18 +4055,18 @@ Live example (${escHtml(exTkr)}): round(${exFund}^0.55 × ${exTech}^0.45) = ${ra
     title: 'Charts & DCA Zones',
     keywords: 'dca candle 4x 3x 2x 1x trim exhaustion 12 12 12 dip gate selling status volume histogram absorption spike rs spy line vol demand fib support location log scale a+ dots rsi bull div 50w 12m sma',
     render: () => `
-      <h3>Charts, DCA Zones, 12/12/12 Exhaustion </h3>
+      <h3>Charts, Discount Zones, 12/12/12 Exhaustion</h3>
       <div class="wiki-tldr">
         <strong>In 1 Sentence:</strong> Timing (1–99) blends pullback depth (Location 1–63) with balanced dip-gated institutional buying (Exhaustion 0–36), backed by visual volume and RS/SPY.<br/>
-        <strong>How to use it:</strong> Read 3X–4X candles together with volume spikes, and turning RS/SPY.
+        <strong>How to use it:</strong> Read Discount and Deep discount candles together with volume spikes and a turning RS/SPY line.
       </div>
       <div class="wiki-card">
         <h4>Chart Overlays &amp; Visual Proof</h4>
-        <p><strong class="c-z4">● 4X DCA</strong> (deepest discount band) · <strong class="c-z3">● 3X DCA</strong> (deep discount) · <strong class="c-z2">● 2X DCA</strong> (moderate discount) · <strong class="c-z1">● 1X DCA</strong> (near trend) · <strong class="c-lt">● Light Trim</strong> (Overheated) · <strong class="c-st">● Strong Trim</strong> (Parabolic).<br/>
+        <p><strong class="c-z4">● Deep discount</strong> (deepest discount band) · <strong class="c-z3">● Discount</strong> (deep discount) · <strong class="c-z2">● Mild discount</strong> (moderate discount) · <strong class="c-z1">● Fair price</strong> (near trend) · <strong class="c-lt">● Above usual</strong> (Overheated) · <strong class="c-st">● Far above usual</strong> (Parabolic).<br/>
         <strong>50W / 12M SMA (Dashed Line):</strong> Primary structural anchor used to gauge stretch and overhead resistance.<br/>
         <strong>Volume Histogram (Bottom Strip):</strong> Plots real weekly/monthly volume; bars ≥<strong>1.5×</strong> their 20-bar average light up in emerald/cyan to expose institutional absorption spikes (compact volume &amp; spike multiple also appear in the hover readout).<br/>
         <strong>RS/SPY Line (Score History — Weekly / Monthly):</strong> Toggleable causal relative strength vs. S&amp;P 500 (normalized to <code>100</code> at window start, independently scaled to plot height). Automatically turns <strong style="color:var(--rs-up);">solid electric lime</strong> when stabilizing or outperforming SPY (3-bar RS slope ≥ 0 or curling off its 4-bar RS low — improving relative strength during dips) and fades to <strong style="color:var(--rs);">dashed rose</strong> while lagging SPY.<br/>
-        <strong>Vol Demand Shelf &amp; Fib .786–.843:</strong> Cyan volume-weighted institutional demand band and purple unbroken deep-retracement Fib pocket. Toggle <strong>A+ Dots</strong> for past A+ setups and keep <strong>Log</strong> ON for multi-year views.</p>
+        <strong>Vol Demand Shelf &amp; Fib .786–.843:</strong> Cyan volume-weighted institutional demand band and purple unbroken deep-retracement Fib pocket. Toggle <strong>All-checks dots</strong> for past A+ setups and keep <strong>Log</strong> ON for multi-year views.</p>
       </div>
       <div class="wiki-card">
         <h4>Balanced 12 / 12 / 12 Dip-Gated Exhaustion (0–36)</h4>
@@ -4074,7 +4109,7 @@ Dip-Gate: Exhaustion = round(raw_exh × clip((Loc − 20) / 20, 0, 1)); Timing =
         <p><strong>Market Regime:</strong> Pairs daily Climate (<code>Calm / Chop / Storm</code> + duration), Trend (<code>Bullish / Neutral / Bearish</code> across SPY/QQQ/IWM vs 20w SMA), and % of tracked equities above their 200d &amp; 50d SMAs.<br/>
         <strong>Fear &amp; Volatility:</strong> 5-factor Sentiment Gauge (0–100 with 1W/1M/1Y anchors) alongside live VIX level and 1Y percentile.<br/>
         <strong>11 Sectors (1M / YTD):</strong> Click any sector tile to filter Tab 2 to that sector; shows LEAD/LAG tags, DCA zone, and 200d breadth bar.<br/>
-        <strong>Index DCA Zones &amp; On sale today:</strong> Instant DCA readings on SPY/QQQ/IWM/DIA plus the 10 clean Qualified Dips that sit furthest below their usual price, with up to two warnings per row. It is sorted by discount depth, not ranked by score.</p>
+        <strong>Index price vs usual &amp; On sale today:</strong> Where SPY/QQQ/IWM/DIA sit against their own history plus the 10 clean On sale stocks that sit furthest below their usual price, with up to two warnings per row. It is sorted by discount depth, not ranked by score.</p>
       </div>
       <details class="wiki-details">
         <summary>Show exact Market Pulse formulas</summary>
@@ -4097,7 +4132,7 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
       </div>
       <div class="wiki-card">
         <div class="gloss-item"><span class="gloss-term">4-Year Financials:</span> Annual USD Revenue, Net Income, Free Cash Flow, and Net/Op Margin % bar charts extracted from cached filings (ADR-adjusted, hidden on Crypto/ETFs).</div>
-        <div class="gloss-item"><span class="gloss-term">A+ Dots:</span> Neon-emerald dots plotted beneath historical chart candles where the full A+ rule held: Qualified Dip, trap-free, Conviction 70+ and Selling Exhaustion ≥10. Past bars cannot apply the live forward P/E valuation cap (no historical estimates), so a few dots may be setups the live screener would have rejected.</div>
+        <div class="gloss-item"><span class="gloss-term">All-checks dots:</span> Neon-emerald dots plotted beneath historical chart candles where all the checks held: Qualified Dip, trap-free, Conviction 70+ and Selling Exhaustion ≥10. Past bars cannot apply the live forward P/E valuation cap (no historical estimates), so a few dots may be setups the live screener would have rejected.</div>
         <div class="gloss-item"><span class="gloss-term">Balance Sheet:</span> Ticker Bar solvency pill — <strong class="c-z4">Net Cash</strong> (cash &gt; debt), <strong class="c-z3">Healthy</strong> (Net Debt/EBITDA ≤3.0×), or <strong class="c-st">High Debt</strong> (&gt;3.5× or negative FCF with material debt).</div>
         <div class="gloss-item"><span class="gloss-term">Breadth:</span> Percentage of tracked equities trading above their 200-day or 50-day simple moving average.</div>
         <div class="gloss-item"><span class="gloss-term">Bull Div:</span> Strictly causal 30-day Daily 14d RSI bullish divergence — price prints a lower swing low while Daily RSI prints a higher swing low (+2.5 pts, RSI ≤45).</div>
@@ -4106,10 +4141,10 @@ Sentiment = 0.28×VIX + 0.24×Breadth50d + 0.18×HighsVsWashout + 0.18×Momentum
         <div class="gloss-item"><span class="gloss-term">Fund Line:</span> Toggleable emerald line on the Score History chart plotting strictly causal point-in-time Quality alongside Conviction and Timing.</div>
         <div class="gloss-item"><span class="gloss-term">High Dilution:</span> Warning badge flagging companies expanding their share count faster than <code>+3.0%/yr</code> (3Y CAGR).</div>
         ${SHOW_RECORD ? `<div class="gloss-item"><span class="gloss-term">A+ Signal Record:</span> The A+ Record tab. An append-only forward record (<code>data/signal_ledger.csv</code> and two sibling files) of every live A+ setup, logged before its outcome is known and entered at the next trading day's open, with its return, SPY's return and the same-day universe's return over 1, 3, 6 and 12 months filled in once as they mature, plus a zone-by-zone breakdown. Rings on the chart mark signals that were actually logged.</div>` : ''}
-        <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into A+ (70+), 3X–4X DCA, or Selling Exhausted within the last 5 trading days.</div>
+        <div class="gloss-item"><span class="gloss-term">New Triggers (5d):</span> Filter and badge highlighting assets that newly crossed into Meets all checks, Discount or Deep discount, or Selling Exhausted within the last 5 trading days.</div>
         <div class="gloss-item"><span class="gloss-term">Off 1Y High:</span> Percentage below the highest daily close of the past 52 weeks (split- and dividend-adjusted closes, so it can differ from a broker's intraday 52-week high). The same number is used in the screener, stock pages and sector cards.</div>
         <div class="gloss-item"><span class="gloss-term">PIT | Live:</span> Subtle dashed vertical divider on Score History marking where lagged point-in-time historical filings transition to the latest live fundamentals snapshot.</div>
-        <div class="gloss-item"><span class="gloss-term">Qualified Dips:</span> Default Screener filter requiring Price &gt;$5, ≥$10M/d liquidity, Off 1Y High ≤−15%, positive Net Income, Rev Growth ≥0%, OpM ≥15% or FCFM ≥10% (Financials: ROE ≥10%), and reasonable valuation.</div>
+        <div class="gloss-item"><span class="gloss-term">On sale:</span> Default Screener filter requiring Price &gt;$5, ≥$10M/d liquidity, Off 1Y High ≤−15%, positive Net Income, Rev Growth ≥0%, OpM ≥15% or FCFM ≥10% (Financials: ROE ≥10%), and reasonable valuation.</div>
         <div class="gloss-item"><span class="gloss-term">ROIC:</span> Return on Invested Capital — scored using a 50/50 blend of latest ROIC and 4-year median ROIC to reward durable capital compounders.</div>
         <div class="gloss-item"><span class="gloss-term">RS/SPY:</span> Toggleable pink dashed line in Score History plotting causal relative strength vs. S&amp;P 500 (normalized to 100 at window start; scaled cleanly to plot height without distorting the 0–100 score axis).</div>
         <div class="gloss-item"><span class="gloss-term">Trap Cap:</span> Hard ceiling capping Conviction at <code>≤42</code> for cyclical peaks, excess sector-relative leverage, distressed negative FCF burn, sharp deceleration, or severe <code>≤−12%</code> 90d EPS slashes.</div>
@@ -4207,7 +4242,7 @@ function renderGlobalSuggest(rawQ) {
         <div class="ac-name">${escHtml(u.short_name || '')}</div>
       </div>
       <div class="ac-right mono">
-        <span style="color:${zc}; font-weight:600;">${u.dca_zone ? u.dca_zone.split(' ')[0] : '—'}</span>
+        <span style="color:${zc}; font-weight:600;">${escHtml(zoneShort(u.dca_zone))}</span>
         <strong style="color:var(--fg);">C${u.conviction ?? '—'}</strong>
       </div>
     </div>`;
