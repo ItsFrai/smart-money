@@ -1495,7 +1495,16 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .score-avg th:first-child, .score-avg td:first-child { text-align: left; padding-left: 0; font-weight: 600; color: var(--ink); }
 .score-avg tr:last-child td, .score-avg tr:last-child th { border-bottom: none; }
 .score-avg .arr { color: var(--ink-2); margin-left: 4px; }
+.score-avg .sm { display: none; }
 .score-avg .none { color: var(--ink-2); }
+.score-avg-wrap { overflow-x: auto; }
+@media (max-width: 520px) {
+  .score-avg { font-size: var(--fs-13); }
+  .score-avg th, .score-avg td { padding: 8px 3px; white-space: nowrap; }
+  .score-avg .lg { display: none; }
+  .score-avg .sm { display: inline; }
+  .score-avg .arr { margin-left: 2px; }
+}
 .score-avg-cap { margin-top: 6px; font-size: var(--fs-13); color: var(--ink-2); }
 </style>
 </head>
@@ -3976,7 +3985,7 @@ function scoreAverages(series) {
 }
 function scoreAvgHtml(avgs) {
   const defs = [['conv', 'Conviction', 3, ''], ['fund', 'Quality', 3, ''], ['tech', 'Timing', 3, ''], ['exh', 'Selling', 1, '/36']];
-  const wins = [['w5', 'Past week', 'past week'], ['w21', 'Past month', 'past month'], ['w126', '6 months', '6-month'], ['w252', '1 year', '1-year']];
+  const wins = [['w5', 'Past week', 'past week', 'Week'], ['w21', 'Past month', 'past month', 'Month'], ['w126', '6 months', '6-month', '6 mo'], ['w252', '1 year', '1-year', '1 yr']];
   const body = defs.filter(([k]) => avgs && avgs[k]).map(([k, lbl, gap, suf]) => {
     const a = avgs[k];
     const cells = wins.map(([w, , nm]) => {
@@ -3991,7 +4000,7 @@ function scoreAvgHtml(avgs) {
     return `<tr><th scope="row">${lbl}</th>${cells}</tr>`;
   }).join('');
   if (!body) return '';
-  return `<table class="score-avg"><thead><tr><th scope="col">Score</th>${wins.map(([, h]) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table><div class="score-avg-cap">Averages of the chart line. ▲ today is higher, ▼ lower.</div>`;
+  return `<table class="score-avg"><thead><tr><th scope="col">Score</th>${wins.map(([, h, , sh]) => `<th scope="col"><span class="lg">${h}</span><span class="sm">${sh}</span></th>`).join('')}</tr></thead><tbody>${body}</tbody></table><div class="score-avg-cap">Averages of the chart line. ▲ today is higher, ▼ lower.</div>`;
 }
 
 function renderScoreChart(d) {
