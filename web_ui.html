@@ -3809,17 +3809,17 @@ function renderSyncedCharts(d) {
   const thinBars = slotW < 4;
   const ringBars = ringBarIndexes(cs, loggedSignalsFor(d.ticker), d.tf);
   for (let i = 0; i < cs.length; i++) {
-    const c = cs[i], cx = xAt(i), col = c.c >= c.o ? 'var(--up)' : 'var(--down)';
+    const c = cs[i], cx = xAt(i), col = ZONE_LINE[c.z] || 'var(--ink-2)', isUp = c.c >= c.o;
     if (c.ma !== null) maD += `${maD === '' ? 'M' : 'L'}${cx.toFixed(1)},${yAt(c.ma).toFixed(1)} `;
     const yH = yAt(c.h), yL = yAt(c.l), yO = yAt(c.o), yC = yAt(c.c);
     if (chartCandles) {
-      // Candles show direction only (green up, red down, both filled). The zone lives in the line, strip and legend.
+      // Candle colour = price zone (same as the line, strip and legend). Direction: hollow = closed up, filled = closed down.
       // When a slot is too narrow for a body (long weekly views), each bar is one high-low stroke in the same colour.
       if (thinBars) {
         cdlSvg += `<line x1="${cx.toFixed(2)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(2)}" y2="${Math.max(yL, yH + 1).toFixed(1)}" stroke="${col}" stroke-width="${Math.max(0.8, slotW * 0.8).toFixed(2)}"/>`;
       } else {
         cdlSvg += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.25"/>`;
-        cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${col}" stroke="${col}" stroke-width="1"/>`;
+        cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${isUp ? 'var(--card)' : col}" stroke="${col}" stroke-width="1.25"/>`;
       }
     }
     // Same A+ rule as isFullAplus(): the server computes it per bar (`aplus`) from a point-in-time qualified setup
@@ -3957,7 +3957,7 @@ function renderScoreChart(d) {
     const lblX = roomRight ? (divX + 4) : (divX - 4);
     const lblAnchor = roomRight ? 'start' : 'end';
     pitLiveSvg = `<line x1="${divX.toFixed(1)}" y1="${padT}" x2="${divX.toFixed(1)}" y2="${H - padB}" stroke="var(--ink-2)" stroke-dasharray="3 3" stroke-width="1"/>
-                  <text x="${lblX.toFixed(1)}" y="${padT + 9}" text-anchor="${lblAnchor}" fill="var(--fg-3)" font-size="13" class="mono">${roomRight ? 'Live' : 'PIT | Live'}</text>`;
+                  <text x="${lblX.toFixed(1)}" y="${padT + 9}" text-anchor="${lblAnchor}" fill="var(--fg-3)" font-size="13" class="mono">${roomRight ? 'Today' : 'History | Today'}</text>`;
   }
 
   const buildPath = key => {
@@ -4100,27 +4100,21 @@ function renderScoreChart(d) {
   const sDot = document.getElementById('sDot');
   const sRsDot = document.getElementById('sRsDot');
 
-  const modeLbl = fm => fm === 'live' ? 'Latest fundamentals' : (fm === 'tech_only' ? 'Technical only' : 'Historical data (as of date)');
   const liveFundFallback = (d.scores && isNum(d.scores.fundamental)) ? d.scores.fundamental : ((d.meta && isNum(d.meta.score)) ? d.meta.score : null);
 
   const showScoreIdx = idx => {
     const pt = series[idx];
-    const prevPt = idx > 0 ? series[idx - 1] : null;
-    const modeShift = (prevPt && prevPt.fund_mode === 'pit' && pt.fund_mode === 'live') ? ' · PIT → Live fundamentals' : '';
     const dConvStr = (isDaily && isNum(pt.d_conv)) ? ` (${pt.d_conv > 0 ? '+' : ''}${pt.d_conv})` : '';
     const dTechStr = (isDaily && isNum(pt.d_tech)) ? ` (${pt.d_tech > 0 ? '+' : ''}${pt.d_tech})` : '';
     const pxBit = (isDaily && isNum(pt.c)) ? ` · $${Number(pt.c).toFixed(2)}` : '';
     const fundVal = isNum(pt.fund) ? pt.fund : (pt.fund_mode === 'live' ? liveFundFallback : null);
-    const fundSpan = pt.fund_mode !== 'tech_only' ? ` · <span style="color:var(--series-fund); font-weight:600;">Fund ${isNum(fundVal) ? fundVal : '—'}</span>` : '';
+    const fundSpan = pt.fund_mode !== 'tech_only' ? ` · <span style="color:var(--series-fund); font-weight:600;">Quality ${isNum(fundVal) ? fundVal : '—'}</span>` : '';
     const rsVal = rsNorm[idx];
     const isRsUp = rsState[idx] === 'up';
     const rsCol = isRsUp ? 'var(--series-rs-up)' : 'var(--series-rs-dn)';
-    const rsTag = isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'RS Improving' : 'Beating SPY') : 'Lagging SPY';
-    const rsSpan = (hasRsSpy && isNum(rsVal))
-      ? ` · <span style="color:${rsCol}; font-weight:${isRsUp ? '600' : '500'};">RS/SPY ${rsVal.toFixed(1)} (${rsVal - 100 >= 0 ? '+' : ''}${(rsVal - 100).toFixed(1)}% · ${rsTag})</span>`
-      : '';
-    const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? ' · Conv/Fund start ~2022 (Yahoo filing limit)' : '';
-    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit} · <strong style="color:var(--link);">Conv ${pt.conv ?? '—'}${dConvStr}</strong>${fundSpan} · <span style="color:var(--series-tech);">Tech ${pt.tech ?? '—'}${dTechStr}</span> · Loc ${pt.loc ?? '—'}/63 · <span style="color:var(--series-exh);">Exh ${pt.exh ?? 0}/36</span>${rsSpan}</span><span class="muted">${modeLbl(pt.fund_mode)}${modeShift}${pre2022Note}</span>`;
+    const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? 'Conviction and Quality history starts around 2022.' : '';
+    const rsPlain = (hasRsSpy && isNum(rsVal)) ? ` · <span style="color:${rsCol};">vs SPY ${rsVal - 100 >= 0 ? '+' : ''}${(rsVal - 100).toFixed(0)}%</span>` : '';
+    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit} · <strong style="color:var(--link);">Conviction ${pt.conv ?? '—'}${dConvStr}</strong>${fundSpan} · <span style="color:var(--series-tech);">Timing ${pt.tech ?? '—'}${dTechStr}</span> · <span style="color:var(--series-exh);">Selling ${pt.exh ?? 0}/36</span>${rsPlain}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
   };
   showScoreIdx(series.length - 1);
 

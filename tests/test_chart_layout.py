@@ -29,9 +29,10 @@ def test_price_band_ends_above_volume_band(H):
     assert no_vol["volTop"] is None and no_vol["priceBottom"] == H - 24  # no volume data: price uses the whole plot
 
 
-def test_candles_use_up_down_tokens_not_ink_and_are_filled():
-    assert "c.c >= c.o ? 'var(--up)' : 'var(--down)'" in HTML
-    assert "fill=\"${c.c >= c.o ? 'var(--card)'" not in HTML
+def test_candles_take_the_zone_colour_and_show_direction_by_fill():
+    assert "col = ZONE_LINE[c.z] || 'var(--ink-2)', isUp = c.c >= c.o;" in HTML
+    assert "fill=\"${isUp ? 'var(--card)' : col}\"" in HTML  # hollow = up, filled = down
+    assert "'var(--up)' : 'var(--down)'" not in HTML
 
 
 def test_overlays_are_edge_lines_with_gutter_tags_not_filled_rectangles():
