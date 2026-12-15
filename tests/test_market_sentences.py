@@ -70,10 +70,16 @@ def test_year_percentile_is_display_only_and_correct():
     assert _year_percentile(flat_then_low, 299) == 0 or _year_percentile(flat_then_low, 299) <= 1
 
 
-def test_market_tab_hides_bonds_and_momentum_cards_but_keeps_the_rest():
-    html = UI.read_text(encoding="utf-8")
-    assert "HIDDEN_COMPS = ['Stocks vs bonds', 'SPY/QQQ momentum']" in html
-    assert "(sNow.components || []).filter(c => !HIDDEN_COMPS.includes(c.name))" in html
-    # scoring still uses all five parts (display-only change)
-    mp = (UI.parent / "macro_pulse.py").read_text(encoding="utf-8")
-    assert "0.28 * c_vix + 0.24 * c_breadth + 0.18 * c_hl + 0.18 * c_mom + 0.12 * c_safe" in mp
+def test_fear_score_uses_only_vix_breadth_and_highs_vs_washout():
+    import numpy as np, pandas as pd
+    import macro_pulse as mp
+    assert abs(mp.SENT_W_VIX + mp.SENT_W_BREADTH + mp.SENT_W_HL - 1.0) < 1e-9
+    idx = pd.bdate_range("2025-01-01", periods=320)
+    df = pd.DataFrame({f"S{i}": np.linspace(50, 100, 320) * (1 + i / 10) for i in range(6)}, index=idx)
+    bench = {"close": pd.DataFrame({"SPY": np.linspace(300, 400, 320), "QQQ": np.linspace(200, 300, 320)}, index=idx)}
+    sent, _, _ = mp._eval_sentiment_and_breadth(df, bench, pd.Series(15.0, index=idx))
+    now = sent["now"]
+    names = [c["name"] for c in now["components"]]
+    assert names == ["VIX volatility", "50-day breadth", "Highs vs washout"]
+    expect = sum(w * c["score"] for w, c in zip((mp.SENT_W_VIX, mp.SENT_W_BREADTH, mp.SENT_W_HL), now["components"]))
+    assert abs(now["score"] - expect) <= 1.0  # components are rounded for display

@@ -2536,9 +2536,7 @@ function renderMarketPulse() {
   const sNow = sn.now || {};
   const sc = isNum(sNow.score) ? Number(sNow.score) : 50;
   const angle = -90 + (sc / 100) * 180;
-  // Stocks vs bonds and SPY/QQQ momentum are hidden (Fraidoon, 15 Dec); they still feed the 0-100 score in macro_pulse.py.
-  const HIDDEN_COMPS = ['Stocks vs bonds', 'SPY/QQQ momentum'];
-  const sComps = (sNow.components || []).filter(c => !HIDDEN_COMPS.includes(c.name));
+  const sComps = sNow.components || [];
   const brDate = sNow.breadth_date || (br.breadth_date && br.breadth_date !== p.as_of ? br.breadth_date : null);
   const metaDate = `${escHtml(sNow.date || p.as_of || '')}${brDate && brDate !== (sNow.date || p.as_of) ? ` · breadth as of ${escHtml(brDate)}` : ''}`;
 
