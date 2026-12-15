@@ -1442,6 +1442,11 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .comp-name { gap: 2px; }
 @media (min-width: 1121px) { .pulse-fear { grid-row: span 2; } .idx-wide .idx-zone-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .breadth-block { margin-top: auto; }
+.vix-track { position: relative; display: flex; gap: 3px; height: 8px; }
+.vix-seg { height: 100%; border-radius: 999px; background: var(--rule); }
+.vix-seg.on { background: var(--ink-2); }
+.vix-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--card); box-sizing: border-box; }
+.vix-lbls { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
 .bear-grid { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
 .bear-tile { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap; }
 .bear-tile-title { display: flex; align-items: baseline; gap: 8px; }
@@ -2570,8 +2575,8 @@ function renderMarketPulse() {
         ${sComps.map(c => `
           <div class="comp-row">
             <span class="comp-name"><span class="sec-txt">${escHtml(c.name)}</span>${compDetail(c) ? `<span class="comp-sub">${escHtml(compDetail(c))}</span>` : ''}</span>
-            <div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, c.score || 0))}%; background:${sentColor(c.score)};"></div></div>
-            <span class="num mono" style="color:${sentColor(c.score)}; font-weight:600;">${c.score}</span>
+            ${c.name === 'VIX volatility' && isNum(sNow.vix) ? vixScaleHtml(sNow.vix) : `<div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, c.score || 0))}%; background:${sentColor(c.score)};"></div></div>
+            <span class="num mono" style="color:${sentColor(c.score)}; font-weight:600;">${c.score}</span>`}
           </div>`).join('')}
       </div>
     </div>`;
@@ -2621,6 +2626,15 @@ function renderMarketPulse() {
   });
 }
 
+/* VIX on its own scale (10 to 40): Calm under 17, Normal 17-25, Nervous above 25. Display only; the score is unchanged. */
+function vixScaleHtml(v) {
+  const lo = 10, hi = 40, pos = Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  const seg = (a, b, k) => `<span class="vix-seg${v >= a && v < b ? ' on' : ''}" style="width:${(Math.min(b, hi) - a) / (hi - lo) * 100}%" data-k="${k}"></span>`;
+  return `<div class="vix-scale" style="grid-row: 2; grid-column: 1 / -1;" aria-hidden="true">
+    <div class="vix-track">${seg(lo, 17, 'calm')}${seg(17, 25, 'normal')}${seg(25, 99, 'nervous')}<span class="vix-dot" style="left:${pos}%"></span></div>
+    <div class="vix-lbls"><span>Calm</span><span>Normal</span><span>Nervous</span></div>
+  </div>`;
+}
 /* Plain-words line under each Fear and swings reading, so a 0 or 100 shows what drove it */
 function pctYearText(c) {
   const p = c && c.pct_1y;

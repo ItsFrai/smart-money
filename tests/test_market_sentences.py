@@ -72,3 +72,16 @@ def test_market_page_has_no_summary_sentences_or_month_end_text():
     b = html.index("const sectorsCard")
     assert "card-says" not in html[a:b]
     assert "vs_20w_pct" not in html[a:b] and "vs_sma10_pct" not in html[a:b]
+
+
+def test_vix_row_uses_its_own_calm_normal_nervous_scale():
+    html = UI.read_text(encoding="utf-8")
+    assert "function vixScaleHtml(" in html and "vixScaleHtml(sNow.vix)" in html
+    a = html.index("function vixScaleHtml(")
+    b = html.index("function pctYearText(")
+    pre = re.search(r"^const isNum = .*$", html, re.M).group(0)
+    out = subprocess.run(["node", "-e", pre + "\n" + html[a:b] + "\nconsole.log(vixScaleHtml(25.4)+'|'+vixScaleHtml(5)+'|'+vixScaleHtml(99))"],
+                         capture_output=True, text=True, check=True).stdout
+    hi, lo, top = out.split("|")
+    assert "left:51" in hi and "Nervous" in hi and "Calm" in hi      # (25.4-10)/30 = 51.3%
+    assert "left:0%" in lo and "left:100%" in top                       # clamped
