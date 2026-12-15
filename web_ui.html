@@ -4323,8 +4323,8 @@ function renderAnalysisGrid(d) {
         ${exhPillsHtml}
       </div>
       ${rsiDiv ? '<div class="info-note" style="border-color:var(--border-accent); color:var(--fund);">✓ <strong>Daily 14d RSI Bullish Divergence</strong> active — price printed a lower 30d swing low while Daily RSI held a higher low.</div>' : ''}
-      ${showDipGateNote ? `<div class="info-note"><strong>Dip-Gate Active (${dipGatePct}%):</strong> Location is ${locVal}/63 (shallow pullback, fair price or above usual), so raw Exhaustion (${rawExhSum}/36) scales smoothly to ${exhVal}/36. Deep 3X–4X dips (Loc ≥40) receive 100%.</div>` : ''}
-      ${isKnifeDip ? '<div class="cap-alert"><strong>Still Falling (Capped ≤68 while Exh &lt;10):</strong> ' + (isTechOnly ? 'A deep discount' : 'High Quality + deep discount') + ' does <strong>not</strong> mean the business broke — selling pressure simply hasn\'t cooled yet. Scale in small (Tranche 1) and save heavier size as gated Exhaustion crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).</div>' : (sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : '')}
+      ${showDipGateNote ? `<div class="info-note" title="Raw Exhaustion ${rawExhSum}/36 scaled to ${exhVal}/36 because the pullback is shallow (Location ${locVal}/63)."><strong>Shallow dip:</strong> selling score counts ${dipGatePct}%.</div>` : ''}
+      ${isKnifeDip ? '<div class="cap-alert"><strong>Still falling.</strong> Conviction is capped at 68 until selling slows (Exhaustion 10+).</div>' : (sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : '')}
       ${(d.trap_warn || m.val_reason || m.cyc_reason) ? `<div class="trap-alert mono">Trap alert: ${escHtml(d.trap_warn || m.val_reason || m.cyc_reason)}</div>` : ''}
     </div>`;
 
