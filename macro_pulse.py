@@ -682,6 +682,21 @@ def _eval_sentiment_and_breadth(
     return sent, breadth, breadth200_nat
 
 
+def _clamp_last_bar_label(df: pd.DataFrame, last_trading_day: Any) -> pd.DataFrame:
+    """Weekly bars are labelled with their Friday, so a week still in progress carries a future date
+    ("Since 2026-12-18" on a Monday). Relabel only that last bar with the latest real trading day."""
+    if df is None or df.empty or last_trading_day is None:
+        return df
+    last = pd.Timestamp(last_trading_day)
+    if pd.Timestamp(df.index[-1]) <= last:
+        return df
+    out = df.copy()
+    idx = list(out.index)
+    idx[-1] = last
+    out.index = pd.DatetimeIndex(idx, name=df.index.name)
+    return out
+
+
 def _eval_index_weekly_status(
     sym: str,
     benchmarks: dict | None,
@@ -698,7 +713,8 @@ def _eval_index_weekly_status(
             v_ser = b_v[sym] if (isinstance(b_v, pd.DataFrame) and sym in b_v.columns) else None
             w_df = resample_ohlcv(b_o[sym], b_h[sym], b_l[sym], b_c[sym], v_ser, "W")
             z_df = compute_candle_zones(w_df, "W")
-            return w_df["close"], z_df, "etf"
+            last_day = b_c[sym].dropna().index[-1]
+            return _clamp_last_bar_label(w_df, last_day)["close"], _clamp_last_bar_label(z_df, last_day), "etf"
 
     proxy_sym = PROXY_TO_BEAR_INDEX.get(sym)
     if proxy_sym and isinstance(bear_indices, dict) and proxy_sym in bear_indices:
@@ -706,7 +722,8 @@ def _eval_index_weekly_status(
         if len(df) >= 70:
             w_df = resample_ohlcv(df["open"], df["high"], df["low"], df["close"], df["volume"], "W")
             z_df = compute_candle_zones(w_df, "W")
-            return w_df["close"], z_df, "index_proxy"
+            last_day = df.index[-1]
+            return _clamp_last_bar_label(w_df, last_day)["close"], _clamp_last_bar_label(z_df, last_day), "index_proxy"
 
     return pd.Series(dtype=float), pd.DataFrame(), "unavailable"
 
