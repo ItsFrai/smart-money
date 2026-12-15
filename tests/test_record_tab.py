@@ -207,4 +207,3 @@ def test_record_tab_is_hidden_while_show_record_is_off():
     assert "normH === '#record' && SHOW_RECORD" in html
     assert "e.key === '3' && SHOW_RECORD" in html
     assert "if (!lg || !SHOW_RECORD)" in html  # status pill
-    assert "if (!SHOW_RECORD) return '';" in html  # wiki card

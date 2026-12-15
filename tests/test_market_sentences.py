@@ -10,7 +10,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node
 def _run(expr: str):
     html = UI.read_text(encoding="utf-8")
     a = html.index("function regimeSentence(")
-    b = html.index("/* One plain-language line that reconciles")
+    b = html.index("function renderPulseSectors(")
     pre = "\n".join(re.search(p, html, re.M).group(0) for p in (r"^const isNum = .*$", r"^const fmtNum = .*$"))
     out = subprocess.run(["node", "-e", pre + "\n" + html[a:b] + f"\nconsole.log(JSON.stringify({expr}))"],
                          capture_output=True, text=True, check=True)
@@ -30,15 +30,21 @@ def test_warning_names_the_index_and_is_not_a_trade_signal():
 def test_regime_and_fear_sentences_use_plain_words():
     r = _run("regimeSentence({state:'Chop'},{},{SPY:{status:'Bullish'},IWM:{status:'Bearish'}})")
     assert "choppy" in r and "the S&P 500 above" in r and "small companies below" in r
-    f = _run("fearSentence({score:62,label:'Greed'},{level:15,band:'Calm'})")
-    assert "greed (62 out of 100)" in f and "calm" in f
 
 
 def test_missing_data_does_not_crash():
     assert _run("regimeSentence({},{},{})")
-    assert _run("fearSentence({},{})")
+    assert _run("compDetail({})") == ""
 
 
 def test_iwm_is_information_only():
     s = _run("bearSentence({SPY:{state:'CLEAR'},QQQ:{state:'CLEAR'},DIA:{state:'CLEAR'},IWM:{state:'BEAR'}})")
     assert "No warning" in s
+
+
+def test_fear_readings_show_what_drove_them_in_plain_words():
+    m = _run("compDetail({detail:'-7.3% avg vs 50d SMA'})")
+    assert m == "-7.3% vs 50-day average"
+    b = _run("compDetail({detail:'SPY -8.2% vs Treasuries (20d)'})")
+    assert b == "SPY -8.2% vs Treasuries over 20 days"
+    assert "of stocks above 50-day average" in _run("compDetail({detail:'32% of equities above 50d avg'})")

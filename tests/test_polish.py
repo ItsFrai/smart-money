@@ -1,4 +1,4 @@
-"""Polish pass in web_ui.html: How I use it page, 4-year bars that scale, calmer Market page, Wiki scrim."""
+"""Polish pass in web_ui.html: How to use it page, 4-year bars that scale, calmer Market page, dim scrim."""
 import json
 import os
 import re
@@ -39,12 +39,7 @@ def test_how_i_use_it_is_a_page_with_its_own_hash():
     assert not re.search(r"\d+(\.\d+)?%\s*(return|a year better|outperform)", page)  # no return numbers
 
 
-def test_old_wiki_sections_still_open_from_help_buttons():
-    for sec in ("guide3x4x", "fundamentals", "conviction", "dca", "pulse", "glossary"):
-        assert f'data-wiki="{sec}"' in HTML
-
-
-def test_wiki_backdrop_is_a_dim_scrim_not_the_link_colour():
+def test_disclaimer_backdrop_is_a_dim_scrim_not_the_link_colour():
     assert "--scrim: var(--border-accent)" not in HTML
     assert HTML.count("--scrim: color-mix(") == 2
 
