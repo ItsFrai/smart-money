@@ -1752,6 +1752,25 @@ def compute_balance_sheet_health(
     return {"status": "N/A", "detail": "Balance sheet data unavailable"}
 
 
+def _finite_or_none(v: Any) -> float | None:
+    """A float rounded to 1 decimal, or None when missing / NaN / infinite."""
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return round(x, 1) if math.isfinite(x) else None
+
+
+def loss_years_4y(rows: list[dict] | None) -> int:
+    """How many of the (up to 4) annual periods in `extract_financials_4y` rows had negative net income."""
+    n = 0
+    for r in (rows or [])[-4:]:
+        ni = r.get("ni") if isinstance(r, dict) else None
+        if isinstance(ni, (int, float)) and math.isfinite(ni) and ni < 0:
+            n += 1
+    return n
+
+
 def extract_financials_4y(
     ticker: str,
     fund_df: pd.DataFrame | None = None,
@@ -3312,6 +3331,7 @@ def build_universe_directory(
             "value_trap": bool(scr["value_trap"]) if scr else False,
             "qualified_setup": qual_setup,
             "setup_note": setup_note,
+            "vs_self_val": _finite_or_none(scr.get("vs_self_val")) if scr else None,
         })
 
     return entries

@@ -19,7 +19,7 @@ import shutil
 import sys
 import time
 
-from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload
+from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, extract_financials_4y, loss_years_4y
 from news_engine import load_or_fetch_earnings_map
 from market_calendar import holiday_list
 from signal_ledger import summarize_ledger
@@ -45,6 +45,7 @@ LEAN_STOCK_KEYS = (
     "exhaustion_score", "exhaustion_state", "exhaustion_signals", "exhaustion_parts",
     "exhaustion_capped", "tech_score", "conviction", "conviction_cap_reason", "earnings",
     "new_trigger", "trigger_reason", "daily_rsi", "rsi_bull_div", "balance_sheet", "dilution_warning",
+    "loss_years_4y",
 )
 VAL_BAND_KEYS = ("name", "val", "low", "med", "high", "peer", "basis", "unit", "cheap")
 
@@ -93,6 +94,12 @@ def _lean_dir_item(d: dict) -> dict:
             continue
         out[k] = v
     return out
+
+
+def _with_loss_years(s: dict, state) -> dict:
+    """Copy of a screener row with `loss_years_4y` (years of net loss in the last 4), set only when above 0."""
+    n = loss_years_4y(extract_financials_4y(s["ticker"], fund_df=getattr(state, "fund_df", None), val_df=getattr(state, "val_df", None)))
+    return {**s, "loss_years_4y": n} if n > 0 else s
 
 
 def _safe_name(ticker: str) -> str:
@@ -154,7 +161,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     raw_stocks = state.screener_payload.get("stocks", [])
     has_qual_flag = any("qualified_setup" in s for s in raw_stocks)
     qualified_stocks = [s for s in raw_stocks if s.get("qualified_setup")] if has_qual_flag else raw_stocks
-    lean_stocks = [_lean_stock_item(s) for s in qualified_stocks]
+    lean_stocks = [_lean_stock_item(_with_loss_years(s, state)) for s in qualified_stocks]
     lean_dir = [_lean_dir_item(d) for d in state.directory]
 
     boot = {
