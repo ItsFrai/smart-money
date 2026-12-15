@@ -857,8 +857,11 @@ tbody tr.row-item.active td { background: var(--raised); }
 .disc-banner.open { display: flex; }
 .disc-banner strong { color: var(--fg); }
 .disc-banner-txt { flex: 1; min-width: 0; }
+.intro-line { display: inline-block; margin-bottom: 3px; font-size: 13.5px; }
 .disc-banner-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 640px) { .disc-banner { flex-direction: column; } .disc-banner-actions { justify-content: flex-start; } }
+/* On a phone the list is the landing page: trim the chrome above it so rows show without scrolling. */
+@media (max-width: 640px) { #filterDefBar, #stocksTableView .table-hint { display: none; } }
 .disc-note { padding: 10px 16px; font-size: 11.5px; line-height: 16px; color: var(--fg-3); border-top: 1px solid var(--border); }
 .disc-note button, .disc-link { background: none; border: none; padding: 0; color: var(--z3); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .score-disc { margin-top: 7px; font-size: 11px; color: var(--fg-3); }
@@ -989,11 +992,11 @@ tbody tr.row-item.active td { background: var(--raised); }
     </div>
 
     <nav class="nav-tabs" role="tablist" aria-label="Primary tabs">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="view-pulse" data-tab="pulse">
-        <span>Market Pulse</span><span class="tab-k mono">1</span>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="view-stocks" data-tab="stocks">
+        <span>On sale</span><span class="tab-k mono">1</span>
       </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-stocks" data-tab="stocks">
-        <span>Stocks</span><span class="tab-k mono">2</span>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-pulse" data-tab="pulse">
+        <span>Market</span><span class="tab-k mono">2</span>
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-record" data-tab="record" hidden id="tabRecordBtn">
         <span>A+ Record</span><span class="tab-k mono">3</span>
@@ -1021,8 +1024,9 @@ tbody tr.row-item.active td { background: var(--raised); }
   <div class="stale-banner" id="staleBanner" role="status" hidden></div>
 
   <div class="disc-banner" id="discBanner" role="region" aria-label="Research disclaimer">
-    <div class="disc-banner-txt"><strong>Research, not advice.</strong> Scores come from an automated model and third-party data that may be delayed or wrong. They are the same for every user and don't consider your goals or finances. Historical results are hypothetical.</div>
+    <div class="disc-banner-txt"><strong class="intro-line">You pick the companies. SmartMoney tells you when one is on sale and what could be wrong with it.</strong><br/><strong>Research, not advice.</strong> Scores come from an automated model and third-party data that may be delayed or wrong. They are the same for every user and don't consider your goals or finances. Historical results are hypothetical.</div>
     <div class="disc-banner-actions">
+      <button type="button" class="btn-link" id="btnIntroHow">How to use it</button>
       <button type="button" class="btn-link" id="btnDiscMore">Read full disclaimer</button>
       <button type="button" class="btn-quiet" id="btnDiscOk" style="height:28px; padding:0 12px; font-size:12px;">Got it</button>
     </div>
@@ -1030,8 +1034,8 @@ tbody tr.row-item.active td { background: var(--raised); }
 
   <!-- ======================== TAB 1: MARKET PULSE ======================== -->
   <main id="main">
-  <section class="view active" id="view-pulse" role="tabpanel">
-    <div class="load-status mono" id="loadStatus" role="status">Loading market data…</div>
+  <div class="load-status mono" id="loadStatus" role="status">Loading market data…</div>
+  <section class="view" id="view-pulse" role="tabpanel">
     <div class="bento" id="pulseBento">
       <div class="card span-12 skel" style="min-height:64px;"></div>
       <div class="card span-4 skel skel-card"></div>
@@ -1070,7 +1074,7 @@ tbody tr.row-item.active td { background: var(--raised); }
   </section>
 
   <!-- ======================== TAB 2: STOCKS ======================== -->
-  <section class="view" id="view-stocks" role="tabpanel">
+  <section class="view active" id="view-stocks" role="tabpanel">
     <div id="macroBearBanner" class="macro-bear-banner" role="status">
       <div class="macro-bear-msg" id="macroBearMsg"></div>
       <button type="button" class="macro-bear-close" id="btnDismissBear" title="Dismiss banner">×</button>
@@ -1078,8 +1082,8 @@ tbody tr.row-item.active td { background: var(--raised); }
 
     <div class="stocks-toolbar">
       <div class="seg-group" id="stocksModeSeg" role="group" aria-label="Stocks view mode">
-        <button type="button" class="seg-btn active" data-mode="chart">Chart</button>
-        <button type="button" class="seg-btn" data-mode="table">Table</button>
+        <button type="button" class="seg-btn" data-mode="chart">Chart</button>
+        <button type="button" class="seg-btn active" data-mode="table">List</button>
       </div>
 
       <div class="pill-bar" id="filterPills" role="group" aria-label="Stock filters">
@@ -1120,7 +1124,7 @@ tbody tr.row-item.active td { background: var(--raised); }
     </div>
 
     <!-- Chart View (Default) -->
-    <div id="stocksChartView" class="chart-lab">
+    <div id="stocksChartView" class="chart-lab" style="display:none;">
       <aside class="stock-rail">
         <div class="rail-head">
           <input id="railSearch" aria-label="Filter ticker list" class="ctrl-input plain" style="height:30px; font-size:12px;" placeholder="Filter list (/)" autocomplete="off" spellcheck="false" />
@@ -1219,10 +1223,10 @@ tbody tr.row-item.active td { background: var(--raised); }
     </div>
 
     <!-- Table View -->
-    <div id="stocksTableView" class="card" style="display:none; padding:0; overflow:hidden;">
+    <div id="stocksTableView" class="card" style="display:block; padding:0; overflow:hidden;">
       <div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <input id="tableSearch" class="ctrl-input plain" style="max-width:300px; height:32px; font-size:12px;" placeholder="Filter table by ticker, name, or industry (/)" autocomplete="off" spellcheck="false" />
-        <span class="mono muted" style="font-size:11px;">Click any row to open Chart View</span>
+        <span class="mono muted table-hint" style="font-size:11px;">Click any row to open Chart View</span>
       </div>
       <div class="tbl-wrap">
         <table class="card-table">
@@ -1252,7 +1256,7 @@ tbody tr.row-item.active td { background: var(--raised); }
   </main>
 
   <footer class="foot">
-    <span>Smart Money v2.2 · Keys: 1/2/3 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
+    <span>Smart Money v2.2 · Keys: 1/2 tabs · Ctrl+K jump · / filter · ↑ ↓ step · Esc close</span>
     <span class="foot-legal">Research, not investment advice · <a href="terms.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Disclaimer</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span>
     <span class="mono" id="footMeta"></span>
   </footer>
@@ -1296,8 +1300,8 @@ let UNIVERSE_BY_TK = new Map();
 let STOCKS_BY_TK = new Map();
 let watchlistTickers = [];
 
-let activeTab = 'pulse';
-let stocksMode = 'chart';
+let activeTab = 'stocks';
+let stocksMode = 'table';
 let activeFilter = 'SETUPS';
 let showTraps = false;
 let sortKey = 'discount';
@@ -1561,7 +1565,7 @@ function syncHash(tab, tk, push = true) {
 }
 function applyHashRoute(isInit = false) {
   const rawH = (window.location.hash || '').trim();
-  const normH = rawH || '#pulse';
+  const normH = rawH || '#stocks';
   const m = /^#t=([A-Za-z0-9._-]+)$/i.exec(normH);
   if (m && m[1]) {
     const tk = decodeURIComponent(m[1]).toUpperCase();
@@ -1573,6 +1577,9 @@ function applyHashRoute(isInit = false) {
     return true;
   }
   if (normH === '#stocks') {
+    if (isInit && rawH === '') {
+      try { history.replaceState({ tab: 'stocks', tk: null }, '', '#stocks'); } catch (_) {}
+    }
     if (!isInit && lastAppliedHash === '#stocks' && activeTab === 'stocks') return true;
     lastAppliedHash = '#stocks';
     switchTab('stocks', true);
@@ -1584,10 +1591,7 @@ function applyHashRoute(isInit = false) {
     switchTab('record', true);
     return true;
   }
-  if (normH === '#pulse' || rawH === '') {
-    if (isInit && rawH === '') {
-      try { history.replaceState({ tab: 'pulse', tk: null }, '', '#pulse'); } catch (_) {}
-    }
+  if (normH === '#pulse') {
     if (!isInit && lastAppliedHash === '#pulse' && activeTab === 'pulse') return true;
     lastAppliedHash = '#pulse';
     switchTab('pulse', true);
@@ -4424,9 +4428,9 @@ document.addEventListener('keydown', e => {
   } else if (e.key === 'Escape' && typing) {
     document.activeElement.blur();
   } else if (!typing && e.key === '1') {
-    switchTab('pulse');
-  } else if (!typing && e.key === '2') {
     switchTab('stocks');
+  } else if (!typing && e.key === '2') {
+    switchTab('pulse');
   } else if (!typing && e.key === '3' && SHOW_RECORD) {
     switchTab('record');
   } else if (!typing && activeTab === 'stocks' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredStocks.length) {
@@ -4440,6 +4444,7 @@ document.addEventListener('keydown', e => {
   }
 });
 
+document.getElementById('btnIntroHow').addEventListener('click', () => openWiki('playbook'));
 document.getElementById('btnDiscOk').addEventListener('click', () => {
   try { localStorage.setItem(DISC_ACK_KEY, '1'); } catch (_) {}
   document.getElementById('discBanner').classList.remove('open');
