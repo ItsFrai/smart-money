@@ -1,0 +1,32 @@
+"""PR "cuts": display-only items removed from web_ui.html. Scoring is untouched (golden test covers that)."""
+import pathlib
+
+HTML = (pathlib.Path(__file__).resolve().parent.parent / "web_ui.html").read_text()
+
+
+def test_removed_items_are_gone():
+    for word in ("svExh", "showExh", "lblShowExh", "Daily RSI ${", "Daily 14-day RSI", "Still falling", "${ex.short} ${sc.exhaustion", "Seller exhaustion",
+                 "Selling slowing", "<dt>Selling status", "Timing & Exhaustion", "exh-pills mono"):
+        assert word not in HTML, word
+
+
+def test_kept_items_remain():
+    # Vs SPY tile stays (Fraidoon asked to restore its tag), bullish divergence note stays, cap reason stays
+    for word in ("svRs", "svRsTag", "Bullish Divergence", "conviction_cap_reason", "Pullback depth"):
+        assert word in HTML, word
+
+
+def test_how_cards_still_have_wiki_entries():
+    import re
+    keys = set(re.findall(r'data-wiki="([a-z0-9]+)"', HTML))
+    m = re.search(r"const HOW_CARD_FOR = \{(.*?)\};", HTML, re.S)
+    mapped = set(re.findall(r"(\w+):", m.group(1)))
+    assert keys - {"playbook"} <= mapped, keys - mapped  # playbook scrolls to the page top on purpose
+
+
+def test_meets_all_checks_badge_is_hidden():
+    # Display only: the A+ rule, ledger and chart dots are untouched; the words no longer show anywhere.
+    for word in ("Meets all checks", "Newly meets all checks", 'data-f="APLUS"'):
+        assert word not in HTML, word
+    assert "reason === 'New A+'" in HTML  # the trigger badge skips the A+ crossing
+    assert "function isFullAplus" in HTML  # the rule itself stays
