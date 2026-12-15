@@ -476,6 +476,20 @@ def _normalize_ts_index(idx: pd.Index) -> pd.DatetimeIndex:
     return dt.normalize()
 
 
+SENT_W_VIX, SENT_W_BREADTH, SENT_W_HL = 0.40, 0.34, 0.26  # sums to 1.0
+
+
+def _year_percentile(ser: pd.Series, i: int, window: int = 252) -> int | None:
+    """Display only: share of the past year's days (up to and including day i) at or below today's value, 0-100."""
+    try:
+        w = ser.iloc[max(0, i - window + 1): i + 1].dropna().astype(float)
+    except Exception:
+        return None
+    if len(w) < 60:
+        return None
+    return int(round(float((w <= w.iloc[-1]).mean() * 100.0)))
+
+
 def _eval_sentiment_and_breadth(
     s_close: pd.DataFrame | None,
     benchmarks: dict | None,
@@ -483,7 +497,7 @@ def _eval_sentiment_and_breadth(
     as_of_ts: pd.Timestamp | None = None,
 ) -> tuple[dict, dict, pd.Series]:
     """
-    Compute 5-factor Sentiment (now, prev, week_ago, month_ago, year_ago) and Equity Breadth.
+    Compute 3-factor Sentiment (now, prev, week_ago, month_ago, year_ago) and Equity Breadth.
     Each component is evaluated on its own latest available date up to `as_of_ts`:
       - VIX & benchmark momentum use `vix_raw` and `benchmarks` at `as_of_ts`
       - Equity breadth uses the latest `s_close` date, recording `breadth_date` if `s_close` lags `as_of_ts`
@@ -610,27 +624,15 @@ def _eval_sentiment_and_breadth(
         b50 = float(breadth50.iat[idx_i]) if np.isfinite(breadth50.iat[idx_i]) else 0.50
         nh = float(pct_near_hi.iat[idx_i]) if np.isfinite(pct_near_hi.iat[idx_i]) else 0.25
         pb = float(pct_bear.iat[idx_i]) if np.isfinite(pct_bear.iat[idx_i]) else 0.25
-        sm = (
-            float(((spy.iat[idx_i] / spy_50.iat[idx_i] - 1.0) + (qqq.iat[idx_i] / qqq_50.iat[idx_i] - 1.0)) / 2.0)
-            if np.isfinite(spy_50.iat[idx_i]) and np.isfinite(qqq_50.iat[idx_i]) and spy_50.iat[idx_i] > 0 and qqq_50.iat[idx_i] > 0
-            else 0.0
-        )
-        sm125 = (
-            float(((spy.iat[idx_i] / spy_125.iat[idx_i] - 1.0) + (qqq.iat[idx_i] / qqq_125.iat[idx_i] - 1.0)) / 2.0)
-            if np.isfinite(spy_125.iat[idx_i]) and np.isfinite(qqq_125.iat[idx_i]) and spy_125.iat[idx_i] > 0 and qqq_125.iat[idx_i] > 0
-            else 0.0
-        )
-        sh = float(safe_haven.iat[idx_i]) if np.isfinite(safe_haven.iat[idx_i]) else 0.0
 
         vix_lvl = float(np.clip(100.0 - (v - 11.0) / 19.0 * 100.0, 0.0, 100.0))
         vix_spk = float(np.clip(50.0 - (v / max(10.0, v50) - 1.0) * 140.0, 0.0, 100.0))
         c_vix = 0.65 * vix_lvl + 0.35 * vix_spk
         c_breadth = float(np.clip((b50 - 0.15) / 0.70 * 100.0, 0.0, 100.0))
         c_hl = float(np.clip(50.0 + (nh - pb) * 115.0, 0.0, 100.0))
-        c_mom = float(np.clip(50.0 + (0.6 * sm + 0.4 * sm125) * 650.0, 0.0, 100.0))
-        c_safe = float(np.clip(50.0 + sh * 650.0, 0.0, 100.0))
 
-        val = int(round(0.28 * c_vix + 0.24 * c_breadth + 0.18 * c_hl + 0.18 * c_mom + 0.12 * c_safe))
+        # Momentum and stocks-vs-bonds were dropped on 15 Dec 2026; their 0.30 weight went to the rest in proportion.
+        val = int(round(SENT_W_VIX * c_vix + SENT_W_BREADTH * c_breadth + SENT_W_HL * c_hl))
         if val < 25:
             lbl = "Extreme Fear"
         elif val < 45:
@@ -652,12 +654,12 @@ def _eval_sentiment_and_breadth(
             if breadth_lags:
                 out["breadth_date"] = eq_last_date
             br_suf = f" (as of {eq_last_date})" if breadth_lags else ""
+            vix_pct = _year_percentile(vix, idx_i)
+            br_pct = _year_percentile(breadth50, idx_i)
             out["components"] = [
-                {"name": "VIX volatility", "score": int(round(c_vix)), "detail": f"VIX {v:.1f} (50d avg {v50:.1f})"},
-                {"name": "50-day breadth", "score": int(round(c_breadth)), "detail": f"{b50 * 100:.0f}% of equities above 50d avg{br_suf}"},
+                {"name": "VIX volatility", "score": int(round(c_vix)), "detail": f"VIX {v:.1f} (50d avg {v50:.1f})", "pct_1y": vix_pct},
+                {"name": "50-day breadth", "score": int(round(c_breadth)), "detail": f"{b50 * 100:.0f}% of equities above 50d avg{br_suf}", "pct_1y": br_pct},
                 {"name": "Highs vs washout", "score": int(round(c_hl)), "detail": f"{nh * 100:.0f}% near highs vs {pb * 100:.0f}% down 20%+ {br_suf}".strip()},
-                {"name": "SPY/QQQ momentum", "score": int(round(c_mom)), "detail": f"{sm * 100:+.1f}% avg vs 50d SMA"},
-                {"name": "Stocks vs bonds", "score": int(round(c_safe)), "detail": f"SPY {sh * 100:+.1f}% vs Treasuries (20d)"},
             ]
         return out
 
