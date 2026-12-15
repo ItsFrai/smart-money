@@ -41,16 +41,17 @@ def test_overlays_are_edge_lines_with_gutter_tags_not_filled_rectangles():
     assert not re.search(r'<rect x="\$\{padL\}" y="\$\{yT', HTML)
 
 
-def test_long_weekly_views_with_candles_switch_to_monthly():
+def test_weekly_and_monthly_mean_what_they_say_at_every_range():
     js = (
         "let chartCandles=true, chartTf='W', chartYears=5;" + _fn("effectiveTf") +
-        "const a=effectiveTf(); chartYears=1; const b=effectiveTf(); chartCandles=false; chartYears=5; const c=effectiveTf();"
+        "const a=effectiveTf(); chartYears=10; const b=effectiveTf(); chartTf='M'; const c=effectiveTf();"
         "console.log([a,b,c].join(','));"
     )
     if shutil.which("node") is None:
         pytest.skip("needs Node.js")
     r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
-    assert r.stdout.strip() == "M,W,W", r.stderr
+    assert r.stdout.strip() == "W,W,M", r.stderr
+    assert "const thinBars = slotW < 4;" in HTML  # long weekly views draw thin bars instead
 
 
 def test_zone_legend_and_footnote_removed():

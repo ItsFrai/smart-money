@@ -67,7 +67,6 @@ def test_row_says_no_warning_signs_when_clean_and_lists_chips_when_not():
 def test_footer_disclaimer_and_phone_tab_bar_exist_on_every_view():
     foot = HTML[HTML.index('<footer class="foot">') : HTML.index("</footer>")]
     assert "Research, not advice." in foot and "Full disclaimer" in foot
-    assert "Research, not advice." in HTML[HTML.index('class="wiki-foot"') :][:300]  # also inside the Wiki overlay
     tab = HTML[HTML.index('<nav class="tabbar"') : HTML.index("</nav>", HTML.index('<nav class="tabbar"'))]
     assert [m for m in re.findall(r'data-nav="(\w+)"', tab)] == ["sale", "watch", "market", "how"]
     assert "min-height: 52px" in HTML  # touch targets over 44px

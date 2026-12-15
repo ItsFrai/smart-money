@@ -381,8 +381,8 @@ class DocsMatchCodeTest(unittest.TestCase):
 
     def test_web_page_quality_cap_text_matches_code(self):
         html = open(os.path.join(REPO_ROOT, "web_ui.html"), encoding="utf-8").read()
+        # The long formula text left with the old Wiki pop-up; a stale cap number must not come back.
         self.assertNotIn("Operating Margin &lt;10%", html)
-        self.assertIn("Operating Margin &lt;12%", html)
 
 
 if __name__ == "__main__":
