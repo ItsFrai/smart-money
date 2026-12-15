@@ -1156,6 +1156,10 @@ main#main { display: block; }
 .verdict-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 .verdict-zone { margin: 0; font-size: var(--fs-28); font-weight: 800; letter-spacing: -0.015em; }
 .verdict-line { margin: 0; font-size: 17px; }
+.verdict-vol { margin: 0; font-size: var(--fs-13); color: var(--ink-2); }
+.verdict-trim { margin: 4px 0 0; font-size: 15px; color: var(--ink); }
+.setup-tag { display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--zt-deep); background: var(--card); color: var(--zt-deep); font-size: var(--fs-13); font-weight: 600; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
+.co-tk .setup-tag { margin-left: 0; }
 .verdict-note { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 80ch; }
 @media (max-width: 640px) { .verdict { padding: 16px; gap: 12px; } .verdict-zone { font-size: 24px; } }
 .three-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
@@ -2326,6 +2330,7 @@ async function bootstrap() {
     });
   });
   UNIVERSE_BY_TK = new Map(UNIVERSE.map(u => [u.ticker, u]));
+  LOWQ_CUT = lowQualityCut(UNIVERSE.filter(u => u.sector !== 'Index ETF' && u.sector !== 'Sector ETF' && u.sector !== 'Crypto').map(u => u.score));
 
   const pulseAsOf = (BOOT.pulse && BOOT.pulse.as_of) || (BOOT.macro && BOOT.macro.as_of) || '';
   document.getElementById('headerMeta').textContent = `${UNIVERSE.length.toLocaleString()} assets · Prices as of ${fmtSessionDate(pulseAsOf)}${STATIC_MODE ? ' · Static' : ''}`;
@@ -2989,6 +2994,33 @@ function onSaleRows(universe, n = 10) {
     .sort(discountCmp)
     .slice(0, n);
 }
+// Quality is shown as a warning flag only: the bottom fifth of all stocks (ETFs and crypto left out), worked out at load.
+// Never show "Quality NN/99" outside Advanced. `lowQualityCut` is pure so a test can pin it.
+function lowQualityCut(scores) {
+  const v = scores.filter(x => isNum(x)).map(Number).sort((a, b) => a - b);
+  return v.length >= 20 ? v[Math.floor(v.length * 0.2)] : null;
+}
+let LOWQ_CUT = null;
+function isLowQuality(score) { return LOWQ_CUT !== null && isNum(score) && Number(score) < LOWQ_CUT; }
+// Same rule as dca_engine.fcf_negative_last: free cash flow negative in the latest reported year, not for financials.
+function fcfNegLast(m) {
+  if (!m || m.is_fin) return false;
+  const rows = Array.isArray(m.financials_4y) ? m.financials_4y.filter(Boolean) : [];
+  const last = rows[rows.length - 1];
+  return Boolean(last) && isNum(last.fcf) && Number(last.fcf) < 0;
+}
+const TIP_BURNING = 'Free cash flow was negative last year';
+const TIP_LOWQ = 'Quality is in the bottom fifth of all stocks';
+const TIP_SETUP = 'Deep discount, well under its earlier low, with scores rising.';
+const VOL_WORD = { s: 'Steady', n: 'Normal swings', v: 'Volatile' };
+const TIP_VOL = 'How much this stock usually moves. Volatile stocks fall further and rebound more.';
+const TRIM_NOTE = 'Far above its usual price. If you own it, think about trimming part into an index fund and buying back at a discount.';
+function setupTagHtml(on) { return on ? `<span class="setup-tag" title="${escHtml(TIP_SETUP)}">Strong setup</span>` : ''; }
+function offHighText(v) {
+  if (!isNum(v)) return '—';
+  const n = Math.round(Math.abs(Number(v)));
+  return `${Number(v) <= -0.5 ? '−' : ''}${n}% from 1Y high`;
+}
 // Up to two plain-words warnings for a row, most serious first.
 function rowWarnChips(s, max = 2) {
   const out = [];
@@ -2996,7 +3028,9 @@ function rowWarnChips(s, max = 2) {
   if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: s.cyc_reason || '' });
   if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
   if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
+  if (s.fcf_neg_last) out.push({ t: 'Burning cash', tip: TIP_BURNING });
   if (isNum(s.eps_rev_down_30d) && isNum(s.eps_rev_up_30d) && Number(s.eps_rev_down_30d) > Number(s.eps_rev_up_30d)) out.push({ t: 'Estimates cut', tip: `${s.eps_rev_down_30d} analyst cuts vs ${s.eps_rev_up_30d} raises in 30 days` });
+  if (isLowQuality(s.score)) out.push({ t: 'Low quality score', tip: TIP_LOWQ });
   if (isErSoon(s.earnings)) out.push({ t: 'Earnings soon', tip: `Earnings ${s.earnings.date}` });
   return out.slice(0, max);
 }
@@ -3032,10 +3066,10 @@ function saleRowHtml(s, watched) {
   const chips = all.slice(0, 2).map(x => `<span class="sig-chip is-warn" title="${escHtml(x.tip)}">${escHtml(x.t)}</span>`).join('');
   const more = all.length > 1 ? `<span class="warn-more">+${all.length - 1} more</span>` : '';
   const warn = all.length ? `<span class="warn-chips">${chips}</span>${more}` : '<span class="no-warn">No warning signs found</span>';
-  const off = '';
+  const off = escHtml(offHighText(s.dd52 ?? s.off_52wh));
   const on = Boolean(watched);
   return `<tr class="sale-row" data-t="${tk}">
-      <th scope="row" class="c-company"><a class="co-link" href="#t=${encodeURIComponent(s.ticker)}"><span class="co-tk">${tk}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></a></th>
+      <th scope="row" class="c-company"><a class="co-link" href="#t=${encodeURIComponent(s.ticker)}"><span class="co-tk">${tk}${setupTagHtml(s.strong_setup)}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></a></th>
       <td class="c-price"><span class="px">${fmtPrice(s.price)}</span><span class="px-sub">${off}</span></td>
       <td class="c-vs lz-${slug}">${ladderHtml(z)}<span class="vs-txt">${escHtml(vsOwnPlain(s.vs_self_val))}</span><span class="zone-text"><span class="zdot"></span>${escHtml(zoneLabel(z))}</span></td>
       <td class="c-warn">${warn}</td>
@@ -4334,10 +4368,13 @@ function glanceWarnings(d) {
   }
   const f = glanceFin(m);
   if (f.lost > 0) out.push(`Lost money ${f.lost} of the last ${f.n} years`);
+  if (fcfNegLast(m)) out.push('Burning cash: ' + TIP_BURNING.toLowerCase());
   if (f.margin !== null && f.margin >= 0 && f.margin < 5 && !m.is_fin) out.push(`Thin margin: ${f.margin.toFixed(1)}% operating margin`);
   if (isNum(m.eps_rev_down_30d) && isNum(m.eps_rev_up_30d) && Number(m.eps_rev_down_30d) > Number(m.eps_rev_up_30d)) {
     out.push(`Analysts are cutting estimates (${m.eps_rev_down_30d} down, ${m.eps_rev_up_30d} up in 30 days)`);
   }
+  const uq = UNIVERSE_BY_TK.get(d.ticker);
+  if (isLowQuality(uq ? uq.score : m.score)) out.push('Low quality score: ' + TIP_LOWQ.toLowerCase());
   if (isErSoon(m.earnings)) out.push(`Earnings ${m.earnings.days === 0 ? 'today' : 'in ' + m.earnings.days + ' days'}: big moves are common`);
   return out;
 }
@@ -4346,6 +4383,8 @@ const WARN_ICON = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="
 function verdictHtml(d, zoneKey) {
   if (!ZONE_SLUG[zoneKey]) return '';
   const m = d.meta || {};
+  const ur = UNIVERSE_BY_TK.get(d.ticker);
+  const volWord = ur && VOL_WORD[ur.vol_lbl] ? VOL_WORD[ur.vol_lbl] : '';
   let line;
   if (isNum(m.vs_self_val)) {
     const v = Math.round(Math.abs(Number(m.vs_self_val)));
@@ -4354,7 +4393,7 @@ function verdictHtml(d, zoneKey) {
   } else line = 'There is no 4-year price history to compare with.';
   const labels = ZONE_KEYS.map(k => `<span${k === zoneKey ? ' class="on"' : ''}>${escHtml(zoneLabel(k))}</span>`).join('');
   return `<section class="card verdict" aria-label="Price versus its usual">
-    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}</h2><p class="verdict-line">${escHtml(line)}</p></div>
+    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}</h2><p class="verdict-line">${escHtml(line)}</p>${volWord ? `<p class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</p>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
     ${ladderHtml(zoneKey, 'big').replace('lad lad-big', `lad lad-big lz-${ZONE_SLUG[zoneKey]}`)}
     <div class="lad-labels" aria-hidden="true">${labels}</div>
     <div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div>

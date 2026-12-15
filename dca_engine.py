@@ -1771,6 +1771,68 @@ def loss_years_4y(rows: list[dict] | None) -> int:
     return n
 
 
+def fcf_negative_last(rows: list[dict] | None, is_fin: bool = False) -> bool:
+    """True when free cash flow was negative in the latest reported year of `extract_financials_4y` rows.
+    Banks and insurers (`is_fin`) are skipped: their cash flow is not comparable. Missing data gives False.
+    The stock page repeats this rule in JS (`fcfNegLast` in web_ui.html); tests/test_adds.py keeps them equal."""
+    if is_fin or not rows:
+        return False
+    last = rows[-1]
+    fcf = last.get("fcf") if isinstance(last, dict) else None
+    return isinstance(fcf, (int, float)) and math.isfinite(fcf) and fcf < 0
+
+
+STRONG_SETUP_DROP = 0.20        # close must be at least 20% under the earlier low
+STRONG_SETUP_CONV_GAIN = 5      # Conviction must be at least 5 points above where it was at that low
+STRONG_SETUP_LOOKBACK = (4, 26)  # weeks t-26 .. t-4 hold the earlier low
+
+
+def strong_setup_flag(weekly_close, weekly_conv, zone) -> bool:
+    """"Strong setup": Deep discount now, price well under its earlier low, and Conviction rising since that low.
+
+    All three must hold on the last weekly bar t: (a) zone is '4X DCA'; (b) close[t] is at least 20% below the
+    lowest close of weeks t-26..t-4; (c) Conviction[t] is at least 5 points above Conviction in that lowest week.
+    Needs 27 bars and a Conviction number on both weeks, else False. Display tag only: it never changes a score."""
+    if zone != "4X DCA":
+        return False
+    n = len(weekly_close)
+    lo_back, hi_back = STRONG_SETUP_LOOKBACK[0], STRONG_SETUP_LOOKBACK[1]
+    if n < hi_back + 1 or len(weekly_conv) != n:
+        return False
+    t = n - 1
+    best_i, best_c = -1, None
+    for i in range(t - hi_back, t - lo_back + 1):
+        c = weekly_close[i]
+        if isinstance(c, (int, float)) and math.isfinite(c) and c > 0 and (best_c is None or c < best_c):
+            best_i, best_c = i, c
+    cur = weekly_close[t]
+    if best_c is None or not (isinstance(cur, (int, float)) and math.isfinite(cur)):
+        return False
+    if cur > best_c * (1.0 - STRONG_SETUP_DROP):
+        return False
+    c_now, c_then = weekly_conv[t], weekly_conv[best_i]
+    if c_now is None or c_then is None:
+        return False
+    return (c_now - c_then) >= STRONG_SETUP_CONV_GAIN
+
+
+def annualised_vol(closes, window: int = 252) -> float | None:
+    """Annualised standard deviation of daily returns over the last `window` returns (needs at least 120)."""
+    vals = [float(c) for c in closes if c is not None and math.isfinite(float(c)) and float(c) > 0]
+    vals = vals[-(window + 1):]
+    if len(vals) < 121:
+        return None
+    rets = np.diff(np.log(vals))
+    return float(np.std(rets, ddof=1) * math.sqrt(252))
+
+
+def volatility_thirds(vols: dict) -> dict:
+    """Split {ticker: annualised vol} into thirds by rank: lowest third 's' (steady), middle 'n', top 'v' (volatile)."""
+    items = sorted(((v, t) for t, v in vols.items() if v is not None and math.isfinite(v)))
+    n = len(items)
+    return {t: ("s", "n", "v")[min(2, i * 3 // n)] for i, (_, t) in enumerate(items)}
+
+
 def extract_financials_4y(
     ticker: str,
     fund_df: pd.DataFrame | None = None,

@@ -25,6 +25,9 @@ def _js() -> str:
     parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("function fmtVolShort")])
     l0 = html.index("function ladderHtml(")
     parts.append(html[l0 : html.index("function saleRowHtml", l0)])
+    h0 = html.index("// Quality is shown as a warning flag only")
+    parts.append(html[h0 : html.index("// Up to two plain-words warnings", h0)])
+    parts.append("const UNIVERSE_BY_TK = new Map();")
     g0 = html.index("function glanceIsFund(d) {")
     parts.append(html[g0 : html.index("function renderGlance(d) {", g0)])
     parts.append(
