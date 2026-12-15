@@ -1588,6 +1588,32 @@ tbody tr.row-item:hover td { background: var(--hover); }
       <div class="card span-8 skel skel-card"></div>
       <div class="card span-4 skel skel-card"></div>
     </div>
+    <div class="card" style="margin-top:14px;">
+      <div class="card-head" style="flex-wrap:wrap; row-gap:6px;">
+        <div>
+          <div class="card-title">On sale today <button type="button" class="q-help" data-wiki="playbook" title="How to read this list">?</button></div>
+          <div class="card-sub">Deepest discount first.</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="ledger-pill mono" id="btnLedgerStatus" style="display:none;" title="Open the A+ Signal Record tab"></button>
+          <button type="button" class="btn-link" id="btnViewAllSetups">See all →</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="card-table">
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th class="num">Price</th>
+              <th>Zone</th>
+              <th class="num">Vs usual</th>
+              <th>What could be wrong</th>
+            </tr>
+          </thead>
+          <tbody id="top10Body"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <!-- ======================== ON SALE: LIST PAGE + STOCK PAGE ======================== -->
@@ -2397,71 +2423,190 @@ function renderMarketPulse() {
   const br = p.breadth || {};
   const iz = p.index_zones || {};
 
+  // 1. Market Regime (Climate + Trend matching pills, spelled-out duration, SPY/QQQ/IWM tiles, Breadth bars)
+  const clCol = climateColor(cl.state);
+  const tCol = tempColor(tm.status);
   const tIdx = tm.indices || {};
   const b200 = isNum(br.above_200d_pct) ? Number(br.above_200d_pct) : 0;
+  const b50 = isNum(br.above_50d_pct) ? Number(br.above_50d_pct) : 0;
   const durTxt = isNum(cl.days_in_state) ? `${fmtDays(cl.days_in_state)} · ` : '';
+
+  const regimeCard = `
+    <div class="card span-4">
+      <div class="card-head">
+        <div class="card-title">Market mood <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <span class="card-meta mono">${durTxt}Since ${escHtml(cl.since || '—')}</span>
+      </div>
+      <p class="card-says">${escHtml(regimeSentence(cl, tm, tIdx))}</p>
+      <div class="regime-pills">
+        <span class="status-chip mono" style="color:${clCol};"><span class="status-chip-lbl">Climate:</span>${escHtml(cl.state || '—')}</span>
+        <span class="status-chip mono" style="color:${tCol};"><span class="status-chip-lbl">Trend:</span>${escHtml(tm.status || '—')}</span>
+      </div>
+      <div class="mini-grid-3">
+        ${['SPY', 'QQQ', 'IWM'].map(sym => {
+          const it = tIdx[sym] || {};
+          const ic = tempColor(it.status);
+          return `<div class="mini-box">
+            <span class="mini-lbl mono">${sym}</span>
+            <span class="mini-val" style="color:${ic}; font-size:13px;">${escHtml(it.status || '—')}</span>
+            <span class="mini-sub mono">${fmtPct(it.vs_20w_pct, true, 1)}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="breadth-block">
+        <div>
+          <div class="breadth-top"><span class="sec-txt">Stocks above 200-day avg</span><span class="mono" style="font-weight:600; color:${b200 >= 52 ? 'var(--z4)' : 'var(--zst)'};">${b200.toFixed(1)}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${b200}%; background:${b200 >= 52 ? 'var(--z4)' : 'var(--zst)'};"></div></div>
+        </div>
+        <div>
+          <div class="breadth-top"><span class="sec-txt">Stocks above 50-day avg</span><span class="mono" style="font-weight:600; color:${b50 >= 50 ? 'var(--z4)' : 'var(--zlt)'};">${b50.toFixed(1)}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${b50}%; background:${b50 >= 50 ? 'var(--z4)' : 'var(--zlt)'};"></div></div>
+        </div>
+      </div>
+    </div>`;
+
+  // 2. Monthly Bear Signal (Compact 2x2 + at most ONE short muted live-pace line)
+  const bCol = bearColor(bs.status);
+  const idxNames = { SPY: 'S&P 500', QQQ: 'Nasdaq', IWM: 'Small caps', DIA: 'Dow' };
   const diffItems = ['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => ({ sym, b: bs[sym] || {} })).filter(x => x.b.preview_state && x.b.state && x.b.preview_state !== x.b.state);
+  let bearPaceLine = '';
+  if (diffItems.length) {
+    const mo = monthShortFromIso(diffItems[0].b.preview_date || p.as_of);
+    const bearList = diffItems.filter(x => x.b.preview_state === 'BEAR').map(x => x.sym);
+    const warnList = diffItems.filter(x => x.b.preview_state === 'WARNING').map(x => x.sym);
+    const clearList = diffItems.filter(x => x.b.preview_state === 'CLEAR').map(x => x.sym);
+    const segs = [];
+    if (bearList.length) segs.push(`${bearList.join(' & ')} < 10M (BEAR)`);
+    if (warnList.length) segs.push(`${warnList.join(' & ')} < 10M (WARN)`);
+    if (clearList.length) segs.push(`${clearList.join(' & ')} > 10M`);
+    bearPaceLine = `Could change at month-end: ${diffItems.map(x => x.sym).join(', ')}.`;
+  }
+
+  const bearCard = `
+    <div class="card span-4">
+      <div class="card-head">
+        <div class="card-title">Long-term trend <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <span class="card-meta mono">${escHtml(bs.as_of_month ? 'Month-end ' + monthShortFromIso(bs.as_of_month) : '')}</span>
+      </div>
+      <p class="card-says">${escHtml(bearSentence(bs))}</p>
+      <div class="bear-hero">
+        <span class="bear-state-big mono" style="color:${bCol};">${escHtml(bs.status || 'CLEAR')}</span>
+      </div>
+      <div class="bear-grid">
+        ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
+          const b = bs[sym] || {};
+          const c = bearColor(b.state);
+          const tileTip = sym === 'IWM'
+            ? 'Russell 2000 — Informational only; small-cap whipsaws do not trigger aggregate BEAR/WARNING'
+            : `${sym} (${idxNames[sym]}) monthly 10M SMA signal`;
+          return `<div class="bear-tile" title="${escHtml(tileTip)}">
+            <div style="min-width:0;">
+              <div class="mono bear-tile-title">${sym} <span class="muted" style="font-weight:400; font-size:13px;">${idxNames[sym]}</span></div>
+              <div class="mono muted" style="font-size:13px; margin-top:2px;">${fmtPct(b.vs_sma10_pct, true, 1)}</div>
+            </div>
+            <span class="pill mono" style="color:${c}; flex-shrink:0;">${escHtml(b.state || '—')}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      ${bearPaceLine ? `<div class="bear-foot mono" title="${escHtml(bearPaceLine)}">${escHtml(bearPaceLine)}</div>` : ''}
+    </div>`;
+
+  // 3. Fear & Volatility (Compact Sentiment Gauge + synced VIX + 1W/1M/1Y + 5 slim bars)
   const sNow = sn.now || {};
   const sc = isNum(sNow.score) ? Number(sNow.score) : 50;
+  const angle = -90 + (sc / 100) * 180;
+  const sComps = sNow.components || [];
+  const vBandCol = vx.band === 'High' ? 'var(--danger)' : (vx.band === 'Elevated' ? 'var(--zlt)' : (vx.band === 'Calm' ? 'var(--z4)' : 'var(--fg)'));
   const vixDisp = isNum(sNow.vix) ? sNow.vix : vx.level;
+  const brDate = sNow.breadth_date || (br.breadth_date && br.breadth_date !== p.as_of ? br.breadth_date : null);
+  const metaDate = `${escHtml(sNow.date || p.as_of || '')}${brDate && brDate !== (sNow.date || p.as_of) ? ` · breadth as of ${escHtml(brDate)}` : ''}`;
 
-  // Calm layout: one sentence, three readings, four indexes, sectors. Detail lives behind the ? buttons.
-  const climateWord = { Storm: 'Stormy', Chop: 'Choppy', Calm: 'Calm' }[cl.state] || '—';
-  const anyWarn = ['SPY', 'QQQ', 'DIA'].some(k => bs[k] && bs[k].state && bs[k].state !== 'CLEAR');
-  const bearWord = bs.status === 'CLEAR' && anyWarn ? 'Mixed' : ({ CLEAR: 'Intact', WARNING: 'Warning', BEAR: 'Bear signal' }[bs.status] || '—');
-  const bearCls = bs.status === 'BEAR' || bs.status === 'WARNING' ? 'is-warn' : '';
-  const paceLine = (() => {
-    const rank = { CLEAR: 0, WARNING: 1, BEAR: 2 };
-    const worse = diffItems.filter(x => (rank[x.b.preview_state] ?? 0) > (rank[x.b.state] ?? 0)).map(x => x.sym);
-    return worse.length ? 'Month-end could change this.' : '';
-  })();
-  const mkHead = `<header class="mk-head span-12">
-      <h1 class="page-title">Market</h1>
-      <p class="page-sub">${escHtml(regimeSentence(cl, tm, tIdx))}</p>
-    </header>`;
-  const mkStats = `<section class="mk-stats span-12" aria-label="Market readings">
-      <div class="mk-stat">
-        <div class="mk-lbl">Short term <button type="button" class="q-help" data-wiki="pulse" aria-label="About the short-term reading">?</button></div>
-        <div class="mk-big">${escHtml(climateWord)}</div>
-        <p class="mk-sub">${isNum(br.above_200d_pct) ? `${Math.round(b200)}% of stocks are above their 200-day average.` : escHtml(durTxt ? `${durTxt}since ${cl.since || ''}` : '')}</p>
-      </div>
-      <div class="mk-stat">
-        <div class="mk-lbl">Long-term trend <button type="button" class="q-help" data-wiki="pulse" aria-label="About the long-term trend">?</button></div>
-        <div class="mk-big ${bearCls}">${escHtml(bearWord)}</div>
-        <p class="mk-sub">${escHtml(bearSentence(bs))}${paceLine ? ' ' + escHtml(paceLine) : ''}</p>
-      </div>
-      <div class="mk-stat">
-        <div class="mk-lbl">Fear and greed <button type="button" class="q-help" data-wiki="pulse" aria-label="About fear and greed">?</button></div>
-        <div class="mk-big">${isNum(sNow.score) ? sc : '—'} <span class="mk-unit">${escHtml(sNow.label || '')}</span></div>
-        <div class="mk-meter" aria-hidden="true"><i style="left:${Math.max(0, Math.min(100, sc))}%"></i></div>
-        <p class="mk-sub">VIX ${fmtNum(vixDisp, '', 1)}${vx.band ? `, ${escHtml(String(vx.band).toLowerCase())}` : ''}.</p>
-      </div>
-    </section>`;
-  const mkIdx = `<section class="mk-idx span-12" aria-label="Indexes">
-      ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
-        const z = iz[sym] || {}, it = tIdx[sym] || {};
-        const nm = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'Russell 2000', DIA: 'Dow 30' }[sym];
-        const slug = ZONE_SLUG[z.zone] || 'fair';
-        return `<button type="button" class="mk-tile" data-jump="${sym}" aria-label="Open ${sym} chart">
-          <span class="mk-tk">${sym}<span class="mk-nm">${nm}</span></span>
-          <span class="mk-px">${fmtPrice(z.price)}</span>
-          <span class="mk-zone lz-${slug}"><span class="zdot"></span>${escHtml(zoneLabel(z.zone))}</span>
-          <span class="mk-chg">${isNum(z.dd52) ? `${fmtPct(z.dd52, false, 0)} from high` : ''}</span>
-        </button>`;
-      }).join('')}
-    </section>`;
-  const mkSectors = `
-    <section class="card span-12 mk-sectors">
+  const fearVolCard = `
+    <div class="card span-4">
       <div class="card-head">
-        <h2 class="card-title">Sectors</h2>
+        <div class="card-title">Fear and swings <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <span class="card-meta mono">${metaDate}</span>
+      </div>
+      <p class="card-says">${escHtml(fearSentence(sNow, vx))}</p>
+      <div class="fv-top">
+        <svg viewBox="0 0 136 82" style="width:102px; height:60px; flex-shrink:0; overflow:visible;">
+          <path d="M 14 66 A 54 54 0 0 1 30 27" fill="none" stroke="var(--z-deep)" stroke-width="10" opacity="0.92"/>
+          <path d="M 32 25 A 54 54 0 0 1 58 13" fill="none" stroke="var(--link)" stroke-width="10" opacity="0.92"/>
+          <path d="M 60 12.5 A 54 54 0 0 1 76 12.5" fill="none" stroke="var(--ink-2)" stroke-width="10"/>
+          <path d="M 78 13 A 54 54 0 0 1 104 25" fill="none" stroke="var(--zt-above)" stroke-width="10" opacity="0.92"/>
+          <path d="M 106 27 A 54 54 0 0 1 122 66" fill="none" stroke="var(--warn)" stroke-width="10" opacity="0.92"/>
+          <g style="transform-origin:68px 66px; transform:rotate(${angle.toFixed(1)}deg);">
+            <line x1="68" y1="66" x2="68" y2="21" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="68" cy="21" r="2.6" fill="var(--link)"/>
+          </g>
+          <circle cx="68" cy="66" r="4.5" fill="var(--ink)"/>
+          <text x="10" y="79" fill="var(--ink-2)" font-size="13" class="mono">FEAR</text>
+          <text x="126" y="79" text-anchor="end" fill="var(--ink-2)" font-size="13" class="mono">GREED</text>
+        </svg>
+        <div style="min-width:64px;">
+          <div class="mono" style="font-size:26px; line-height:28px; font-weight:700; color:${sentColor(sc)};">${sc}</div>
+          <div style="font-size:13px; font-weight:600; color:${sentColor(sc)};">${escHtml(sNow.label || '—')}</div>
+        </div>
+        <div class="vix-box">
+          <div class="mono muted" style="font-size:13px;">VIX · <span style="color:${vBandCol}; font-weight:600;">${escHtml(vx.band || '—')}</span></div>
+          <div class="mono" style="font-size:21px; font-weight:700; color:${vBandCol}; line-height:25px;">${fmtNum(vixDisp, '', 1)}</div>
+          <div class="mono muted" style="font-size:13px;">${isNum(vx.pct_1y) ? `${Math.round(vx.pct_1y)}th pct (1Y)` : ''}</div>
+        </div>
+      </div>
+      <div class="mini-grid-3" style="margin-top:10px;">
+        ${[['1W ago', sn.week_ago], ['1M ago', sn.month_ago], ['1Y ago', sn.year_ago]].map(([lbl, obj]) => {
+          const v = obj && obj.score;
+          return `<div class="mini-box" style="padding:6px 8px;">
+            <span class="mini-lbl">${lbl}</span>
+            <span class="mini-val mono" style="color:${sentColor(v)}; font-size:13px;">${isNum(v) ? v : '—'}</span>
+            <span class="mini-sub" style="font-size:13px;">${escHtml((obj && obj.label) || '—')}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="comp-list">
+        ${sComps.map(c => `
+          <div class="comp-row" title="${escHtml(c.detail || '')}">
+            <span class="sec-txt">${escHtml(c.name)}</span>
+            <div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, c.score || 0))}%; background:${sentColor(c.score)};"></div></div>
+            <span class="num mono" style="color:${sentColor(c.score)}; font-weight:600;">${c.score}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  // 4. 11 Sectors (1M / YTD)
+  const sectorsCard = `
+    <div class="card span-8">
+      <div class="card-head">
+        <div class="card-title">Sectors <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <div class="seg-group" id="secRetSeg">
           <button type="button" class="seg-btn ${sectorReturnMode === '1m' ? 'active' : ''}" data-sr="1m">1 month</button>
           <button type="button" class="seg-btn ${sectorReturnMode === 'ytd' ? 'active' : ''}" data-sr="ytd">This year</button>
         </div>
       </div>
       <div class="sector-grid" id="pulseSectorGrid"></div>
-    </section>`;
-  wrap.innerHTML = mkHead + mkStats + mkIdx + mkSectors;
+    </div>`;
+
+  // 5. Index price vs usual
+  const idxZonesCard = `
+    <div class="card span-4">
+      <div class="card-head">
+        <div class="card-title">Indexes vs usual <button type="button" class="q-help" data-wiki="dca">?</button></div>
+      </div>
+      <div class="idx-zone-grid">
+        ${['SPY', 'QQQ', 'IWM', 'DIA'].map(sym => {
+          const z = iz[sym] || {};
+          return `<div class="idx-zone-tile" data-jump="${sym}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span class="mono" style="font-weight:700; font-size:13.5px;">${sym}</span>
+              ${zonePillHtml(z.zone)}
+            </div>
+            <div class="mono sec-txt" style="font-size:13px; margin-top:2px;">${fmtPrice(z.price)} <span class="muted">· ${fmtPct(z.dd52, false, 0)} from high</span></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+  wrap.innerHTML = buildPulseSummaryCard(p, diffItems) + regimeCard + bearCard + fearVolCard + sectorsCard + idxZonesCard;
   renderPulseSectors();
 
   wrap.querySelectorAll('[data-jump]').forEach(el => {
@@ -2499,38 +2644,14 @@ function fearSentence(sNow, vx) {
 
 /* One plain-language line that reconciles the short-term (Climate/Trend) and long-term (Monthly Bear) cards */
 function buildPulseSummaryCard(p, diffItems) {
-  const cl = p.climate || {}, tm = p.temperature || {}, bs = p.bear_signal || {}, sn = (p.sentiment && p.sentiment.now) || {};
-  const climateTxt = {
-    Storm: 'stormy (high volatility and falling prices)',
-    Chop: 'choppy (no clear direction)',
-    Calm: 'calm (low volatility)',
-  }[cl.state];
-  const trendTxt = { Bearish: 'below', Neutral: 'near', Bullish: 'above' }[tm.status];
-  const bearTxt = {
-    CLEAR: 'intact',
-    WARNING: 'weakening (warning)',
-    BEAR: 'broken (bear signal)',
-  }[bs.status];
+  const cl = p.climate || {}, bs = p.bear_signal || {}, sn = (p.sentiment && p.sentiment.now) || {};
+  const st = { Storm: 'stormy', Chop: 'choppy', Calm: 'calm' }[cl.state];
+  const lt = { CLEAR: 'intact', WARNING: 'weakening', BEAR: 'broken' }[bs.status];
   const parts = [];
-  if (climateTxt) {
-    parts.push(`<strong>Short term:</strong> ${climateTxt}${trendTxt ? `, with major indexes mostly ${trendTxt} their 20-week averages` : ''}.`);
-  }
-  if (bearTxt) {
-    const mo = bs.as_of_month ? ` at the ${escHtml(monthShortFromIso(bs.as_of_month))} close` : '';
-    parts.push(`<strong>Long-term trend${mo}:</strong> ${bearTxt}.`);
-  }
-  const rank = { CLEAR: 0, WARNING: 1, BEAR: 2 };
-  const worse = (diffItems || []).filter(x => (rank[x.b.preview_state] ?? 0) > (rank[x.b.state] ?? 0));
-  if (worse.length) {
-    const toBear = worse.filter(x => x.b.preview_state === 'BEAR').map(x => x.sym);
-    const toWarn = worse.filter(x => x.b.preview_state === 'WARNING').map(x => x.sym);
-    const segs = [];
-    if (toBear.length) segs.push(`${toBear.join(' and ')} toward a bear signal`);
-    if (toWarn.length) segs.push(`${toWarn.join(' and ')} toward a warning`);
-    const mo = monthShortFromIso((worse[0].b.preview_date) || p.as_of);
-    parts.push(`So far in ${escHtml(mo)}, ${segs.join(', ')}. That only becomes official at month-end.`);
-  }
-  if (isNum(sn.score) && sn.label) parts.push(`<span class="muted">Sentiment: ${escHtml(sn.label)} (${sn.score}/100).</span>`);
+  if (st) parts.push(`Short term: <strong>${st}</strong>.`);
+  if (lt) parts.push(`Long-term trend: <strong>${lt}</strong>.`);
+  if (isNum(sn.score) && sn.label) parts.push(`Mood: <strong>${escHtml(String(sn.label).toLowerCase())}</strong> (${sn.score}/100).`);
+  void diffItems;
   if (!parts.length) return '';
   return `<div class="card span-12"><div class="pulse-summary">${parts.join(' ')}</div></div>`;
 }
@@ -2553,7 +2674,9 @@ function renderPulseSectors() {
     const ret = s[key];
     const zc = ZONE_TEXT[s.dca_zone] || 'var(--ink-2)';
     const rCls = isNum(ret) ? (ret >= 0 ? 'c-good' : 'c-bad') : 'muted';
-    const tag = '';
+    const tag = idx < 3
+      ? '<span class="mono c-good" style="font-size:13px; font-weight:700;">LEAD</span>'
+      : (idx >= list.length - 3 ? '<span class="mono c-bad" style="font-size:13px; font-weight:700;">LAG</span>' : '');
     return `<div class="sec-tile" data-sec="${escHtml(s.sector)}" title="Filter Stocks tab by ${escHtml(s.sector)}">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
         <span style="font-size:13px; font-weight:600; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(s.label)}</span>
@@ -2958,7 +3081,7 @@ function renderTop10Setups() {
 
   body.innerHTML = rows.map(s => `<tr class="row-item" data-jump="${escHtml(s.ticker)}">
       <td class="cell-main"><div class="tkr-cell"><span class="tkr-sym">${escHtml(s.ticker)}</span><span class="tkr-sub">${escHtml(s.short_name || s.industry || s.sector)}</span></div></td>
-      <td class="num mono" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} Off H</span></div></td>
+      <td class="num mono" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} from high</span></div></td>
       <td data-label="Zone">${zonePillHtml(s.dca_zone)}</td>
       <td class="num mono" data-label="vs own 4Y">${vsOwnHtml(s.vs_self_val)}</td>
       <td data-label="Watch for">${warnChipsHtml(s)}</td>
@@ -4894,6 +5017,9 @@ document.getElementById('btnBackList').addEventListener('click', e => { e.preven
 document.getElementById('btnCloseWiki').addEventListener('click', closeWiki);
 document.getElementById('wikiOverlay').addEventListener('click', e => { if (e.target.id === 'wikiOverlay') closeWiki(); });
 document.getElementById('wikiSearch').addEventListener('input', renderWiki);
+document.getElementById('btnViewAllSetups').addEventListener('click', () => {
+  activeFilter = 'SETUPS'; syncFilterPills(); applyStocksFilter(); setStocksMode('table'); switchTab('stocks');
+});
 document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
 
 

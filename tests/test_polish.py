@@ -49,9 +49,10 @@ def test_wiki_backdrop_is_a_dim_scrim_not_the_link_colour():
     assert HTML.count("--scrim: color-mix(") == 2
 
 
-def test_market_page_has_no_repeated_on_sale_table():
-    assert 'id="top10Body"' not in HTML
-    assert "mkHead + mkStats + mkIdx + mkSectors" in HTML
+def test_market_boxes_use_short_plain_labels():
+    for old in ("Off H)", "R2K · info", "Click any card", "Completed month-end", "Above 200d SMA ("):
+        assert old not in HTML, old
+    assert "Stocks above 200-day avg" in HTML
 
 
 def test_four_year_financials_live_in_one_card_only():
