@@ -904,7 +904,8 @@ tbody tr.row-item.active td { background: var(--raised); }
 .disc-dialog p { margin: 0 0 14px 0; }
 
 /* Pulse: plain-language summary of the market cards */
-.pulse-summary { font-size: 13.5px; line-height: 21px; color: var(--fg-2); }
+.pulse-summary { font-size: 18px; line-height: 1.55; color: var(--fg-2); max-width: 68ch; }
+.card-says { margin: 0 0 12px 0; font-size: 16px; line-height: 1.5; color: var(--ink); max-width: 68ch; }
 .pulse-summary strong { color: var(--fg); }
 .pulse-summary .muted { font-size: 13px; }
 
@@ -1342,6 +1343,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .wiki-shell, .disc-dialog { background: var(--card); border: 1px solid var(--rule); box-shadow: var(--shadow-pop); }
 .wiki-side { background: var(--paper); }
 .wiki-body { font-size: 16px; line-height: 1.6; }
+.wiki-body > * { max-width: 68ch; }
 .wiki-nav-btn { min-height: 44px; font-size: 15px; }
 .wiki-nav-btn.active { background: var(--link-tint); color: var(--link); border-color: transparent; }
 .wiki-tldr { background: var(--link-tint); border-color: var(--rule); font-size: 15px; line-height: 1.55; }
@@ -2196,9 +2198,10 @@ function renderMarketPulse() {
   const regimeCard = `
     <div class="card span-4">
       <div class="card-head">
-        <div class="card-title">Market Regime <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <div class="card-title">Market mood <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <span class="card-meta mono">${durTxt}Since ${escHtml(cl.since || '—')}</span>
       </div>
+      <p class="card-says">${escHtml(regimeSentence(cl, tm, tIdx))}</p>
       <div class="regime-pills">
         <span class="status-chip mono" style="color:${clCol};"><span class="status-chip-lbl">Climate:</span>${escHtml(cl.state || '—')}</span>
         <span class="status-chip mono" style="color:${tCol};"><span class="status-chip-lbl">Trend:</span>${escHtml(tm.status || '—')}</span>
@@ -2246,9 +2249,10 @@ function renderMarketPulse() {
   const bearCard = `
     <div class="card span-4">
       <div class="card-head">
-        <div class="card-title">Monthly Bear Signal <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <div class="card-title">Long-term trend check <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <span class="card-meta mono">Closed ${escHtml(bs.as_of_month || '—')}</span>
       </div>
+      <p class="card-says">${escHtml(bearSentence(bs))}</p>
       <div class="bear-hero">
         <span class="bear-state-big mono" style="color:${bCol};">${escHtml(bs.status || 'CLEAR')}</span>
         <span class="card-meta">Completed month-end</span>
@@ -2285,9 +2289,10 @@ function renderMarketPulse() {
   const fearVolCard = `
     <div class="card span-4">
       <div class="card-head">
-        <div class="card-title">Fear &amp; Volatility <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <div class="card-title">Fear and swings <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <span class="card-meta mono">${metaDate}</span>
       </div>
+      <p class="card-says">${escHtml(fearSentence(sNow, vx))}</p>
       <div class="fv-top">
         <svg viewBox="0 0 136 82" style="width:102px; height:60px; flex-shrink:0; overflow:visible;">
           <path d="M 14 66 A 54 54 0 0 1 30 27" fill="none" stroke="var(--z-deep)" stroke-width="10" opacity="0.92"/>
@@ -2337,7 +2342,7 @@ function renderMarketPulse() {
   const sectorsCard = `
     <div class="card span-8">
       <div class="card-head">
-        <div class="card-title">11 Sectors (1M / YTD) <button type="button" class="q-help" data-wiki="pulse">?</button></div>
+        <div class="card-title">Sectors: 1 month and this year <button type="button" class="q-help" data-wiki="pulse">?</button></div>
         <div class="seg-group" id="secRetSeg">
           <button type="button" class="seg-btn ${sectorReturnMode === '1m' ? 'active' : ''}" data-sr="1m">1M</button>
           <button type="button" class="seg-btn ${sectorReturnMode === 'ytd' ? 'active' : ''}" data-sr="ytd">YTD</button>
@@ -2385,6 +2390,27 @@ function renderMarketPulse() {
       renderPulseSectors();
     });
   });
+}
+
+function regimeSentence(cl, tm, idx) {
+  const st = { Storm: 'stormy', Chop: 'choppy', Calm: 'calm' }[cl.state];
+  const names = { SPY: 'the S&P 500', QQQ: 'the Nasdaq-100', IWM: 'small companies' };
+  const word = { Bullish: 'above', Neutral: 'near', Bearish: 'below' };
+  const bits = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && word[idx[k].status]).map(k => `${names[k]} ${word[idx[k].status]}`);
+  if (!st) return 'No market reading yet.';
+  return `The market is ${st}${bits.length ? `: ${bits.join(', ')} their 20-week averages` : ''}.`;
+}
+function bearSentence(bs) {
+  const ks = ['SPY', 'QQQ', 'IWM', 'DIA'].filter(k => bs[k] && bs[k].state);
+  if (!ks.length) return 'No long-term reading yet.';
+  const bad = ks.filter(k => bs[k].state !== 'CLEAR');
+  if (!bad.length) return 'All four major indexes are above their 10-month average at the last month-end. No warning.';
+  return `${bad.join(' and ')} ${bad.length > 1 ? 'are' : 'is'} under the 10-month average at the last month-end. That is a warning to read about, not a trade signal.`;
+}
+function fearSentence(sNow, vx) {
+  if (!isNum(sNow.score)) return 'No sentiment reading yet.';
+  const v = isNum(vx.level) ? ` The VIX (expected swings) is ${vx.band ? String(vx.band).toLowerCase() : 'at ' + fmtNum(vx.level, '', 1)}.` : '';
+  return `Investor mood is ${String(sNow.label || '').toLowerCase()} (${sNow.score} out of 100).${v}`;
 }
 
 /* One plain-language line that reconciles the short-term (Climate/Trend) and long-term (Monthly Bear) cards */
