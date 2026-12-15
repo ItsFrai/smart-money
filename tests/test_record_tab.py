@@ -200,7 +200,7 @@ def test_record_tab_is_hidden_while_show_record_is_off():
     """The tab is switched off in the page (button hidden, route and key ignored) but the builders stay."""
     html = open(UI, encoding="utf-8").read()
     assert re.search(r"^const SHOW_RECORD = false;", html, re.M)
-    btn = re.search(r'<button[^>]*data-tab="record"[^>]*>', html).group(0)
+    btn = re.search(r'<button[^>]*data-nav="record"[^>]*>', html).group(0)
     assert " hidden" in btn
     assert "if (tab === 'record' && !SHOW_RECORD) tab = 'pulse';" in html
     assert "normH === '#record' && SHOW_RECORD" in html

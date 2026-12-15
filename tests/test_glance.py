@@ -17,6 +17,14 @@ def _js() -> str:
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
     e0 = html.index("function isErSoon(e) {")
     parts.append(html[e0 : html.index("\n}\n", e0) + 3])
+    for pat in (r"^const ZONE_KEYS = .*$", r"^const ZONE_SLUG = .*$"):
+        parts.append(re.search(pat, html, re.M).group(0))
+    z0 = html.index("const ZONE_LABEL = {")
+    parts.append(html[z0 : html.index("const zoneShort", z0)])
+    parts.append(html[html.index("const fmtPct = ") :].split("\n", 1)[0])
+    parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("function fmtVolShort")])
+    l0 = html.index("function ladderHtml(")
+    parts.append(html[l0 : html.index("function saleRowHtml", l0)])
     g0 = html.index("function glanceIsFund(d) {")
     parts.append(html[g0 : html.index("function renderGlance(d) {", g0)])
     parts.append(
@@ -47,8 +55,11 @@ def test_losses_and_dilution_give_two_warnings_even_with_a_strong_grade():
     out = _run(d)
     assert out["warnings"] == ["Shares up 15% a year (your slice shrinks)", "Lost money 2 of the last 4 years"]
     assert "Strong" not in out["html"]
-    assert "41% below its 4-year usual" in out["html"]
-    assert "Quality score 82/99" in out["html"]
+    assert "Priced 41% below its own usual over the last 4 years." in out["html"]
+    assert "41% cheaper" in out["html"]
+    assert "Quality score" not in out["html"]  # scores live in Advanced, never on the main cards
+    assert out["html"].count("<li>") == 2 and "is-warn" in out["html"]
+    assert out["html"].count('class="lc lz-') == 6 and out["html"].count(" on\"") == 1 and "Discount" in out["html"]
 
 
 def test_clean_stock_says_no_warning_signs_found():
@@ -58,8 +69,9 @@ def test_clean_stock_says_no_warning_signs_found():
     out = _run(d)
     assert out["warnings"] == []
     assert "No warning signs found" in out["html"]
-    assert "Profitable 4 of the last 4 years" in out["html"]
-    assert "balance sheet: Net Cash" in out["html"]
+    assert "is-warn" not in out["html"]  # only a card with warnings is tinted
+    assert "4 of the last 4 years" in out["html"]
+    assert "More cash than debt" in out["html"]
 
 
 def test_each_warning_source_fires():
