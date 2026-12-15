@@ -99,3 +99,80 @@ def test_etf_shows_no_business_score():
     assert out["warnings"] == []
     assert "Index fund: no business score" in out["html"]
     assert "No warning signs" not in out["html"]
+
+
+# ---- peer averages are gone from the stock page ----
+def _price_val_js(d):
+    html = open(UI, encoding="utf-8").read()
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
+    p0 = html.index("function priceCardHtml(")
+    parts.append(html[p0 : html.index("\n}\n", p0) + 3])
+    v0 = html.index("function valTableHtml(")
+    parts.append(html[v0 : html.index("\n}\n", v0) + 3])
+    parts.append(
+        'const d = JSON.parse(require("fs").readFileSync(0, "utf8"));'
+        "console.log(JSON.stringify({ price: priceCardHtml(d, true), val: valTableHtml(d.meta, d.meta.val_bands) }));"
+    )
+    r = subprocess.run(["node", "-e", "\n".join(parts)], input=json.dumps(d), capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_no_peer_text_in_price_card_or_valuation_table():
+    bands = [
+        {"name": "Annual P/E", "basis": "4Y history", "unit": "x", "val": 30, "low": 20, "high": 40, "med": 28, "peer": 25, "cheap": False},
+        {"name": "Forward P/E", "basis": "vs 12 peers", "unit": "x", "val": 22, "peer": 24},
+        {"name": "PEG ratio", "basis": "vs 12 peers", "unit": "x", "val": 1.5, "peer": 1.7},
+        {"name": "Price/Book", "basis": "vs 12 peers", "unit": "x", "val": 5, "peer": 6},
+        {"name": "EV/EBITDA", "basis": "vs 12 peers", "unit": "x", "val": 15, "peer": 16},
+        {"name": "Price/Sales", "basis": "4Y history", "unit": "x", "val": 6, "low": 4, "high": 9, "med": 6.5},
+    ]
+    d = {"ticker": "X", "meta": {"vs_peers_pe": -20, "vs_self_val": -10, "trail_pe": 31, "val_bands": bands}, "current": {}}
+    out = _price_val_js(d)
+    blob = (out["price"] + out["val"]).lower()
+    assert "similar companies" not in blob and "peer" not in blob
+    for gone in ("PEG", "Price/Book", "EV/EBITDA"):
+        assert gone not in out["val"]
+    assert "Trailing P/E" in out["val"] and "Forward P/E" in out["val"] and "Price/Sales" in out["val"]
+    assert out["val"].count("<th scope=\"col\">") == 3
+    assert "Versus its own 4-year usual" in out["price"]
+
+
+# ---- fresh share-count numbers ----
+def test_warning_uses_the_12_month_number_when_present_and_falls_back():
+    base = {"ticker": "X", "zone": "3X DCA", "scores": {"fundamental": 70}}
+    fresh = _run({**base, "meta": {"sector": "Industrials", "dilution_warning": True, "share_cagr_3y": 7.0, "sh_yoy": 25.4}})
+    assert fresh["warnings"] == ["Shares up 25% in the last 12 months (your slice shrinks)"]
+    old = _run({**base, "meta": {"sector": "Industrials", "dilution_warning": True, "share_cagr_3y": 7.0, "sh_yoy": 1.0}})
+    assert old["warnings"] == ["Shares up 7% a year (your slice shrinks)"]
+    none = _run({**base, "meta": {"sector": "Industrials", "share_cagr_3y": 1.0, "sh_yoy": 1.0}})
+    assert none["warnings"] == []
+
+
+def _biz_html(meta):
+    html = open(UI, encoding="utf-8").read()
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
+    parts.append(html[html.index("const fmtPct = ") :].split("\n", 1)[0])
+    parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("function fmtVolShort")])
+    for name in ("shareCountInfo", "glanceFin", "finBarShares", "finMetricHtml", "bizCardHtml"):
+        i = html.index(f"function {name}(")
+        parts.append(html[i : html.index("\n}\n", i) + 3])
+    parts.append(re.search(r"^const BS_PLAIN = .*$", html, re.M).group(0))
+    parts.append('const d = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify(bizCardHtml(d)));')
+    r = subprocess.run(["node", "-e", "\n".join(parts)], input=json.dumps({"meta": meta}), capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_business_card_shows_a_share_count_row_with_all_four_numbers_in_the_tooltip():
+    meta = {"financials_4y": _fin([5, 6, 7, 8]), "share_cagr_3y": 7.4, "sh_qoq": 6.4, "sh_yoy": 25.4, "sh_fytd": 15.4,
+            "sh_fytd_q": 3, "sh_last_fy": 16.8, "sh_last_fy_label": "FY2025", "sh_asof": "2026-09-30"}
+    html = _biz_html(meta)
+    assert "Share count" in html and "+25% in 12 months" in html
+    for bit in ("Last quarter +6.4%", "Last 12 months +25%", "This fiscal year so far (3 quarters) +15%", "(FY2025) +17%", "Past 3 years +7.4% a year", "2026-09-30"):
+        assert bit in html, bit
+
+
+def test_business_card_falls_back_to_the_three_year_rate_without_fresh_data():
+    html = _biz_html({"financials_4y": _fin([5, 6, 7, 8]), "share_cagr_3y": -2.0})
+    assert "−2.0% a year (3 years)" in html

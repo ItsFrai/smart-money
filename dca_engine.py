@@ -1818,17 +1818,21 @@ def extract_financials_4y(
     return rows[-4:]
 
 
-def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True) -> bool:
-    """Return True when annual share count growth > +3.0%/yr."""
-    if share_cagr_val is None:
-        return False
-    try:
-        v = float(share_cagr_val)
-    except Exception:
-        return False
-    if not math.isfinite(v):
-        return False
-    return bool(v > (3.0 if is_pct else 0.03))
+def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True, sh_yoy: float | None = None) -> bool:
+    """True when the 3-year share growth is above +3.0%/yr OR the last 12 months (`sh_yoy`) is above +3.0%.
+
+    Both numbers must be in the same unit (`is_pct`: percent, else fractions)."""
+    limit = 3.0 if is_pct else 0.03
+    for raw in (share_cagr_val, sh_yoy):
+        if raw is None:
+            continue
+        try:
+            v = float(raw)
+        except Exception:
+            continue
+        if math.isfinite(v) and v > limit:
+            return True
+    return False
 
 
 def daily_rsi_matrix(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
@@ -2502,6 +2506,63 @@ def build_dca_chart_payload(
     daily_dates_str = daily_idx.strftime("%Y-%m-%d").tolist()
     prev_me_ns_arr = (daily_idx.to_period("M") - 1).asfreq("D", "end").to_timestamp().values.astype("datetime64[ns]")
 
+    def _hist_bar_scores(offset: int, pos: int):
+        """History-version scores for one daily bar (same path for every past bar and the last one)."""
+        dt_ns = d_ns[pos]
+        dow = int(d_dow[pos])
+        days_to_fri = (4 - dow) % 7
+        prev_fri_ns = dt_ns + np.timedelta64(days_to_fri - 7, "D")
+        hist_w_end = int(np.searchsorted(w_ns, prev_fri_ns, side="right"))
+        wk_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_fri_ns, side="right"))
+        cur_w_h = float(np.nanmax(d_h_arr[wk_start_pos : pos + 1]))
+        cur_w_c = float(d_c_arr[pos])
+        wz_i, wd_i, wr_i, wt_i = _eval_zone_bar_incremental(
+            w_c_arr, w_h_arr, w_rets, wg_arr, wl_arr, wcnt_arr,
+            hist_w_end, cur_w_c, cur_w_h, is_m=False,
+        )
+
+        # Monthly bar strictly up to dt_d
+        prev_me_ns = prev_me_ns_arr[offset]
+        hist_m_end = int(np.searchsorted(m_ns, prev_me_ns, side="right")) if len(m_ns) else 0
+        mo_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_me_ns, side="right"))
+        cur_m_h = float(np.nanmax(d_h_arr[mo_start_pos : pos + 1]))
+        mz_i, _, _, mt_i = _eval_zone_bar_incremental(
+            m_c_arr, m_h_arr, m_rets, mg_arr, ml_arr, mcnt_arr,
+            hist_m_end, cur_w_c, cur_m_h, is_m=True,
+        )
+
+        wh_s, wl_s, wc_s, wv_s, wp_s, spy_s, sec_s = build_causal_weekly_sequence(
+            d_ns=d_ns, d_dow=d_dow, d_open=d_o_arr, d_high=d_h_arr, d_low=d_l_arr, d_close=d_c_arr, d_vol=d_v_arr,
+            w_ns=w_ns, w_open=w_o_arr, w_high=w_h_arr, w_low=w_l_arr, w_close=w_c_arr, w_vol=w_v_arr,
+            target_pos=pos, win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals,
+            spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals, tail_len=WEEKLY_EXH_TAIL,
+        )
+        exh_i = compute_continuous_exhaustion_from_arrays(
+            w_high=wh_s, w_low=wl_s, w_close=wc_s, w_vol=wv_s, w_prev_close=wp_s,
+            spy_w_close=spy_s, sec_w_close=sec_s, weekly_zone=wz_i, dd_1y=wd_i,
+            is_crypto_or_etf=is_crypto_or_etf,
+        )
+        if is_crypto_or_etf:
+            f_mode = "tech_only"
+            f_val = None
+            tr_val = False
+        else:
+            f_mode = "pit"
+            f_val = float(pit_f_day[offset]) if np.isfinite(pit_f_day[offset]) else None
+            tr_val = bool(pit_tr_day[offset])
+
+        sc_i = compute_technical_and_conviction(
+            cur_zone=wz_i, aligned=(wz_i == mz_i), w_rsi=wr_i, exhaustion=exh_i,
+            fund_score=f_val, is_trap=tr_val, is_crypto_or_etf=is_crypto_or_etf,
+            w_tension=wt_i, m_tension=mt_i,
+        )
+        loc_i = int(sc_i["location"])
+        exh_s = int(sc_i["exhaustion"])
+        tech_i = int(sc_i["technical"])
+        fund_i = int(sc_i["fundamental"]) if sc_i["fundamental"] is not None else None
+        conv_i = int(sc_i["conviction"]) if sc_i["conviction"] is not None else None
+        return loc_i, exh_s, tech_i, fund_i, conv_i, f_mode
+
     for offset in range(n_daily):
         pos = start_pos + offset
         d_str = daily_dates_str[offset]
@@ -2514,61 +2575,11 @@ def build_dca_chart_payload(
             tech_i = int(scores["technical"])
             fund_i = int(scores["fundamental"]) if scores["fundamental"] is not None else None
             conv_i = int(scores["conviction"]) if scores["conviction"] is not None else None
+            if not is_crypto_or_etf:
+                # History-version Quality/Conviction for today, so score averages compare like with like.
+                _, _, _, fund_hist_i, conv_hist_i, _ = _hist_bar_scores(offset, pos)
         else:
-            dt_ns = d_ns[pos]
-            dow = int(d_dow[pos])
-            days_to_fri = (4 - dow) % 7
-            prev_fri_ns = dt_ns + np.timedelta64(days_to_fri - 7, "D")
-            hist_w_end = int(np.searchsorted(w_ns, prev_fri_ns, side="right"))
-            wk_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_fri_ns, side="right"))
-            cur_w_h = float(np.nanmax(d_h_arr[wk_start_pos : pos + 1]))
-            cur_w_c = float(d_c_arr[pos])
-            wz_i, wd_i, wr_i, wt_i = _eval_zone_bar_incremental(
-                w_c_arr, w_h_arr, w_rets, wg_arr, wl_arr, wcnt_arr,
-                hist_w_end, cur_w_c, cur_w_h, is_m=False,
-            )
-
-            # Monthly bar strictly up to dt_d
-            prev_me_ns = prev_me_ns_arr[offset]
-            hist_m_end = int(np.searchsorted(m_ns, prev_me_ns, side="right")) if len(m_ns) else 0
-            mo_start_pos = int(np.searchsorted(d_ns[: pos + 1], prev_me_ns, side="right"))
-            cur_m_h = float(np.nanmax(d_h_arr[mo_start_pos : pos + 1]))
-            mz_i, _, _, mt_i = _eval_zone_bar_incremental(
-                m_c_arr, m_h_arr, m_rets, mg_arr, ml_arr, mcnt_arr,
-                hist_m_end, cur_w_c, cur_m_h, is_m=True,
-            )
-
-            wh_s, wl_s, wc_s, wv_s, wp_s, spy_s, sec_s = build_causal_weekly_sequence(
-                d_ns=d_ns, d_dow=d_dow, d_open=d_o_arr, d_high=d_h_arr, d_low=d_l_arr, d_close=d_c_arr, d_vol=d_v_arr,
-                w_ns=w_ns, w_open=w_o_arr, w_high=w_h_arr, w_low=w_l_arr, w_close=w_c_arr, w_vol=w_v_arr,
-                target_pos=pos, win=win, spy_w_vals=spy_w_vals, sec_w_vals=sec_w_vals,
-                spy_d_vals=spy_d_vals, sec_d_vals=sec_d_vals, tail_len=WEEKLY_EXH_TAIL,
-            )
-            exh_i = compute_continuous_exhaustion_from_arrays(
-                w_high=wh_s, w_low=wl_s, w_close=wc_s, w_vol=wv_s, w_prev_close=wp_s,
-                spy_w_close=spy_s, sec_w_close=sec_s, weekly_zone=wz_i, dd_1y=wd_i,
-                is_crypto_or_etf=is_crypto_or_etf,
-            )
-            if is_crypto_or_etf:
-                f_mode = "tech_only"
-                f_val = None
-                tr_val = False
-            else:
-                f_mode = "pit"
-                f_val = float(pit_f_day[offset]) if np.isfinite(pit_f_day[offset]) else None
-                tr_val = bool(pit_tr_day[offset])
-
-            sc_i = compute_technical_and_conviction(
-                cur_zone=wz_i, aligned=(wz_i == mz_i), w_rsi=wr_i, exhaustion=exh_i,
-                fund_score=f_val, is_trap=tr_val, is_crypto_or_etf=is_crypto_or_etf,
-                w_tension=wt_i, m_tension=mt_i,
-            )
-            loc_i = int(sc_i["location"])
-            exh_s = int(sc_i["exhaustion"])
-            tech_i = int(sc_i["technical"])
-            fund_i = int(sc_i["fundamental"]) if sc_i["fundamental"] is not None else None
-            conv_i = int(sc_i["conviction"]) if sc_i["conviction"] is not None else None
-
+            loc_i, exh_s, tech_i, fund_i, conv_i, f_mode = _hist_bar_scores(offset, pos)
         d_tech = (tech_i - prev_tech) if prev_tech is not None else 0
         if conv_i is not None:
             d_conv = (conv_i - prev_conv) if prev_conv is not None else 0
@@ -2577,7 +2588,7 @@ def build_dca_chart_payload(
         prev_tech = tech_i
         prev_conv = conv_i
 
-        daily_score_series.append({
+        point = {
             "d": d_str,
             "c": c_val,
             "loc": loc_i,
@@ -2588,7 +2599,11 @@ def build_dca_chart_payload(
             "d_conv": d_conv,
             "d_tech": d_tech,
             "fund_mode": f_mode,
-        })
+        }
+        if pos == last_pos and not is_crypto_or_etf:
+            point["fund_hist"] = fund_hist_i
+            point["conv_hist"] = conv_hist_i
+        daily_score_series.append(point)
 
     # 3. Daily RSI (14) + Causal Bullish Divergence + 5d New Triggers + Balance Sheet & Dilution
     daily_rsi, rsi_bull_div = compute_daily_rsi_and_bull_div(d_c_arr, d_l_arr)
@@ -2618,7 +2633,7 @@ def build_dca_chart_payload(
             val_row=v_row, fund_row=f_row, is_fin=(sec_name == "Financials"), is_crypto_or_etf=is_crypto_or_etf,
         )
     if "dilution_warning" not in meta:
-        meta["dilution_warning"] = compute_dilution_warning(meta.get("share_cagr_3y"), is_pct=True)
+        meta["dilution_warning"] = compute_dilution_warning(meta.get("share_cagr_3y"), is_pct=True, sh_yoy=meta.get("sh_yoy"))
     if not is_crypto_or_etf:
         meta["financials_4y"] = extract_financials_4y(ticker, fund_df=fund_df, val_df=val_df)
     else:
@@ -3302,7 +3317,7 @@ def build_universe_directory(
 
         qual_setup = (bool(scr["qualified_setup"]) if "qualified_setup" in scr else True) if scr else False
         setup_note = str(scr.get("setup_note") or "") if scr else ("Crypto" if is_crypto else "Not in screener")
-        dil_warn = bool(scr.get("dilution_warning")) if (scr and "dilution_warning" in scr) else compute_dilution_warning(scr.get("share_cagr_3y") if scr else None, is_pct=True)
+        dil_warn = bool(scr.get("dilution_warning")) if (scr and "dilution_warning" in scr) else compute_dilution_warning(scr.get("share_cagr_3y") if scr else None, is_pct=True, sh_yoy=scr.get("sh_yoy") if scr else None)
         entries.append({
             "ticker": t, "short_name": short_name, "sector": sec_g, "industry": ind,
             "price": round(px, 2),

@@ -748,6 +748,11 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         roic_med = float(hm["roic_4y_med"]) if ("roic_4y_med" in hm and pd.notna(hm["roic_4y_med"])) else np.nan
         roic_tr = float(hm["roic_trend"]) if ("roic_trend" in hm and pd.notna(hm["roic_trend"])) else np.nan
         share_cagr = float(hm["share_cagr_3y"]) if ("share_cagr_3y" in hm and pd.notna(hm["share_cagr_3y"])) else np.nan
+        def _hmf(col):
+            return float(hm[col]) if (col in hm and pd.notna(hm[col])) else np.nan
+        sh_new = {c: _hmf(c) for c in ("sh_qoq", "sh_yoy", "sh_fytd", "sh_fytd_q", "sh_last_fy")}
+        sh_last_fy_label = str(hm["sh_last_fy_label"]) if ("sh_last_fy_label" in hm and pd.notna(hm["sh_last_fy_label"])) else None
+        sh_asof = str(hm["sh_asof"]) if ("sh_asof" in hm and pd.notna(hm["sh_asof"])) else None
         rev_up = float(hm["eps_rev_up_30d"]) if ("eps_rev_up_30d" in hm and pd.notna(hm["eps_rev_up_30d"])) else np.nan
         rev_dn = float(hm["eps_rev_down_30d"]) if ("eps_rev_down_30d" in hm and pd.notna(hm["eps_rev_down_30d"])) else np.nan
         beat_4q = float(hm["eps_beat_4q"]) if ("eps_beat_4q" in hm and pd.notna(hm["eps_beat_4q"])) else np.nan
@@ -774,7 +779,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 if pd.notna(lf_fcf) and pd.notna(lf_ni) and float(lf_ni) > 0:
                     fcf_to_ni = float(np.clip(float(lf_fcf) / float(lf_ni), -0.5, 2.0))
         balance_sheet = compute_balance_sheet_health(val_row=v, fund_row=lf_row, is_fin=is_fin, is_crypto_or_etf=False)
-        dilution_warning = compute_dilution_warning(share_cagr, is_pct=False)
+        dilution_warning = compute_dilution_warning(share_cagr, is_pct=False, sh_yoy=sh_new["sh_yoy"])
 
         # Guard A: Surgical Cyclical / Extended Peak Traps (Extended price + EXPANDED multiple, or extreme spike)
         cyc_reasons = []
@@ -1021,6 +1026,13 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             "op_mgn_trend": _r(op_mgn_tr, 100),
             "gross_mgn_trend": _r(gross_mgn_tr, 100),
             "share_cagr_3y": _r(share_cagr, 100),
+            "sh_qoq": _r(sh_new["sh_qoq"], 100),
+            "sh_yoy": _r(sh_new["sh_yoy"], 100),
+            "sh_fytd": _r(sh_new["sh_fytd"], 100),
+            "sh_fytd_q": int(sh_new["sh_fytd_q"]) if np.isfinite(sh_new["sh_fytd_q"]) else None,
+            "sh_last_fy": _r(sh_new["sh_last_fy"], 100),
+            "sh_last_fy_label": sh_last_fy_label,
+            "sh_asof": sh_asof,
             "eps_rev_up_30d": int(round(rev_up)) if np.isfinite(rev_up) else None,
             "eps_rev_down_30d": int(round(rev_dn)) if np.isfinite(rev_dn) else None,
             "eps_beat_4q": int(round(beat_4q)) if np.isfinite(beat_4q) else None,

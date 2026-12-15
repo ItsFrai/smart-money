@@ -1485,6 +1485,27 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sp-val { font-size: 18px; }
 }
+
+/* Score averages table under the Scores and price chart */
+.score-avg-wrap:empty { display: none; }
+.score-avg-wrap { margin-top: 14px; }
+.score-avg { width: 100%; border-collapse: collapse; font-size: var(--fs-16); }
+.score-avg th, .score-avg td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--rule-soft); font-weight: 400; }
+.score-avg thead th { font-size: var(--fs-13); color: var(--ink-2); font-weight: 600; }
+.score-avg th:first-child, .score-avg td:first-child { text-align: left; padding-left: 0; font-weight: 600; color: var(--ink); }
+.score-avg tr:last-child td, .score-avg tr:last-child th { border-bottom: none; }
+.score-avg .arr { color: var(--ink-2); margin-left: 4px; }
+.score-avg .sm { display: none; }
+.score-avg .none { color: var(--ink-2); }
+.score-avg-wrap { overflow-x: auto; }
+@media (max-width: 520px) {
+  .score-avg { font-size: var(--fs-13); }
+  .score-avg th, .score-avg td { padding: 8px 3px; white-space: nowrap; }
+  .score-avg .lg { display: none; }
+  .score-avg .sm { display: inline; }
+  .score-avg .arr { margin-left: 2px; }
+}
+.score-avg-cap { margin-top: 6px; font-size: var(--fs-13); color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -1692,6 +1713,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <div class="plot-readout" id="scoreReadout">—</div>
             <div id="scoreSvgWrap"></div>
           </div>
+          <div id="scoreAvg" class="score-avg-wrap"></div>
           <div class="score-disc">History scores only approximate today's live score.</div>
         </section>
 
@@ -1810,6 +1832,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <article class="how-card" id="how-checks">
             <h3>Timing and the checks</h3>
             <p>Timing scores the pullback. Conviction blends Timing with Quality, so a weak side pulls it down.</p>
+            <p>The averages table under the chart uses the chart line, so today's score above the chart can differ a little.</p>
             <dl>
               <div><dt>Selling status</dt><dd>Still falling, Stabilizing or Exhausted: is heavy selling drying up?</dd></div>
               <div><dt>Weak-business flag</dt><dd>Caps Conviction low, whatever the chart says.</dd></div>
@@ -2958,7 +2981,7 @@ function rowWarnChips(s, max = 2) {
   const out = [];
   if (s.value_trap) out.push({ t: 'Weak-business flag', tip: s.val_reason || '' });
   if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: s.cyc_reason || '' });
-  if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3)) out.push({ t: 'Shares diluting', tip: isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast' });
+  if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
   if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
   if (isNum(s.eps_rev_down_30d) && isNum(s.eps_rev_up_30d) && Number(s.eps_rev_down_30d) > Number(s.eps_rev_up_30d)) out.push({ t: 'Estimates cut', tip: `${s.eps_rev_down_30d} analyst cuts vs ${s.eps_rev_up_30d} raises in 30 days` });
   if (isErSoon(s.earnings)) out.push({ t: 'Earnings soon', tip: `Earnings ${s.earnings.date}` });
@@ -3605,6 +3628,7 @@ function renderChartLoadError(tk, err) {
   document.getElementById('candleReadout').innerHTML = `<div class="chart-err"><span class="c-bad">${escHtml(msg)}</span>${canRetry ? '<button type="button" class="btn-quiet" id="btnChartRetry" style="height:28px; padding:0 12px; font-size:13px;">Retry</button>' : ''}</div>`;
   document.getElementById('candleSvgWrap').innerHTML = '';
   document.getElementById('scoreSvgWrap').innerHTML = '';
+  const sa = document.getElementById('scoreAvg'); if (sa) sa.innerHTML = '';
   document.getElementById('scoreReadout').textContent = '—';
   const fv = document.getElementById('fvPanel');
   if (fv) fv.innerHTML = '';
@@ -3926,7 +3950,62 @@ function fmtScorePrice(v) {
   const n = Number(v);
   return n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n.toFixed(2);
 }
+// Score averages (past week / month / 6 months / year) from the DAILY series, history version only.
+// The last bar uses conv_hist / fund_hist so today's number is the same kind as the averages it is compared to.
+const SCORE_AVG_WINDOWS = [['w5', 5], ['w21', 21], ['w126', 126], ['w252', 252]];
+function scoreAverages(series) {
+  const rows = Array.isArray(series) ? series : [];
+  const n = rows.length;
+  if (n < 2) return {};
+  const last = rows[n - 1];
+  const isEtf = last.fund_mode === 'tech_only';
+  const pick = (r, key, isLast) => {
+    if (key === 'conv') return isLast && isNum(r.conv_hist) ? r.conv_hist : r.conv;
+    if (key === 'fund') return isLast && isNum(r.fund_hist) ? r.fund_hist : r.fund;
+    return r[key];
+  };
+  const out = {};
+  for (const key of ['conv', 'fund', 'tech', 'exh']) {
+    if (isEtf && (key === 'conv' || key === 'fund')) continue;
+    const vals = rows.map((r, i) => { const v = pick(r, key, i === n - 1); return isNum(v) ? Number(v) : null; });
+    const now = vals[n - 1];
+    if (now === null) continue;
+    const o = { now };
+    let any = false;
+    for (const [name, len] of SCORE_AVG_WINDOWS) {
+      const w = vals.slice(-len);
+      const ok = w.filter(v => v !== null);
+      // A window needs 80% of its bars (and the series must be at least that long) or it shows a dash.
+      o[name] = (n >= len && ok.length >= 0.8 * len) ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : null;
+      if (o[name] !== null) any = true;
+    }
+    if (any) out[key] = o;
+  }
+  return out;
+}
+function scoreAvgHtml(avgs) {
+  const defs = [['conv', 'Conviction', 3, ''], ['fund', 'Quality', 3, ''], ['tech', 'Timing', 3, ''], ['exh', 'Selling', 1, '/36']];
+  const wins = [['w5', 'Past week', 'past week', 'Week'], ['w21', 'Past month', 'past month', 'Month'], ['w126', '6 months', '6-month', '6 mo'], ['w252', '1 year', '1-year', '1 yr']];
+  const body = defs.filter(([k]) => avgs && avgs[k]).map(([k, lbl, gap, suf]) => {
+    const a = avgs[k];
+    const cells = wins.map(([w, , nm]) => {
+      const v = a[w];
+      if (v === null || v === undefined) return '<td class="none">—</td>';
+      const diff = a.now - v;
+      let arr = '', ttl = `Today ${a.now}${suf}, about the same as its ${nm} average`;
+      if (diff >= gap) { arr = '<span class="arr">▲</span>'; ttl = `Today ${a.now}${suf}, above its ${nm} average`; }
+      else if (diff <= -gap) { arr = '<span class="arr">▼</span>'; ttl = `Today ${a.now}${suf}, below its ${nm} average`; }
+      return `<td title="${escHtml(ttl)}">${v}${suf}${arr}</td>`;
+    }).join('');
+    return `<tr><th scope="row">${lbl}</th>${cells}</tr>`;
+  }).join('');
+  if (!body) return '';
+  return `<table class="score-avg"><thead><tr><th scope="col">Score</th>${wins.map(([, h, , sh]) => `<th scope="col"><span class="lg">${h}</span><span class="sm">${sh}</span></th>`).join('')}</tr></thead><tbody>${body}</tbody></table><div class="score-avg-cap">Averages of the chart line. ▲ today is higher, ▼ lower.</div>`;
+}
+
 function renderScoreChart(d) {
+  const avgEl = document.getElementById('scoreAvg');
+  if (avgEl) avgEl.innerHTML = scoreAvgHtml(scoreAverages(d.daily_score_series));
   const wrap = document.getElementById('scoreSvgWrap');
   const rd = document.getElementById('scoreReadout');
   document.getElementById('dailyWinSeg').style.display = scoreMode === 'daily' ? 'inline-flex' : 'none';
@@ -4211,6 +4290,24 @@ function glanceIsFund(d) {
   const m = (d && d.meta) || {}, sc = (d && d.scores) || {};
   return !(sc.mode === 'technical_only' || m.sector === 'Crypto' || m.sector === 'Index ETF' || m.sector === 'Sector ETF');
 }
+// Fresh share-count (dilution) numbers, percents. Returns null when there is nothing to show.
+function shareCountInfo(m) {
+  const sg = v => { const n = Number(v); const a = Math.abs(n); return `${n < 0 ? '−' : '+'}${a >= 10 ? Math.round(a) : a.toFixed(1)}%`; };
+  const has = k => isNum(m[k]);
+  let head = null;
+  if (has('sh_yoy')) head = `${sg(m.sh_yoy)} in 12 months`;
+  else if (has('sh_qoq')) head = `${sg(m.sh_qoq)} last quarter`;
+  else if (has('share_cagr_3y')) head = `${sg(m.share_cagr_3y)} a year (3 years)`;
+  if (!head) return null;
+  const parts = [];
+  if (has('sh_qoq')) parts.push(`Last quarter ${sg(m.sh_qoq)}`);
+  if (has('sh_yoy')) parts.push(`Last 12 months ${sg(m.sh_yoy)}`);
+  if (has('sh_fytd')) parts.push(`This fiscal year so far${isNum(m.sh_fytd_q) ? ` (${m.sh_fytd_q} quarter${Number(m.sh_fytd_q) === 1 ? '' : 's'})` : ''} ${sg(m.sh_fytd)}`);
+  if (has('sh_last_fy')) parts.push(`Last full fiscal year${m.sh_last_fy_label ? ` (${m.sh_last_fy_label})` : ''} ${sg(m.sh_last_fy)}`);
+  if (has('share_cagr_3y')) parts.push(`Past 3 years ${sg(m.share_cagr_3y)} a year`);
+  const title = parts.join('. ') + (m.sh_asof ? `. Latest quarter ended ${m.sh_asof}.` : '.');
+  return { head, title, yoy: has('sh_yoy') ? Number(m.sh_yoy) : null };
+}
 function glanceFin(m) {
   const rows = Array.isArray(m.financials_4y) ? m.financials_4y.filter(r => r && isNum(r.ni)) : [];
   const n = rows.length;
@@ -4226,7 +4323,10 @@ function glanceWarnings(d) {
   if (m.cyclical_trap) out.push('Cyclical peak: ' + (m.cyc_reason || 'earnings may be at a high point'));
   if (!m.value_trap && !m.cyclical_trap && d.trap_warn) out.push(String(d.trap_warn));
   const cagr = isNum(m.share_cagr_3y) ? Number(m.share_cagr_3y) : null;
-  if (m.dilution_warning || (cagr !== null && cagr > 3)) {
+  const yoy = isNum(m.sh_yoy) ? Number(m.sh_yoy) : null;
+  if (yoy !== null && yoy > 3) {
+    out.push(`Shares up ${Math.round(yoy)}% in the last 12 months (your slice shrinks)`);
+  } else if (m.dilution_warning || (cagr !== null && cagr > 3)) {
     out.push(cagr !== null && cagr > 0 ? `Shares up ${Math.round(cagr)}% a year (your slice shrinks)` : 'Share count is growing fast (your slice shrinks)');
   }
   const f = glanceFin(m);
@@ -4290,9 +4390,11 @@ function bizCardHtml(d) {
   if (f.n) kv.push(['Profitable', `${f.profitable} of the last ${f.n} years`]);
   const bs = m.balance_sheet && m.balance_sheet.status && m.balance_sheet.status !== 'N/A' ? m.balance_sheet.status : '';
   if (bs) kv.push(['Balance sheet', BS_PLAIN[bs] || bs]);
+  const shc = shareCountInfo(m);
+  if (shc) kv.push(['Share count', shc.head, shc.title]);
   const charts = finMetricHtml(rows, 'rev', 'Revenue') + finMetricHtml(rows, 'ni', 'Profit') + finMetricHtml(rows, 'fcf', 'Free cash flow');
   return `<article class="card info-card biz-card"><div class="biz-head"><h2>How the business has done</h2><span class="card-meta">Fiscal years, USD</span></div>
-    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
+    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v, t]) => `<div${t ? ` title="${escHtml(t)}"` : ''}><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
 }
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};
@@ -4306,7 +4408,6 @@ function priceCardHtml(d, fund) {
   const items = [];
   const own = cmp(m.vs_self_val, 'cheaper', 'pricier', 'About its usual');
   items.push(['Versus its own 4-year usual', own ? own[0] : 'No history', own ? own[1] : '']);
-  if (fund) { const pe = cmp(m.vs_peers_pe, 'cheaper', 'pricier', 'In line'); if (pe) items.push(['Versus similar companies (P/E)', pe[0], pe[1]]); }
   const off = m.off_52wh ?? m.dd52 ?? c.dd_1y;
   if (isNum(off)) items.push(['From its 1-year high', `${Number(off) <= 0 ? '−' : '+'}${Math.abs(Math.round(Number(off)))}%`, '']);
   return `<article class="card info-card"><h2>The price</h2><dl class="price-kv">${items.map(([k, v, cl]) => `<div><dt>${escHtml(k)}</dt><dd class="${cl}">${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
@@ -4326,6 +4427,20 @@ function renderGlance(d) {
 }
 
 /* ==================== 2x2 ANALYSIS GRID BELOW CHARTS ==================== */
+// Valuation table: only rows with something to compare (a 4-year usual, plus Forward P/E with Now only).
+function valTableHtml(m, bands) {
+  const vrows = (bands || []).filter(b => (b.basis || '').includes('4Y') || b.name === 'Forward P/E').map(b => {
+    const is4Y = (b.basis || '').includes('4Y');
+    const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
+    const isAnnPe = b.name === 'Annual P/E';
+    const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
+    const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
+    const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history for forecasts">—</span>';
+    return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${usual}</td></tr>`;
+  }).join('');
+  return vrows ? `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>` : '';
+}
+
 function renderAnalysisGrid(d) {
   const wrap = document.getElementById('fvPanel');
   if (!wrap) return;
@@ -4352,12 +4467,16 @@ function renderAnalysisGrid(d) {
     const rev90Cls = isNum(m.rev_trend_90d_y1) ? (m.rev_trend_90d_y1 >= 2 ? 'c-good' : (m.rev_trend_90d_y1 <= -3 ? 'c-bad' : '')) : '';
 
     const moreItems = [];
-    const hasHighDil = Boolean(m.dilution_warning || (isNum(m.share_cagr_3y) && Number(m.share_cagr_3y) > 3.0));
-    if (isNum(m.share_cagr_3y)) {
-      const v = Number(m.share_cagr_3y);
-      const sTxt = v <= -0.5 ? `Buying back ${v.toFixed(1)}%/yr` : (v >= 0.5 ? `Diluting +${v.toFixed(1)}%/yr` : `Flat ${v > 0 ? '+' : ''}${v.toFixed(1)}%/yr`);
+    const hasHighDil = Boolean(m.dilution_warning || (isNum(m.share_cagr_3y) && Number(m.share_cagr_3y) > 3.0) || (isNum(m.sh_yoy) && Number(m.sh_yoy) > 3.0));
+    if (isNum(m.sh_yoy) || isNum(m.share_cagr_3y)) {
+      // Last 12 months first when we have it; the 3-year yearly rate sits in the tooltip.
+      const useYoy = isNum(m.sh_yoy);
+      const v = Number(useYoy ? m.sh_yoy : m.share_cagr_3y);
+      const per = useYoy ? ' in 12 months' : '/yr';
+      const sTxt = v <= -0.5 ? `Buying back ${Math.abs(v).toFixed(1)}%${per}` : (v >= 0.5 ? `Diluting +${v.toFixed(1)}%${per}` : `Flat ${v > 0 ? '+' : ''}${v.toFixed(1)}%${per}`);
       const sCls = v <= -0.5 ? 'c-good' : (v > 3.0 ? 'c-bad' : 'sec-txt');
-      moreItems.push(`<div class="more-kv"><span class="more-k">Buybacks / Dilution</span><span class="more-v mono ${sCls}">${sTxt}${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</span></div>`);
+      const shi = shareCountInfo(m);
+      moreItems.push(`<div class="more-kv"${shi ? ` title="${escHtml(shi.title)}"` : ''}><span class="more-k">Buybacks / Dilution</span><span class="more-v mono ${sCls}">${sTxt}${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</span></div>`);
     }
     if (!m.is_fin && isNum(m.fcf_to_ni)) {
       const fcCls = m.fcf_to_ni >= 0.9 ? 'c-good' : (m.fcf_to_ni < 0.65 ? 'c-bad' : 'sec-txt');
@@ -4476,40 +4595,7 @@ function renderAnalysisGrid(d) {
         </div>
       </div>`;
   } else {
-    const peerDiff = isNum(m.vs_peers_pe) ? `<span class="${m.vs_peers_pe <= -10 ? 'c-good' : (m.vs_peers_pe > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(m.vs_peers_pe, true)} peers</span>` : '';
-    const selfDiff = isNum(m.vs_self_val) ? `<span class="${m.vs_self_val <= -15 ? 'c-good' : (m.vs_self_val > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(m.vs_self_val, true)} 4Y</span>` : '';
-    const rowsHtml = bands.map(b => {
-      const is4Y = (b.basis || '').includes('4Y');
-      const u = escHtml(b.unit || 'x');
-      const isAnnPe = b.name === 'Annual P/E';
-      const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
-      const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
-      const nowCol = b.cheap ? 'var(--z4)' : 'var(--zst)';
-      const peerVal = b.peer ?? (!is4Y ? b.med : null);
-      let peerCell = '<span class="muted">—</span>';
-      if (isNum(peerVal) && peerVal > 0 && isNum(nowVal)) {
-        const pct = Math.round(((nowVal / peerVal) - 1) * 100);
-        const pc = pct <= -10 ? 'c-good' : (pct > 15 ? 'c-bad' : 'muted');
-        peerCell = `<span class="sec-txt">${peerVal}${u}</span> <span class="${pc}" style="font-size:13px;">(${pct > 0 ? '+' : ''}${pct}%)</span>`;
-      }
-      const histCell = is4Y
-        ? `<span class="sec-txt">${b.low}–${b.high}${u}</span> <span class="${b.cheap ? 'c-good' : 'c-bad'}" style="font-size:13px;">(${b.med}${u})</span>`
-        : '<span class="muted">—</span>';
-      return `<tr><td style="color:var(--fg); font-weight:500;">${escHtml(lbl)}</td><td class="mono" style="color:${nowCol}; font-weight:700;">${nowVal}${u}</td><td class="mono">${peerCell}</td><td class="mono">${histCell}</td></tr>`;
-    }).join('');
-
-    const vrows = bands.map(b => {
-      const is4Y = (b.basis || '').includes('4Y');
-      const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
-      const isAnnPe = b.name === 'Annual P/E';
-      const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
-      const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
-      const peerVal = b.peer ?? (!is4Y ? b.med : null);
-      const peer = (isNum(peerVal) && peerVal > 0) ? `${peerVal}${u}` : '<span class="none">No data</span>';
-      const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history">—</span>';
-      return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${peer}</td><td>${usual}</td></tr>`;
-    }).join('');
-    valSectionHtml = `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Similar companies</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>`;
+    valSectionHtml = valTableHtml(m, bands);
   }
 
   wrap.classList.toggle('is-tech-only', isTechOnly);
