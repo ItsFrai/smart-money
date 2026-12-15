@@ -4245,7 +4245,7 @@ function renderScoreChart(d) {
     const rsTagEl = document.getElementById('svRsTag');
     if (rsTagEl) {
       const has = hasRsSpy && isNum(rsVal);
-      rsTagEl.textContent = has ? (isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'RS improving' : 'Beating SPY') : 'Lagging SPY') : '';
+      rsTagEl.textContent = has ? (isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'Catching up lately' : 'Beating SPY lately') : 'Lagging lately') : '';
       rsTagEl.classList.toggle('is-up', has && isRsUp);
     }
     rd.innerHTML = `<span>${displayDate(pt.d)}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;

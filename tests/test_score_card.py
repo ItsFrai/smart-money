@@ -54,5 +54,5 @@ def test_exhaustion_tile_label_and_vs_spy_tag():
     assert "</span>Exhaustion</span>" in html
     assert "</span>Selling</span>" not in html
     assert 'id="svRsTag"' in html
-    for word in ("Beating SPY", "Lagging SPY", "RS improving"):
+    for word in ("Beating SPY lately", "Lagging lately", "Catching up lately"):
         assert word in html
