@@ -38,3 +38,16 @@ def test_jump_buttons_point_at_real_ids_and_do_not_use_hash_links():
 def test_no_removed_words_on_the_page():
     for word in ("Exhaustion", "Selling slowing", "Still falling", "Meets all checks", "not advice"):
         assert word not in PAGE, word
+
+
+def test_glossary_covers_market_and_chip_terms_in_alphabetical_order():
+    g = PAGE.split('id="how-glossary"')[1].split("</section>")[0]
+    for term in ("Climate (Calm, Chop, Storm)", "Bearish, Bullish, Neutral (one index)", "Bearish, Bullish, Neutral (Trend pill)",
+                 "Highs vs washout", "Long-term trend (Clear, Warning, Bear)", "Fear and swings (0 to 100)", "VIX and its percentile",
+                 "Breadth", "Burning cash", "Low quality score", "Strong setup", "Usual price", "Vs SPY"):
+        assert f"<dt>{term}</dt>" in g, term
+    # the two rules Fraidoon asked to see spelled out
+    assert "below it and 10% or more under its 1-year high" in g
+    assert "50 plus 115 times the gap" in g
+    terms = [t.lower() for t in re.findall(r"<dt>(.*?)</dt>", g)]
+    assert terms == sorted(terms)

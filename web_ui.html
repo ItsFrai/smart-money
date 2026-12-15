@@ -1358,6 +1358,11 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .how-more summary { cursor: pointer; font-size: 15px; font-weight: 700; color: var(--link); min-height: 32px; }
 .how-more p { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
 @media (max-width: 640px) { .how-ex { padding: 20px 16px; } .how-jumps { margin-top: -16px; } }
+.how-gloss { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.how-gloss > div { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.how-gloss dt { font-weight: 700; }
+.how-gloss dd { margin: 0; color: var(--ink-2); line-height: 1.5; }
+@media (max-width: 640px) { .how-gloss > div { grid-template-columns: 1fr; } }
 .how-keys { margin: 16px 0 0; font-size: var(--fs-13); color: var(--ink-2); }
 @media (max-width: 640px) { .how-keys { display: none; } }
 /* ---- POLISH: Market page ---- */
@@ -1809,7 +1814,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <button type="button" class="how-jump" data-jump-to="how-ex-sell">Trim example</button>
         <button type="button" class="how-jump" data-jump-to="howWarnH">Warning signs</button>
         <button type="button" class="how-jump" data-jump-to="howMoreH">Scores</button>
-        <button type="button" class="how-jump" data-jump-to="how-terms">Words</button>
+        <button type="button" class="how-jump" data-jump-to="how-glossary">Glossary</button>
       </nav>
 
       <ol class="how-steps">
@@ -1938,7 +1943,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
           </article>
           <article class="how-card" id="how-terms">
             <h3>Words you'll see</h3>
-            <p>Short definitions for terms on the list and the stock page.</p>
+            <p>A few of the terms on the list and the stock page. The full A to Z is in the Glossary below.</p>
             <dl>
               <div><dt>Strong setup</dt><dd>A Deep discount stock whose price is at least 20% under its lowest close of the past six months (leaving out the latest month), with Conviction rising since that low.</dd></div>
               <div><dt>Steady, Normal swings, Volatile</dt><dd>How much the stock usually moves, compared with other stocks. Volatile ones fall further and rebound more.</dd></div>
@@ -1952,8 +1957,48 @@ tbody tr.row-item:hover td { background: var(--hover); }
             </dl>
           </article>
         </div>
-        <p class="how-keys">Keys: 1/2 tabs · Ctrl+K search · / filter · ↑ ↓ step · Esc close</p>
       </section>
+
+      <section class="how-sec" id="how-glossary" aria-labelledby="howGlossH">
+        <h2 class="how-h" id="howGlossH">Glossary</h2>
+        <p class="how-lead">Every term on the list, the stock page and the Market page, from A to Z.</p>
+        <dl class="how-gloss">
+          <div><dt>Above usual / Far above usual</dt><dd>Price zones at the expensive end. The price is above (or far above) its own usual price. If you own it, Far above usual is when to think about trimming.</dd></div>
+          <div><dt>Averages table</dt><dd>Under Scores and price: each score's average over the past week, month, 6 months and year, using the chart line. An arrow shows when today's score is clearly above or below that average.</dd></div>
+          <div><dt>Bearish, Bullish, Neutral (one index)</dt><dd>Per index (S&P 500, Nasdaq-100, small companies), from weekly closes. Bullish: above its 20-week average. Bearish: below it and 10% or more under its 1-year high. Neutral: below it but less than 10% under the high.</dd></div>
+          <div><dt>Bearish, Bullish, Neutral (Trend pill)</dt><dd>The market as a whole, from weekly data. Bullish: the S&amp;P 500 and Nasdaq-100 are both above their 20-week averages and at least 52% of stocks are above their 200-day average. Bearish: both are below, or the Nasdaq-100 is 10% or more under its 1-year high and below its average. Anything else is Neutral.</dd></div>
+          <div><dt>Breadth</dt><dd>The share of stocks above a moving average. 'Above 50-day' looks at the short term, 'above 200-day' at the long term. High breadth means a rise is broad, low means a few big stocks are carrying the index.</dd></div>
+          <div><dt>Bull Div</dt><dd>Short for bullish divergence: the price makes a lower low while momentum (RSI) makes a higher low. It hints that the fall is losing strength.</dd></div>
+          <div><dt>Burning cash</dt><dd>A warning: free cash flow was negative in the latest reported year.</dd></div>
+          <div><dt>Climate (Calm, Chop, Storm)</dt><dd>The mood of the S&amp;P 500 each day. Storm: the VIX is 26 or higher, or it is 22 or higher with the index under its 50-day average and daily swings large, or the index is 12% or more under its 1-year high. Calm: the VIX is under 17, the index is above its 50-day average and swings are small. Anything else is Chop.</dd></div>
+          <div><dt>Conviction</dt><dd>A score from 1 to 99 that blends Timing with Quality. High only when a good business is also on sale. A Weak-business flag caps it.</dd></div>
+          <div><dt>Cyclical peak</dt><dd>A warning: profits may be at the top of a boom, so the price can look cheap against profits about to shrink.</dd></div>
+          <div><dt>Deep discount, Discount, Mild discount, Fair price</dt><dd>Price zones at the cheap and middle end, measured against the company's own 4-year usual price. See The price scale.</dd></div>
+          <div><dt>Dilution (Shares diluting)</dt><dd>The company issues new shares, so each existing share is a smaller slice. The warning appears when the share count grows more than 3% a year, or more than 3% over the last 12 months.</dd></div>
+          <div><dt>Earnings soon</dt><dd>A warning: results are due within 7 days, so the price can jump either way.</dd></div>
+          <div><dt>Estimates cut</dt><dd>A warning: in the last 30 days more analysts cut their forecasts than raised them.</dd></div>
+          <div><dt>Fear and swings (0 to 100)</dt><dd>A gauge from three readings, 0 the most fearful and 100 the most greedy: VIX volatility (40% of it), 50-day breadth (34%) and highs vs washout (26%). Under 25 is Extreme Fear, under 45 Fear, 45 to 55 Neutral, up to 75 Greed, above that Extreme Greed. A reading stuck at 0 or 100 is real: each scale is capped at its ends.</dd></div>
+          <div><dt>Free cash flow</dt><dd>Cash left after running the business and paying for equipment and buildings.</dd></div>
+          <div><dt>From 1Y high</dt><dd>How far the price is below its highest close of the past year.</dd></div>
+          <div><dt>Highs vs washout</dt><dd>One of the three Fear and swings readings, from 0 to 100. It is 50 plus 115 times the gap between the share of stocks within 8% of their 1-year high and the share down 20% or more, kept between 0 and 100. 0 means fear (many stocks are crushed), 100 means greed (many are at highs).</dd></div>
+          <div><dt>Index fund</dt><dd>A fund that holds a whole market, such as the S&amp;P 500.</dd></div>
+          <div><dt>Lead, Lag (sectors)</dt><dd>The three sectors with the best and the three with the worst return over the chosen period (1 month or since January).</dd></div>
+          <div><dt>Long-term trend (Clear, Warning, Bear)</dt><dd>Uses month-end closes against the 10-month average. Clear: no close clearly below the average, or the latest close is back at or above it. Warning: at least one month-end close more than 1% below it. Bear: two or more such closes and 10% or more under the 12-month high, until a close back above the average. The Russell 2000 is shown for information only and does not change the overall reading.</dd></div>
+          <div><dt>Lost money</dt><dd>A warning: a net loss in some of the last four years.</dd></div>
+          <div><dt>Low quality score</dt><dd>A warning: the Quality score is in the bottom fifth of all stocks. The number itself is shown only in Advanced.</dd></div>
+          <div><dt>Quality score</dt><dd>Grades the business from 1 to 99 from Growth, Value, Business health and Analyst outlook. No chart data goes in.</dd></div>
+          <div><dt>Score history</dt><dd>The chart rebuilds past scores from old filings. It only approximates today's score, because history lacks analyst estimates.</dd></div>
+          <div><dt>Steady, Normal swings, Volatile</dt><dd>How much a stock usually moves compared with other stocks, from the past year of daily changes. Volatile ones fall further and rebound more.</dd></div>
+          <div><dt>Strong setup</dt><dd>A tag on a Deep discount stock whose price is at least 20% under its lowest close of the past six months (leaving out the latest month), with Conviction at least 5 points higher than it was at that low. A reason to look closer, not a signal.</dd></div>
+          <div><dt>Timing</dt><dd>A score from 1 to 99 for the pullback: how deep it is and whether the fall is calming down.</dd></div>
+          <div><dt>Usual price</dt><dd>A company's own trend over the last four years. Zones and the 'cheaper than usual' percent are measured against it, not against other stocks.</dd></div>
+          <div><dt>Value trap</dt><dd>A stock that looks cheap because the business is getting worse.</dd></div>
+          <div><dt>VIX and its percentile</dt><dd>The VIX is the market's fear index: how much swing options traders expect in the S&amp;P 500. 'Higher than 80% of the past year' means the reading is above 80% of the last 252 trading days.</dd></div>
+          <div><dt>Vs SPY</dt><dd>How the stock is doing against the S&amp;P 500 (SPY). 'Catching up', 'Beating SPY' and 'Lagging SPY' describe its recent trend against the index.</dd></div>
+          <div><dt>Weak-business flag</dt><dd>A warning: earnings, debt or cash flow look like a value trap. It caps Conviction.</dd></div>
+        </dl>
+      </section>
+      <p class="how-keys">Keys: 1/2 tabs · Ctrl+K search · / filter · ↑ ↓ step · Esc close</p>
     </div>
   </section>
   </main>
