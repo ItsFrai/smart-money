@@ -492,9 +492,7 @@ tbody tr.row-item.active td { background: var(--raised); }
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px;
 }
 .pill-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.wl-alert { margin:8px 16px 0; padding:9px 12px; border:1px solid var(--border-strong); border-radius:8px; background:var(--bg-elev, rgba(0,212,255,.08)); display:flex; gap:10px; align-items:center; justify-content:space-between; font-size:13px; }
-.wl-alert[hidden] { display:none; }
-.filter-pill.has-alert::after { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#00D4FF; margin-left:6px; vertical-align:middle; }
+.filter-pill.has-alert::after { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--link); margin-left:6px; vertical-align:middle; }
 .filter-pill {
   height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--border);
   background: var(--card); color: var(--fg-2); font-size: 13px; font-weight: 500;
@@ -1403,8 +1401,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
     </div>
   </div>
 
-  <div class="wl-alert" id="wlAlert" role="status" hidden></div>
-
   <!-- ======================== TAB 1: MARKET PULSE ======================== -->
   <main id="main">
   <div class="load-status mono" id="loadStatus" role="status">Loading market data…</div>
@@ -1448,12 +1444,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 
   <!-- ======================== ON SALE: LIST PAGE + STOCK PAGE ======================== -->
   <section class="view active" id="view-stocks" role="tabpanel">
-    <div class="alert-bar" id="watchAlert" role="status" hidden>
-      <span class="alert-msg" id="watchAlertMsg"></span>
-      <span class="grow"></span>
-      <button type="button" class="alert-act" id="btnAlertSee">See your watchlist</button>
-      <button type="button" class="alert-x" id="btnAlertX" aria-label="Dismiss">×</button>
-    </div>
+    <div class="alert-bar" id="wlAlert" role="status" hidden></div>
     <div id="macroBearBanner" class="macro-bear-banner" role="status">
       <div class="macro-bear-msg" id="macroBearMsg"></div>
       <button type="button" class="macro-bear-close" id="btnDismissBear" title="Dismiss banner" aria-label="Dismiss">×</button>
@@ -2134,9 +2125,10 @@ function checkWatchlistAlerts() {
   try { localStorage.setItem(WL_ZONES_KEY, JSON.stringify(cur)); } catch (_) {}
   const pill = document.querySelector('#filterPills [data-f="WL"]');
   if (pill) pill.classList.toggle('has-alert', moved.length > 0);
+  const nd = document.getElementById('navDot'); if (nd) nd.hidden = !moved.length;
   if (!moved.length) { box.hidden = true; return; }
   const txt = moved.map(m => `<strong>${escHtml(m.ticker)}</strong> moved into ${escHtml(zoneLabel(m.zone))}`).join(', ');
-  box.innerHTML = `<span>Since your last visit: ${txt}.</span><button type="button" class="btn-quiet" id="btnWlAlertOk" style="height:26px; padding:0 10px; font-size:12px;">Dismiss</button>`;
+  box.innerHTML = `<span class="alert-msg">Since your last visit: ${txt}.</span><span class="grow"></span><button type="button" class="alert-x" id="btnWlAlertOk" aria-label="Dismiss">×</button>`;
   box.hidden = false;
   document.getElementById('btnWlAlertOk').addEventListener('click', () => { box.hidden = true; });
 }
@@ -4847,8 +4839,6 @@ async function triggerRefresh() {
 document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => goNav(b.dataset.nav)));
 document.getElementById('brandLink').addEventListener('click', e => { e.preventDefault(); goNav('sale'); });
 document.getElementById('btnBackList').addEventListener('click', e => { e.preventDefault(); goBackToList(); });
-document.getElementById('btnAlertX').addEventListener('click', () => { document.getElementById('watchAlert').hidden = true; });
-document.getElementById('btnAlertSee').addEventListener('click', () => goNav('watch'));
 /* Light / dark: the saved choice wins; the head script already applied it (or the system setting) before first paint. */
 (function themeSwitch() {
   const btn = document.getElementById('btnTheme'), root = document.documentElement;
