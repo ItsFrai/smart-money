@@ -1818,17 +1818,21 @@ def extract_financials_4y(
     return rows[-4:]
 
 
-def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True) -> bool:
-    """Return True when annual share count growth > +3.0%/yr."""
-    if share_cagr_val is None:
-        return False
-    try:
-        v = float(share_cagr_val)
-    except Exception:
-        return False
-    if not math.isfinite(v):
-        return False
-    return bool(v > (3.0 if is_pct else 0.03))
+def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True, sh_yoy: float | None = None) -> bool:
+    """True when the 3-year share growth is above +3.0%/yr OR the last 12 months (`sh_yoy`) is above +3.0%.
+
+    Both numbers must be in the same unit (`is_pct`: percent, else fractions)."""
+    limit = 3.0 if is_pct else 0.03
+    for raw in (share_cagr_val, sh_yoy):
+        if raw is None:
+            continue
+        try:
+            v = float(raw)
+        except Exception:
+            continue
+        if math.isfinite(v) and v > limit:
+            return True
+    return False
 
 
 def daily_rsi_matrix(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
@@ -2629,7 +2633,7 @@ def build_dca_chart_payload(
             val_row=v_row, fund_row=f_row, is_fin=(sec_name == "Financials"), is_crypto_or_etf=is_crypto_or_etf,
         )
     if "dilution_warning" not in meta:
-        meta["dilution_warning"] = compute_dilution_warning(meta.get("share_cagr_3y"), is_pct=True)
+        meta["dilution_warning"] = compute_dilution_warning(meta.get("share_cagr_3y"), is_pct=True, sh_yoy=meta.get("sh_yoy"))
     if not is_crypto_or_etf:
         meta["financials_4y"] = extract_financials_4y(ticker, fund_df=fund_df, val_df=val_df)
     else:
@@ -3313,7 +3317,7 @@ def build_universe_directory(
 
         qual_setup = (bool(scr["qualified_setup"]) if "qualified_setup" in scr else True) if scr else False
         setup_note = str(scr.get("setup_note") or "") if scr else ("Crypto" if is_crypto else "Not in screener")
-        dil_warn = bool(scr.get("dilution_warning")) if (scr and "dilution_warning" in scr) else compute_dilution_warning(scr.get("share_cagr_3y") if scr else None, is_pct=True)
+        dil_warn = bool(scr.get("dilution_warning")) if (scr and "dilution_warning" in scr) else compute_dilution_warning(scr.get("share_cagr_3y") if scr else None, is_pct=True, sh_yoy=scr.get("sh_yoy") if scr else None)
         entries.append({
             "ticker": t, "short_name": short_name, "sector": sec_g, "industry": ind,
             "price": round(px, 2),

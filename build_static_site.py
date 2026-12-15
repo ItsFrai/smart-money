@@ -37,7 +37,7 @@ LEAN_STOCK_KEYS = (
     "fwd_pe", "trail_pe", "vs_peers_pe", "vs_self_val", "rev_gr", "fwd_rev_g_y1",
     "fwd_eps_g_y1", "fwd_eps_growth", "rev_trend_90d_y1", "roe", "pb_ratio",
     "fcf_yield", "net_debt_ebitda", "roic", "roic_4y_med", "fcf_to_ni", "op_mgn",
-    "op_mgn_trend", "share_cagr_3y", "eps_rev_up_30d", "eps_rev_down_30d",
+    "op_mgn_trend", "share_cagr_3y", "sh_yoy", "eps_rev_up_30d", "eps_rev_down_30d",
     "eps_beat_4q", "eps_beat_n", "score", "score_cap_reason", "score_parts", "val_bands",
     "cyclical_trap", "value_trap", "capex_cycle", "cyc_reason", "val_reason", "peer_group",
     "supp_6m", "qualified_setup", "setup_note",
@@ -70,6 +70,8 @@ def _lean_stock_item(s: dict) -> dict:
                     b2.pop("cheap", None)
                 nb.append(b2)
             v = nb
+        if k == "sh_yoy" and not (isinstance(v, (int, float)) and v > 3):
+            continue  # only the warning case, to save bytes
         if v is None or v == "" or v == [] or v is False:
             continue
         out[k] = v

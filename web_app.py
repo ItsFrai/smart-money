@@ -218,7 +218,7 @@ class AppState:
                         val_row=v_row, fund_row=f_row, is_fin=bool(s.get("is_fin")), is_crypto_or_etf=False,
                     )
                 if "dilution_warning" not in s:
-                    s["dilution_warning"] = compute_dilution_warning(s.get("share_cagr_3y"), is_pct=True)
+                    s["dilution_warning"] = compute_dilution_warning(s.get("share_cagr_3y"), is_pct=True, sh_yoy=s.get("sh_yoy"))
                 s["qualified_setup"] = bool(s["qualified_setup"]) if "qualified_setup" in s else True
                 s["setup_note"] = s.get("setup_note", "Qualified")
                 s["earnings"] = self.earnings_map.get(s["ticker"])

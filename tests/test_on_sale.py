@@ -75,3 +75,13 @@ def test_vs_own_wording():
     assert "20% above" in out[1] and "c-bad" in out[1]
     assert "in line" in out[2]
     assert "—" in out[3]
+
+
+def test_row_chip_fires_on_the_12_month_share_change_alone():
+    s = row("RKLB", sh_yoy=25.4, share_cagr_3y=1)
+    out = _run("console.log(JSON.stringify(rowWarnChips(input)))", s)
+    assert [c["t"] for c in out] == ["Shares diluting"]
+    assert out[0]["tip"] == "Share count up 25% in the last 12 months"
+    # 3-year number alone still works, with the old wording
+    out = _run("console.log(JSON.stringify(rowWarnChips(input)))", row("OLD", share_cagr_3y=9))
+    assert out[0]["tip"] == "Share count up 9% a year"

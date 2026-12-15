@@ -2972,7 +2972,7 @@ function rowWarnChips(s, max = 2) {
   const out = [];
   if (s.value_trap) out.push({ t: 'Weak-business flag', tip: s.val_reason || '' });
   if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: s.cyc_reason || '' });
-  if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3)) out.push({ t: 'Shares diluting', tip: isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast' });
+  if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
   if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
   if (isNum(s.eps_rev_down_30d) && isNum(s.eps_rev_up_30d) && Number(s.eps_rev_down_30d) > Number(s.eps_rev_up_30d)) out.push({ t: 'Estimates cut', tip: `${s.eps_rev_down_30d} analyst cuts vs ${s.eps_rev_up_30d} raises in 30 days` });
   if (isErSoon(s.earnings)) out.push({ t: 'Earnings soon', tip: `Earnings ${s.earnings.date}` });
@@ -4281,6 +4281,24 @@ function glanceIsFund(d) {
   const m = (d && d.meta) || {}, sc = (d && d.scores) || {};
   return !(sc.mode === 'technical_only' || m.sector === 'Crypto' || m.sector === 'Index ETF' || m.sector === 'Sector ETF');
 }
+// Fresh share-count (dilution) numbers, percents. Returns null when there is nothing to show.
+function shareCountInfo(m) {
+  const sg = v => { const n = Number(v); const a = Math.abs(n); return `${n < 0 ? '−' : '+'}${a >= 10 ? Math.round(a) : a.toFixed(1)}%`; };
+  const has = k => isNum(m[k]);
+  let head = null;
+  if (has('sh_yoy')) head = `${sg(m.sh_yoy)} in 12 months`;
+  else if (has('sh_qoq')) head = `${sg(m.sh_qoq)} last quarter`;
+  else if (has('share_cagr_3y')) head = `${sg(m.share_cagr_3y)} a year (3 years)`;
+  if (!head) return null;
+  const parts = [];
+  if (has('sh_qoq')) parts.push(`Last quarter ${sg(m.sh_qoq)}`);
+  if (has('sh_yoy')) parts.push(`Last 12 months ${sg(m.sh_yoy)}`);
+  if (has('sh_fytd')) parts.push(`This fiscal year so far${isNum(m.sh_fytd_q) ? ` (${m.sh_fytd_q} quarter${Number(m.sh_fytd_q) === 1 ? '' : 's'})` : ''} ${sg(m.sh_fytd)}`);
+  if (has('sh_last_fy')) parts.push(`Last full fiscal year${m.sh_last_fy_label ? ` (${m.sh_last_fy_label})` : ''} ${sg(m.sh_last_fy)}`);
+  if (has('share_cagr_3y')) parts.push(`Past 3 years ${sg(m.share_cagr_3y)} a year`);
+  const title = parts.join('. ') + (m.sh_asof ? `. Latest quarter ended ${m.sh_asof}.` : '.');
+  return { head, title, yoy: has('sh_yoy') ? Number(m.sh_yoy) : null };
+}
 function glanceFin(m) {
   const rows = Array.isArray(m.financials_4y) ? m.financials_4y.filter(r => r && isNum(r.ni)) : [];
   const n = rows.length;
@@ -4296,7 +4314,10 @@ function glanceWarnings(d) {
   if (m.cyclical_trap) out.push('Cyclical peak: ' + (m.cyc_reason || 'earnings may be at a high point'));
   if (!m.value_trap && !m.cyclical_trap && d.trap_warn) out.push(String(d.trap_warn));
   const cagr = isNum(m.share_cagr_3y) ? Number(m.share_cagr_3y) : null;
-  if (m.dilution_warning || (cagr !== null && cagr > 3)) {
+  const yoy = isNum(m.sh_yoy) ? Number(m.sh_yoy) : null;
+  if (yoy !== null && yoy > 3) {
+    out.push(`Shares up ${Math.round(yoy)}% in the last 12 months (your slice shrinks)`);
+  } else if (m.dilution_warning || (cagr !== null && cagr > 3)) {
     out.push(cagr !== null && cagr > 0 ? `Shares up ${Math.round(cagr)}% a year (your slice shrinks)` : 'Share count is growing fast (your slice shrinks)');
   }
   const f = glanceFin(m);
@@ -4360,9 +4381,11 @@ function bizCardHtml(d) {
   if (f.n) kv.push(['Profitable', `${f.profitable} of the last ${f.n} years`]);
   const bs = m.balance_sheet && m.balance_sheet.status && m.balance_sheet.status !== 'N/A' ? m.balance_sheet.status : '';
   if (bs) kv.push(['Balance sheet', BS_PLAIN[bs] || bs]);
+  const shc = shareCountInfo(m);
+  if (shc) kv.push(['Share count', shc.head, shc.title]);
   const charts = finMetricHtml(rows, 'rev', 'Revenue') + finMetricHtml(rows, 'ni', 'Profit') + finMetricHtml(rows, 'fcf', 'Free cash flow');
   return `<article class="card info-card biz-card"><div class="biz-head"><h2>How the business has done</h2><span class="card-meta">Fiscal years, USD</span></div>
-    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
+    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v, t]) => `<div${t ? ` title="${escHtml(t)}"` : ''}><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
 }
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};
@@ -4435,12 +4458,16 @@ function renderAnalysisGrid(d) {
     const rev90Cls = isNum(m.rev_trend_90d_y1) ? (m.rev_trend_90d_y1 >= 2 ? 'c-good' : (m.rev_trend_90d_y1 <= -3 ? 'c-bad' : '')) : '';
 
     const moreItems = [];
-    const hasHighDil = Boolean(m.dilution_warning || (isNum(m.share_cagr_3y) && Number(m.share_cagr_3y) > 3.0));
-    if (isNum(m.share_cagr_3y)) {
-      const v = Number(m.share_cagr_3y);
-      const sTxt = v <= -0.5 ? `Buying back ${v.toFixed(1)}%/yr` : (v >= 0.5 ? `Diluting +${v.toFixed(1)}%/yr` : `Flat ${v > 0 ? '+' : ''}${v.toFixed(1)}%/yr`);
+    const hasHighDil = Boolean(m.dilution_warning || (isNum(m.share_cagr_3y) && Number(m.share_cagr_3y) > 3.0) || (isNum(m.sh_yoy) && Number(m.sh_yoy) > 3.0));
+    if (isNum(m.sh_yoy) || isNum(m.share_cagr_3y)) {
+      // Last 12 months first when we have it; the 3-year yearly rate sits in the tooltip.
+      const useYoy = isNum(m.sh_yoy);
+      const v = Number(useYoy ? m.sh_yoy : m.share_cagr_3y);
+      const per = useYoy ? ' in 12 months' : '/yr';
+      const sTxt = v <= -0.5 ? `Buying back ${Math.abs(v).toFixed(1)}%${per}` : (v >= 0.5 ? `Diluting +${v.toFixed(1)}%${per}` : `Flat ${v > 0 ? '+' : ''}${v.toFixed(1)}%${per}`);
       const sCls = v <= -0.5 ? 'c-good' : (v > 3.0 ? 'c-bad' : 'sec-txt');
-      moreItems.push(`<div class="more-kv"><span class="more-k">Buybacks / Dilution</span><span class="more-v mono ${sCls}">${sTxt}${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</span></div>`);
+      const shi = shareCountInfo(m);
+      moreItems.push(`<div class="more-kv"${shi ? ` title="${escHtml(shi.title)}"` : ''}><span class="more-k">Buybacks / Dilution</span><span class="more-v mono ${sCls}">${sTxt}${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</span></div>`);
     }
     if (!m.is_fin && isNum(m.fcf_to_ni)) {
       const fcCls = m.fcf_to_ni >= 0.9 ? 'c-good' : (m.fcf_to_ni < 0.65 ? 'c-bad' : 'sec-txt');

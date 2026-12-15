@@ -55,6 +55,61 @@ REQUIRED_COLS = (
 )
 
 
+SH_NEW_COLS = ("sh_qoq", "sh_yoy", "sh_fytd", "sh_fytd_q", "sh_last_fy", "sh_last_fy_label", "sh_asof")
+
+
+def _clean_shares(s: pd.Series | None) -> pd.Series:
+    if s is None or len(s) == 0:
+        return pd.Series(dtype=float)
+    s = pd.to_numeric(s, errors="coerce").dropna()
+    s = s[s > 0]
+    s.index = pd.to_datetime(s.index)
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
+def _share_ratio(new: float, old: float) -> float:
+    """Change as a fraction. A ratio outside 0.6-1.7 is most likely an unadjusted split, so it is dropped."""
+    if not (np.isfinite(new) and np.isfinite(old)) or old <= 0:
+        return np.nan
+    r = new / old
+    return float(r - 1.0) if 0.6 <= r <= 1.7 else np.nan
+
+
+def share_change_metrics(q_shares: pd.Series | None, a_shares: pd.Series | None) -> dict:
+    """Fresh share-count (dilution) numbers from the quarterly and annual balance sheets.
+
+    Both inputs are date-indexed Series of shares outstanding. Results are fractions (0.05 = +5%), NaN when
+    they can not be worked out. Keys: sh_qoq (latest vs previous quarter), sh_yoy (latest vs 4 quarters back,
+    only if that quarter ended 330-400 days earlier), sh_fytd + sh_fytd_q (latest vs the last fiscal year-end and
+    the quarters since; missing when the latest quarter IS the year-end), sh_last_fy + sh_last_fy_label (last two
+    annual points, "FY2025"), sh_asof (latest quarter-end date).
+    """
+    nan = np.nan
+    out = {"sh_qoq": nan, "sh_yoy": nan, "sh_fytd": nan, "sh_fytd_q": nan,
+           "sh_last_fy": nan, "sh_last_fy_label": nan, "sh_asof": nan}
+    q, a = _clean_shares(q_shares), _clean_shares(a_shares)
+    if len(q) >= 1:
+        latest_dt = q.index[-1]
+        out["sh_asof"] = latest_dt.strftime("%Y-%m-%d")
+        if len(q) >= 2:
+            out["sh_qoq"] = _share_ratio(float(q.iloc[-1]), float(q.iloc[-2]))
+        if len(q) >= 5:
+            gap = (latest_dt - q.index[-5]).days
+            if 330 <= gap <= 400:
+                out["sh_yoy"] = _share_ratio(float(q.iloc[-1]), float(q.iloc[-5]))
+        if len(a) >= 1:
+            fye = a.index[-1]
+            if fye < latest_dt and (latest_dt - fye).days <= 400:
+                base = float(q.loc[fye]) if fye in q.index else float(a.iloc[-1])
+                out["sh_fytd"] = _share_ratio(float(q.iloc[-1]), base)
+                out["sh_fytd_q"] = float(int((q.index > fye).sum()))
+    if len(a) >= 2:
+        out["sh_last_fy"] = _share_ratio(float(a.iloc[-1]), float(a.iloc[-2]))
+        if np.isfinite(out["sh_last_fy"]):
+            out["sh_last_fy_label"] = f"FY{a.index[-1].year}"
+    return out
+
+
 def _find_col(df: pd.DataFrame, candidates: tuple[str, ...]) -> str | None:
     if df is None or df.empty:
         return None
@@ -86,6 +141,7 @@ def fetch_one_history(ticker: str) -> dict:
         "fwd_eps_g_y0": np.nan,
         "fwd_eps_g_y1": np.nan,
         "fwd_margin_delta_y1": np.nan,
+        **{c: np.nan for c in SH_NEW_COLS},
     }
     try:
         tk = yf.Ticker(ticker)
@@ -152,6 +208,14 @@ def fetch_one_history(ticker: str) -> dict:
                     ratio = float(sh_s.iloc[-1] / sh_s.iloc[0])
                     if np.isfinite(ratio) and ratio > 0.25 and ratio < 4.0:
                         out["share_cagr_3y"] = float(np.clip(ratio ** (1.0 / dt_span_yrs) - 1.0, -0.25, 0.35))
+
+        # 2b. Fresh share counts from the last 5 quarterly balance sheets (display + warning only)
+        try:
+            q_sh = _pick_row(tk.quarterly_balance_sheet, ("Ordinary Shares Number", "Share Issued"))
+            a_sh = _pick_row(bs, ("Ordinary Shares Number", "Share Issued"))
+            out.update(share_change_metrics(q_sh, a_sh))
+        except Exception:
+            pass
 
         # 3. 30-day Analyst EPS Revisions (current FY 0y + next FY +1y)
         try:
