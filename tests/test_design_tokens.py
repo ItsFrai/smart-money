@@ -77,3 +77,10 @@ def test_accessibility_polish_rules_present():
     assert ":focus-visible { outline: 3px solid var(--link)" in HTML
     assert "prefers-reduced-motion: reduce" in HTML
     assert ".seg-btn { min-height: 44px; }" in HTML
+
+
+def test_candle_and_overlay_colours_are_visible_on_the_chart_background():
+    for name, t in (("light", LIGHT), ("dark", DARK)):
+        for k in ("--up", "--down", "--ov-fib", "--ov-shelf"):
+            assert ratio(t[k], t["--card"]) >= 3.0, (name, k, round(ratio(t[k], t["--card"]), 2))
+        assert t["--up"] != t["--down"] and t["--down"] != t["--warn"]
