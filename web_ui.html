@@ -47,6 +47,8 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --warn: #B3261E; --warn-text: #9F1F17; --warn-tint: #FCEDEB; --warn-rule: #F1C7C2;
   --hover: var(--link-tint); --scrim: var(--border-accent);
   --shadow-pop: 0 12px 32px var(--border-accent);
+  /* Candles: direction only (the one place colour is not price or a warning) and chart overlay lines */
+  --up: #1F7A4D; --down: #C23B33; --ov-fib: #6B4FBB; --ov-shelf: #1D3B9E;
   /* Chart series (Advanced section) */
   --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #3D63D1; --series-rs-dn: #8F4B14;
   /* Scale */
@@ -78,6 +80,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --warn: #FF7B6E; --warn-text: #FF9A8F; --warn-tint: #2A1618; --warn-rule: #6B2E2A;
   --hover: var(--link-tint); --scrim: var(--border-accent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
   --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #7C9AF0; --series-rs-dn: #F0A56B;
 }
 
@@ -1362,6 +1365,15 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .disc-note a, .disc-note button, .site-foot a, footer a { display: inline-block; padding: 12px 6px; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
+
+/* Chart: options menu and footer line */
+.chart-opts { position: relative; }
+.chart-opts > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink-2); font-size: 15px; }
+.chart-opts > summary::-webkit-details-marker { display: none; }
+.chart-opts[open] > summary, .chart-opts > summary:hover { color: var(--ink); border-color: var(--ink-2); }
+.chart-opts-pop { position: absolute; right: 0; top: 50px; z-index: 20; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-sm); box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 18%, transparent); min-width: 200px; }
+.chart-foot { justify-content: space-between; margin-top: 6px; }
+.chart-foot .chart-note { font-size: var(--fs-13); }
 </style>
 </head>
 <body>
@@ -1521,18 +1533,23 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <div class="chart-controls">
             <h2 class="sec-h" id="chartHeading">Price over 5 years</h2>
             <div class="chart-ctrl-grp">
-              <div class="seg-group" id="tfSeg" role="group" aria-label="Weekly or monthly bars">
-                <button type="button" class="seg-btn active" data-tf="W" aria-pressed="true">Weekly</button>
-                <button type="button" class="seg-btn" data-tf="M" aria-pressed="false">Monthly</button>
-              </div>
               <div class="seg-group" id="yearsSeg" role="group" aria-label="Time range">
                 <button type="button" class="seg-btn" data-y="1" aria-pressed="false">1Y</button>
                 <button type="button" class="seg-btn" data-y="3" aria-pressed="false">3Y</button>
                 <button type="button" class="seg-btn active" data-y="5" aria-pressed="true">5Y</button>
                 <button type="button" class="seg-btn" data-y="10" aria-pressed="false">10Y</button>
               </div>
-              <label class="chk-pill checked" id="lblLogScale" title="Logarithmic price axis (on for 5Y, 10Y and Monthly)"><input id="chkLogScale" type="checkbox" checked /><span>Log scale</span></label>
-              <button type="button" class="chip-btn" id="btnCandles" aria-pressed="false">Show candles</button>
+              <details class="chart-opts" id="chartOpts">
+                <summary>Chart options</summary>
+                <div class="chart-opts-pop">
+                  <div class="seg-group" id="tfSeg" role="group" aria-label="Weekly or monthly bars">
+                    <button type="button" class="seg-btn active" data-tf="W" aria-pressed="true">Weekly</button>
+                    <button type="button" class="seg-btn" data-tf="M" aria-pressed="false">Monthly</button>
+                  </div>
+                  <label class="chk-pill checked" id="lblLogScale" title="Logarithmic price axis (on for 5Y, 10Y and Monthly)"><input id="chkLogScale" type="checkbox" checked /><span>Log scale</span></label>
+                  <button type="button" class="chip-btn" id="btnCandles" aria-pressed="false">Show candles</button>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -1541,16 +1558,10 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <div id="candleSvgWrap"></div>
             <div id="zoneStripWrap"></div>
           </div>
-          <div class="legend-strip">
-            <span class="leg-item"><span class="sw zf-deep"></span>Deep discount</span>
-            <span class="leg-item"><span class="sw zf-disc"></span>Discount</span>
-            <span class="leg-item"><span class="sw zf-mild"></span>Mild discount</span>
-            <span class="leg-item"><span class="sw zf-fair"></span>Fair price</span>
-            <span class="leg-item"><span class="sw zf-above"></span>Above usual</span>
-            <span class="leg-item"><span class="sw zf-far"></span>Far above usual</span>
+          <div class="legend-strip chart-foot">
+            <span class="chart-note" id="chartSubMeta"></span>
             <span class="leg-item grow-l"><span class="sma-swatch"></span><span id="smaLegendLbl">50W SMA</span></span>
           </div>
-          <p class="chart-note" id="chartSubMeta"></p>
         </section>
 
         <section id="valSection" class="val-section" hidden aria-labelledby="valHeading"></section>
@@ -3390,16 +3401,17 @@ async function loadTicker(ticker) {
         if (seq !== loadSeq) return;
         dcaCache.set(tk, bundle);
       }
-      const raw = chartTf === 'M' ? bundle.M : bundle.W;
+      const tfNow = effectiveTf();
+      const raw = tfNow === 'M' ? bundle.M : bundle.W;
       if (!raw || raw.error) throw new Error((raw && raw.error) || 'Insufficient history');
-      const maxBars = Math.max(12, Math.round(chartYears * (chartTf === 'M' ? 12 : 52)));
+      const maxBars = Math.max(12, Math.round(chartYears * (tfNow === 'M' ? 12 : 52)));
       const fullCandles = raw.candles || [];
       const fullScores = raw.score_series || [];
       const sliceN = Math.min(maxBars, fullCandles.length);
       const slicedCandles = fullCandles.slice(-sliceN);
       const slicedScores = fullScores.slice(-sliceN);
       const isSliced = sliceN < fullCandles.length;
-      const recomputedFib = isSliced ? computeFibZoneJS(fullCandles, slicedCandles, chartTf) : raw.fib_zone;
+      const recomputedFib = isSliced ? computeFibZoneJS(fullCandles, slicedCandles, tfNow) : raw.fib_zone;
       const recomputedVol = (isSliced && slicedCandles.some(c => isNum(c.v) && Number(c.v) > 0))
         ? computeVolDemandZoneJS(slicedCandles)
         : raw.smart_money_zone;
@@ -3414,7 +3426,7 @@ async function loadTicker(ticker) {
     } else {
       const opts = { cache: 'no-store' };
       if (ctrl) opts.signal = ctrl.signal;
-      const res = await fetch(`/api/dca?ticker=${encodeURIComponent(tk)}&tf=${chartTf}&years=${chartYears}`, opts);
+      const res = await fetch(`/api/dca?ticker=${encodeURIComponent(tk)}&tf=${effectiveTf()}&years=${chartYears}`, opts);
       if (seq !== loadSeq) return;
       data = await res.json();
       if (seq !== loadSeq) return;
@@ -3548,10 +3560,18 @@ function renderTickerBar(d) {
 }
 
 /* ==================== DCA CANDLESTICK + SCORE HISTORY CHARTS ==================== */
+// Price and volume get their own bands, so volume bars can never sit on top of the price.
+function chartBands(H, padT, padB, hasVol) {
+  const plotH = H - padT - padB;
+  if (!hasVol) return { priceTop: padT, priceBottom: padT + plotH, volTop: null, volBottom: null };
+  return { priceTop: padT, priceBottom: padT + plotH * 0.78, volTop: padT + plotH * 0.80, volBottom: padT + plotH };
+}
+// Candles at 1px wide are unreadable: with candles on, long weekly views are drawn as monthly bars.
+function effectiveTf() { return (chartCandles && chartTf === 'W' && chartYears * 52 > 150) ? 'M' : chartTf; }
 function renderSyncedCharts(d) {
   const cs = d.candles || [];
   const ss = d.score_series || [];
-  document.getElementById('chartSubMeta').textContent = `${d.tf === 'M' ? 'Monthly' : 'Weekly'} · ${cs.length} ${d.bar_unit || 'bars'} · ${d.alignment && d.alignment.aligned ? 'W+M aligned' : `W:${(d.alignment && d.alignment.weekly) || '—'} M:${(d.alignment && d.alignment.monthly) || '—'}`}`;
+  document.getElementById('chartSubMeta').textContent = `Strip: price zone each ${d.tf === 'M' ? 'month' : 'week'}`;
   const smaLblEl = document.getElementById('smaLegendLbl');
   if (smaLblEl) smaLblEl.textContent = d.tf === 'M' ? '12M SMA' : '50W SMA';
   if (cs.length < 2) return;
@@ -3568,50 +3588,59 @@ function renderSyncedCharts(d) {
   let maxV = Math.max(...highs, ...mas) * 1.06;
   if (showVol && sm) { minV = Math.max(1e-6, Math.min(minV, sm.low * 0.96)); maxV = Math.max(maxV, sm.high * 1.04); }
   if (showFib && fb) { minV = Math.max(1e-6, Math.min(minV, fb.low * 0.96)); maxV = Math.max(maxV, fb.high * 1.04); }
-  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const hasCandleVol = cs.some(c => isNum(c.v) && Number(c.v) > 0);
+  const bands = chartBands(H, padT, padB, hasCandleVol);
+  const plotW = W - padL - padR, plotH = bands.priceBottom - bands.priceTop;
   const slotW = plotW / cs.length;
-  const bodyW = Math.min(13, Math.max(slotW * 0.68, Math.min(2.2, slotW * 0.9)));
+  const bodyW = Math.min(13, Math.max(slotW * 0.68, 3, 0));
   const xAt = i => padL + (i + 0.5) * slotW;
   const minT = useLog ? Math.log(Math.max(minV, 1e-6)) : minV;
   const maxT = useLog ? Math.log(Math.max(maxV, 1e-6)) : maxV;
   const spanT = Math.max(1e-6, maxT - minT);
   const yAt = v => {
     const tv = useLog ? Math.log(Math.max(v, 1e-6)) : v;
-    return padT + (1 - (tv - minT) / spanT) * plotH;
+    return bands.priceTop + (1 - (tv - minT) / spanT) * plotH;
   };
 
-  const priceTicks = computeNicePriceTicks(minV, maxV, useLog, yAt, padT, H - padB);
+  // Tags in the right-hand gutter (current price, overlay edges). Axis numbers skip any row a tag sits on.
+  const lastPx = cs[cs.length - 1].c;
+  const tagYs = [yAt(lastPx)];
+  if (showVol && sm) tagYs.push(yAt(sm.high));
+  if (showFib && fb) tagYs.push(yAt(fb.high));
+  const priceTicks = computeNicePriceTicks(minV, maxV, useLog, yAt, bands.priceTop, bands.priceBottom);
   const gridSvg = priceTicks.map(v => {
-    const y = yAt(v).toFixed(1);
-    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--grid-line)" stroke-width="1"/>
-            <text x="${W - padR + 7}" y="${(Number(y) + 3).toFixed(1)}" fill="var(--fg-3)" font-size="13" class="mono">${fmtAxisPrice(v)}</text>`;
+    const y = yAt(v), ys = y.toFixed(1);
+    const hidden = tagYs.some(ty => Math.abs(ty - y) < 16);
+    return `<line x1="${padL}" y1="${ys}" x2="${W - padR}" y2="${ys}" stroke="var(--grid-line)" stroke-width="1"/>` +
+      (hidden ? '' : `<text x="${W - padR + 7}" y="${(y + 4).toFixed(1)}" fill="var(--fg-3)" font-size="13" class="mono">${fmtAxisPrice(v)}</text>`);
   }).join('');
+  const gutterTag = (y, label, bg, fg) => {
+    const ty = Math.max(bands.priceTop + 9, Math.min(bands.priceBottom - 9, y));
+    return `<rect x="${W - padR + 2}" y="${(ty - 9).toFixed(1)}" width="${padR - 4}" height="18" rx="3" fill="${bg}"/>` +
+      `<text x="${(W - padR + 2 + (padR - 4) / 2).toFixed(1)}" y="${(ty + 4.5).toFixed(1)}" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600" class="mono">${label}</text>`;
+  };
+  const priceTagSvg = gutterTag(yAt(lastPx), fmtAxisPrice(lastPx), 'var(--ink)', 'var(--on-ink)');
 
+  // Overlays are two thin dashed lines (top and bottom edge), never a fill, so they cannot cover candles.
+  // Their label is a small tag in the right gutter; the full range is in the tooltip.
+  const edgeLines = (hi, lo, col) => [hi, lo].map(v =>
+    `<line x1="${padL}" y1="${yAt(v).toFixed(1)}" x2="${W - padR}" y2="${yAt(v).toFixed(1)}" stroke="${col}" stroke-dasharray="5 4" stroke-width="1.25"/>`).join('');
   let smSvg = '', fibSvg = '';
   if (showVol && sm) {
-    const yT = yAt(sm.high), yB = yAt(sm.low), sh = Math.max(4, yB - yT);
-    const lbl = `Vol $${sm.low.toFixed(0)}–$${sm.high.toFixed(0)}`;
-    const ly = Math.max(padT + 12, Math.min(H - padB - 6, yT + 12));
-    smSvg = `<rect x="${padL}" y="${yT.toFixed(1)}" width="${plotW.toFixed(1)}" height="${sh.toFixed(1)}" fill="var(--link-tint)" stroke="var(--border-accent)" stroke-dasharray="4 3" stroke-width="1"/>
-             <text x="${padL + 6}" y="${ly.toFixed(1)}" fill="var(--link)" font-size="13" class="mono">${lbl}</text>`;
+    smSvg = `<g>${edgeLines(sm.high, sm.low, 'var(--ov-shelf)')}<title>Volume demand shelf $${sm.low.toFixed(0)}–$${sm.high.toFixed(0)}</title></g>` + gutterTag(yAt(sm.high), 'Shelf', 'var(--ov-shelf)', 'var(--card)');
   }
   if (showFib && fb) {
-    const yT = yAt(fb.high), yB = yAt(fb.low), sh = Math.max(4, yB - yT);
-    const lbl = `Fib .786–.843 $${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}`;
-    const ly = Math.max(padT + 12, Math.min(H - padB - 6, yT - 4));
-    fibSvg = `<rect x="${padL}" y="${yT.toFixed(1)}" width="${plotW.toFixed(1)}" height="${sh.toFixed(1)}" fill="var(--link-tint)" stroke="var(--border-accent)" stroke-dasharray="3 2" stroke-width="1.1"/>
-              <text x="${W - padR - 6}" y="${ly.toFixed(1)}" text-anchor="end" fill="var(--series-tech)" font-size="13" class="mono">${lbl}</text>`;
+    fibSvg = `<g>${edgeLines(fb.high, fb.low, 'var(--ov-fib)')}<title>Fib pocket $${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}</title></g>` + gutterTag(yAt(fb.high), 'Fib', 'var(--ov-fib)', 'var(--card)');
   }
 
-  // Optional bottom ~18% volume histogram strip when candle volume `v` is present
+  // Volume histogram in its own band under the price, never over it
   let volHistSvg = '';
-  const hasCandleVol = cs.some(c => isNum(c.v) && Number(c.v) > 0);
   const volRatios = new Array(cs.length).fill(0);
   if (hasCandleVol) {
     const vols = cs.map(c => (isNum(c.v) && Number(c.v) > 0) ? Number(c.v) : 0);
     const maxVol = Math.max(...vols, 1);
-    const volMaxH = plotH * 0.18;
-    const baseY = H - padB;
+    const volMaxH = bands.volBottom - bands.volTop;
+    const baseY = bands.volBottom;
     let runSum = 0;
     for (let i = 0; i < cs.length; i++) {
       runSum += vols[i];
@@ -3621,9 +3650,7 @@ function renderSyncedCharts(d) {
       const ratio = avg20 > 0 ? (vols[i] / avg20) : 0;
       volRatios[i] = ratio;
       const vh = Math.max(1.5, (vols[i] / maxVol) * volMaxH);
-      const isSpike = ratio >= 1.5;
-      const isBuyBar = cs[i].z === '3X DCA' || cs[i].z === '4X DCA' || cs[i].c >= cs[i].o;
-      const fill = isSpike ? (isBuyBar ? 'var(--border-accent)' : 'var(--border-accent)') : 'var(--border-accent)';
+      const fill = ratio >= 1.5 ? 'var(--ink-2)' : 'var(--rule-strong)';
       volHistSvg += `<rect x="${(xAt(i) - bodyW / 2).toFixed(1)}" y="${(baseY - vh).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${vh.toFixed(1)}" fill="${fill}"/>`;
     }
   }
@@ -3631,24 +3658,24 @@ function renderSyncedCharts(d) {
   let maD = '', cdlSvg = '', apSvg = '', lineD = '';
   const ringBars = ringBarIndexes(cs, loggedSignalsFor(d.ticker), d.tf);
   for (let i = 0; i < cs.length; i++) {
-    const c = cs[i], cx = xAt(i), col = 'var(--ink)';
+    const c = cs[i], cx = xAt(i), col = c.c >= c.o ? 'var(--up)' : 'var(--down)';
     lineD += `${lineD === '' ? 'M' : 'L'}${cx.toFixed(1)},${yAt(c.c).toFixed(1)} `;
     if (c.ma !== null) maD += `${maD === '' ? 'M' : 'L'}${cx.toFixed(1)},${yAt(c.ma).toFixed(1)} `;
     const yH = yAt(c.h), yL = yAt(c.l), yO = yAt(c.o), yC = yAt(c.c);
     if (chartCandles) {
-      // Candles show price direction only (hollow = up, filled = down). The zone lives in the strip under the chart.
+      // Candles show direction only (green up, red down, both filled). The zone lives in the strip under the chart.
       cdlSvg += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.25"/>`;
-      cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${c.c >= c.o ? 'var(--card)' : col}" stroke="${col}" stroke-width="1.25"/>`;
+      cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${col}" stroke="${col}" stroke-width="1"/>`;
     }
     // Same A+ rule as isFullAplus(): the server computes it per bar (`aplus`) from a point-in-time qualified setup
     // (forward P/E cap skipped: no historical estimates), the trap flag, Conviction >= 70 and Exhaustion >= 10.
     if (showAplus && ss[i] && ss[i].aplus === true) {
-      const dotY = Math.min(H - padB - 4, yL + 6);
+      const dotY = Math.min(bands.priceBottom - 4, yL + 6);
       apSvg += `<circle cx="${cx.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.2" fill="var(--z-deep)" stroke="var(--card)" stroke-width="1"/>`;
     }
     // Hollow ring = a signal the A+ Signal Record actually logged on this bar (the dot is the history-score version).
     if (SHOW_RECORD && showAplus && ringBars.has(i)) {
-      const ringY = Math.min(H - padB - 4, yL + 6);
+      const ringY = Math.min(bands.priceBottom - 4, yL + 6);
       const tip = ringBars.get(i).map(sg => `Logged in the A+ Signal Record: ${sg.signal_date}${sg.dca_zone ? ' · ' + zoneLabel(sg.dca_zone) : ''}`).join('\n');
       apSvg += `<circle class="rec-ring" data-ring-date="${escHtml(ringBars.get(i)[0].signal_date)}" cx="${cx.toFixed(1)}" cy="${ringY.toFixed(1)}" r="7" fill="none" stroke="var(--ink)" stroke-width="1.6"><title>${escHtml(tip)}</title></circle>`;
     }
@@ -3661,6 +3688,7 @@ function renderSyncedCharts(d) {
       ${gridSvg}${volHistSvg}${smSvg}${fibSvg}
       ${maD ? `<path d="${maD}" fill="none" stroke="var(--ink-2)" stroke-dasharray="4 3" stroke-width="1.25"/>` : ''}
       ${chartCandles ? cdlSvg : `<path d="${lineD}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}${apSvg}
+      ${priceTagSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="var(--rule-strong)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
       ${xTicks}
@@ -4954,7 +4982,7 @@ document.querySelectorAll('#stocksTableView thead th[data-k]').forEach(th => th.
 }));
 
 function syncLogDefault() {
-  const autoLog = chartTf === 'M' || chartYears >= 5;
+  const autoLog = effectiveTf() === 'M' || chartYears >= 5;
   logScale = autoLog;
   const cb = document.getElementById('chkLogScale');
   if (cb) { cb.checked = autoLog; document.getElementById('lblLogScale').classList.toggle('checked', autoLog); }
@@ -4972,10 +5000,12 @@ document.querySelectorAll('#yearsSeg .seg-btn').forEach(b => b.addEventListener(
   if (selectedTicker) loadTicker(selectedTicker);
 }));
 document.getElementById('btnCandles').addEventListener('click', e => {
+  const tfBefore = effectiveTf();
   chartCandles = !chartCandles;
   e.currentTarget.setAttribute('aria-pressed', String(chartCandles));
   e.currentTarget.textContent = chartCandles ? 'Show line' : 'Show candles';
-  if (lastChartData) renderSyncedCharts(lastChartData);
+  if (effectiveTf() !== tfBefore && selectedTicker) { syncLogDefault(); loadTicker(selectedTicker); }
+  else if (lastChartData) renderSyncedCharts(lastChartData);
 });
 document.getElementById('chkLogScale').addEventListener('change', e => {
   logScale = e.target.checked;

@@ -1,0 +1,58 @@
+"""Price chart layout in web_ui.html: volume has its own band, candles are green/red, overlays are lines, not fills."""
+import os
+import re
+import shutil
+import subprocess
+
+import pytest
+
+UI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web_ui.html")
+HTML = open(UI, encoding="utf-8").read()
+
+
+def _fn(name):
+    i = HTML.index(f"function {name}(")
+    return HTML[i : HTML.index("\n}\n", i) + 3]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+@pytest.mark.parametrize("H", [180, 292, 400, 640])
+def test_price_band_ends_above_volume_band(H):
+    js = _fn("chartBands") + f"console.log(JSON.stringify([chartBands({H}, 16, 24, true), chartBands({H}, 16, 24, false)]));"
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    import json
+
+    with_vol, no_vol = json.loads(r.stdout)
+    assert with_vol["priceBottom"] < with_vol["volTop"] < with_vol["volBottom"] == H - 24
+    assert with_vol["priceTop"] == 16
+    assert no_vol["volTop"] is None and no_vol["priceBottom"] == H - 24  # no volume data: price uses the whole plot
+
+
+def test_candles_use_up_down_tokens_not_ink_and_are_filled():
+    assert "c.c >= c.o ? 'var(--up)' : 'var(--down)'" in HTML
+    assert "fill=\"${c.c >= c.o ? 'var(--card)'" not in HTML
+
+
+def test_overlays_are_edge_lines_with_gutter_tags_not_filled_rectangles():
+    assert "const edgeLines" in HTML and "gutterTag(" in HTML
+    assert "var(--ov-fib)" in HTML and "var(--ov-shelf)" in HTML
+    # the old full-width tinted rectangles (and labels inside the plot) are gone
+    assert not re.search(r'<rect x="\$\{padL\}" y="\$\{yT', HTML)
+
+
+def test_long_weekly_views_with_candles_switch_to_monthly():
+    js = (
+        "let chartCandles=true, chartTf='W', chartYears=5;" + _fn("effectiveTf") +
+        "const a=effectiveTf(); chartYears=1; const b=effectiveTf(); chartCandles=false; chartYears=5; const c=effectiveTf();"
+        "console.log([a,b,c].join(','));"
+    )
+    if shutil.which("node") is None:
+        pytest.skip("needs Node.js")
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+    assert r.stdout.strip() == "M,W,W", r.stderr
+
+
+def test_zone_legend_and_footnote_removed():
+    assert "W+M aligned" not in HTML
+    assert 'class="sw zf-deep"' not in HTML
