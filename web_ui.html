@@ -52,7 +52,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   /* Candles: direction only (the one place colour is not price or a warning) and chart overlay lines */
   --up: #1F7A4D; --down: #C23B33; --ov-fib: #6B4FBB; --ov-shelf: #1D3B9E;
   /* Chart series (Advanced section) */
-  --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #6B4FBB; --series-rs-dn: #8F4B14;
+  --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #6B4FBB; --series-rs-dn: #8F4B14; --series-price: #8C97A6;
   /* Scale */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --fs-13: 13px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-44: 44px;
@@ -84,7 +84,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
-  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B;
+  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-price: #6E7D92;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -1288,7 +1288,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 /* ---- POLISH: stock page = chart beside the verdict, business history full width ---- */
 #glanceCard { display: contents; }
 .chart-main > .back-link { order: 1; } .chart-main > .stock-head { order: 2; } .glance-side { order: 3; }
-.chart-main > .chart-card { order: 4; } .glance-biz { order: 5; } .chart-main > #valSection { order: 6; } .chart-main > #advDetails { order: 7; }
+.chart-main > .chart-card { order: 4; } .chart-main > .score-card { order: 5; } .glance-biz { order: 6; } .chart-main > #valSection { order: 7; } .chart-main > #advDetails { order: 8; }
 .glance-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .glance-side .verdict { padding: 20px 22px; gap: 14px; }
 .glance-side .verdict-top { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -1308,8 +1308,9 @@ tbody tr.row-item:hover td { background: var(--hover); }
 @media (min-width: 1000px) {
   .chart-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
   .chart-main > .back-link, .chart-main > .stock-head, .glance-biz, .chart-main > #valSection, .chart-main > #advDetails { grid-column: 1 / -1; }
-  .chart-main > .chart-card { grid-column: 1; grid-row: 3; }
-  .glance-side { grid-column: 2; grid-row: 3; }
+  .chart-main > .chart-card:not(.score-card) { grid-column: 1; grid-row: 3; }
+  .chart-main > .score-card { grid-column: 1; grid-row: 4; }
+  .glance-side { grid-column: 2; grid-row: 3 / span 2; }
   .chart-main > .back-link { margin-bottom: -16px; }
 }
 .biz-card { gap: 20px; }
@@ -1460,14 +1461,13 @@ tbody tr.row-item:hover td { background: var(--hover); }
 #advDetails .card-title { font-size: 17px; }
 #advDetails .exh-pills { display: none; }
 #advDetails .moat-pills-2 .moat-pill, #advDetails .mini-box { background: var(--paper); border-color: transparent; }
-#advDetails .score-panel-wrap { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .zl-sw { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 @media (max-width: 640px) { .chart-opts-pop { left: 0; right: auto; } }
 /* ---- Score history: stat tiles double as the legend and the line toggles ---- */
-#advDetails .sp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
-#advDetails .sp-head .sec-h-sm { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.sp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.sp-head .sec-h { display: flex; align-items: center; gap: 8px; margin: 0; }
 .sp-range { display: flex; gap: 8px; flex-wrap: wrap; }
-.sp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.sp-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .sp-stat { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 10px; border-radius: var(--radius-sm); border: 1px solid var(--rule); background: var(--card); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s, opacity .15s; }
 .sp-stat input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .sp-stat:not(.checked):not(.is-fixed) { opacity: .55; }
@@ -1666,6 +1666,35 @@ tbody tr.row-item:hover td { background: var(--hover); }
           </div>
         </section>
 
+        <section class="chart-card score-card" id="scoreCard" aria-labelledby="scoreHeading">
+          <div class="sp-head">
+            <h2 class="sec-h" id="scoreHeading">Scores and price <button type="button" class="q-help" data-wiki="conviction" title="How the scores work" aria-label="How the scores work">?</button></h2>
+            <div class="sp-range">
+              <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
+                <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
+                <button type="button" class="seg-btn" data-sm="daily" aria-pressed="false">Daily</button>
+              </div>
+              <div class="seg-group" id="dailyWinSeg" style="display:none;">
+                <button type="button" class="seg-btn active" data-dw="90">90D</button>
+                <button type="button" class="seg-btn" data-dw="365">1Y</button>
+              </div>
+            </div>
+          </div>
+          <div class="sp-stats" role="group" aria-label="Scores shown on the chart. Tap one to show or hide its line.">
+            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-conv);"></span>Conviction</span><span class="sp-val" id="svConv">—</span></div>
+            <label class="sp-stat checked" id="lblShowPrice" title="Share price on its own scale, so you can see how the scores moved with it."><input id="showPrice" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></label>
+            <label class="sp-stat checked" id="lblShowFund"><input id="showFund" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-fund);"></span>Quality</span><span class="sp-val" id="svFund">—</span></label>
+            <label class="sp-stat" id="lblShowTech"><input id="showTech" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-tech);"></span>Timing</span><span class="sp-val" id="svTech">—</span></label>
+            <label class="sp-stat" id="lblShowExh"><input id="showExh" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-exh);"></span>Selling</span><span class="sp-val" id="svExh">—</span></label>
+            <label class="sp-stat" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span></label>
+          </div>
+          <div class="plot-box">
+            <div class="plot-readout" id="scoreReadout">—</div>
+            <div id="scoreSvgWrap"></div>
+          </div>
+          <div class="score-disc">History scores only approximate today's live score.</div>
+        </section>
+
         <section id="valSection" class="val-section" hidden aria-labelledby="valHeading"></section>
 
         <details class="adv-card" id="advDetails">
@@ -1673,33 +1702,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <div class="adv-body">
             <div class="tb-signals" id="advSignals"></div>
             <div class="fv-grid" id="fvPanel"></div>
-            <div class="score-panel-wrap">
-              <div class="sp-head">
-                <h3 class="sec-h-sm">Score history <button type="button" class="q-help" data-wiki="conviction" title="How the scores work" aria-label="How the scores work">?</button></h3>
-                <div class="sp-range">
-                  <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
-                    <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
-                    <button type="button" class="seg-btn" data-sm="daily" aria-pressed="false">Daily</button>
-                  </div>
-                  <div class="seg-group" id="dailyWinSeg" style="display:none;">
-                    <button type="button" class="seg-btn active" data-dw="90">90D</button>
-                    <button type="button" class="seg-btn" data-dw="365">1Y</button>
-                  </div>
-                </div>
-              </div>
-              <div class="sp-stats" role="group" aria-label="Scores shown on the chart. Tap one to show or hide its line.">
-                <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-conv);"></span>Conviction</span><span class="sp-val" id="svConv">—</span></div>
-                <label class="sp-stat checked" id="lblShowFund"><input id="showFund" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-fund);"></span>Quality</span><span class="sp-val" id="svFund">—</span></label>
-                <label class="sp-stat" id="lblShowTech"><input id="showTech" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-tech);"></span>Timing</span><span class="sp-val" id="svTech">—</span></label>
-                <label class="sp-stat" id="lblShowExh"><input id="showExh" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-exh);"></span>Selling</span><span class="sp-val" id="svExh">—</span></label>
-                <label class="sp-stat checked" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span></label>
-              </div>
-              <div class="plot-box">
-                <div class="plot-readout" id="scoreReadout">—</div>
-                <div id="scoreSvgWrap"></div>
-              </div>
-              <div class="score-disc">History scores only approximate today's live score.</div>
-            </div>
           </div>
         </details>
       </div>
@@ -1904,7 +1906,8 @@ let logScale = true;
 let scoreMode = 'synced';
 let dailyWindow = 90;
 let showFundLine = true;
-let showRsSpyLine = true;
+let showRsSpyLine = false;
+let showPriceLine = true;
 let showTechLine = false;
 let lastChartWrapW = 0;
 let showExhLine = false;
@@ -3912,6 +3915,17 @@ function renderSyncedCharts(d) {
   };
 }
 
+// Close price for each score point: daily points carry it; weekly/monthly points share dates with the candles.
+function scorePrices(series, candles, isDaily) {
+  if (isDaily) return series.map(pt => (isNum(pt.c) && Number(pt.c) > 0) ? Number(pt.c) : null);
+  const byDate = new Map();
+  for (const c of candles) if (c && isNum(c.c)) byDate.set(c.d, Number(c.c));
+  return series.map(pt => byDate.has(pt.d) ? byDate.get(pt.d) : null);
+}
+function fmtScorePrice(v) {
+  const n = Number(v);
+  return n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n.toFixed(2);
+}
 function renderScoreChart(d) {
   const wrap = document.getElementById('scoreSvgWrap');
   const rd = document.getElementById('scoreReadout');
@@ -3926,7 +3940,7 @@ function renderScoreChart(d) {
     return;
   }
 
-  const W = chartDrawWidth('scoreSvgWrap'), H = 216, padL = 12, padR = 68, padT = 14, padB = 24;
+  const W = chartDrawWidth('scoreSvgWrap'), H = 240, padL = 12, padR = 68, padT = 14, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const slotW = plotW / series.length;
   const xAt = i => padL + (i + 0.5) * slotW;
@@ -4067,19 +4081,51 @@ function renderScoreChart(d) {
     }
   }
 
+  // Price on its own scale (log when the price chart is log), drawn behind the scores
+  const prices = scorePrices(series, d.candles || [], isDaily);
+  const finitePx = prices.filter(v => v !== null);
+  const hasPrice = finitePx.length >= 2;
+  const priceToggleEl = document.getElementById('lblShowPrice');
+  if (priceToggleEl) priceToggleEl.classList.toggle('is-disabled', !hasPrice);
+  let pricePath = '', priceArea = '';
+  if (hasPrice && showPriceLine) {
+    const logEl = document.getElementById('chkLogScale');
+    const useLogPx = !!(logEl && logEl.checked) && finitePx.every(v => v > 0);
+    const tf = v => useLogPx ? Math.log(v) : v;
+    const lo = Math.min(...finitePx.map(tf)), hi = Math.max(...finitePx.map(tf));
+    const span = hi - lo;
+    const yPx = v => span > 1e-9 ? (padT + 8) + (1 - (tf(v) - lo) / span) * (plotH - 16) : (padT + plotH / 2);
+    let seg = [];
+    const flushPx = () => {
+      if (seg.length >= 2) {
+        pricePath += seg.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ') + ' ';
+        priceArea += `M${seg[0][0].toFixed(1)},${yBase.toFixed(1)} ` + seg.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join(' ') + ` L${seg[seg.length - 1][0].toFixed(1)},${yBase.toFixed(1)} Z `;
+      }
+      seg = [];
+    };
+    for (let i = 0; i < prices.length; i++) {
+      if (prices[i] === null) { flushPx(); continue; }
+      seg.push([xAt(i), yPx(prices[i])]);
+    }
+    flushPx();
+  }
+
   const tickPos = W < 560 ? [0, Math.floor(series.length * 0.5), series.length - 1] : [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
   const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
 
   wrap.innerHTML = `
-    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:216px; display:block; cursor:crosshair;">
+    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:240px; display:block; cursor:crosshair;">
       <defs>
         <linearGradient id="scoreConvGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="var(--series-conv)" stop-opacity="0.10"/>
           <stop offset="100%" stop-color="var(--series-conv)" stop-opacity="0.0"/>
         </linearGradient>
       </defs>
-      ${tierBandsSvg}${yLines}${pitLiveSvg}
-      ${convArea ? `<path d="${convArea}" fill="url(#scoreConvGrad)"/>` : ''}
+      ${tierBandsSvg}
+      ${priceArea ? `<path d="${priceArea}" fill="var(--series-price)" fill-opacity="0.14"/>` : ''}
+      ${pricePath ? `<path d="${pricePath}" fill="none" stroke="var(--series-price)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+      ${yLines}${pitLiveSvg}
+      ${convArea && !pricePath ? `<path d="${convArea}" fill="url(#scoreConvGrad)"/>` : ''}
       ${rsDownPath ? `<path d="${rsDownPath}" fill="none" stroke="var(--series-rs-dn)" stroke-dasharray="3 2.5" stroke-width="1.35" opacity="0.52"/>` : ''}
       ${rsUpPath ? `<path d="${rsUpPath}" fill="none" stroke="var(--series-rs-up)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>` : ''}
       ${exhPath ? `<path d="${exhPath}" fill="none" stroke="var(--series-exh)" stroke-width="1.45" stroke-linejoin="round" opacity="0.86"/>` : ''}
@@ -4103,7 +4149,6 @@ function renderScoreChart(d) {
     const pt = series[idx];
     const dConvStr = (isDaily && isNum(pt.d_conv)) ? ` (${pt.d_conv > 0 ? '+' : ''}${pt.d_conv})` : '';
     const dTechStr = (isDaily && isNum(pt.d_tech)) ? ` (${pt.d_tech > 0 ? '+' : ''}${pt.d_tech})` : '';
-    const pxBit = (isDaily && isNum(pt.c)) ? ` · $${Number(pt.c).toFixed(2)}` : '';
     const fundVal = isNum(pt.fund) ? pt.fund : (pt.fund_mode === 'live' ? liveFundFallback : null);
     const rsVal = rsNorm[idx];
     const isRsUp = rsState[idx] === 'up';
@@ -4111,11 +4156,12 @@ function renderScoreChart(d) {
     const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? 'Conviction and Quality history starts around 2022.' : '';
     const setV = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     setV('svConv', `${pt.conv ?? '—'}${dConvStr}`);
+    setV('svPrice', isNum(prices[idx]) ? `$${fmtScorePrice(prices[idx])}` : '—');
     setV('svFund', pt.fund_mode !== 'tech_only' && isNum(fundVal) ? String(fundVal) : '—');
     setV('svTech', `${pt.tech ?? '—'}${dTechStr}`);
     setV('svExh', `${pt.exh ?? 0}/36`);
     setV('svRs', (hasRsSpy && isNum(rsVal)) ? `${rsVal - 100 >= 0 ? '+' : '−'}${Math.abs(rsVal - 100).toFixed(0)}%` : '—');
-    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
+    rd.innerHTML = `<span>${displayDate(pt.d)}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
   };
   showScoreIdx(series.length - 1);
 
@@ -4719,6 +4765,11 @@ document.getElementById('showTech').addEventListener('change', e => {
 document.getElementById('showExh').addEventListener('change', e => {
   showExhLine = e.target.checked;
   document.getElementById('lblShowExh').classList.toggle('checked', e.target.checked);
+  if (lastChartData) renderScoreChart(lastChartData);
+});
+document.getElementById('showPrice').addEventListener('change', e => {
+  showPriceLine = e.target.checked;
+  document.getElementById('lblShowPrice').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderScoreChart(lastChartData);
 });
 document.getElementById('showRsSpy').addEventListener('change', e => {
