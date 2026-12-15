@@ -2536,7 +2536,9 @@ function renderMarketPulse() {
   const sNow = sn.now || {};
   const sc = isNum(sNow.score) ? Number(sNow.score) : 50;
   const angle = -90 + (sc / 100) * 180;
-  const sComps = sNow.components || [];
+  // Stocks vs bonds and SPY/QQQ momentum are hidden (Fraidoon, 15 Dec); they still feed the 0-100 score in macro_pulse.py.
+  const HIDDEN_COMPS = ['Stocks vs bonds', 'SPY/QQQ momentum'];
+  const sComps = (sNow.components || []).filter(c => !HIDDEN_COMPS.includes(c.name));
   const brDate = sNow.breadth_date || (br.breadth_date && br.breadth_date !== p.as_of ? br.breadth_date : null);
   const metaDate = `${escHtml(sNow.date || p.as_of || '')}${brDate && brDate !== (sNow.date || p.as_of) ? ` · breadth as of ${escHtml(brDate)}` : ''}`;
 
@@ -2647,10 +2649,17 @@ function bearSentence(bs) {
   return `${bad.join(' and ')} ${bad.length > 1 ? 'are' : 'is'} under the 10-month average at the last month-end. That is a warning to read about, not a trade signal.`;
 }
 /* Plain-words line under each Fear and swings reading, so a 0 or 100 shows what drove it */
+function pctYearText(c) {
+  const p = c && c.pct_1y;
+  if (!Number.isFinite(p)) return '';
+  const q = Math.max(1, Math.min(99, Math.round(p)));
+  return q >= 50 ? `Higher than ${q}% of the past year` : `Lower than ${100 - q}% of the past year`;
+}
 function compDetail(c) {
   const d = String((c && c.detail) || '');
-  return d.replace(/of equities/, 'of stocks').replace(/\b50d SMA\b/g, '50-day average').replace(/\b50d avg\b/g, '50-day average').replace(/\(20d\)/g, 'over 20 days')
-    .replace(/\(50d avg ([\d.]+)\)/, '(50-day average $1)').replace(/ avg vs /, ' vs ').trim();
+  const pt = pctYearText(c);
+  return (d.replace(/of equities/, 'of stocks').replace(/\b50d SMA\b/g, '50-day average').replace(/\b50d avg\b/g, '50-day average').replace(/\(20d\)/g, 'over 20 days')
+    .replace(/\(50d avg ([\d.]+)\)/, '(50-day average $1)').replace(/ avg vs /, ' vs ').trim()) + (pt ? ` · ${pt}` : '');
 }
 
 function renderPulseSectors() {

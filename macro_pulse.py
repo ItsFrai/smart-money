@@ -476,6 +476,17 @@ def _normalize_ts_index(idx: pd.Index) -> pd.DatetimeIndex:
     return dt.normalize()
 
 
+def _year_percentile(ser: pd.Series, i: int, window: int = 252) -> int | None:
+    """Display only: share of the past year's days (up to and including day i) at or below today's value, 0-100."""
+    try:
+        w = ser.iloc[max(0, i - window + 1): i + 1].dropna().astype(float)
+    except Exception:
+        return None
+    if len(w) < 60:
+        return None
+    return int(round(float((w <= w.iloc[-1]).mean() * 100.0)))
+
+
 def _eval_sentiment_and_breadth(
     s_close: pd.DataFrame | None,
     benchmarks: dict | None,
@@ -652,9 +663,11 @@ def _eval_sentiment_and_breadth(
             if breadth_lags:
                 out["breadth_date"] = eq_last_date
             br_suf = f" (as of {eq_last_date})" if breadth_lags else ""
+            vix_pct = _year_percentile(vix, idx_i)
+            br_pct = _year_percentile(breadth50, idx_i)
             out["components"] = [
-                {"name": "VIX volatility", "score": int(round(c_vix)), "detail": f"VIX {v:.1f} (50d avg {v50:.1f})"},
-                {"name": "50-day breadth", "score": int(round(c_breadth)), "detail": f"{b50 * 100:.0f}% of equities above 50d avg{br_suf}"},
+                {"name": "VIX volatility", "score": int(round(c_vix)), "detail": f"VIX {v:.1f} (50d avg {v50:.1f})", "pct_1y": vix_pct},
+                {"name": "50-day breadth", "score": int(round(c_breadth)), "detail": f"{b50 * 100:.0f}% of equities above 50d avg{br_suf}", "pct_1y": br_pct},
                 {"name": "Highs vs washout", "score": int(round(c_hl)), "detail": f"{nh * 100:.0f}% near highs vs {pb * 100:.0f}% down 20%+ {br_suf}".strip()},
                 {"name": "SPY/QQQ momentum", "score": int(round(c_mom)), "detail": f"{sm * 100:+.1f}% avg vs 50d SMA"},
                 {"name": "Stocks vs bonds", "score": int(round(c_safe)), "detail": f"SPY {sh * 100:+.1f}% vs Treasuries (20d)"},
