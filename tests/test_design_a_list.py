@@ -75,5 +75,5 @@ def test_footer_disclaimer_and_phone_tab_bar_exist_on_every_view():
 def test_stock_page_is_separate_with_a_back_link_and_advanced_is_closed():
     assert 'id="btnBackList"' in HTML
     assert re.search(r'<details class="adv-card" id="advDetails">', HTML)  # no `open` attribute
-    assert "Advanced: scores and timing" in HTML
+    assert "Advanced: quality details" in HTML
     assert 'id="btnCandles"' in HTML and "let chartCandles = false;" in HTML

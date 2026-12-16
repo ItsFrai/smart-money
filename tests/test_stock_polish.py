@@ -33,3 +33,11 @@ def test_no_leftover_reference_to_removed_dilution_chip():
 def test_advanced_has_no_timing_card_for_stocks():
     assert '<div class="fv-col">${qualityCard}</div>`' in HTML
     assert "${timingCard}${valCard}</div>`" not in HTML
+
+
+def test_live_review_fixes():
+    assert ".chk-pill[hidden] { display: none; }" in HTML
+    assert "Advanced: scores and timing" not in HTML
+    assert "#view-pulse .bento { align-items: start; }" in HTML
+    assert 'id="lblShowRsSpy" hidden' in HTML and ".sp-stat[hidden] { display: none; }" in HTML
+    assert "<dt>Vs SPY</dt>" not in HTML
