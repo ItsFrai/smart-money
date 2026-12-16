@@ -79,12 +79,12 @@ def test_clean_stock_says_no_warning_signs_found():
 
 def test_each_warning_source_fires():
     d = {"ticker": "X", "scores": {}, "meta": {
-        "value_trap": True, "val_reason": "shrinking forward EPS", "cyclical_trap": True, "cyc_reason": "peak margins",
+        "value_trap": True, "val_reason": "Shrinking forward EPS (-30% vs trailing)", "cyclical_trap": True, "cyc_reason": "Extended price (+130% vs 3Y med) with expanded multiple",
         "financials_4y": _fin([1, 1, 1, 1], margin=3.2), "eps_rev_up_30d": 1, "eps_rev_down_30d": 4,
         "earnings": {"date": "2026-12-16", "days": 2, "soon": True}}}
     w = _run(d)["warnings"]
-    assert w[0].startswith("Business warning: shrinking forward EPS")
-    assert w[1].startswith("Cyclical peak: peak margins")
+    assert w[0].startswith("Business warning: Analysts expect profits to shrink")
+    assert w[1].startswith("Cyclical peak: Price and valuation far above")
     assert any(x.startswith("Thin margin: 3.2%") for x in w)
     assert any("cutting estimates (4 down, 1 up" in x for x in w)
     assert any(x == "Earnings in 2 days: big moves are common" for x in w)
@@ -182,3 +182,41 @@ def test_business_card_shows_a_share_count_row_with_all_four_numbers_in_the_tool
 def test_business_card_falls_back_to_the_three_year_rate_without_fresh_data():
     html = _biz_html({"financials_4y": _fin([5, 6, 7, 8]), "share_cagr_3y": -2.0})
     assert "−2.0% a year (3 years)" in html
+
+
+# ---- Plain trap reasons (B2.1) ---------------------------------------------------------------------------------
+RAW = ("Negative FCF (-0.7% vs Information Technology med 3.5%); Wide Trailing/Fwd P/E gap (367.4x vs 7.4x with thin margin/slow growth); "
+       "High leverage (5.1x vs Utilities med 3.2x); Shrinking forward EPS (-40% vs trailing)")
+JARGON = ("x vs", " med ", "FCF", "Fwd", "EPS", "Trailing", "YoY", "FY+1", "%)")
+
+
+def test_trap_reasons_are_plain_words_and_drop_burning_cash_duplicate():
+    base = {"ticker": "ICHR", "scores": {"fundamental": 40},
+            "meta": {"sector": "Technology", "value_trap": True, "val_reason": RAW, "financials_4y": _fin([5, 6, 7, 8])}}
+    plain = _run(base)["warnings"][0]
+    for bad in JARGON:
+        assert bad not in plain, plain
+    assert "Debt is high for its industry" in plain and "Analysts expect profits to shrink" in plain
+    assert "Burning cash" in plain  # no separate Burning cash warning, so the cash line stays
+    base["meta"]["financials_4y"] = [{"year": 2023, "rev": 1000, "ni": 5, "fcf": -20, "margin_pct": 15.0}]
+    out = _run(base)["warnings"]
+    assert "Burning cash" not in out[0]  # the Burning cash warning already shows
+    assert any(w.startswith("Burning cash") for w in out)
+    assert _run({**base, "meta": {**base["meta"], "financials_4y": _fin([5, 6, 7, 8])}})["html"].count("x vs") == 0
+
+
+def test_unknown_trap_text_never_leaks():
+    d = {"ticker": "X", "scores": {"fundamental": 50},
+         "meta": {"sector": "Technology", "cyclical_trap": True, "cyc_reason": "Brand new model text (12.3x vs 4.5x)",
+                  "financials_4y": _fin([5, 6, 7, 8])}}
+    w = _run(d)["warnings"][0]
+    assert "12.3x" not in w and "Weak-business flag (details in Advanced)" in w
+
+
+def test_every_python_trap_prefix_has_a_plain_sentence():
+    src = open(os.path.join(os.path.dirname(UI), "smart_money_sniper.py"), encoding="utf-8").read()
+    html = open(UI, encoding="utf-8").read()
+    prefixes = set(re.findall(r'(?:val|cyc)_reasons\.append\(f"([A-Za-z/+ \-&]+?) \(', src))
+    assert prefixes
+    for p in prefixes:
+        assert f"['{p}'," in html, p
