@@ -39,4 +39,5 @@ def test_live_review_fixes():
     assert ".chk-pill[hidden] { display: none; }" in HTML
     assert "Advanced: scores and timing" not in HTML
     assert "#view-pulse .bento { align-items: start; }" in HTML
-    assert "#lblShowRsSpy { grid-column: 1 / -1; }" in HTML
+    assert 'id="lblShowRsSpy" hidden' in HTML and ".sp-stat[hidden] { display: none; }" in HTML
+    assert "<dt>Vs SPY</dt>" not in HTML

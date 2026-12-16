@@ -11,7 +11,7 @@ def test_removed_items_are_gone():
 
 
 def test_kept_items_remain():
-    # Vs SPY tile stays (Fraidoon asked to restore its tag), bullish divergence note stays
+    # Vs SPY tile is hidden (16 Dec, Fraidoon); its ids stay so the chart code still runs. Bullish divergence note stays
     for word in ("svRs", "svRsTag", "Bullish Divergence", "Pullback depth"):
         assert word in HTML, word
 

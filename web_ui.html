@@ -1632,8 +1632,8 @@ tbody tr.row-item:hover td { background: var(--hover); }
 @media (max-width: 700px) {
   .biz-grid { grid-template-columns: 1fr; }
   .biz-kv > div { flex-wrap: wrap; }
-  #lblShowRsSpy { grid-column: 1 / -1; }
 }
+.sp-stat[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -1801,7 +1801,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <label class="sp-stat checked" id="lblShowPrice" title="Share price on its own scale, so you can see how the scores moved with it."><input id="showPrice" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></label>
             <label class="sp-stat checked" id="lblShowFund"><input id="showFund" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-fund);"></span>Quality</span><span class="sp-val" id="svFund">—</span></label>
             <label class="sp-stat" id="lblShowTech"><input id="showTech" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-tech);"></span>Timing</span><span class="sp-val" id="svTech">—</span></label>
-            <label class="sp-stat" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span><span class="sp-tag" id="svRsTag"></span></label>
+            <label class="sp-stat" id="lblShowRsSpy" hidden title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span><span class="sp-tag" id="svRsTag"></span></label>
           </div>
           <div class="plot-box">
             <div class="plot-readout" id="scoreReadout">—</div>
@@ -1998,7 +1998,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
               <div><dt>Steady, Normal swings, Volatile</dt><dd>How much the stock usually moves, compared with other stocks. Volatile ones fall further and rebound more.</dd></div>
               <div><dt>Free cash flow</dt><dd>Cash left after running the business and paying for equipment and buildings.</dd></div>
               <div><dt>Dilution</dt><dd>Issuing new shares, which shrinks each existing share's slice.</dd></div>
-              <div><dt>Vs SPY</dt><dd>How the stock is doing against the S&amp;P 500.</dd></div>
               <div><dt>Value trap</dt><dd>A stock that looks cheap because the business is getting worse.</dd></div>
               <div><dt>Index fund</dt><dd>A fund that holds a whole market, such as the S&amp;P 500.</dd></div>
             </dl>
@@ -2041,7 +2040,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <div><dt>Usual price</dt><dd>A company's own trend over the last four years. Zones and the 'cheaper than usual' percent are measured against it, not against other stocks.</dd></div>
           <div><dt>Value trap</dt><dd>A stock that looks cheap because the business is getting worse.</dd></div>
           <div><dt>VIX and its percentile</dt><dd>The VIX is the market's fear index: how much swing options traders expect in the S&amp;P 500. 'Higher than 80% of the past year' means the reading is above 80% of the last 252 trading days.</dd></div>
-          <div><dt>Vs SPY</dt><dd>How the stock is doing against the S&amp;P 500 (SPY). 'Catching up', 'Beating SPY' and 'Lagging SPY' describe its recent trend against the index.</dd></div>
           <div><dt>Weak-business flag</dt><dd>A warning: earnings, debt or cash flow look like a value trap. It caps Conviction.</dd></div>
         </dl>
       </section>
