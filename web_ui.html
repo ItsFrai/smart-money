@@ -3873,7 +3873,7 @@ function renderSyncedCharts(d) {
   const showFib = document.getElementById('showFib').checked;
   const showAplus = document.getElementById('showAplus').checked;
   const useLog = document.getElementById('chkLogScale').checked;
-  const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 300 : 392, padL = 12, padR = 66, padT = 16, padB = 24;
+  const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 300 : (window.innerWidth >= 1000 ? 480 : 392), padL = 12, padR = 66, padT = 16, padB = 24;
   const highs = cs.map(x => x.h), lows = cs.map(x => x.l);
   const mas = cs.map(x => x.ma).filter(v => v !== null);
   const sm = d.smart_money_zone, fb = d.fib_zone;
