@@ -1663,11 +1663,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <button type="button" class="filter-pill" data-f="DEEP" aria-pressed="false">Deep discount only</button>
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
           <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All 1,526</button>
-          <button type="button" class="filter-more" id="btnMoreFilters" aria-expanded="false" aria-controls="moreFilterPills">More filters ▾</button>
-          <span class="more-pills" id="moreFilterPills" hidden>
-            <button type="button" class="filter-pill" data-f="TRIG" aria-pressed="false">New triggers (5d)</button>
-            <button type="button" class="filter-pill" data-f="EXH" aria-pressed="false">Selling exhausted</button>
-          </span>
         </div>
       </div>
       <div class="filter-def-bar" id="filterDefBar"></div>
@@ -1780,7 +1775,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <option value="score">Quality score</option>
           <option value="tech_score">Timing score</option>
           <option value="dca_mult">Zone (depth)</option>
-          <option value="exhaustion_score">Selling status</option>
           <option value="dd52">Deepest off 1Y high</option>
           <option value="ticker">Ticker A–Z</option>
           <option value="conviction">Conviction score</option>
@@ -2069,10 +2063,8 @@ let bearBannerDismissed = false;
 
 const FILTER_DEFS = {
   SETUPS: '<strong>On sale:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap · deepest discount first',
-  TRIG: '<strong>New Triggers (5d):</strong> Fresh crossings into Discount or Deep discount, or Selling Exhausted within the last 5 trading days',
   ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
   DEEP: '<strong>Deep discount only:</strong> Companies in the deepest price zone, across the tracked universe',
-  EXH: '<strong>Selling Exhausted:</strong> Dip-gated Exhaustion ≥20/36 — strongest institutional absorption and relative stabilization',
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
 };
 const RAIL_LIMIT = 180;
@@ -2120,13 +2112,6 @@ function bsPillHtml(bs) {
   if (!bs || !bs.status || bs.status === 'N/A') return '';
   const col = bs.status === 'Net Cash' ? 'var(--z4)' : (bs.status === 'High Debt' ? 'var(--zst)' : 'var(--z3)');
   return `<span class="pill mono" style="color:${col};" title="${escHtml(bs.detail || bs.status)}">${escHtml(bs.status)}</span>`;
-}
-// The server writes the internal trigger names; this is what people read.
-const TRIG_LABEL = { 'New 4X': 'New Deep discount', 'New 3X': 'New Discount', 'New Exhausted': 'New Selling Exhausted' };
-const trigLabel = r => TRIG_LABEL[r] || r;
-function trigBadgeHtml(isNew, reason) {
-  if (!isNew || !reason || reason === 'New A+') return '';
-  return `<span class="trig-badge mono" title="New 5-day signal crossing">${escHtml(trigLabel(reason))}</span>`;
 }
 function divBadgeHtml(isDiv) {
   if (!isDiv) return '';
@@ -3228,20 +3213,12 @@ function renderTop10Setups() {
 }
 
 /* ==================== TAB 2: STOCKS FILTERING, RAIL & TABLE ==================== */
-function setMoreFilters(open) {
-  const box = document.getElementById('moreFilterPills'), btn = document.getElementById('btnMoreFilters');
-  if (!box || !btn) return;
-  box.hidden = !open;
-  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  btn.textContent = open ? 'Fewer filters ▴' : 'More filters ▾';
-}
 function syncFilterPills() {
   document.querySelectorAll('#filterPills .filter-pill').forEach(p => {
     p.classList.toggle('active', p.dataset.f === activeFilter);
     p.setAttribute('aria-pressed', p.dataset.f === activeFilter ? 'true' : 'false');
   });
   syncNav();
-  if (['TRIG', 'EXH'].includes(activeFilter)) setMoreFilters(true);
   updateFilterDefBar();
 }
 
@@ -3250,8 +3227,6 @@ const LIST_HEAD = {
   DEEP: ['Deep discount', 'The furthest below their own usual price.', 'Deep discount'],
   WL: ['Your watchlist', 'The companies you follow and where each price sits today.', 'Your watchlist'],
   ALL: ['All companies', 'Everything SmartMoney tracks, warnings included.', 'All companies'],
-  TRIG: ['New in the last 5 days', 'Crossed into a new zone or check this week.', 'New in the last 5 days'],
-  EXH: ['Selling exhausted', 'Selling pressure looks used up.', 'Selling exhausted'],
 };
 function updateFilterDefBar() {
   const bar = document.getElementById('filterDefBar');
@@ -3338,9 +3313,7 @@ function applyStocksFilter() {
     const isTrap = Boolean(u.cyclical_trap || u.value_trap);
     if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL') return false;
     if (activeFilter === 'SETUPS' && !u.qualified_setup) return false;
-    if (activeFilter === 'TRIG' && (!u.new_trigger || u.trigger_reason === 'New A+')) return false;
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
-    if (activeFilter === 'EXH' && u.exhaustion_state !== 'Exhausted') return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
     if (q && !`${u.ticker} ${u.short_name} ${u.sector} ${u.industry}`.toLowerCase().includes(q)) return false;
@@ -3401,10 +3374,9 @@ function renderRailList() {
   el.innerHTML = shown.map(u => {
     const ex = exhStyle(u.exhaustion_state);
     const star = watchlistTickers.includes(u.ticker) ? '<span class="star-mark">★</span>' : '';
-    const trig = trigBadgeHtml(u.new_trigger, u.trigger_reason);
     return `<div class="rail-row ${u.ticker === selectedTicker ? 'active' : ''}" data-t="${escHtml(u.ticker)}">
       <div style="min-width:0;">
-        <div class="tkr-sym mono" style="font-size:13px;">${star}${zoneDotHtml(u.dca_zone)}<span>${escHtml(u.ticker)}</span>${trig}</div>
+        <div class="tkr-sym mono" style="font-size:13px;">${star}${zoneDotHtml(u.dca_zone)}<span>${escHtml(u.ticker)}</span></div>
         <div class="mono ${ex.cls}" style="font-size:13px; margin-top:2px;">${ex.short} · ${fmtPct(u.dd52, false, 0)}</div>
       </div>
       <div style="text-align:right; flex-shrink:0;" class="mono">
@@ -3823,8 +3795,6 @@ function renderTickerBar(d) {
   const inWl = watchlistTickers.includes(d.ticker);
 
   const rsiDiv = Boolean(d.rsi_bull_div || c.rsi_bull_div);
-  const isNewTrig = Boolean(d.new_trigger || sc.new_trigger);
-  const trigReas = d.trigger_reason || sc.trigger_reason || null;
 
   const sigChips = [];
   if (rsiDiv) {
@@ -3837,9 +3807,6 @@ function renderTickerBar(d) {
   }
   if (m.capex_cycle) {
     sigChips.push(`<span class="sig-chip mono is-warn" title="High-margin profitable grower with temporarily negative FCF driven by heavy growth reinvestment CapEx (exempt from distressed cash-burn Trap)">CapEx Cycle</span>`);
-  }
-  if (isNewTrig && trigReas && trigReas !== 'New A+') {
-    sigChips.push(`<span class="sig-chip mono is-good" title="New 5-day signal crossing">${escHtml(trigReas)}</span>`);
   }
   if (isErSoon(m.earnings)) {
     const dTxt = m.earnings.days === 0 ? 'today' : `in ${m.earnings.days}d`;
@@ -4873,7 +4840,6 @@ document.addEventListener('click', e => {
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
   activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter(); followFilterSelection();
 }));
-document.getElementById('btnMoreFilters').addEventListener('click', () => setMoreFilters(document.getElementById('moreFilterPills').hidden));
 document.getElementById('sectorSel').addEventListener('change', () => { applyStocksFilter(); followFilterSelection(); });
 document.getElementById('sortSel').addEventListener('change', e => {
   sortKey = e.target.value;
