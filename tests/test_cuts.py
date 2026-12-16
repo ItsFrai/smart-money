@@ -11,8 +11,8 @@ def test_removed_items_are_gone():
 
 
 def test_kept_items_remain():
-    # Vs SPY tile stays (Fraidoon asked to restore its tag), bullish divergence note stays, cap reason stays
-    for word in ("svRs", "svRsTag", "Bullish Divergence", "conviction_cap_reason", "Pullback depth"):
+    # Vs SPY tile stays (Fraidoon asked to restore its tag), bullish divergence note stays
+    for word in ("svRs", "svRsTag", "Bullish Divergence", "Pullback depth"):
         assert word in HTML, word
 
 

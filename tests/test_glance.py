@@ -59,7 +59,7 @@ def test_losses_and_dilution_give_two_warnings_even_with_a_strong_grade():
     assert out["warnings"] == ["Shares up 15% a year (your slice shrinks)", "Lost money 2 of the last 4 years"]
     assert "Strong" not in out["html"]
     assert "Priced 41% below its own usual over the last 4 years." in out["html"]
-    assert "41% cheaper" in out["html"]
+    assert "41% cheaper" not in out["html"]  # the verdict already says it; The price card no longer repeats it
     assert "Quality score" not in out["html"]  # scores live in Advanced, never on the main cards
     assert out["html"].count("<li>") == 2 and "is-warn" in out["html"]
     assert out["html"].count('class="lc lz-') == 6 and out["html"].count(" on\"") == 1 and "Discount" in out["html"]
@@ -138,7 +138,7 @@ def test_no_peer_text_in_price_card_or_valuation_table():
         assert gone not in out["val"]
     assert "Trailing P/E" in out["val"] and "Forward P/E" in out["val"] and "Price/Sales" in out["val"]
     assert out["val"].count("<th scope=\"col\">") == 3
-    assert "Versus its own 4-year usual" in out["price"]
+    assert "Versus its own 4-year usual" not in out["price"]
 
 
 # ---- fresh share-count numbers ----
@@ -171,7 +171,8 @@ def test_business_card_shows_a_share_count_row_with_all_four_numbers_in_the_tool
     meta = {"financials_4y": _fin([5, 6, 7, 8]), "share_cagr_3y": 7.4, "sh_qoq": 6.4, "sh_yoy": 25.4, "sh_fytd": 15.4,
             "sh_fytd_q": 3, "sh_last_fy": 16.8, "sh_last_fy_label": "FY2025", "sh_asof": "2026-09-30"}
     html = _biz_html(meta)
-    assert "Share count" in html and "+25% in 12 months" in html
+    assert "Shares, last 12 months" in html and "+25.4%" in html
+    assert "Shares, last fiscal year" in html and "+16.8%" in html
     for bit in ("Last quarter +6.4%", "Last 12 months +25%", "This fiscal year so far (3 quarters) +15%", "(FY2025) +17%", "Past 3 years +7.4% a year", "2026-09-30"):
         assert bit in html, bit
 
