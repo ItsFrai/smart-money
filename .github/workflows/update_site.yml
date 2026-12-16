@@ -141,9 +141,7 @@ jobs:
         # sanity. See quality_gate.py. A repo variable GATE_MAX_STALE_SESSIONS=1 lets a
         # known-late day through on purpose.
         env:
-          # A push build only publishes a page change and commits no data, so prices one session old are
-          # fine there (Yahoo is often late after the close). Nightly and manual runs stay strict.
-          GATE_MAX_STALE_SESSIONS: ${{ vars.GATE_MAX_STALE_SESSIONS || (github.event_name == 'push' && '1' || '0') }}
+          GATE_MAX_STALE_SESSIONS: ${{ vars.GATE_MAX_STALE_SESSIONS || '0' }}
         run: python quality_gate.py
 
       - name: Save the site data for page-only deploys
