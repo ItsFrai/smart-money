@@ -4,11 +4,12 @@ Data quality gate for docs/data/bootstrap.json, run by CI before it commits data
     python quality_gate.py [docs/data/bootstrap.json]
 
 Exit code 1 means "refuse to overwrite the live site"; the site keeps its last good build.
-Exit code 3 means the ONLY problem is that the prices are not yet the last completed session
-(a late vendor): CI treats that as "waiting for data", not a failure, and the live site stays as it is.
+Exit code 3 means the ONLY problem is timing: the prices are not yet the last completed session
+(a late vendor), or are from a session still open (an intraday bar): CI treats that as "waiting for data", not a failure, and the live site stays as it is.
 Besides the original size and coverage checks (moved here from update_site.yml), it refuses:
 
   - stale data: the price calendar (`as_of`) is older than the last completed NYSE session
+  - unfinished data: `as_of` is a session that has not closed yet (intraday bar); exit 3, wait
   - silent ticker loss: the directory covers less than MIN_UNIVERSE_SHARE of universe_meta.csv
   - missing last bars: too few equities have a close on the `as_of` day
   - missing pieces users see: VIX, breadth, 3 cryptos, 11 sectors
@@ -54,11 +55,17 @@ NON_EQUITY_SECTORS = ("Crypto", "Index ETF", "Sector ETF")
 EXIT_FAILED = 1
 EXIT_STALE_ONLY = 3
 STALE_PREFIX = "data is stale:"
+UNFINISHED_PREFIX = "data is unfinished:"
+WAIT_PREFIXES = (STALE_PREFIX, UNFINISHED_PREFIX)
 
 
 def is_stale_only(reasons: list[str]) -> bool:
-    """True when the only reason to block is that prices lag the last completed session."""
-    return bool(reasons) and all(r.startswith(STALE_PREFIX) for r in reasons)
+    """
+    True when the only reasons to block are about timing: prices lag the last completed session
+    (late vendor), or the newest bar is a session that has not closed yet (built during market hours).
+    Both mean "wait and retry", not "something is broken".
+    """
+    return bool(reasons) and all(r.startswith(WAIT_PREFIXES) for r in reasons)
 
 
 @dataclass
@@ -165,6 +172,14 @@ def _evaluate(boot, size_bytes, universe_count, last_close, spy_prev_close, now,
                 f"{STALE_PREFIX} prices as of {as_of}, last completed session is {expected} "
                 f"({lag} session(s) behind, allowed {max_stale_sessions})"
             )
+    if as_of is not None and as_of > expected:
+        # Built while the market is open (or before Yahoo settles): the newest bar is an intraday
+        # snapshot, not a close. Never publish it as if it were final.
+        r.stats["unfinished"] = True
+        r.fail(
+            f"{UNFINISHED_PREFIX} prices are as of {as_of}, but that session has not closed yet "
+            f"(last completed session is {expected}); wait for the final close"
+        )
     if pulse_as_of is not None and as_of is not None and pulse_as_of < as_of:
         r.fail(f"market pulse as_of {pulse_as_of} is older than prices as_of {as_of}")
 
