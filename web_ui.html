@@ -46,6 +46,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --link: #1D3B9E; --link-tint: #EEF2FB;
   --on-ink: #FFFFFF;
   /* Warning: icon and chips only */
+  --vix-calm: #2E7D4F;
   --warn: #B3261E; --warn-text: #9F1F17; --warn-tint: #FCEDEB; --warn-rule: #F1C7C2;
   --hover: var(--link-tint); --scrim: color-mix(in srgb, var(--ink) 45%, transparent);
   --shadow-pop: 0 12px 32px color-mix(in srgb, var(--ink) 14%, transparent);
@@ -80,6 +81,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --paper: #0E1726; --card: #162133; --ink: #EAF0F7; --ink-2: #A9B6C6; --rule: #2A3A52; --rule-soft: #20304A; --rule-strong: #3C4F6B;
   --link: #9DB4FF; --link-tint: #1E2D4D;
   --on-ink: #0E1726;
+  --vix-calm: #5BC589;
   --warn: #FF7B6E; --warn-text: #FF9A8F; --warn-tint: #2A1618; --warn-rule: #6B2E2A;
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -1442,11 +1444,13 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .comp-name { gap: 2px; }
 @media (min-width: 1121px) { .pulse-fear { grid-row: span 2; } .idx-wide .idx-zone-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .breadth-block { margin-top: auto; }
-.vix-track { position: relative; display: flex; gap: 3px; height: 8px; }
-.vix-seg { height: 100%; border-radius: 999px; background: var(--rule); }
-.vix-seg.on { background: var(--ink-2); }
-.vix-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--card); box-sizing: border-box; }
-.vix-lbls { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.vix-track { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--vix-calm), var(--z-above), var(--warn)); }
+.vix-dot { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); box-sizing: border-box; }
+.vix-lbls { display: flex; justify-content: space-between; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+.comp-list { margin-top: 14px; }
+.comp-row:has(.vix-num) { grid-template-columns: minmax(0, 1fr) 44px; column-gap: 10px; }
+.comp-row:has(.vix-num) .vix-lbls { grid-column: 1; }
+.vix-num { font-size: 16px; font-weight: 700; color: var(--ink); text-align: right; }
 .bear-grid { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
 .bear-tile { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap; }
 .bear-tile-title { display: flex; align-items: baseline; gap: 8px; }
@@ -2572,7 +2576,7 @@ function renderMarketPulse() {
         }).join('')}
       </div>
       <div class="comp-list">
-        ${sComps.map(c => `
+        ${sComps.filter(c => c.name !== 'Highs vs washout').map(c => `
           <div class="comp-row">
             <span class="comp-name"><span class="sec-txt">${escHtml(c.name)}</span>${compDetail(c) ? `<span class="comp-sub">${escHtml(compDetail(c))}</span>` : ''}</span>
             ${c.name === 'VIX volatility' && isNum(sNow.vix) ? vixScaleHtml(sNow.vix) : `<div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, c.score || 0))}%; background:${sentColor(c.score)};"></div></div>
@@ -2629,11 +2633,9 @@ function renderMarketPulse() {
 /* VIX on its own scale (10 to 40): Calm under 17, Normal 17-25, Nervous above 25. Display only; the score is unchanged. */
 function vixScaleHtml(v) {
   const lo = 10, hi = 40, pos = Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
-  const seg = (a, b, k) => `<span class="vix-seg${v >= a && v < b ? ' on' : ''}" style="width:${(Math.min(b, hi) - a) / (hi - lo) * 100}%" data-k="${k}"></span>`;
-  return `<div class="vix-scale" style="grid-row: 2; grid-column: 1 / -1;" aria-hidden="true">
-    <div class="vix-track">${seg(lo, 17, 'calm')}${seg(17, 25, 'normal')}${seg(25, 99, 'nervous')}<span class="vix-dot" style="left:${pos}%"></span></div>
-    <div class="vix-lbls"><span>Calm</span><span>Normal</span><span>Nervous</span></div>
-  </div>`;
+  return `<div class="vix-track" style="grid-area: bar;" aria-hidden="true"><span class="vix-dot" style="left:${pos}%"></span></div>
+    <span class="num vix-num" style="grid-area: num;">${v.toFixed(1)}</span>
+    <div class="vix-lbls" style="grid-row: 3; grid-column: 1;" aria-hidden="true"><span>Calm</span><span>Nervous</span></div>`;
 }
 /* Plain-words line under each Fear and swings reading, so a 0 or 100 shows what drove it */
 function pctYearText(c) {
@@ -2645,8 +2647,11 @@ function pctYearText(c) {
 function compDetail(c) {
   const d = String((c && c.detail) || '');
   const pt = pctYearText(c);
-  return (d.replace(/of equities/, 'of stocks').replace(/\b50d SMA\b/g, '50-day average').replace(/\b50d avg\b/g, '50-day average').replace(/\(20d\)/g, 'over 20 days')
-    .replace(/\(50d avg ([\d.]+)\)/, '(50-day average $1)').replace(/ avg vs /, ' vs ').trim()) + (pt ? ` · ${pt}` : '');
+  let base = d.replace(/of equities/, 'of stocks').replace(/\b50d SMA\b/g, '50-day average').replace(/\b50d avg\b/g, '50-day average').replace(/\(20d\)/g, 'over 20 days')
+    .replace(/ avg vs /, ' vs ').trim();
+  // VIX: the level is shown on its scale, so keep only the 50-day average here
+  base = base.replace(/^VIX [\d.]+\s*(?:\((50-day average [\d.]+)\))?/, (m, avg) => avg || '').trim();
+  return [base, pt].filter(Boolean).join(' · ');
 }
 
 function renderPulseSectors() {
