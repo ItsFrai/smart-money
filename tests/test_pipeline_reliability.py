@@ -50,6 +50,34 @@ def test_bad_coverage_alone_is_not_stale_only():
     assert reasons and not is_stale_only(reasons)
 
 
+def test_open_session_is_refused_as_waiting():
+    # Wed 16 Dec 2026, 3:50 PM ET: the session is still open, so the last completed one is 15 Dec.
+    now = datetime(2026, 12, 16, 20, 50, tzinfo=timezone.utc)
+    boot = _good_bootstrap()
+    boot["macro"]["as_of"] = boot["pulse"]["as_of"] = "2026-12-16"
+    reasons, _ = check_bootstrap(json.dumps(boot), 1000, now=now)
+    assert any(r.startswith(quality_gate.UNFINISHED_PREFIX) for r in reasons)
+    assert is_stale_only(reasons)
+
+
+def test_closed_session_passes_and_off_hours_are_fine():
+    boot = _good_bootstrap()
+    boot["macro"]["as_of"] = boot["pulse"]["as_of"] = "2026-12-16"
+    after_close = datetime(2026, 12, 16, 22, 40, tzinfo=timezone.utc)  # 5:40 PM ET
+    assert check_bootstrap(json.dumps(boot), 1000, now=after_close)[0] == []
+    boot["macro"]["as_of"] = boot["pulse"]["as_of"] = "2026-12-11"
+    assert check_bootstrap(json.dumps(boot), 1000, now=SUN)[0] == []  # weekend, Friday is final
+
+
+def test_unfinished_plus_real_failure_stays_red():
+    now = datetime(2026, 12, 16, 20, 50, tzinfo=timezone.utc)
+    boot = _good_bootstrap()
+    boot["macro"]["as_of"] = boot["pulse"]["as_of"] = "2026-12-16"
+    boot["directory"] = boot["directory"][:100]
+    reasons, _ = check_bootstrap(json.dumps(boot), 1000, now=now)
+    assert reasons and not is_stale_only(reasons)
+
+
 def test_main_exit_codes(tmp_path, monkeypatch):
     monkeypatch.setattr(quality_gate, "_load_cache_inputs", lambda d: (None, None, None))
     monkeypatch.setenv("GATE_NOW", SUN.isoformat())
