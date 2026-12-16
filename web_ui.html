@@ -1617,6 +1617,14 @@ tbody tr.row-item:hover td { background: var(--hover); }
 #advDetails .fv-col > .card { padding-bottom: 0; }
 .val-section { gap: 8px; }
 }
+/* Advanced: one column, Quality bars in two columns, Timing as a slim row under it */
+#advDetails .fv-grid { flex-direction: column !important; flex-wrap: nowrap; gap: 0; }
+#advDetails .fv-col, #advDetails .fv-col:nth-child(2) { flex: none; width: 100%; }
+.pillar-grid { display: grid; grid-template-columns: 1fr; gap: 0 48px; }
+@media (min-width: 760px) { .pillar-grid { grid-template-columns: 1fr 1fr; } }
+#advDetails .fv-col:nth-child(2) > .card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+#advDetails .fv-col:nth-child(2) > .card > .card-head { margin-bottom: 0; }
+#advDetails .fv-col:nth-child(2) .mini-box { min-width: 240px; }
 </style>
 </head>
 <body>
@@ -4614,12 +4622,12 @@ function renderAnalysisGrid(d) {
             ${fundAsOf}${fundAsOf ? '<span class="muted" style="font-size:13px;">·</span>' : ''}${rightMeta}
           </div>
         </div>
-        ${pillars.map(r => `
+        <div class="pillar-grid">${pillars.map(r => `
           <div class="pillar-row">
             <span class="sec-txt">${r.lbl}</span>
             <div class="bar-track"><div class="bar-fill" style="width:${((r.val / r.max) * 100).toFixed(0)}%; background:${r.col};"></div></div>
             <span class="num mono sec-txt">${r.val}/${r.max}</span>
-          </div>`).join('')}
+          </div>`).join('')}</div>
         <div class="moat-pills-2">
           <div class="moat-pill"><span class="moat-pill-lbl">${roicLbl}</span><span class="moat-pill-val mono ${roicCls}">${roicVal}</span></div>
           <div class="moat-pill"><span class="moat-pill-lbl">Forecast changes, 90 days</span><span class="moat-pill-val mono ${rev90Cls}">${rev90Val}</span></div>
