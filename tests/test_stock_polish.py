@@ -28,3 +28,8 @@ def test_labels_on_market_and_vs_spy():
 
 def test_no_leftover_reference_to_removed_dilution_chip():
     assert "hasHighDil" not in HTML
+
+
+def test_advanced_has_no_timing_card_for_stocks():
+    assert '<div class="fv-col">${qualityCard}</div>`' in HTML
+    assert "${timingCard}${valCard}</div>`" not in HTML
