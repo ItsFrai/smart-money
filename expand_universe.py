@@ -21,6 +21,7 @@ from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table, write_tab
 import requests
 import yfinance as yf
 
+import price_repair
 from fetch_valuations import load_or_fetch_full_valuations
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -398,6 +399,32 @@ def _normalize_ohlcv_df(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
     return clean
 
 
+def _repair_blank_latest_close(raw: pd.DataFrame, args: tuple, kwargs: dict) -> pd.DataFrame:
+    """Fill the latest session's blank daily close from Yahoo's chart meta (see price_repair.py)."""
+    if kwargs.get("interval", "1d") != "1d":
+        return raw
+    try:
+        session = _expected_latest_trading_day().date()
+        first = args[0] if args else kwargs.get("tickers")
+        if isinstance(raw.columns, pd.MultiIndex):
+            keep = [c for c in raw.columns if not str(c[1]).endswith("-USD")]  # crypto trades 24/7
+            if not keep:
+                return raw
+            fixed, n = price_repair.repair_latest_close(raw[keep], session)
+            if n:
+                raw = raw.copy()
+                raw.loc[:, keep] = fixed[keep].values
+        elif isinstance(first, str) and not first.endswith("-USD"):
+            raw, n = price_repair.repair_single(raw, first, session)
+        else:
+            n = 0
+        if n:
+            print(f"  Filled {n} blank {session} close(s) from Yahoo chart meta")
+    except Exception as e:  # never let the repair break the download
+        print(f"Warning: blank-close repair skipped ({e})")
+    return raw
+
+
 def _yf_download_with_retry(*args, retries: int = 2, sleep_sec: float = 2.0, **kwargs) -> pd.DataFrame:
     """Wrapper around yf.download with short backoff retry on empty/failed responses."""
     last_err: Exception | None = None
@@ -405,7 +432,7 @@ def _yf_download_with_retry(*args, retries: int = 2, sleep_sec: float = 2.0, **k
         try:
             raw = yf.download(*args, **kwargs)
             if raw is not None and not raw.empty:
-                return raw
+                return _repair_blank_latest_close(raw, args, kwargs)
         except Exception as e:
             last_err = e
         if attempt < retries:
