@@ -1625,6 +1625,15 @@ tbody tr.row-item:hover td { background: var(--hover); }
 #advDetails .fv-col:nth-child(2) > .card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 #advDetails .fv-col:nth-child(2) > .card > .card-head { margin-bottom: 0; }
 #advDetails .fv-col:nth-child(2) .mini-box { min-width: 240px; }
+/* ---- LIVE REVIEW FIXES (16 Dec) ---- */
+.chk-pill[hidden] { display: none; }
+.breadth-block, .regime-card .breadth-block { margin-top: 14px; }
+#view-pulse .bento { align-items: start; }
+@media (max-width: 700px) {
+  .biz-grid { grid-template-columns: 1fr; }
+  .biz-kv > div { flex-wrap: wrap; }
+  #lblShowRsSpy { grid-column: 1 / -1; }
+}
 </style>
 </head>
 <body>
@@ -1805,7 +1814,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <section id="valSection" class="val-section" hidden aria-labelledby="valHeading"></section>
 
         <details class="adv-card" id="advDetails">
-          <summary>Advanced: scores and timing</summary>
+          <summary>Advanced: quality details</summary>
           <div class="adv-body">
             <div class="tb-signals" id="advSignals"></div>
             <div class="fv-grid" id="fvPanel"></div>
