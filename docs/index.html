@@ -52,7 +52,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   /* Candles: direction only (the one place colour is not price or a warning) and chart overlay lines */
   --up: #1F7A4D; --down: #C23B33; --ov-fib: #6B4FBB; --ov-shelf: #1D3B9E;
   /* Chart series (Advanced section) */
-  --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #6B4FBB; --series-rs-dn: #8F4B14;
+  --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #6B4FBB; --series-rs-dn: #8F4B14; --series-price: #8C97A6;
   /* Scale */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --fs-13: 13px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-44: 44px;
@@ -84,7 +84,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
-  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B;
+  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-price: #6E7D92;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -708,7 +708,7 @@ tbody tr.row-item.active td { background: var(--raised); }
 .more-k { font-size: 13px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
 .more-v { font-size: 13px; font-weight: 600; color: var(--fg); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 
-/* Timing & Exhaustion Card */
+/* Timing Card */
 .loc-exh-split {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
 }
@@ -1288,7 +1288,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 /* ---- POLISH: stock page = chart beside the verdict, business history full width ---- */
 #glanceCard { display: contents; }
 .chart-main > .back-link { order: 1; } .chart-main > .stock-head { order: 2; } .glance-side { order: 3; }
-.chart-main > .chart-card { order: 4; } .glance-biz { order: 5; } .chart-main > #valSection { order: 6; } .chart-main > #advDetails { order: 7; }
+.chart-main > .chart-card { order: 4; } .chart-main > .score-card { order: 5; } .glance-biz { order: 6; } .chart-main > #valSection { order: 7; } .chart-main > #advDetails { order: 8; }
 .glance-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .glance-side .verdict { padding: 20px 22px; gap: 14px; }
 .glance-side .verdict-top { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -1308,8 +1308,9 @@ tbody tr.row-item:hover td { background: var(--hover); }
 @media (min-width: 1000px) {
   .chart-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
   .chart-main > .back-link, .chart-main > .stock-head, .glance-biz, .chart-main > #valSection, .chart-main > #advDetails { grid-column: 1 / -1; }
-  .chart-main > .chart-card { grid-column: 1; grid-row: 3; }
-  .glance-side { grid-column: 2; grid-row: 3; }
+  .chart-main > .chart-card:not(.score-card) { grid-column: 1; grid-row: 3; }
+  .chart-main > .score-card { grid-column: 1; grid-row: 4; }
+  .glance-side { grid-column: 2; grid-row: 3 / span 2; }
   .chart-main > .back-link { margin-bottom: -16px; }
 }
 .biz-card { gap: 20px; }
@@ -1460,14 +1461,13 @@ tbody tr.row-item:hover td { background: var(--hover); }
 #advDetails .card-title { font-size: 17px; }
 #advDetails .exh-pills { display: none; }
 #advDetails .moat-pills-2 .moat-pill, #advDetails .mini-box { background: var(--paper); border-color: transparent; }
-#advDetails .score-panel-wrap { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .zl-sw { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 @media (max-width: 640px) { .chart-opts-pop { left: 0; right: auto; } }
 /* ---- Score history: stat tiles double as the legend and the line toggles ---- */
-#advDetails .sp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
-#advDetails .sp-head .sec-h-sm { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.sp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.sp-head .sec-h { display: flex; align-items: center; gap: 8px; margin: 0; }
 .sp-range { display: flex; gap: 8px; flex-wrap: wrap; }
-.sp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.sp-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .sp-stat { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 10px; border-radius: var(--radius-sm); border: 1px solid var(--rule); background: var(--card); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s, opacity .15s; }
 .sp-stat input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .sp-stat:not(.checked):not(.is-fixed) { opacity: .55; }
@@ -1479,12 +1479,48 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .sp-stat.is-disabled { opacity: .35; pointer-events: none; }
 .sp-lbl { display: block; font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-sw { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--sw); }
+.sp-tag { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); min-height: 1.2em; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+.sp-tag.is-up { color: var(--ink); }
 .sp-val { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.2; white-space: nowrap; }
 #scoreReadout { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-13); color: var(--ink-2); margin-bottom: 4px; }
 @media (max-width: 640px) {
   .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sp-val { font-size: 18px; }
 }
+
+/* Score averages table under the Scores and price chart */
+.score-avg-wrap:empty { display: none; }
+.score-avg-wrap { margin-top: 14px; }
+.score-avg { width: 100%; border-collapse: collapse; font-size: var(--fs-16); }
+.score-avg th, .score-avg td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--rule-soft); font-weight: 400; }
+.score-avg thead th { font-size: var(--fs-13); color: var(--ink-2); font-weight: 600; }
+.score-avg th:first-child, .score-avg td:first-child { text-align: left; padding-left: 0; font-weight: 600; color: var(--ink); }
+.score-avg tr:last-child td, .score-avg tr:last-child th { border-bottom: none; }
+.score-avg .arr { color: var(--ink-2); margin-left: 4px; }
+.score-avg .sm { display: none; }
+.score-avg .none { color: var(--ink-2); }
+.score-avg-wrap { overflow-x: auto; }
+@media (max-width: 520px) {
+  .score-avg { font-size: var(--fs-13); }
+  .score-avg th, .score-avg td { padding: 8px 3px; white-space: nowrap; }
+  .score-avg thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; }
+  .score-avg .lg { display: none; }
+  .score-avg .sm { display: inline; }
+  .score-avg .arr { margin-left: 2px; }
+}
+.score-avg-cap { margin-top: 6px; font-size: var(--fs-13); color: var(--ink-2); }
+
+/* Chart readout: fixed height so hovering never moves the chart (zone label never wraps). */
+#candleReadout { flex-wrap: nowrap; align-items: flex-start; height: 28px; line-height: 28px; overflow: hidden; }
+#candleReadout > span:first-child { min-width: 0; flex: 1 1 auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+#candleReadout > span:not(:first-child) { flex: none; white-space: nowrap; }
+@media (max-width: 640px) {
+  #candleReadout { height: 46px; line-height: 23px; }
+  #candleReadout > span:first-child { -webkit-line-clamp: 2; }
+}
+/* Score readout: fixed height too, or hovering the price chart (it syncs this line) shifts everything below. */
+#scoreReadout { flex-wrap: nowrap; align-items: flex-start; height: 28px; line-height: 28px; overflow: hidden; }
+@media (max-width: 640px) { #scoreReadout { height: 56px; line-height: 28px; } }
 </style>
 </head>
 <body>
@@ -1604,7 +1640,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All 1,526</button>
           <button type="button" class="filter-more" id="btnMoreFilters" aria-expanded="false" aria-controls="moreFilterPills">More filters ▾</button>
           <span class="more-pills" id="moreFilterPills" hidden>
-            <button type="button" class="filter-pill" data-f="APLUS" aria-pressed="false" title="Qualified, no trap, Conviction 70+, Selling Exhaustion 10+">Meets all checks</button>
             <button type="button" class="filter-pill" data-f="TRIG" aria-pressed="false">New triggers (5d)</button>
             <button type="button" class="filter-pill" data-f="EXH" aria-pressed="false">Selling exhausted</button>
           </span>
@@ -1666,6 +1701,35 @@ tbody tr.row-item:hover td { background: var(--hover); }
           </div>
         </section>
 
+        <section class="chart-card score-card" id="scoreCard" aria-labelledby="scoreHeading">
+          <div class="sp-head">
+            <h2 class="sec-h" id="scoreHeading">Scores and price <button type="button" class="q-help" data-wiki="conviction" title="How the scores work" aria-label="How the scores work">?</button></h2>
+            <div class="sp-range">
+              <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
+                <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
+                <button type="button" class="seg-btn" data-sm="daily" aria-pressed="false">Daily</button>
+              </div>
+              <div class="seg-group" id="dailyWinSeg" style="display:none;">
+                <button type="button" class="seg-btn active" data-dw="90">90D</button>
+                <button type="button" class="seg-btn" data-dw="365">1Y</button>
+              </div>
+            </div>
+          </div>
+          <div class="sp-stats" role="group" aria-label="Scores shown on the chart. Tap one to show or hide its line.">
+            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-conv);"></span>Conviction</span><span class="sp-val" id="svConv">—</span></div>
+            <label class="sp-stat checked" id="lblShowPrice" title="Share price on its own scale, so you can see how the scores moved with it."><input id="showPrice" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></label>
+            <label class="sp-stat checked" id="lblShowFund"><input id="showFund" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-fund);"></span>Quality</span><span class="sp-val" id="svFund">—</span></label>
+            <label class="sp-stat" id="lblShowTech"><input id="showTech" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-tech);"></span>Timing</span><span class="sp-val" id="svTech">—</span></label>
+            <label class="sp-stat" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span><span class="sp-tag" id="svRsTag"></span></label>
+          </div>
+          <div class="plot-box">
+            <div class="plot-readout" id="scoreReadout">—</div>
+            <div id="scoreSvgWrap"></div>
+          </div>
+          <div id="scoreAvg" class="score-avg-wrap"></div>
+          <div class="score-disc">History scores only approximate today's live score.</div>
+        </section>
+
         <section id="valSection" class="val-section" hidden aria-labelledby="valHeading"></section>
 
         <details class="adv-card" id="advDetails">
@@ -1673,33 +1737,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <div class="adv-body">
             <div class="tb-signals" id="advSignals"></div>
             <div class="fv-grid" id="fvPanel"></div>
-            <div class="score-panel-wrap">
-              <div class="sp-head">
-                <h3 class="sec-h-sm">Score history <button type="button" class="q-help" data-wiki="conviction" title="How the scores work" aria-label="How the scores work">?</button></h3>
-                <div class="sp-range">
-                  <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
-                    <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
-                    <button type="button" class="seg-btn" data-sm="daily" aria-pressed="false">Daily</button>
-                  </div>
-                  <div class="seg-group" id="dailyWinSeg" style="display:none;">
-                    <button type="button" class="seg-btn active" data-dw="90">90D</button>
-                    <button type="button" class="seg-btn" data-dw="365">1Y</button>
-                  </div>
-                </div>
-              </div>
-              <div class="sp-stats" role="group" aria-label="Scores shown on the chart. Tap one to show or hide its line.">
-                <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-conv);"></span>Conviction</span><span class="sp-val" id="svConv">—</span></div>
-                <label class="sp-stat checked" id="lblShowFund"><input id="showFund" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-fund);"></span>Quality</span><span class="sp-val" id="svFund">—</span></label>
-                <label class="sp-stat" id="lblShowTech"><input id="showTech" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-tech);"></span>Timing</span><span class="sp-val" id="svTech">—</span></label>
-                <label class="sp-stat" id="lblShowExh"><input id="showExh" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-exh);"></span>Selling</span><span class="sp-val" id="svExh">—</span></label>
-                <label class="sp-stat checked" id="lblShowRsSpy" title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span></label>
-              </div>
-              <div class="plot-box">
-                <div class="plot-readout" id="scoreReadout">—</div>
-                <div id="scoreSvgWrap"></div>
-              </div>
-              <div class="score-disc">History scores only approximate today's live score.</div>
-            </div>
           </div>
         </details>
       </div>
@@ -1808,10 +1845,9 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <article class="how-card" id="how-checks">
             <h3>Timing and the checks</h3>
             <p>Timing scores the pullback. Conviction blends Timing with Quality, so a weak side pulls it down.</p>
+            <p>The averages table under the chart uses the chart line, so today's score above the chart can differ a little.</p>
             <dl>
-              <div><dt>Selling status</dt><dd>Still falling, Stabilizing or Exhausted: is heavy selling drying up?</dd></div>
               <div><dt>Weak-business flag</dt><dd>Caps Conviction low, whatever the chart says.</dd></div>
-              <div><dt>Meets all checks</dt><dd>On the sale list, no flag, Conviction 70+ and selling slowing.</dd></div>
               <div><dt>Track record</dt><dd>In past tests no score or zone reliably beat random stocks. Treat them as context.</dd></div>
             </dl>
           </article>
@@ -1831,7 +1867,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <dl>
               <div><dt>Market mood</dt><dd>The big indexes against their 20-week average.</dd></div>
               <div><dt>Long-term trend</dt><dd>Month-end closes against the 10-month average.</dd></div>
-              <div><dt>Fear and swings</dt><dd>A 0 to 100 gauge from five readings. 0 is the most fearful end of a reading's range.</dd></div>
+              <div><dt>Fear and swings</dt><dd>A 0 to 100 gauge from three readings. 0 is the most fearful end of a reading's range.</dd></div>
               <div><dt>Sectors and indexes</dt><dd>Which parts of the market lead or lag, and their price zone.</dd></div>
             </dl>
           </article>
@@ -1904,10 +1940,10 @@ let logScale = true;
 let scoreMode = 'synced';
 let dailyWindow = 90;
 let showFundLine = true;
-let showRsSpyLine = true;
+let showRsSpyLine = false;
+let showPriceLine = true;
 let showTechLine = false;
 let lastChartWrapW = 0;
-let showExhLine = false;
 let lastChartData = null;
 let chartCandles = false;
 let dcaCache = new Map();
@@ -1918,9 +1954,8 @@ let bearBannerDismissed = false;
 
 const FILTER_DEFS = {
   SETUPS: '<strong>On sale:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap · deepest discount first',
-  TRIG: '<strong>New Triggers (5d):</strong> Fresh crossings into Meets all checks, Discount or Deep discount, or Selling Exhausted within the last 5 trading days',
+  TRIG: '<strong>New Triggers (5d):</strong> Fresh crossings into Discount or Deep discount, or Selling Exhausted within the last 5 trading days',
   ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
-  APLUS: '<strong>Meets all checks:</strong> On sale · Trap-free · Conviction ≥70 · Gated Exhaustion ≥10 (excludes Falling Knives)',
   DEEP: '<strong>Deep discount only:</strong> Companies in the deepest price zone, across the tracked universe',
   EXH: '<strong>Selling Exhausted:</strong> Dip-gated Exhaustion ≥20/36 — strongest institutional absorption and relative stabilization',
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
@@ -1972,10 +2007,10 @@ function bsPillHtml(bs) {
   return `<span class="pill mono" style="color:${col};" title="${escHtml(bs.detail || bs.status)}">${escHtml(bs.status)}</span>`;
 }
 // The server writes the internal trigger names; this is what people read.
-const TRIG_LABEL = { 'New A+': 'Newly meets all checks', 'New 4X': 'New Deep discount', 'New 3X': 'New Discount', 'New Exhausted': 'New Selling Exhausted' };
+const TRIG_LABEL = { 'New 4X': 'New Deep discount', 'New 3X': 'New Discount', 'New Exhausted': 'New Selling Exhausted' };
 const trigLabel = r => TRIG_LABEL[r] || r;
 function trigBadgeHtml(isNew, reason) {
-  if (!isNew || !reason) return '';
+  if (!isNew || !reason || reason === 'New A+') return '';
   return `<span class="trig-badge mono" title="New 5-day signal crossing">${escHtml(trigLabel(reason))}</span>`;
 }
 function divBadgeHtml(isDiv) {
@@ -2610,10 +2645,17 @@ function bearSentence(bs) {
   return `${bad.join(' and ')} ${bad.length > 1 ? 'are' : 'is'} under the 10-month average at the last month-end. That is a warning to read about, not a trade signal.`;
 }
 /* Plain-words line under each Fear and swings reading, so a 0 or 100 shows what drove it */
+function pctYearText(c) {
+  const p = c && c.pct_1y;
+  if (!Number.isFinite(p)) return '';
+  const q = Math.max(1, Math.min(99, Math.round(p)));
+  return q >= 50 ? `Higher than ${q}% of the past year` : `Lower than ${100 - q}% of the past year`;
+}
 function compDetail(c) {
   const d = String((c && c.detail) || '');
-  return d.replace(/of equities/, 'of stocks').replace(/\b50d SMA\b/g, '50-day average').replace(/\b50d avg\b/g, '50-day average').replace(/\(20d\)/g, 'over 20 days')
-    .replace(/\(50d avg ([\d.]+)\)/, '(50-day average $1)').replace(/ avg vs /, ' vs ').trim();
+  const pt = pctYearText(c);
+  return (d.replace(/of equities/, 'of stocks').replace(/\b50d SMA\b/g, '50-day average').replace(/\b50d avg\b/g, '50-day average').replace(/\(20d\)/g, 'over 20 days')
+    .replace(/\(50d avg ([\d.]+)\)/, '(50-day average $1)').replace(/ avg vs /, ' vs ').trim()) + (pt ? ` · ${pt}` : '');
 }
 
 function renderPulseSectors() {
@@ -2955,7 +2997,7 @@ function rowWarnChips(s, max = 2) {
   const out = [];
   if (s.value_trap) out.push({ t: 'Weak-business flag', tip: s.val_reason || '' });
   if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: s.cyc_reason || '' });
-  if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3)) out.push({ t: 'Shares diluting', tip: isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast' });
+  if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
   if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
   if (isNum(s.eps_rev_down_30d) && isNum(s.eps_rev_up_30d) && Number(s.eps_rev_down_30d) > Number(s.eps_rev_up_30d)) out.push({ t: 'Estimates cut', tip: `${s.eps_rev_down_30d} analyst cuts vs ${s.eps_rev_up_30d} raises in 30 days` });
   if (isErSoon(s.earnings)) out.push({ t: 'Earnings soon', tip: `Earnings ${s.earnings.date}` });
@@ -3054,7 +3096,7 @@ function syncFilterPills() {
     p.setAttribute('aria-pressed', p.dataset.f === activeFilter ? 'true' : 'false');
   });
   syncNav();
-  if (['APLUS', 'TRIG', 'EXH'].includes(activeFilter)) setMoreFilters(true);
+  if (['TRIG', 'EXH'].includes(activeFilter)) setMoreFilters(true);
   updateFilterDefBar();
 }
 
@@ -3063,7 +3105,6 @@ const LIST_HEAD = {
   DEEP: ['Deep discount', 'The furthest below their own usual price.', 'Deep discount'],
   WL: ['Your watchlist', 'The companies you follow and where each price sits today.', 'Your watchlist'],
   ALL: ['All companies', 'Everything SmartMoney tracks, warnings included.', 'All companies'],
-  APLUS: ['Meets all checks', 'On sale, no trap, and the timing scores line up.', 'Meets all checks'],
   TRIG: ['New in the last 5 days', 'Crossed into a new zone or check this week.', 'New in the last 5 days'],
   EXH: ['Selling exhausted', 'Selling pressure looks used up.', 'Selling exhausted'],
 };
@@ -3152,8 +3193,7 @@ function applyStocksFilter() {
     const isTrap = Boolean(u.cyclical_trap || u.value_trap);
     if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL') return false;
     if (activeFilter === 'SETUPS' && !u.qualified_setup) return false;
-    if (activeFilter === 'TRIG' && !u.new_trigger) return false;
-    if (activeFilter === 'APLUS' && !isFullAplus(u)) return false;
+    if (activeFilter === 'TRIG' && (!u.new_trigger || u.trigger_reason === 'New A+')) return false;
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
     if (activeFilter === 'EXH' && u.exhaustion_state !== 'Exhausted') return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
@@ -3163,7 +3203,7 @@ function applyStocksFilter() {
   };
 
   const btnTraps = document.getElementById('btnToggleTraps');
-  const hideTrapBtn = ['ALL', 'WL', 'APLUS'].includes(activeFilter);
+  const hideTrapBtn = ['ALL', 'WL'].includes(activeFilter);
   if (btnTraps) {
     btnTraps.style.display = hideTrapBtn ? 'none' : '';
     if (!hideTrapBtn) {
@@ -3602,6 +3642,7 @@ function renderChartLoadError(tk, err) {
   document.getElementById('candleReadout').innerHTML = `<div class="chart-err"><span class="c-bad">${escHtml(msg)}</span>${canRetry ? '<button type="button" class="btn-quiet" id="btnChartRetry" style="height:28px; padding:0 12px; font-size:13px;">Retry</button>' : ''}</div>`;
   document.getElementById('candleSvgWrap').innerHTML = '';
   document.getElementById('scoreSvgWrap').innerHTML = '';
+  const sa = document.getElementById('scoreAvg'); if (sa) sa.innerHTML = '';
   document.getElementById('scoreReadout').textContent = '—';
   const fv = document.getElementById('fvPanel');
   if (fv) fv.innerHTML = '';
@@ -3634,24 +3675,13 @@ function renderTickerBar(d) {
   const uRow = UNIVERSE_BY_TK.get(d.ticker);
   const tierRow = uRow ? { ...uRow, conviction: sc.conviction ?? m.conviction, exhaustion_score: sc.exhaustion ?? uRow.exhaustion_score } : null;
   const tr = tierOf(sc.conviction ?? m.conviction, isTrap, tierRow);
-  const ex = exhStyle(sc.exhaustion_state);
   const inWl = watchlistTickers.includes(d.ticker);
-  const knifeTip = sc.exhaustion_state === 'Falling Knife'
-    ? 'High Quality + deep discount does NOT mean the business broke — capped ≤68 while Exh < 10. Scale in small (Tranche 1) and save heavier size as Exh crosses 10+ (ceiling lifts 70 → 99 across Exh 10 → 16).'
-    : '';
 
-  const dRsi = d.daily_rsi ?? c.daily_rsi;
   const rsiDiv = Boolean(d.rsi_bull_div || c.rsi_bull_div);
   const isNewTrig = Boolean(d.new_trigger || sc.new_trigger);
   const trigReas = d.trigger_reason || sc.trigger_reason || null;
 
   const sigChips = [];
-  const exTint = sc.exhaustion_state === 'Exhausted' ? 'is-good' : (sc.exhaustion_state === 'Stabilizing' ? 'is-info' : (sc.exhaustion_state === 'Falling Knife' ? 'is-warn' : ''));
-  sigChips.push(`<span class="sig-chip mono ${exTint}" title="${escHtml(knifeTip)}">${ex.short} ${sc.exhaustion ?? 0}/36</span>`);
-  if (isNum(dRsi)) {
-    const rsiTint = Number(dRsi) <= 35 ? 'is-good' : (Number(dRsi) >= 70 ? 'is-warn' : '');
-    sigChips.push(`<span class="sig-chip mono ${rsiTint}" title="Daily 14-day RSI">Daily RSI ${Number(dRsi).toFixed(1)}</span>`);
-  }
   if (rsiDiv) {
     sigChips.push(`<span class="sig-chip mono is-good" title="Daily 14d RSI bullish divergence (price lower low while RSI higher low)">Bull Div</span>`);
   }
@@ -3663,7 +3693,7 @@ function renderTickerBar(d) {
   if (m.capex_cycle) {
     sigChips.push(`<span class="sig-chip mono is-warn" title="High-margin profitable grower with temporarily negative FCF driven by heavy growth reinvestment CapEx (exempt from distressed cash-burn Trap)">CapEx Cycle</span>`);
   }
-  if (isNewTrig && trigReas) {
+  if (isNewTrig && trigReas && trigReas !== 'New A+') {
     sigChips.push(`<span class="sig-chip mono is-good" title="New 5-day signal crossing">${escHtml(trigReas)}</span>`);
   }
   if (isErSoon(m.earnings)) {
@@ -3677,7 +3707,6 @@ function renderTickerBar(d) {
     sigChips.push(`<span class="sig-chip" title="Outside the default On sale filter">${escHtml(m.setup_note)}</span>`);
   }
 
-  if (tr.grade === 'A+') sigChips.unshift('<span class="sig-chip is-good" title="Qualified setup, no trap, Conviction 70+ and Selling Exhaustion 10+">Meets all checks</span>');
   sigChips.unshift(`<span class="sig-chip" title="Conviction score">Conviction ${sc.conviction ?? '—'}</span>`);
   const off = m.off_52wh ?? m.dd52 ?? c.dd_1y;
   const where = [m.industry, m.sector].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
@@ -3912,7 +3941,73 @@ function renderSyncedCharts(d) {
   };
 }
 
+// Close price for each score point: daily points carry it; weekly/monthly points share dates with the candles.
+function scorePrices(series, candles, isDaily) {
+  if (isDaily) return series.map(pt => (isNum(pt.c) && Number(pt.c) > 0) ? Number(pt.c) : null);
+  const byDate = new Map();
+  for (const c of candles) if (c && isNum(c.c)) byDate.set(c.d, Number(c.c));
+  return series.map(pt => byDate.has(pt.d) ? byDate.get(pt.d) : null);
+}
+function fmtScorePrice(v) {
+  const n = Number(v);
+  return n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n.toFixed(2);
+}
+// Score averages (past week / month / 6 months / year) from the DAILY series, history version only.
+// The last bar uses conv_hist / fund_hist so today's number is the same kind as the averages it is compared to.
+const SCORE_AVG_WINDOWS = [['w5', 5], ['w21', 21], ['w126', 126], ['w252', 252]];
+function scoreAverages(series) {
+  const rows = Array.isArray(series) ? series : [];
+  const n = rows.length;
+  if (n < 2) return {};
+  const last = rows[n - 1];
+  const isEtf = last.fund_mode === 'tech_only';
+  const pick = (r, key, isLast) => {
+    if (key === 'conv') return isLast && isNum(r.conv_hist) ? r.conv_hist : r.conv;
+    if (key === 'fund') return isLast && isNum(r.fund_hist) ? r.fund_hist : r.fund;
+    return r[key];
+  };
+  const out = {};
+  for (const key of ['conv', 'fund', 'tech']) {
+    if (isEtf && (key === 'conv' || key === 'fund')) continue;
+    const vals = rows.map((r, i) => { const v = pick(r, key, i === n - 1); return isNum(v) ? Number(v) : null; });
+    const now = vals[n - 1];
+    if (now === null) continue;
+    const o = { now };
+    let any = false;
+    for (const [name, len] of SCORE_AVG_WINDOWS) {
+      const w = vals.slice(-len);
+      const ok = w.filter(v => v !== null);
+      // A window needs 80% of its bars (and the series must be at least that long) or it shows a dash.
+      o[name] = (n >= len && ok.length >= 0.8 * len) ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : null;
+      if (o[name] !== null) any = true;
+    }
+    if (any) out[key] = o;
+  }
+  return out;
+}
+function scoreAvgHtml(avgs) {
+  const defs = [['conv', 'Conviction', 3, ''], ['fund', 'Quality', 3, ''], ['tech', 'Timing', 3, '']];
+  const wins = [['w5', 'Past week average', 'past week', 'Week avg'], ['w21', 'Past month average', 'past month', 'Month avg'], ['w126', '6-month average', '6-month', '6 mo avg'], ['w252', '1-year average', '1-year', '1 yr avg']];
+  const body = defs.filter(([k]) => avgs && avgs[k]).map(([k, lbl, gap, suf]) => {
+    const a = avgs[k];
+    const cells = wins.map(([w, , nm]) => {
+      const v = a[w];
+      if (v === null || v === undefined) return '<td class="none">—</td>';
+      const diff = a.now - v;
+      let arr = '', ttl = `Today ${a.now}${suf}, about the same as its ${nm} average`;
+      if (diff >= gap) { arr = '<span class="arr">▲</span>'; ttl = `Today ${a.now}${suf}, above its ${nm} average`; }
+      else if (diff <= -gap) { arr = '<span class="arr">▼</span>'; ttl = `Today ${a.now}${suf}, below its ${nm} average`; }
+      return `<td title="${escHtml(ttl)}">${v}${suf}${arr}</td>`;
+    }).join('');
+    return `<tr><th scope="row">${lbl}</th>${cells}</tr>`;
+  }).join('');
+  if (!body) return '';
+  return `<table class="score-avg"><thead><tr><th scope="col">Score</th>${wins.map(([, h, , sh]) => `<th scope="col"><span class="lg">${h}</span><span class="sm">${sh}</span></th>`).join('')}</tr></thead><tbody>${body}</tbody></table><div class="score-avg-cap">Averages of the chart line. ▲ today is higher, ▼ lower.</div>`;
+}
+
 function renderScoreChart(d) {
+  const avgEl = document.getElementById('scoreAvg');
+  if (avgEl) avgEl.innerHTML = scoreAvgHtml(scoreAverages(d.daily_score_series));
   const wrap = document.getElementById('scoreSvgWrap');
   const rd = document.getElementById('scoreReadout');
   document.getElementById('dailyWinSeg').style.display = scoreMode === 'daily' ? 'inline-flex' : 'none';
@@ -3926,7 +4021,7 @@ function renderScoreChart(d) {
     return;
   }
 
-  const W = chartDrawWidth('scoreSvgWrap'), H = 216, padL = 12, padR = 68, padT = 14, padB = 24;
+  const W = chartDrawWidth('scoreSvgWrap'), H = 240, padL = 12, padR = 68, padT = 14, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const slotW = plotW / series.length;
   const xAt = i => padL + (i + 0.5) * slotW;
@@ -3998,7 +4093,6 @@ function renderScoreChart(d) {
   const convArea = buildAreaPath('conv');
   const fundPath = showFundLine ? buildPath('fund') : '';
   const techPath = showTechLine ? buildPath('tech') : '';
-  const exhPath = showExhLine ? buildPath('exh') : '';
   const hasFund = series.some(pt => pt.fund_mode !== 'tech_only' && (isNum(pt.fund) || pt.fund_mode === 'live'));
   const fundToggleEl = document.getElementById('lblShowFund');
   if (fundToggleEl) fundToggleEl.classList.toggle('is-disabled', !hasFund);
@@ -4067,22 +4161,53 @@ function renderScoreChart(d) {
     }
   }
 
+  // Price on its own scale (log when the price chart is log), drawn behind the scores
+  const prices = scorePrices(series, d.candles || [], isDaily);
+  const finitePx = prices.filter(v => v !== null);
+  const hasPrice = finitePx.length >= 2;
+  const priceToggleEl = document.getElementById('lblShowPrice');
+  if (priceToggleEl) priceToggleEl.classList.toggle('is-disabled', !hasPrice);
+  let pricePath = '', priceArea = '';
+  if (hasPrice && showPriceLine) {
+    const logEl = document.getElementById('chkLogScale');
+    const useLogPx = !!(logEl && logEl.checked) && finitePx.every(v => v > 0);
+    const tf = v => useLogPx ? Math.log(v) : v;
+    const lo = Math.min(...finitePx.map(tf)), hi = Math.max(...finitePx.map(tf));
+    const span = hi - lo;
+    const yPx = v => span > 1e-9 ? (padT + 8) + (1 - (tf(v) - lo) / span) * (plotH - 16) : (padT + plotH / 2);
+    let seg = [];
+    const flushPx = () => {
+      if (seg.length >= 2) {
+        pricePath += seg.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ') + ' ';
+        priceArea += `M${seg[0][0].toFixed(1)},${yBase.toFixed(1)} ` + seg.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join(' ') + ` L${seg[seg.length - 1][0].toFixed(1)},${yBase.toFixed(1)} Z `;
+      }
+      seg = [];
+    };
+    for (let i = 0; i < prices.length; i++) {
+      if (prices[i] === null) { flushPx(); continue; }
+      seg.push([xAt(i), yPx(prices[i])]);
+    }
+    flushPx();
+  }
+
   const tickPos = W < 560 ? [0, Math.floor(series.length * 0.5), series.length - 1] : [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
   const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
 
   wrap.innerHTML = `
-    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:216px; display:block; cursor:crosshair;">
+    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:240px; display:block; cursor:crosshair;">
       <defs>
         <linearGradient id="scoreConvGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="var(--series-conv)" stop-opacity="0.10"/>
           <stop offset="100%" stop-color="var(--series-conv)" stop-opacity="0.0"/>
         </linearGradient>
       </defs>
-      ${tierBandsSvg}${yLines}${pitLiveSvg}
-      ${convArea ? `<path d="${convArea}" fill="url(#scoreConvGrad)"/>` : ''}
+      ${tierBandsSvg}
+      ${priceArea ? `<path d="${priceArea}" fill="var(--series-price)" fill-opacity="0.14"/>` : ''}
+      ${pricePath ? `<path d="${pricePath}" fill="none" stroke="var(--series-price)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+      ${yLines}${pitLiveSvg}
+      ${convArea && !pricePath ? `<path d="${convArea}" fill="url(#scoreConvGrad)"/>` : ''}
       ${rsDownPath ? `<path d="${rsDownPath}" fill="none" stroke="var(--series-rs-dn)" stroke-dasharray="3 2.5" stroke-width="1.35" opacity="0.52"/>` : ''}
       ${rsUpPath ? `<path d="${rsUpPath}" fill="none" stroke="var(--series-rs-up)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>` : ''}
-      ${exhPath ? `<path d="${exhPath}" fill="none" stroke="var(--series-exh)" stroke-width="1.45" stroke-linejoin="round" opacity="0.86"/>` : ''}
       ${techPath ? `<path d="${techPath}" fill="none" stroke="var(--series-tech)" stroke-width="1.6" stroke-linejoin="round" opacity="0.9"/>` : ''}
       ${fundPath ? `<path d="${fundPath}" fill="none" stroke="var(--series-fund)" stroke-width="2" stroke-linejoin="round"/>` : ''}
        ${convPath ? `<path d="${convPath}" fill="none" stroke="var(--series-conv)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
@@ -4103,7 +4228,6 @@ function renderScoreChart(d) {
     const pt = series[idx];
     const dConvStr = (isDaily && isNum(pt.d_conv)) ? ` (${pt.d_conv > 0 ? '+' : ''}${pt.d_conv})` : '';
     const dTechStr = (isDaily && isNum(pt.d_tech)) ? ` (${pt.d_tech > 0 ? '+' : ''}${pt.d_tech})` : '';
-    const pxBit = (isDaily && isNum(pt.c)) ? ` · $${Number(pt.c).toFixed(2)}` : '';
     const fundVal = isNum(pt.fund) ? pt.fund : (pt.fund_mode === 'live' ? liveFundFallback : null);
     const rsVal = rsNorm[idx];
     const isRsUp = rsState[idx] === 'up';
@@ -4111,11 +4235,18 @@ function renderScoreChart(d) {
     const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? 'Conviction and Quality history starts around 2022.' : '';
     const setV = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     setV('svConv', `${pt.conv ?? '—'}${dConvStr}`);
+    setV('svPrice', isNum(prices[idx]) ? `$${fmtScorePrice(prices[idx])}` : '—');
     setV('svFund', pt.fund_mode !== 'tech_only' && isNum(fundVal) ? String(fundVal) : '—');
     setV('svTech', `${pt.tech ?? '—'}${dTechStr}`);
-    setV('svExh', `${pt.exh ?? 0}/36`);
     setV('svRs', (hasRsSpy && isNum(rsVal)) ? `${rsVal - 100 >= 0 ? '+' : '−'}${Math.abs(rsVal - 100).toFixed(0)}%` : '—');
-    rd.innerHTML = `<span>${displayDate(pt.d)}${pxBit}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
+    const rsTagEl = document.getElementById('svRsTag');
+    if (rsTagEl) {
+      const has = hasRsSpy && isNum(rsVal);
+      rsTagEl.textContent = has ? (isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'Catching up' : 'Beating SPY') : 'Lagging SPY') : '';
+      rsTagEl.classList.toggle('is-up', has && isRsUp);
+      rsTagEl.title = !has ? '' : !isRsUp ? 'Lagging the S&P 500 over the last few weeks.' : rsTagEl.textContent === 'Catching up' ? 'Gaining on the S&P 500 over the last few weeks while the stock is in a dip.' : 'Keeping up with or beating the S&P 500 over the last few weeks.';
+    }
+    rd.innerHTML = `<span>${displayDate(pt.d)}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
   };
   showScoreIdx(series.length - 1);
 
@@ -4165,6 +4296,24 @@ function glanceIsFund(d) {
   const m = (d && d.meta) || {}, sc = (d && d.scores) || {};
   return !(sc.mode === 'technical_only' || m.sector === 'Crypto' || m.sector === 'Index ETF' || m.sector === 'Sector ETF');
 }
+// Fresh share-count (dilution) numbers, percents. Returns null when there is nothing to show.
+function shareCountInfo(m) {
+  const sg = v => { const n = Number(v); const a = Math.abs(n); return `${n < 0 ? '−' : '+'}${a >= 10 ? Math.round(a) : a.toFixed(1)}%`; };
+  const has = k => isNum(m[k]);
+  let head = null;
+  if (has('sh_yoy')) head = `${sg(m.sh_yoy)} in 12 months`;
+  else if (has('sh_qoq')) head = `${sg(m.sh_qoq)} last quarter`;
+  else if (has('share_cagr_3y')) head = `${sg(m.share_cagr_3y)} a year (3 years)`;
+  if (!head) return null;
+  const parts = [];
+  if (has('sh_qoq')) parts.push(`Last quarter ${sg(m.sh_qoq)}`);
+  if (has('sh_yoy')) parts.push(`Last 12 months ${sg(m.sh_yoy)}`);
+  if (has('sh_fytd')) parts.push(`This fiscal year so far${isNum(m.sh_fytd_q) ? ` (${m.sh_fytd_q} quarter${Number(m.sh_fytd_q) === 1 ? '' : 's'})` : ''} ${sg(m.sh_fytd)}`);
+  if (has('sh_last_fy')) parts.push(`Last full fiscal year${m.sh_last_fy_label ? ` (${m.sh_last_fy_label})` : ''} ${sg(m.sh_last_fy)}`);
+  if (has('share_cagr_3y')) parts.push(`Past 3 years ${sg(m.share_cagr_3y)} a year`);
+  const title = parts.join('. ') + (m.sh_asof ? `. Latest quarter ended ${m.sh_asof}.` : '.');
+  return { head, title, yoy: has('sh_yoy') ? Number(m.sh_yoy) : null };
+}
 function glanceFin(m) {
   const rows = Array.isArray(m.financials_4y) ? m.financials_4y.filter(r => r && isNum(r.ni)) : [];
   const n = rows.length;
@@ -4180,7 +4329,10 @@ function glanceWarnings(d) {
   if (m.cyclical_trap) out.push('Cyclical peak: ' + (m.cyc_reason || 'earnings may be at a high point'));
   if (!m.value_trap && !m.cyclical_trap && d.trap_warn) out.push(String(d.trap_warn));
   const cagr = isNum(m.share_cagr_3y) ? Number(m.share_cagr_3y) : null;
-  if (m.dilution_warning || (cagr !== null && cagr > 3)) {
+  const yoy = isNum(m.sh_yoy) ? Number(m.sh_yoy) : null;
+  if (yoy !== null && yoy > 3) {
+    out.push(`Shares up ${Math.round(yoy)}% in the last 12 months (your slice shrinks)`);
+  } else if (m.dilution_warning || (cagr !== null && cagr > 3)) {
     out.push(cagr !== null && cagr > 0 ? `Shares up ${Math.round(cagr)}% a year (your slice shrinks)` : 'Share count is growing fast (your slice shrinks)');
   }
   const f = glanceFin(m);
@@ -4244,9 +4396,11 @@ function bizCardHtml(d) {
   if (f.n) kv.push(['Profitable', `${f.profitable} of the last ${f.n} years`]);
   const bs = m.balance_sheet && m.balance_sheet.status && m.balance_sheet.status !== 'N/A' ? m.balance_sheet.status : '';
   if (bs) kv.push(['Balance sheet', BS_PLAIN[bs] || bs]);
+  const shc = shareCountInfo(m);
+  if (shc) kv.push(['Share count', shc.head, shc.title]);
   const charts = finMetricHtml(rows, 'rev', 'Revenue') + finMetricHtml(rows, 'ni', 'Profit') + finMetricHtml(rows, 'fcf', 'Free cash flow');
   return `<article class="card info-card biz-card"><div class="biz-head"><h2>How the business has done</h2><span class="card-meta">Fiscal years, USD</span></div>
-    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
+    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v, t]) => `<div${t ? ` title="${escHtml(t)}"` : ''}><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
 }
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};
@@ -4260,7 +4414,6 @@ function priceCardHtml(d, fund) {
   const items = [];
   const own = cmp(m.vs_self_val, 'cheaper', 'pricier', 'About its usual');
   items.push(['Versus its own 4-year usual', own ? own[0] : 'No history', own ? own[1] : '']);
-  if (fund) { const pe = cmp(m.vs_peers_pe, 'cheaper', 'pricier', 'In line'); if (pe) items.push(['Versus similar companies (P/E)', pe[0], pe[1]]); }
   const off = m.off_52wh ?? m.dd52 ?? c.dd_1y;
   if (isNum(off)) items.push(['From its 1-year high', `${Number(off) <= 0 ? '−' : '+'}${Math.abs(Math.round(Number(off)))}%`, '']);
   return `<article class="card info-card"><h2>The price</h2><dl class="price-kv">${items.map(([k, v, cl]) => `<div><dt>${escHtml(k)}</dt><dd class="${cl}">${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
@@ -4280,12 +4433,24 @@ function renderGlance(d) {
 }
 
 /* ==================== 2x2 ANALYSIS GRID BELOW CHARTS ==================== */
+// Valuation table: only rows with something to compare (a 4-year usual, plus Forward P/E with Now only).
+function valTableHtml(m, bands) {
+  const vrows = (bands || []).filter(b => (b.basis || '').includes('4Y') || b.name === 'Forward P/E').map(b => {
+    const is4Y = (b.basis || '').includes('4Y');
+    const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
+    const isAnnPe = b.name === 'Annual P/E';
+    const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
+    const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
+    const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history for forecasts">—</span>';
+    return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${usual}</td></tr>`;
+  }).join('');
+  return vrows ? `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>` : '';
+}
+
 function renderAnalysisGrid(d) {
   const wrap = document.getElementById('fvPanel');
   if (!wrap) return;
   const m = d.meta || {}, sc = d.scores || {};
-  const gatedParts = sc.gated_parts || sc.exhaustion_parts || m.exhaustion_parts || {};
-  const rawParts = sc.raw_parts || sc.exhaustion_parts_raw || m.exhaustion_parts_raw || gatedParts;
   const isTechOnly = sc.mode === 'technical_only' || m.sector === 'Crypto' || m.sector === 'Index ETF';
 
   // Card 1: Quality (X/99) — 4 pillars + 2 crisp top pills (ROIC + 90d Analyst Revisions) + More Quality Metrics <details>
@@ -4306,12 +4471,16 @@ function renderAnalysisGrid(d) {
     const rev90Cls = isNum(m.rev_trend_90d_y1) ? (m.rev_trend_90d_y1 >= 2 ? 'c-good' : (m.rev_trend_90d_y1 <= -3 ? 'c-bad' : '')) : '';
 
     const moreItems = [];
-    const hasHighDil = Boolean(m.dilution_warning || (isNum(m.share_cagr_3y) && Number(m.share_cagr_3y) > 3.0));
-    if (isNum(m.share_cagr_3y)) {
-      const v = Number(m.share_cagr_3y);
-      const sTxt = v <= -0.5 ? `Buying back ${v.toFixed(1)}%/yr` : (v >= 0.5 ? `Diluting +${v.toFixed(1)}%/yr` : `Flat ${v > 0 ? '+' : ''}${v.toFixed(1)}%/yr`);
+    const hasHighDil = Boolean(m.dilution_warning || (isNum(m.share_cagr_3y) && Number(m.share_cagr_3y) > 3.0) || (isNum(m.sh_yoy) && Number(m.sh_yoy) > 3.0));
+    if (isNum(m.sh_yoy) || isNum(m.share_cagr_3y)) {
+      // Last 12 months first when we have it; the 3-year yearly rate sits in the tooltip.
+      const useYoy = isNum(m.sh_yoy);
+      const v = Number(useYoy ? m.sh_yoy : m.share_cagr_3y);
+      const per = useYoy ? ' in 12 months' : '/yr';
+      const sTxt = v <= -0.5 ? `Buying back ${Math.abs(v).toFixed(1)}%${per}` : (v >= 0.5 ? `Diluting +${v.toFixed(1)}%${per}` : `Flat ${v > 0 ? '+' : ''}${v.toFixed(1)}%${per}`);
       const sCls = v <= -0.5 ? 'c-good' : (v > 3.0 ? 'c-bad' : 'sec-txt');
-      moreItems.push(`<div class="more-kv"><span class="more-k">Buybacks / Dilution</span><span class="more-v mono ${sCls}">${sTxt}${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</span></div>`);
+      const shi = shareCountInfo(m);
+      moreItems.push(`<div class="more-kv"${shi ? ` title="${escHtml(shi.title)}"` : ''}><span class="more-k">Buybacks / Dilution</span><span class="more-v mono ${sCls}">${sTxt}${hasHighDil ? '<span class="dil-warn">High Dilution</span>' : ''}</span></div>`);
     }
     if (!m.is_fin && isNum(m.fcf_to_ni)) {
       const fcCls = m.fcf_to_ni >= 0.9 ? 'c-good' : (m.fcf_to_ni < 0.65 ? 'c-bad' : 'sec-txt');
@@ -4359,39 +4528,14 @@ function renderAnalysisGrid(d) {
       </div>`;
   }
 
-  // Card 2: How far it has fallen (Timing & Exhaustion, X/99) — Separate card
+  // Card 2: How far it has fallen (Timing, X/99) — Separate card
   const locVal = isNum(sc.location) ? Number(sc.location) : null;
-  const exhVal = isNum(sc.exhaustion) ? Number(sc.exhaustion) : 0;
-  const dipGateFrac = isNum(locVal) ? Math.max(0, Math.min(1, (locVal - 20) / 20)) : 1;
-  const dipGatePct = Math.round(dipGateFrac * 100);
-  const rawExhSum = (rawParts.vol ?? 0) + (rawParts.rs_sec ?? 0) + (rawParts.rs_spy ?? 0);
-  const [wVol, wSec, wSpy] = (Array.isArray(sc.exh_weights) && sc.exh_weights.length === 3) ? sc.exh_weights : [12, 12, 12];
-  const exhItems = [
-    { lbl: 'Dip Buying Vol', pts: gatedParts.vol ?? 0, raw: rawParts.vol ?? 0, max: wVol },
-    { lbl: 'Beating Sector', pts: gatedParts.rs_sec ?? 0, raw: rawParts.rs_sec ?? 0, max: wSec },
-    { lbl: (d.ticker === 'SPY' ? 'SPY vs itself' : 'Beating SPY'), pts: gatedParts.rs_spy ?? 0, raw: rawParts.rs_spy ?? 0, max: wSpy },
-  ];
-  const showDipGateNote = isNum(locVal) && locVal < 40 && (rawExhSum > 0 || sc.exhaustion_capped);
-  const isKnifeDip = sc.exhaustion_state === 'Falling Knife';
-  const dRsi = d.daily_rsi ?? (d.current && d.current.daily_rsi);
   const rsiDiv = Boolean(d.rsi_bull_div || (d.current && d.current.rsi_bull_div));
-
-  const exhPillsHtml = exhItems.map(it => {
-    const isStrongOn = it.pts > 0 && dipGateFrac >= 0.5;
-    const isGatedOn = it.pts > 0 && dipGateFrac < 0.5;
-    const cls = isStrongOn ? 'on' : (isGatedOn ? 'gated' : '');
-    const prefix = isStrongOn ? '✓ ' : (isGatedOn ? '· ' : '');
-    const rawSub = (dipGateFrac < 1.0 && it.raw > 0 && it.raw !== it.pts)
-      ? `<div class="exh-raw">(raw ${it.raw}/${it.max})</div>`
-      : '';
-    return `<div class="exh-sig ${cls}"><div class="exh-sig-top"><span>${prefix}${it.lbl}</span><span class="exh-pts">${it.pts}/${it.max}</span></div>${rawSub}</div>`;
-  }).join('');
 
   const timingCard = `
     <div class="card">
       <div class="card-head">
         <div class="card-title">Timing (${sc.technical ?? '—'}/99) <button type="button" class="q-help" data-wiki="dca">?</button></div>
-        <span class="card-meta mono">${isNum(dRsi) ? `Daily RSI ${Number(dRsi).toFixed(1)}` : ''}</span>
       </div>
       <div class="loc-exh-split">
         <div class="mini-box">
@@ -4399,18 +4543,9 @@ function renderAnalysisGrid(d) {
           <span class="mini-val mono c-tech">${isNum(locVal) ? `${locVal}/63` : '—'}</span>
           <div class="bar-track" style="height:4px; margin-top:4px;"><div class="bar-fill" style="width:${isNum(locVal) ? Math.round((locVal / 63) * 100) : 0}%; background:var(--tech);"></div></div>
         </div>
-        <div class="mini-box">
-          <span class="mini-lbl">Selling slowing</span>
-          <span class="mini-val mono c-exh">${exhVal}/36</span>
-          <div class="bar-track" style="height:4px; margin-top:4px;"><div class="bar-fill" style="width:${Math.round((exhVal / 36) * 100)}%; background:var(--exh);"></div></div>
-        </div>
-      </div>
-      <div class="exh-pills mono">
-        ${exhPillsHtml}
       </div>
       ${rsiDiv ? '<div class="info-note" style="border-color:var(--border-accent); color:var(--fund);">✓ <strong>Daily 14d RSI Bullish Divergence</strong> active — price printed a lower 30d swing low while Daily RSI held a higher low.</div>' : ''}
-      ${showDipGateNote ? `<div class="info-note" title="Raw Exhaustion ${rawExhSum}/36 scaled to ${exhVal}/36 because the pullback is shallow (Location ${locVal}/63)."><strong>Shallow dip:</strong> selling score counts ${dipGatePct}%.</div>` : ''}
-      ${isKnifeDip ? '<div class="cap-alert"><strong>Still falling.</strong> Conviction is capped at 68 until selling slows (Exhaustion 10+).</div>' : (sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : '')}
+      ${sc.conviction_cap_reason ? `<div class="cap-alert mono">Conviction cap active: ${escHtml(sc.conviction_cap_reason)}</div>` : ''}
       ${(d.trap_warn || m.val_reason || m.cyc_reason) ? `<div class="trap-alert mono">Trap alert: ${escHtml(d.trap_warn || m.val_reason || m.cyc_reason)}</div>` : ''}
     </div>`;
 
@@ -4430,40 +4565,7 @@ function renderAnalysisGrid(d) {
         </div>
       </div>`;
   } else {
-    const peerDiff = isNum(m.vs_peers_pe) ? `<span class="${m.vs_peers_pe <= -10 ? 'c-good' : (m.vs_peers_pe > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(m.vs_peers_pe, true)} peers</span>` : '';
-    const selfDiff = isNum(m.vs_self_val) ? `<span class="${m.vs_self_val <= -15 ? 'c-good' : (m.vs_self_val > 15 ? 'c-bad' : 'sec-txt')}">${fmtIntPct(m.vs_self_val, true)} 4Y</span>` : '';
-    const rowsHtml = bands.map(b => {
-      const is4Y = (b.basis || '').includes('4Y');
-      const u = escHtml(b.unit || 'x');
-      const isAnnPe = b.name === 'Annual P/E';
-      const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
-      const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
-      const nowCol = b.cheap ? 'var(--z4)' : 'var(--zst)';
-      const peerVal = b.peer ?? (!is4Y ? b.med : null);
-      let peerCell = '<span class="muted">—</span>';
-      if (isNum(peerVal) && peerVal > 0 && isNum(nowVal)) {
-        const pct = Math.round(((nowVal / peerVal) - 1) * 100);
-        const pc = pct <= -10 ? 'c-good' : (pct > 15 ? 'c-bad' : 'muted');
-        peerCell = `<span class="sec-txt">${peerVal}${u}</span> <span class="${pc}" style="font-size:13px;">(${pct > 0 ? '+' : ''}${pct}%)</span>`;
-      }
-      const histCell = is4Y
-        ? `<span class="sec-txt">${b.low}–${b.high}${u}</span> <span class="${b.cheap ? 'c-good' : 'c-bad'}" style="font-size:13px;">(${b.med}${u})</span>`
-        : '<span class="muted">—</span>';
-      return `<tr><td style="color:var(--fg); font-weight:500;">${escHtml(lbl)}</td><td class="mono" style="color:${nowCol}; font-weight:700;">${nowVal}${u}</td><td class="mono">${peerCell}</td><td class="mono">${histCell}</td></tr>`;
-    }).join('');
-
-    const vrows = bands.map(b => {
-      const is4Y = (b.basis || '').includes('4Y');
-      const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
-      const isAnnPe = b.name === 'Annual P/E';
-      const lbl = (isAnnPe && isNum(m.trail_pe)) ? 'Trailing P/E' : b.name;
-      const nowVal = (isAnnPe && isNum(m.trail_pe)) ? Number(Number(m.trail_pe).toFixed(1)) : b.val;
-      const peerVal = b.peer ?? (!is4Y ? b.med : null);
-      const peer = (isNum(peerVal) && peerVal > 0) ? `${peerVal}${u}` : '<span class="none">No data</span>';
-      const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history">—</span>';
-      return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${peer}</td><td>${usual}</td></tr>`;
-    }).join('');
-    valSectionHtml = `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Similar companies</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>`;
+    valSectionHtml = valTableHtml(m, bands);
   }
 
   wrap.classList.toggle('is-tech-only', isTechOnly);
@@ -4716,9 +4818,9 @@ document.getElementById('showTech').addEventListener('change', e => {
   document.getElementById('lblShowTech').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderScoreChart(lastChartData);
 });
-document.getElementById('showExh').addEventListener('change', e => {
-  showExhLine = e.target.checked;
-  document.getElementById('lblShowExh').classList.toggle('checked', e.target.checked);
+document.getElementById('showPrice').addEventListener('change', e => {
+  showPriceLine = e.target.checked;
+  document.getElementById('lblShowPrice').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderScoreChart(lastChartData);
 });
 document.getElementById('showRsSpy').addEventListener('change', e => {
