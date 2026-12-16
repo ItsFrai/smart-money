@@ -1,0 +1,9 @@
+# Cloudflare Worker config for ops/cron-worker.js. Deploy by hand: `npx wrangler deploy` from this folder.
+name = "smart-money-cron"
+main = "cron-worker.js"
+compatibility_date = "2026-12-01"
+
+# UTC. Mon-Fri 22:40 is just after the 5:37 PM ET GitHub run; the 01:00 and 04:00 pokes
+# (Tue-Sat) only build if the live site is still behind.
+[triggers]
+crons = ["40 22 * * 1-5", "0 1 * * 2-6", "0 4 * * 2-6"]

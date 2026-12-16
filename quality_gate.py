@@ -4,6 +4,8 @@ Data quality gate for docs/data/bootstrap.json, run by CI before it commits data
     python quality_gate.py [docs/data/bootstrap.json]
 
 Exit code 1 means "refuse to overwrite the live site"; the site keeps its last good build.
+Exit code 3 means the ONLY problem is that the prices are not yet the last completed session
+(a late vendor): CI treats that as "waiting for data", not a failure, and the live site stays as it is.
 Besides the original size and coverage checks (moved here from update_site.yml), it refuses:
 
   - stale data: the price calendar (`as_of`) is older than the last completed NYSE session
@@ -48,6 +50,15 @@ MIN_SECTORS = 11
 BEAR_KEYS = ("SPY", "QQQ", "IWM", "DIA")
 CROSS_KEYS = ("^TNX", "^IRX", "DX-Y.NYB", "GLD", "CL=F")
 NON_EQUITY_SECTORS = ("Crypto", "Index ETF", "Sector ETF")
+
+EXIT_FAILED = 1
+EXIT_STALE_ONLY = 3
+STALE_PREFIX = "data is stale:"
+
+
+def is_stale_only(reasons: list[str]) -> bool:
+    """True when the only reason to block is that prices lag the last completed session."""
+    return bool(reasons) and all(r.startswith(STALE_PREFIX) for r in reasons)
 
 
 @dataclass
@@ -151,7 +162,7 @@ def _evaluate(boot, size_bytes, universe_count, last_close, spy_prev_close, now,
         r.stats["stale_sessions"] = lag
         if lag > max_stale_sessions:
             r.fail(
-                f"data is stale: prices as of {as_of}, last completed session is {expected} "
+                f"{STALE_PREFIX} prices as of {as_of}, last completed session is {expected} "
                 f"({lag} session(s) behind, allowed {max_stale_sessions})"
             )
     if pulse_as_of is not None and as_of is not None and pulse_as_of < as_of:
@@ -286,13 +297,14 @@ def main(path: str = DEFAULT_BOOT) -> int:
         )
     except ValueError as e:
         print(f"ABORT: {e}")
-        return 1
+        return EXIT_FAILED
     if summary:
         print(summary)
 
     step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if step_summary:
-        lines = [f"### Data quality gate: {'FAILED' if reasons else 'passed'}", "", summary, ""]
+        verdict = "waiting for data (live site unchanged)" if is_stale_only(reasons) else ("FAILED" if reasons else "passed")
+        lines = [f"### Data quality gate: {verdict}", "", summary, ""]
         lines += [f"- {m}" for m in reasons]
         with open(step_summary, "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
@@ -300,8 +312,12 @@ def main(path: str = DEFAULT_BOOT) -> int:
     if reasons:
         for m in reasons:
             print(f"FAIL: {m}")
+        if is_stale_only(reasons):
+            print("WAITING: prices are older than the last completed session and nothing else is wrong; "
+                  "leaving the live site as it is.")
+            return EXIT_STALE_ONLY
         print("ABORT: Data quality gate failed; refusing to overwrite live site: " + "; ".join(reasons))
-        return 1
+        return EXIT_FAILED
     print("Data quality gate passed.")
     return 0
 

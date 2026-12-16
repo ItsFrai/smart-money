@@ -11,6 +11,11 @@ on:
     # run on the same day is harmless: the ledger skips same-day duplicates.
     - cron: "37 3 * * 2-6"
   workflow_dispatch:
+    inputs:
+      only_if_stale:
+        description: "Skip when the live site already has the latest completed session (the outside scheduler sets this)"
+        type: boolean
+        default: false
 
 # Least privilege: nothing by default; each job asks only for what it needs.
 # - build:       runs the whole pipeline (pip packages, Yahoo, Wikipedia) with a read-only token
@@ -24,6 +29,14 @@ on:
 #         the last good full build saved in the Actions cache and republishes with the new
 #         web_ui.html in about a minute. It never commits and never touches the A+ record.
 #         No cache entry, or any other changed file (Python, workflow, data): it falls back to full.
+# Reliability layers (see DEPLOY_GITHUB_PAGES.md, "Outside scheduler"):
+# - check-fresh:  a scheduled run or a poke from the outside scheduler (only_if_stale) first looks at the live
+#                 site and skips the whole build if it is already current.
+# - gate result:  quality_gate.py exit 3 = only stale prices (late vendor). The run ends GREEN as "waiting for
+#                 data": nothing is committed or deployed, the live site stays as it was, a later trigger retries.
+#                 Any other gate failure stays red and opens the issue.
+# - site-data-latest: after a good full build the site data is also saved as a Release asset, so page-only
+#                 deploys still work when the 7-day Actions cache has expired.
 # Actions are pinned to full commit SHAs; the comment shows the tag the SHA was taken from.
 permissions: {}
 
@@ -32,10 +45,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  check-fresh:
+    # Tiny job, stdlib only. For scheduled runs and outside pokes: is the live site already current?
+    # Pushes and normal manual runs never skip. If the live site cannot be read, we build.
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      fresh: ${{ steps.check.outputs.fresh }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Is the live site already up to date?
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ONLY_IF_STALE: ${{ inputs.only_if_stale }}
+        run: |
+          fresh=false
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$ONLY_IF_STALE" = "true" ]; then
+            code=0
+            python3 site_freshness.py || code=$?
+            if [ "$code" = "0" ]; then fresh=true; echo "::notice::Live site is already current; skipping this run."; fi
+          fi
+          echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check-fresh
+    if: ${{ needs.check-fresh.outputs.fresh != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      waiting: ${{ steps.gate.outputs.waiting }}
+      page: ${{ steps.mode.outputs.page }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,14 +126,36 @@ jobs:
           key: site-data-never-an-exact-match
           restore-keys: site-data-
 
+      - name: Restore the site data from the release backup (cache missing)
+        # The Actions cache is deleted after 7 days unused. The last good build is also kept as a
+        # Release asset (job publish-site-data), so a page-only deploy can still run without it.
+        id: release
+        if: steps.plan.outputs.candidate == 'true' && steps.restore.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sd" && cd "$RUNNER_TEMP/sd"
+          if gh release download site-data-latest --repo "$GITHUB_REPOSITORY" --pattern site-data.zip --clobber \
+             && unzip -q -o site-data.zip -d "$GITHUB_WORKSPACE/docs/data"; then
+            echo "restored=site-data-latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "No usable release backup (full build will run)"
+          fi
+
       - name: Choose mode
         id: mode
         env:
           CANDIDATE: ${{ steps.plan.outputs.candidate }}
-          MATCHED: ${{ steps.restore.outputs.cache-matched-key }}
+          MATCHED: ${{ steps.restore.outputs.cache-matched-key || steps.release.outputs.restored }}
         run: |
+          # Never go backwards: saved data older than what is live (e.g. the last release upload failed)
+          # would put old prices over newer ones, so build fresh instead.
+          if [ "$CANDIDATE" = "true" ] && [ -n "$MATCHED" ] && ! python3 site_freshness.py --not-older docs/data/bootstrap.json; then
+            echo "Saved site data is older than the live site; full build"
+            MATCHED=""
+          fi
           if [ "$CANDIDATE" = "true" ] && [ -n "$MATCHED" ]; then
-            echo "page=true" >> "$GITHUB_OUTPUT"; echo "Page-only deploy using cache $MATCHED"
+            echo "page=true" >> "$GITHUB_OUTPUT"; echo "Page-only deploy using $MATCHED"
           else
             echo "page=false" >> "$GITHUB_OUTPUT"; echo "Full build"
           fi
@@ -146,24 +215,51 @@ jobs:
         run: python build_static_site.py --no-earnings
 
       - name: Verify data quality (abort if degraded or stale)
+        id: gate
         if: steps.mode.outputs.page != 'true'
         # Checks freshness against the NYSE calendar, coverage, VIX/crypto/sectors and price
-        # sanity. See quality_gate.py. A repo variable GATE_MAX_STALE_SESSIONS=1 lets a
-        # known-late day through on purpose.
+        # sanity. See quality_gate.py. Exit 3 = ONLY stale prices (late vendor): the run stays green as
+        # "waiting for data", the steps below are skipped, so nothing is committed or deployed and the
+        # live site keeps its last good build. Any other failure (exit 1) fails the run as before.
+        # The gate stays strict: GATE_MAX_STALE_SESSIONS is 0 unless a person sets the repo variable.
         env:
           GATE_MAX_STALE_SESSIONS: ${{ vars.GATE_MAX_STALE_SESSIONS || '0' }}
-        run: python quality_gate.py
+        run: |
+          code=0
+          python quality_gate.py || code=$?
+          if [ "$code" = "3" ]; then
+            echo "waiting=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Waiting for data::Yahoo prices are not yet for the last completed session. Live site unchanged; a later trigger will retry."
+            exit 0
+          fi
+          exit "$code"
 
       - name: Save the site data for page-only deploys
         # Only after the quality gate passed, so page-only deploys never reuse a bad build.
-        if: steps.mode.outputs.page != 'true'
+        if: steps.mode.outputs.page != 'true' && steps.gate.outputs.waiting != 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: docs/data
           key: site-data-${{ github.run_id }}-${{ github.run_attempt }}
 
+      - name: Zip the site data for the release backup
+        if: steps.mode.outputs.page != 'true' && steps.gate.outputs.waiting != 'true'
+        run: |
+          (cd docs/data && zip -q -r "$RUNNER_TEMP/site-data.zip" .)
+          mkdir -p site-data-out && mv "$RUNNER_TEMP/site-data.zip" site-data-out/
+          ls -l site-data-out
+
+      - name: Hand the site data to the release job
+        if: steps.mode.outputs.page != 'true' && steps.gate.outputs.waiting != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-data-zip
+          retention-days: 1
+          if-no-files-found: error
+          path: site-data-out/site-data.zip
+
       - name: Upload refreshed data for the commit job
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && steps.gate.outputs.waiting != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: refreshed-data
@@ -181,6 +277,7 @@ jobs:
             results/screener_data.json
 
       - name: Upload static site artifact
+        if: steps.gate.outputs.waiting != 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs
@@ -190,7 +287,7 @@ jobs:
     # signal_ledger.csv rows would be lost for good. A failed deploy only leaves main
     # ahead of the site until the next run.
     needs: build
-    if: github.event_name != 'push'
+    if: ${{ github.event_name != 'push' && needs.build.outputs.waiting != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -228,7 +325,7 @@ jobs:
   deploy:
     # Push builds skip commit-data; scheduled and manual runs deploy only after it succeeds.
     needs: [build, commit-data]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.commit-data.result != 'failure' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.waiting != 'true' && needs.commit-data.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -243,6 +340,36 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  publish-site-data:
+    # Keeps the last good site data as a Release asset (tag site-data-latest, one asset, replaced each
+    # time). Page-only deploys fall back to it when the Actions cache is gone. Runs only after a full
+    # build passed the gate; a failure here never blocks the deploy.
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.waiting != 'true' && needs.build.outputs.page != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the site data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-data-zip
+          path: .
+
+      - name: Replace the release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          notes="Last good site data (docs/data) from $RUN_URL at $(date -u '+%Y-%m-%d %H:%M UTC'). Used by page-only deploys when the Actions cache is empty. Replaced on every good full build; do not edit."
+          if gh release view site-data-latest >/dev/null 2>&1; then
+            gh release edit site-data-latest --notes "$notes"
+          else
+            gh release create site-data-latest --title "Site data (latest good build)" --notes "$notes" --prerelease --latest=false
+          fi
+          gh release upload site-data-latest site-data.zip --clobber
 
   report-failure:
     needs: [build, commit-data, deploy]
