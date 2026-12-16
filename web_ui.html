@@ -46,7 +46,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --link: #1D3B9E; --link-tint: #EEF2FB;
   --on-ink: #FFFFFF;
   /* Warning: icon and chips only */
-  --vix-calm: #2E7D4F;
+  --vix-0: #2E7D4F; --vix-1: #8AA64F; --vix-2: #E0A93B; --vix-3: #D9792F; --vix-4: #B3261E;
   --warn: #B3261E; --warn-text: #9F1F17; --warn-tint: #FCEDEB; --warn-rule: #F1C7C2;
   --hover: var(--link-tint); --scrim: color-mix(in srgb, var(--ink) 45%, transparent);
   --shadow-pop: 0 12px 32px color-mix(in srgb, var(--ink) 14%, transparent);
@@ -81,7 +81,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --paper: #0E1726; --card: #162133; --ink: #EAF0F7; --ink-2: #A9B6C6; --rule: #2A3A52; --rule-soft: #20304A; --rule-strong: #3C4F6B;
   --link: #9DB4FF; --link-tint: #1E2D4D;
   --on-ink: #0E1726;
-  --vix-calm: #5BC589;
+  --vix-0: #5BC589; --vix-1: #A8C766; --vix-2: #F2C46D; --vix-3: #F59A55; --vix-4: #FF7B6E;
   --warn: #FF7B6E; --warn-text: #FF9A8F; --warn-tint: #2A1618; --warn-rule: #6B2E2A;
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -1469,18 +1469,28 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .comp-name { gap: 2px; }
 @media (min-width: 1121px) { .pulse-fear { grid-row: span 2; } .idx-wide .idx-zone-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .breadth-block { margin-top: auto; }
-.vix-track { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--vix-calm), var(--z-above), var(--warn)); }
-.vix-dot { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); box-sizing: border-box; }
-.vix-lbls { display: flex; justify-content: space-between; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+.vix-track { display: flex; gap: 4px; height: 18px; }
+.vix-seg { position: relative; flex: 1; border-radius: 5px; opacity: 0.55; }
+.vix-seg.on { opacity: 1; }
+.vix-dot { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--card); }
+.vix-lbls { display: flex; justify-content: space-between; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+.vix-num { font-size: 20px; font-weight: 700; color: var(--ink); text-align: right; }
+.comp-row .comp-name .sec-txt { font-size: 17px; }
+.comp-row .comp-sub { font-size: 16px; }
+.pulse-fear .comp-list { gap: 22px; margin-top: 18px; }
+.bear-grid { flex: 1; }
+.regime-card .breadth-block, .breadth-block { margin-top: auto; padding-top: 14px; }
+.bear-tile { flex: 1; padding: 14px 16px; }
+.bear-tile-title { font-size: 17px; }
+.bear-tile .pill { font-size: 14px; padding: 4px 12px; }
 .comp-list { margin-top: 14px; }
-.comp-row:has(.vix-num) { grid-template-columns: minmax(0, 1fr) 44px; column-gap: 10px; }
+.comp-row:has(.vix-num) { grid-template-columns: minmax(0, 1fr) 52px; column-gap: 10px; }
 .comp-row:has(.vix-num) .vix-lbls { grid-column: 1; }
 .vix-num { font-size: 16px; font-weight: 700; color: var(--ink); text-align: right; }
 .bear-grid { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
 .bear-tile { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap; }
 .bear-tile-title { display: flex; align-items: baseline; gap: 8px; }
 .bear-tile-title .muted { display: inline; }
-.breadth-block { margin-top: 14px; }
 .comp-row .comp-sub { font-size: 15px; color: var(--ink); line-height: 1.4; }
 .comp-scale { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
 .comp-row .comp-name .sec-txt { font-size: 15px; font-weight: 700; color: var(--ink); }
@@ -2748,8 +2758,9 @@ function renderMarketPulse() {
 
 /* VIX on its own scale (10 to 40): Calm under 17, Normal 17-25, Nervous above 25. Display only; the score is unchanged. */
 function vixScaleHtml(v) {
-  const lo = 10, hi = 40, pos = Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
-  return `<div class="vix-track" style="grid-area: bar;" aria-hidden="true"><span class="vix-dot" style="left:${pos}%"></span></div>
+  const n = 5, on = [15, 20, 25, 30].filter(t => v >= t).length; // steps: under 15, 15-20, 20-25, 25-30, 30+
+  const segs = Array.from({ length: n }, (_, i) => `<span class="vix-seg${i === on ? ' on' : ''}" style="background:var(--vix-${i})">${i === on ? '<i class="vix-dot"></i>' : ''}</span>`).join('');
+  return `<div class="vix-track" style="grid-area: bar;" aria-hidden="true">${segs}</div>
     <span class="num vix-num" style="grid-area: num;">${v.toFixed(1)}</span>
     <div class="vix-lbls" style="grid-row: 3; grid-column: 1;" aria-hidden="true"><span>Calm</span><span>Nervous</span></div>`;
 }

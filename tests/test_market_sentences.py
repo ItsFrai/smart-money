@@ -74,18 +74,16 @@ def test_market_page_has_no_summary_sentences_or_month_end_text():
     assert "vs_20w_pct" not in html[a:b] and "vs_sma10_pct" not in html[a:b]
 
 
-def test_vix_row_is_a_green_to_red_scale_with_the_number_and_no_highs_row():
+def test_vix_row_is_a_five_step_green_to_red_scale_with_the_number_and_no_highs_row():
     html = UI.read_text(encoding="utf-8")
     assert "vixScaleHtml(sNow.vix)" in html
     assert "c.name !== 'Highs vs washout'" in html          # hidden, still in the score (macro_pulse unchanged)
-    assert "linear-gradient(90deg, var(--vix-calm), var(--z-above), var(--warn))" in html
+    assert all(f"--vix-{i}:" in html for i in range(5))
     a = html.index("function vixScaleHtml(")
     b = html.index("function pctYearText(")
-    out = subprocess.run(["node", "-e", html[a:b] + "\nconsole.log(vixScaleHtml(25.4)+'|'+vixScaleHtml(5)+'|'+vixScaleHtml(99))"],
-                         capture_output=True, text=True, check=True).stdout
-    hi, lo, top = out.split("|")
-    assert "left:51" in hi and "25.4" in hi and "Calm" in hi and "Nervous" in hi   # (25.4-10)/30 = 51.3%
-    assert "left:0%" in lo and "left:100%" in top                                    # clamped
+    out = subprocess.run(["node", "-e", html[a:b] + "\nconst f=v=>vixScaleHtml(v).split('vix-seg').map(x=>x.startsWith(' on')?1:0).slice(1).join('');console.log(vixScaleHtml(25.4).includes('25.4')+'|'+f(25.4)+'|'+f(12)+'|'+f(5)+'|'+f(99))"],
+                         capture_output=True, text=True, check=True).stdout.strip().split("|")
+    assert out == ["true", "00010", "10000", "10000", "00001"]   # steps: <15, 15-20, 20-25, 25-30, 30+
 
 
 def test_vix_detail_does_not_repeat_the_level():
