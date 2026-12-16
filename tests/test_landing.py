@@ -7,11 +7,11 @@ UI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "
 HTML = open(UI, encoding="utf-8").read()
 
 
-def test_nav_order_is_on_sale_watchlist_market_how_i_use_it():
+def test_nav_order_is_on_sale_market_how_to_use_it():
     nav = HTML[HTML.index('<nav class="main-nav"') : HTML.index("</nav>")]
     labels = re.findall(r'data-nav="(\w+)"[^>]*>([A-Za-z ]+)', nav)
-    assert [k for k, _ in labels][:4] == ["sale", "watch", "market", "how"]
-    assert labels[0][1] == "On sale" and labels[2][1] == "Market"
+    assert [k for k, _ in labels][:3] == ["sale", "market", "how"]
+    assert labels[0][1] == "On sale" and labels[1][1] == "Market"
 
 
 def test_stocks_view_starts_active_in_list_mode_and_market_view_does_not():
