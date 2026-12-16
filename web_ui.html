@@ -1590,6 +1590,20 @@ tbody tr.row-item:hover td { background: var(--hover); }
 #advDetails .fv-grid { align-items: start; }
 .adv-body:empty, .tb-signals:empty { display: none; }
 .card-sub-inline { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+/* ---- ONE CARD on the right of the chart, valuation beside the business card (16 Dec) ---- */
+.glance-side { gap: 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
+.glance-side > .card, .glance-side > .info-card { background: none; border: 0; border-radius: 0; box-shadow: none; }
+.glance-side > .card + .card { border-top: 1px solid var(--rule); }
+.biz-grid { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 20px 24px; }
+@media (min-width: 1000px) {
+  .glance-biz { grid-column: 1; grid-row: 5; }
+  .chart-main > #valSection { grid-column: 2; grid-row: 5; }
+  .chart-main > #advDetails { grid-row: 6; }
+  .biz-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+  .biz-kv { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+  .val-section .tbl-wrap { max-width: none; }
+  .val-tbl th, .val-tbl td, .val-tbl tbody th { padding: 10px 12px; }
+}
 </style>
 </head>
 <body>
@@ -4101,7 +4115,7 @@ function renderScoreChart(d) {
     return;
   }
 
-  const W = chartDrawWidth('scoreSvgWrap'), H = 240, padL = 12, padR = 68, padT = 14, padB = 24;
+  const W = chartDrawWidth('scoreSvgWrap'), H = 190, padL = 12, padR = 68, padT = 14, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const slotW = plotW / series.length;
   const xAt = i => padL + (i + 0.5) * slotW;
