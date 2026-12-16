@@ -2113,13 +2113,6 @@ function bsPillHtml(bs) {
   const col = bs.status === 'Net Cash' ? 'var(--z4)' : (bs.status === 'High Debt' ? 'var(--zst)' : 'var(--z3)');
   return `<span class="pill mono" style="color:${col};" title="${escHtml(bs.detail || bs.status)}">${escHtml(bs.status)}</span>`;
 }
-// The server writes the internal trigger names; this is what people read.
-const TRIG_LABEL = { 'New 4X': 'New Deep discount', 'New 3X': 'New Discount' };
-const trigLabel = r => TRIG_LABEL[r] || r;
-function trigBadgeHtml(isNew, reason) {
-  if (!isNew || !reason || reason === 'New A+' || reason === 'New Exhausted') return '';
-  return `<span class="trig-badge mono" title="New 5-day signal crossing">${escHtml(trigLabel(reason))}</span>`;
-}
 function divBadgeHtml(isDiv) {
   if (!isDiv) return '';
   return `<span class="div-badge mono" title="Daily 14d RSI bullish divergence (price lower low while RSI higher low)">Bull Div</span>`;
@@ -3381,10 +3374,9 @@ function renderRailList() {
   el.innerHTML = shown.map(u => {
     const ex = exhStyle(u.exhaustion_state);
     const star = watchlistTickers.includes(u.ticker) ? '<span class="star-mark">★</span>' : '';
-    const trig = trigBadgeHtml(u.new_trigger, u.trigger_reason);
     return `<div class="rail-row ${u.ticker === selectedTicker ? 'active' : ''}" data-t="${escHtml(u.ticker)}">
       <div style="min-width:0;">
-        <div class="tkr-sym mono" style="font-size:13px;">${star}${zoneDotHtml(u.dca_zone)}<span>${escHtml(u.ticker)}</span>${trig}</div>
+        <div class="tkr-sym mono" style="font-size:13px;">${star}${zoneDotHtml(u.dca_zone)}<span>${escHtml(u.ticker)}</span></div>
         <div class="mono ${ex.cls}" style="font-size:13px; margin-top:2px;">${ex.short} · ${fmtPct(u.dd52, false, 0)}</div>
       </div>
       <div style="text-align:right; flex-shrink:0;" class="mono">
@@ -3803,8 +3795,6 @@ function renderTickerBar(d) {
   const inWl = watchlistTickers.includes(d.ticker);
 
   const rsiDiv = Boolean(d.rsi_bull_div || c.rsi_bull_div);
-  const isNewTrig = Boolean(d.new_trigger || sc.new_trigger);
-  const trigReas = d.trigger_reason || sc.trigger_reason || null;
 
   const sigChips = [];
   if (rsiDiv) {
@@ -3817,9 +3807,6 @@ function renderTickerBar(d) {
   }
   if (m.capex_cycle) {
     sigChips.push(`<span class="sig-chip mono is-warn" title="High-margin profitable grower with temporarily negative FCF driven by heavy growth reinvestment CapEx (exempt from distressed cash-burn Trap)">CapEx Cycle</span>`);
-  }
-  if (isNewTrig && trigReas && trigReas !== 'New A+' && trigReas !== 'New Exhausted') {
-    sigChips.push(`<span class="sig-chip mono is-good" title="New 5-day signal crossing">${escHtml(trigReas)}</span>`);
   }
   if (isErSoon(m.earnings)) {
     const dTxt = m.earnings.days === 0 ? 'today' : `in ${m.earnings.days}d`;

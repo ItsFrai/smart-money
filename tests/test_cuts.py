@@ -28,7 +28,6 @@ def test_meets_all_checks_badge_is_hidden():
     # Display only: the A+ rule, ledger and chart dots are untouched; the words no longer show anywhere.
     for word in ("Meets all checks", "Newly meets all checks", 'data-f="APLUS"'):
         assert word not in HTML, word
-    assert "reason === 'New A+'" in HTML  # the trigger badge skips the A+ crossing
     assert "function isFullAplus" in HTML  # the rule itself stays
 
 
@@ -36,5 +35,6 @@ def test_list_has_no_new_triggers_or_selling_filters_or_selling_sort():
     for word in ('data-f="TRIG"', 'data-f="EXH"', "New triggers (5d)", "Selling exhausted", 'value="exhaustion_score"',
                  "btnMoreFilters", "New Selling Exhausted"):
         assert word not in HTML, word
-    # the Exhausted trigger crossing is never shown as a badge either
-    assert "reason === 'New Exhausted'" in HTML
+    # no "New ..." trigger badges anywhere (Fraidoon, 16 Dec); the trigger data stays in the payload
+    for word in ("trigBadgeHtml", "TRIG_LABEL", "New Deep discount", "New Discount", "New 5-day signal crossing"):
+        assert word not in HTML, word
