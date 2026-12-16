@@ -1596,13 +1596,26 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .glance-side > .card + .card { border-top: 1px solid var(--rule); }
 .biz-grid { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 20px 24px; }
 @media (min-width: 1000px) {
-  .glance-biz { grid-column: 1; grid-row: 5; }
-  .chart-main > #valSection { grid-column: 2; grid-row: 5; }
-  .chart-main > #advDetails { grid-row: 6; }
+  .chart-main > .chart-card:not(.score-card) { grid-row: 3 / span 2; align-self: stretch; }
+  .glance-side .verdict { padding: 16px 20px; gap: 10px; }
+  .glance-side .info-card { padding: 14px 20px; gap: 6px; }
+  .glance-side .price-kv > div:first-child { padding-bottom: 0; }
+  .glance-side { grid-row: 3; }
+  .chart-main > #valSection { grid-column: 2; grid-row: 4; align-self: start; }
+  .chart-main > .score-card { grid-row: 5; }
+  .glance-biz { grid-row: 6; }
+  .chart-main > #advDetails { grid-row: 7; }
   .biz-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
   .biz-kv { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
   .val-section .tbl-wrap { max-width: none; }
   .val-tbl th, .val-tbl td, .val-tbl tbody th { padding: 10px 12px; }
+}
+/* Advanced: columns shrink to their content, no empty halves */
+#advDetails .fv-grid { display: flex !important; flex-wrap: wrap; gap: 0 48px; align-items: flex-start; }
+#advDetails .fv-col { flex: 0 1 540px; min-width: min(100%, 320px); }
+#advDetails .fv-col:nth-child(2) { flex-basis: 340px; }
+#advDetails .fv-col > .card { padding-bottom: 0; }
+.val-section { gap: 8px; }
 }
 </style>
 </head>
