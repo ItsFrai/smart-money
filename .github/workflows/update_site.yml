@@ -41,16 +41,26 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # A push needs the previous main commit to list what changed; other runs need only the tip.
-          fetch-depth: ${{ github.event_name == 'push' && 0 || 1 }}
+          # Tip only. (The old `push && 0 || 1` always gave 1, because 0 counts as false in an
+          # expression.) The Decide step fetches the previous main commit itself.
+          fetch-depth: 1
 
       - name: Decide - full build or page-only
         id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           candidate=false
+          # A push needs the previous main commit to list what changed. A shallow checkout
+          # does not have it, so fetch just that commit (no-op if it is already there).
+          if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE" ] && ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+            echo "::add-mask::$auth"
+            git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$BEFORE" \
+              || echo "Could not fetch $BEFORE (full build will run)"
+          fi
           if [ "$EVENT_NAME" = "push" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             changed=$(git diff --name-only "$BEFORE" HEAD)
             echo "Files changed by this push:"; echo "$changed"
