@@ -1,0 +1,67 @@
+name: Watch the live site
+
+# Opens ONE issue when the live site is more than a session behind, so a stuck pipeline is noticed
+# the next morning instead of days later. Runs after the outside scheduler's last retry (04:00 UTC).
+# Reads only the public site; stdlib Python, no installs. Closes nothing by itself.
+# (Separate from verify_ledger.yml on purpose: that one is read-only and must stay so.)
+
+on:
+  schedule:
+    - cron: "23 11 * * *"
+  workflow_dispatch:
+    inputs:
+      fake_old_as_of:
+        description: "Test only: pretend the live site is as of this date (YYYY-MM-DD) and open the issue"
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Is the live site current?
+        id: check
+        env:
+          FAKE: ${{ inputs.fake_old_as_of }}
+        run: |
+          code=0
+          if [ -n "$FAKE" ]; then
+            echo "{\"macro\": {\"as_of\": \"$FAKE\"}}" > "$RUNNER_TEMP/fake.json"
+            python3 site_freshness.py "$RUNNER_TEMP/fake.json" > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
+          else
+            python3 site_freshness.py > "$RUNNER_TEMP/out.txt" 2>&1 || code=$?
+          fi
+          cat "$RUNNER_TEMP/out.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "line=$(tail -n1 "$RUNNER_TEMP/out.txt")" >> "$GITHUB_OUTPUT"
+          # 0 = fresh. 2 = stale (issue). 1 = could not read the site (also an issue: users cannot load it either).
+          [ "$code" = "0" ] || echo "::warning::$(tail -n1 "$RUNNER_TEMP/out.txt")"
+
+      - name: Open one issue if stale
+        if: steps.check.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LINE: ${{ steps.check.outputs.line }}
+          RUNS_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/update_site.yml
+        run: |
+          title="Live site is behind: prices are not current"
+          body="$(date -u '+%Y-%m-%d %H:%M UTC'): $LINE. The nightly update has not published yet (or failed). Runs: $RUNS_URL"
+          existing=$(gh issue list --state open --label site-stale --search "$title in:title" --json number --jq '.[0].number' || true)
+          if [ -n "$existing" ]; then
+            echo "Issue #$existing is already open; not adding another."
+          else
+            gh label create site-stale --color B60205 --description "Live site data is out of date" 2>/dev/null || true
+            gh issue create --title "$title" --label site-stale --body "$body"
+          fi
