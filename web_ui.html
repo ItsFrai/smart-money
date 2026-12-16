@@ -4679,7 +4679,7 @@ function renderAnalysisGrid(d) {
   wrap.classList.toggle('is-tech-only', isTechOnly);
   wrap.innerHTML = isTechOnly
     ? (timingCard + valCard)
-    : `<div class="fv-col">${qualityCard}</div><div class="fv-col">${timingCard}${valCard}</div>`;
+    : `<div class="fv-col">${qualityCard}</div>`;
   const vs = document.getElementById('valSection');
   if (vs) { vs.innerHTML = valSectionHtml; vs.hidden = !valSectionHtml; }
 
