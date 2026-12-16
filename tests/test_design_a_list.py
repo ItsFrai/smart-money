@@ -61,7 +61,7 @@ def test_row_says_no_warning_signs_when_clean_and_lists_chips_when_not():
     assert "No warning signs found" in clean and "is-warn" not in clean
     bad = _run("console.log(JSON.stringify(saleRowHtml(input, true)))", row("RSI", dilution_warning=True, share_cagr_3y=15, loss_years_4y=2))
     assert "Shares diluting" in bad and "Lost money 2 of 4 yrs" in bad and 'aria-pressed="true"' in bad
-    assert "20% below its 4-yr usual" in clean
+    assert "Earnings: 20% below 4-yr usual" in clean
 
 
 def test_footer_disclaimer_and_phone_tab_bar_exist_on_every_view():

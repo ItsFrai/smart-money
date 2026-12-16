@@ -1832,7 +1832,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
         <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
           <option value="discount">Deepest discount</option>
-          <option value="vs_self_val">Below its own 4Y usual</option>
+          <option value="vs_self_val">Cheapest on earnings</option>
           <option value="score">Quality score</option>
           <option value="tech_score">Timing score</option>
           <option value="dca_mult">Zone (depth)</option>
@@ -1882,7 +1882,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 
       <section class="how-sec" aria-labelledby="howScaleH">
         <h2 class="how-h" id="howScaleH">The price scale</h2>
-        <p class="how-lead">Each company is compared with its own price history, not with other stocks. "Usual price" is its trend over the last four years.</p>
+        <p class="how-lead">Each company is compared with its own price history, not with other stocks. "Usual price" is where it has traded over the past year, judged against how much it normally swings.</p>
         <dl class="how-scale">
           <div><dt><span class="hsw zf-deep"></span>Deep discount</dt><dd>Far below its usual price. The biggest discount, and the one where the warnings matter most.</dd></div>
           <div><dt><span class="hsw zf-disc"></span>Discount</dt><dd>Well below its usual price.</dd></div>
@@ -1898,7 +1898,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <h2 class="how-h" id="howBuyH">Checking a possible buy</h2>
         <p class="how-lead">Say "Example Co" is a business you already know and have on your Watchlist. Here is how you would read its page. The names and figures are invented to show the steps, not what to buy.</p>
         <ol class="how-walk">
-          <li><h3>1. The zone says Deep discount</h3><p>Example Co trades at <strong>$62</strong>. Over the last 4 years it usually traded near $90, so the top card reads <strong>Deep discount</strong> and "Priced 31% below its own usual". The price is far under normal. It does not say why.</p></li>
+          <li><h3>1. The zone says Deep discount</h3><p>Example Co trades at <strong>$62</strong>. Its highest close in the past year was $95, so the top card reads <strong>Deep discount</strong>, "35% under its 1-year high. Far below its usual range for the past year." The price is far under normal. It does not say why.</p></li>
           <li><h3>2. Read the warnings first</h3><p>The card under it lists <span class="sig-chip is-warn">Burning cash</span> and <span class="sig-chip is-warn">Estimates cut</span>: free cash flow was negative last year, and more analysts cut than raised forecasts this month. Two warnings on a deep discount often mean the market sees real trouble.</p></li>
           <li><h3>3. Open "How the business has done"</h3><p>Sales rose from $410M to $520M to $640M, profit stayed positive at $18M, and free cash flow was −$12M only in the latest year. That fits a company building new factories, not a shrinking one. If sales and profit were both falling, you would stop here.</p></li>
           <li><h3>4. Decide for yourself</h3><p>SmartMoney stops at "on sale, and here is what could be wrong". You choose whether to accept the risks and how much to put in. Buying a small part and keeping room to add is common, because a discount can deepen before it recovers. Check the Market page too: a discount in a calm market means more than one in a panic.</p></li>
@@ -1910,7 +1910,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <h2 class="how-h" id="howSellH">Checking a possible trim</h2>
         <p class="how-lead">Now say you own "Sample Inc" and it has run up a lot. SmartMoney has no sell button. It shows when a price is far from its usual, and you decide what to do.</p>
         <ol class="how-walk">
-          <li><h3>1. The zone says Far above usual</h3><p>Sample Inc trades at <strong>$164</strong>. Its usual over 4 years is about $100, so the top card reads <strong>Far above usual</strong> and "Priced 64% above its own usual".</p></li>
+          <li><h3>1. The zone says Far above usual</h3><p>Sample Inc trades at <strong>$164</strong>. It has traded mostly between $90 and $115 over the past year, so the top card reads <strong>Far above usual</strong>, "Far above its usual range." The price is well outside where it normally trades.</p></li>
           <li><h3>2. Know what that means</h3><p>It does not mean the price will fall, and strong companies can stay expensive for years. It means more of your money now rides on the price staying high.</p></li>
           <li><h3>3. Check the business, then decide how much</h3><p>If sales and profit are still growing, a high price may be earned. If the price rose while profit fell, the risk is higher. One way to act is to trim part, say a quarter of the position, and move it into an index fund. You can buy again if the price returns to a discount. Selling can trigger tax, so check first.</p></li>
         </ol>
@@ -1922,6 +1922,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <dl class="how-warn">
           <div><dt><span class="sig-chip is-warn">Weak-business flag</span></dt><dd>Earnings, debt or cash flow look like a value trap: cheap because the business is getting worse. Look at the business card before anything else.</dd></div>
           <div><dt><span class="sig-chip is-warn">Cyclical peak</span></dt><dd>Profits may be at the top of a boom, so the price can look cheap against profits that are about to shrink.</dd></div>
+          <div><dt><span class="sig-chip is-warn">Cheap price, not cheap earnings</span></dt><dd>The price fell a lot, but profits fell faster, so against earnings the stock is not cheap. Shown only on Discount and Deep discount stocks.</dd></div>
           <div><dt><span class="sig-chip is-warn">Shares diluting</span></dt><dd>The company keeps issuing new shares (more than 3% in a year), so each share is a smaller slice of the business.</dd></div>
           <div><dt><span class="sig-chip is-warn">Lost money</span></dt><dd>A net loss in some of the last four years. Check whether the losses are shrinking.</dd></div>
           <div><dt><span class="sig-chip is-warn">Burning cash</span></dt><dd>Free cash flow was negative last year: after running the business and investing, more cash went out than came in. Fine for a company that is building, worrying for one that is not.</dd></div>
@@ -1939,11 +1940,11 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <h3>Discount zones</h3>
             <p>How far a stock sits below its own usual price, judged against its own swings.</p>
             <dl>
-              <div><dt>Usual price</dt><dd>Its trend over the last few years, not other stocks.</dd></div>
-              <div><dt>Versus its own 4-year usual</dt><dd>The gap between today's price and that usual, as a percent. "30% cheaper" means 30% under.</dd></div>
+              <div><dt>Usual price</dt><dd>Where the stock has traded over the past year, judged against how much it normally swings. Not other stocks.</dd></div>
+              <div><dt>Earnings-based price</dt><dd>A separate number in the valuation table: today's price against earnings, cash flow and sales, compared with the company's own last 4 years. It can disagree with the zone.</dd></div>
               <div><dt>From 1Y high</dt><dd>How far it is below its highest close of the past year. Shown under the price on every list row.</dd></div>
             </dl>
-            <details class="how-more"><summary>Example</summary><p>A stock usually trades near $100 and now trades at $70. Its highest close in the past year was $110. It sits 30% under its usual price and 36% under its 1-year high. Those are two different gaps: one against its normal, one against its peak.</p></details>
+            <details class="how-more"><summary>Example</summary><p>A stock usually trades near $100 and now trades at $70. Its highest close in the past year was $110, so it sits 36% under its 1-year high and in a discount zone. Whether its earnings are also cheap is a separate question, shown in the valuation table.</p></details>
           </article>
           <article class="how-card" id="how-quality">
             <h3>Quality score</h3>
@@ -2016,12 +2017,14 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <div><dt>Breadth</dt><dd>The share of stocks above a moving average. 'Above 50-day' looks at the short term, 'above 200-day' at the long term. High breadth means a rise is broad, low means a few big stocks are carrying the index.</dd></div>
           <div><dt>Bull Div</dt><dd>Short for bullish divergence: the price makes a lower low while momentum (RSI) makes a higher low. It hints that the fall is losing strength.</dd></div>
           <div><dt>Burning cash</dt><dd>A warning: free cash flow was negative in the latest reported year.</dd></div>
+          <div><dt>Cheap price, not cheap earnings</dt><dd>A warning on a Discount or Deep discount stock whose earnings-based price is 10% or more above its own 4-year usual: the price fell, but profits fell faster.</dd></div>
           <div><dt>Climate (Calm, Chop, Storm)</dt><dd>The mood of the S&amp;P 500 each day. Storm: the VIX is 26 or higher, or it is 22 or higher with the index under its 50-day average and daily swings large, or the index is 12% or more under its 1-year high. Calm: the VIX is under 17, the index is above its 50-day average and swings are small. Anything else is Chop.</dd></div>
           <div><dt>Conviction</dt><dd>A score from 1 to 99 that blends Timing with Quality. High only when a good business is also on sale. A Weak-business flag caps it.</dd></div>
           <div><dt>Cyclical peak</dt><dd>A warning: profits may be at the top of a boom, so the price can look cheap against profits about to shrink.</dd></div>
-          <div><dt>Deep discount, Discount, Mild discount, Fair price</dt><dd>Price zones at the cheap and middle end, measured against the company's own 4-year usual price. See The price scale.</dd></div>
+          <div><dt>Deep discount, Discount, Mild discount, Fair price</dt><dd>Price zones at the cheap and middle end, measured against where the company has traded over the past year and how much it normally swings. See The price scale.</dd></div>
           <div><dt>Dilution (Shares diluting)</dt><dd>The company issues new shares, so each existing share is a smaller slice. The warning appears when the share count grows more than 3% a year, or more than 3% over the last 12 months.</dd></div>
           <div><dt>Earnings soon</dt><dd>A warning: results are due within 7 days, so the price can jump either way.</dd></div>
+          <div><dt>Earnings-based price</dt><dd>Today's price against earnings, cash flow and sales, compared with the company's own last 4 years, as a percent below or above. Shown in the valuation table and as "Earnings:" on list rows. It is not the price zone and the two can disagree.</dd></div>
           <div><dt>Estimates cut</dt><dd>A warning: in the last 30 days more analysts cut their forecasts than raised them.</dd></div>
           <div><dt>Fear and swings (0 to 100)</dt><dd>A gauge from three readings, 0 the most fearful and 100 the most greedy: VIX volatility (40% of it), 50-day breadth (34%) and highs vs washout (26%). Under 25 is Extreme Fear, under 45 Fear, 45 to 55 Neutral, up to 75 Greed, above that Extreme Greed. A reading stuck at 0 or 100 is real: each scale is capped at its ends.</dd></div>
           <div><dt>Free cash flow</dt><dd>Cash left after running the business and paying for equipment and buildings.</dd></div>
@@ -2037,7 +2040,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <div><dt>Steady, Normal swings, Volatile</dt><dd>How much a stock usually moves compared with other stocks, from the past year of daily changes. Volatile ones fall further and rebound more.</dd></div>
           <div><dt>Strong setup</dt><dd>A tag on a Deep discount stock whose price is at least 20% under its lowest close of the past six months (leaving out the latest month), with Conviction at least 5 points higher than it was at that low. A reason to look closer, not a signal.</dd></div>
           <div><dt>Timing</dt><dd>A score from 1 to 99 for the pullback: how deep it is and whether the fall is calming down.</dd></div>
-          <div><dt>Usual price</dt><dd>A company's own trend over the last four years. Zones and the 'cheaper than usual' percent are measured against it, not against other stocks.</dd></div>
+          <div><dt>Usual price</dt><dd>Where a stock has traded over the past year, judged against how much it normally swings. Zones are measured against it, not against other stocks.</dd></div>
           <div><dt>Value trap</dt><dd>A stock that looks cheap because the business is getting worse.</dd></div>
           <div><dt>VIX and its percentile</dt><dd>The VIX is the market's fear index: how much swing options traders expect in the S&amp;P 500. 'Higher than 80% of the past year' means the reading is above 80% of the last 252 trading days.</dd></div>
           <div><dt>Weak-business flag</dt><dd>A warning: earnings, debt or cash flow look like a value trap. It caps Conviction.</dd></div>
@@ -3138,11 +3141,23 @@ function offHighText(v) {
   const n = Math.round(Math.abs(Number(v)));
   return `${Number(v) <= -0.5 ? '−' : ''}${n}% from 1Y high`;
 }
+// "34% below" / "34% above" / "in line": the earnings-based number alone (valuation table).
+function vsOwnWord(v) {
+  const r = Math.round(Math.abs(Number(v)));
+  if (Number(v) <= -1) return `${r}% below`;
+  if (Number(v) >= 1) return `${r}% above`;
+  return 'in line';
+}
+// Cheap price, not cheap earnings: a Discount or Deep zone while the earnings-based number is 10%+ above its usual.
+const CHEAP_NOT_EARN = 'Cheap price, not cheap earnings';
+const TIP_CHEAP_NOT_EARN = 'The price fell, but profits fell faster, so it is not cheap on earnings.';
+function cheapNotEarnings(zone, v) { return (zone === '3X DCA' || zone === '4X DCA') && isNum(v) && Number(v) >= 10; }
 // Up to two plain-words warnings for a row, most serious first.
 function rowWarnChips(s, max = 2) {
   const out = [];
   if (s.value_trap) out.push({ t: 'Weak-business flag', tip: s.val_reason || '' });
   if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: s.cyc_reason || '' });
+  if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) out.push({ t: CHEAP_NOT_EARN, tip: TIP_CHEAP_NOT_EARN });
   if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
   if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
   if (s.fcf_neg_last) out.push({ t: 'Burning cash', tip: TIP_BURNING });
@@ -3163,13 +3178,13 @@ function vsOwnHtml(v) {
   return '<span class="sec-txt">in line</span>';
 }
 
-// "55% below its 4-yr usual" in plain words, for the list rows.
+// List-row caption. It starts with "Earnings:" so nobody reads it as the price zone.
 function vsOwnPlain(v) {
-  if (!isNum(v)) return 'No 4-year history';
+  if (!isNum(v)) return 'Earnings: no 4-year history';
   const r = Math.round(Math.abs(Number(v)));
-  if (Number(v) <= -1) return `${r}% below its 4-yr usual`;
-  if (Number(v) >= 1) return `${r}% above its 4-yr usual`;
-  return 'In line with its 4-yr usual';
+  if (Number(v) <= -1) return `Earnings: ${r}% below 4-yr usual`;
+  if (Number(v) >= 1) return `Earnings: ${r}% above 4-yr usual`;
+  return 'Earnings: in line with 4-yr usual';
 }
 // The price ladder: six steps, the current one raised and filled. size 'row' (lists) or 'big' (stock page).
 function ladderHtml(zoneKey, size = 'row') {
@@ -3876,6 +3891,20 @@ const ZONE_LEGEND = [['4X DCA', 'Deep'], ['3X DCA', 'Discount'], ['2X DCA', 'Mil
 function zoneLegendHtml() {
   return ZONE_LEGEND.map(([z, t]) => `<span class="zl-item"><span class="zl-sw" style="background:${ZONE_COLOR[z]}"></span>${t}</span>`).join('');
 }
+// Drop from the highest close of the past 52 weeks of loaded candles, the same rule as the card (closing_high_drawdown_pct).
+// The latest bar uses the card's own number so the two can never differ. Too little history: the candle's own figure.
+function closeDdAt(cs, idx, cardOff) {
+  const c = cs[idx];
+  if (isNum(cardOff)) return Number(cardOff);
+  const t = Date.parse(c.d);
+  let hi = -Infinity, n = 0;
+  for (let i = idx; i >= 0; i--) {
+    if (isFinite(t) && t - Date.parse(cs[i].d) > 364 * 864e5) break;
+    if (isNum(cs[i].c)) { hi = Math.max(hi, Number(cs[i].c)); n++; }
+  }
+  if (n < 20 || !(hi > 0) || !isNum(c.c)) return c.dd;
+  return Math.round((Number(c.c) / hi - 1) * 1000) / 10;
+}
 function renderSyncedCharts(d) {
   const cs = d.candles || [];
   const ss = d.score_series || [];
@@ -4028,7 +4057,7 @@ function renderSyncedCharts(d) {
         ? ` · <span style="color:var(--z3); font-weight:600;">Vol ${vTxt} (${vRatio.toFixed(1)}×)</span>`
         : ` · Vol ${vTxt}`)
       : '';
-    const zl = `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}; font-weight:700;">${escHtml(zoneLabel(c.z))} (${fmtPct(c.dd)} from high)</span>`;
+    const zl = `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}; font-weight:700;">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(cs, idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))} from high)</span>`;
     cRd.innerHTML = chartCandles
       ? `<span>${displayDate(c.d)} · O $${c.o.toFixed(2)} · H $${c.h.toFixed(2)} · L $${c.l.toFixed(2)} · C <strong style="color:var(--ink);">$${c.c.toFixed(2)}</strong>${volBit}${useLog ? ' · Log' : ''}</span>${zl}`
       : `<span>${displayDate(c.d)} · <strong style="color:var(--ink);">$${c.c.toFixed(2)}</strong>${volBit}</span>${zl}`;
@@ -4449,6 +4478,7 @@ function glanceWarnings(d) {
   const out = [];
   if (m.value_trap) out.push('Business warning: ' + (m.val_reason || 'fundamentals look weak'));
   if (m.cyclical_trap) out.push('Cyclical peak: ' + (m.cyc_reason || 'earnings may be at a high point'));
+  if (cheapNotEarnings((d.current && d.current.zone) || m.dca_zone || d.zone, m.vs_self_val)) out.push(CHEAP_NOT_EARN + ': ' + TIP_CHEAP_NOT_EARN.charAt(0).toLowerCase() + TIP_CHEAP_NOT_EARN.slice(1));
   if (!m.value_trap && !m.cyclical_trap && d.trap_warn) out.push(String(d.trap_warn));
   const cagr = isNum(m.share_cagr_3y) ? Number(m.share_cagr_3y) : null;
   const yoy = isNum(m.sh_yoy) ? Number(m.sh_yoy) : null;
@@ -4471,17 +4501,26 @@ function glanceWarnings(d) {
 }
 const BS_PLAIN = { 'Net Cash': 'More cash than debt', 'High Debt': 'High debt' };
 const WARN_ICON = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l8.5 15h-17z" fill="var(--warn)"/><path d="M10 8v4M10 14.2v.3" stroke="var(--card)" stroke-width="1.8" stroke-linecap="round"/></svg>';
+// What the zone measures: the price against the past year. The earnings-based 4-year number never appears here.
+const ZONE_SENTENCE = {
+  '4X DCA': 'Far below its usual range for the past year.',
+  '3X DCA': 'Well below its usual range.',
+  '2X DCA': 'A little below its usual range.',
+  '1X DCA': 'Close to its usual range.',
+  'Light Trim': 'Above its usual range.',
+  'Strong Trim': 'Far above its usual range.',
+};
+function verdictLine(m, zoneKey) {
+  const off = isNum(m.off_52wh) ? Math.round(Math.abs(Number(m.off_52wh))) : null;
+  const pre = off === null ? '' : (off >= 1 ? `${off}% under its 1-year high. ` : 'At its 1-year high. ');
+  return pre + (ZONE_SENTENCE[zoneKey] || '');
+}
 function verdictHtml(d, zoneKey) {
   if (!ZONE_SLUG[zoneKey]) return '';
   const m = d.meta || {};
   const ur = UNIVERSE_BY_TK.get(d.ticker);
   const volWord = ur && VOL_WORD[ur.vol_lbl] ? VOL_WORD[ur.vol_lbl] : '';
-  let line;
-  if (isNum(m.vs_self_val)) {
-    const v = Math.round(Math.abs(Number(m.vs_self_val)));
-    line = Number(m.vs_self_val) <= -1 ? `Priced ${v}% below its own usual over the last 4 years.`
-      : (Number(m.vs_self_val) >= 1 ? `Priced ${v}% above its own usual over the last 4 years.` : 'Priced close to its own usual over the last 4 years.');
-  } else line = 'There is no 4-year price history to compare with.';
+  const line = verdictLine(m, zoneKey);
   const labels = ZONE_KEYS.map(k => `<span${k === zoneKey ? ' class="on"' : ''}>${escHtml(zoneLabel(k))}</span>`).join('');
   return `<section class="card verdict" aria-label="Price versus its usual">
     <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}</h2><p class="verdict-line">${escHtml(line)}</p>${volWord ? `<p class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</p>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
@@ -4566,6 +4605,8 @@ function renderGlance(d) {
 /* ==================== 2x2 ANALYSIS GRID BELOW CHARTS ==================== */
 // Valuation table: only rows with something to compare (a 4-year usual, plus Forward P/E with Now only).
 function valTableHtml(m, bands) {
+  const earnRow = isNum(m.vs_self_val)
+    ? `<tr class="val-earn"><th scope="row">Earnings-based price vs its 4-year usual</th><td class="now" colspan="2" title="Price against earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone.">${escHtml(vsOwnWord(m.vs_self_val))}</td></tr>` : '';
   const vrows = (bands || []).filter(b => (b.basis || '').includes('4Y') || b.name === 'Forward P/E').map(b => {
     const is4Y = (b.basis || '').includes('4Y');
     const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
@@ -4575,7 +4616,7 @@ function valTableHtml(m, bands) {
     const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history for forecasts">no history</span>';
     return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${usual}</td></tr>`;
   }).join('');
-  return vrows ? `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${vrows}</tbody></table></div>` : '';
+  return (earnRow || vrows) ? `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${earnRow}${vrows}</tbody></table></div>` : '';
 }
 
 function renderAnalysisGrid(d) {
