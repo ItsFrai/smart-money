@@ -3152,11 +3152,38 @@ function vsOwnWord(v) {
 const CHEAP_NOT_EARN = 'Cheap price, not cheap earnings';
 const TIP_CHEAP_NOT_EARN = 'The price fell, but profits fell faster, so it is not cheap on earnings.';
 function cheapNotEarnings(zone, v) { return (zone === '3X DCA' || zone === '4X DCA') && isNum(v) && Number(v) >= 10; }
+// Raw model text for traps ("Negative FCF (-0.6% vs ... med 3.4%)") turned into plain sentences, matched by prefix.
+// Never show the Python text itself. `burning` drops the cash line when the Burning cash warning already shows.
+const TRAP_PLAIN = [
+  ['High leverage', 'Debt is high for its industry'],
+  ['Negative FCF', 'Burning cash'],
+  ['Shrinking forward EPS', 'Analysts expect profits to shrink'],
+  ['Sharp revenue deceleration', 'Sales growth slowed sharply'],
+  ['Slow-growth downtrend', 'Slow growth and a falling price'],
+  ['Anomalous FCF yield', 'Cash flow looks unusual, maybe from a one-off deal'],
+  ['Wide Trailing/Fwd P/E gap', 'Forecasts expect a big profit rebound despite thin margins'],
+  ['Severe estimate slash', "Analysts sharply cut next year's profit forecast"],
+  ['Contracting FY+1 rev', 'Sales expected to shrink next year, and forecasts are falling'],
+  ['Extended price', 'Price and valuation far above their 3-year norm'],
+  ['Peak cyclical/M&A rev spike', 'Sales jumped, maybe from a boom or a merger, and may not last'],
+];
+function plainTrapReasons(str, opts) {
+  const burning = !!(opts && opts.burning);
+  const out = [];
+  String(str || '').split(';').map(x => x.trim()).filter(Boolean).forEach(part => {
+    const hit = TRAP_PLAIN.find(r => part.startsWith(r[0]));
+    const s = hit ? hit[1] : 'Weak-business flag (details in Advanced)';
+    if (hit && hit[0] === 'Negative FCF' && burning) return;
+    if (!out.includes(s)) out.push(s);
+  });
+  return out;
+}
+function trapPlainText(str, burning) { return plainTrapReasons(str, { burning }).join('. '); }
 // Up to two plain-words warnings for a row, most serious first.
 function rowWarnChips(s, max = 2) {
   const out = [];
-  if (s.value_trap) out.push({ t: 'Weak-business flag', tip: s.val_reason || '' });
-  if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: s.cyc_reason || '' });
+  if (s.value_trap) out.push({ t: 'Weak-business flag', tip: trapPlainText(s.val_reason, s.fcf_neg_last) });
+  if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: trapPlainText(s.cyc_reason, false) });
   if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) out.push({ t: CHEAP_NOT_EARN, tip: TIP_CHEAP_NOT_EARN });
   if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
   if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
@@ -4387,7 +4414,7 @@ function renderScoreChart(d) {
     const setV = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     setV('svConv', `${pt.conv ?? '—'}${dConvStr}`);
     setV('svPrice', isNum(prices[idx]) ? `$${fmtScorePrice(prices[idx])}` : '—');
-    setV('svFund', pt.fund_mode !== 'tech_only' && isNum(fundVal) ? String(fundVal) : '—');
+    setV('svFund', (pt.fund_mode !== 'tech_only' && isLowQuality((UNIVERSE_BY_TK.get(d.ticker) || {}).score ?? (d.meta || {}).score)) ? 'Low' : '—');
     setV('svTech', `${pt.tech ?? '—'}${dTechStr}`);
     setV('svRs', (hasRsSpy && isNum(rsVal)) ? `${rsVal - 100 >= 0 ? '+' : '−'}${Math.abs(rsVal - 100).toFixed(0)}% over ${chartYears}Y` : '—');
     const rsTagEl = document.getElementById('svRsTag');
@@ -4476,10 +4503,20 @@ function glanceWarnings(d) {
   if (!glanceIsFund(d)) return [];
   const m = d.meta || {};
   const out = [];
-  if (m.value_trap) out.push('Business warning: ' + (m.val_reason || 'fundamentals look weak'));
-  if (m.cyclical_trap) out.push('Cyclical peak: ' + (m.cyc_reason || 'earnings may be at a high point'));
+  const burning = fcfNegLast(m);
+  if (m.value_trap) {
+    const why = m.val_reason ? plainTrapReasons(m.val_reason, { burning }) : ['fundamentals look weak'];
+    if (why.length) out.push('Business warning: ' + why.join('; '));
+  }
+  if (m.cyclical_trap) {
+    const why = m.cyc_reason ? plainTrapReasons(m.cyc_reason) : ['earnings may be at a high point'];
+    out.push('Cyclical peak: ' + why.join('; '));
+  }
   if (cheapNotEarnings((d.current && d.current.zone) || m.dca_zone || d.zone, m.vs_self_val)) out.push(CHEAP_NOT_EARN + ': ' + TIP_CHEAP_NOT_EARN.charAt(0).toLowerCase() + TIP_CHEAP_NOT_EARN.slice(1));
-  if (!m.value_trap && !m.cyclical_trap && d.trap_warn) out.push(String(d.trap_warn));
+  if (!m.value_trap && !m.cyclical_trap && d.trap_warn) {
+    const why = plainTrapReasons(String(d.trap_warn).replace(/^[^:]*: ?/, ''), { burning });
+    out.push('Business warning: ' + (why.join('; ') || 'fundamentals look weak'));
+  }
   const cagr = isNum(m.share_cagr_3y) ? Number(m.share_cagr_3y) : null;
   const yoy = isNum(m.sh_yoy) ? Number(m.sh_yoy) : null;
   if (yoy !== null && yoy > 3) {
@@ -4702,7 +4739,7 @@ function renderAnalysisGrid(d) {
         </div>
       </div>
       ${rsiDiv ? '<div class="info-note" style="border-color:var(--border-accent); color:var(--fund);">✓ <strong>Daily 14d RSI Bullish Divergence</strong> active — price printed a lower 30d swing low while Daily RSI held a higher low.</div>' : ''}
-      ${(d.trap_warn || m.val_reason || m.cyc_reason) ? `<div class="trap-alert mono">Trap alert: ${escHtml(d.trap_warn || m.val_reason || m.cyc_reason)}</div>` : ''}
+      ${(d.trap_warn || m.val_reason || m.cyc_reason) ? `<div class="trap-alert">Warning: ${escHtml(plainTrapReasons(String(d.trap_warn || m.val_reason || m.cyc_reason).replace(/^(Failed quality check|Fundamental warning|Cyclical peak warning): ?/, '')).join('; '))}</div>` : ''}
     </div>`;
 
   // Card 4: Valuation vs. Peers & 4Y (or Support & Key Levels for Crypto/ETFs)
