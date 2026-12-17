@@ -1636,6 +1636,12 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .mk-vl { margin-left: 10px; font-size: 16px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
 .mk-pill { font-size: 14px; font-weight: 600; padding: 3px 11px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
 .mk-sub { font-size: 14px; }
+.mk-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.mk-line { display: flex; justify-content: space-between; font-size: 15px; color: var(--ink-2); padding: 3px 0; border-bottom: 1px solid var(--rule-soft); }
+.mk-line b { color: var(--ink); font-weight: 600; }
+.mk-meter { display: block; height: 8px; margin-top: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; }
+.mk-meter i { display: block; height: 100%; border-radius: 999px; background: var(--z-disc); }
+.mk-sub b { color: var(--ink); }
 .mk-gauge { position: relative; display: block; height: 8px; margin-top: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--z-deep), var(--z-mild) 30%, var(--z-fair) 50%, var(--z-above) 75%, var(--z-far)); }
 .mk-gauge i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--rule-strong); }
 .mk-ends { display: flex; justify-content: space-between; font-size: var(--fs-13); color: var(--ink-2); }
@@ -2363,13 +2369,16 @@ function marketStripHtml(p) {
   const idx = tm.indices || {};
   const cells = [];
   if (tm.status) {
-    const pills = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-pill">${escHtml(k)} ${escHtml(idx[k].status)}</span>`).join('');
-    const b200 = isNum(br.above_200d_pct) ? `${Math.round(Number(br.above_200d_pct))}% of stocks above their 200-day average` : '';
-    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v">${escHtml(tm.status)}${tm.since ? ' since ' + escHtml(String(tm.since).replace(/, \d{4}$/, '')) : ''}</span>${pills ? `<span class="mk-pills">${pills}</span>` : ''}${b200 ? `<span class="mk-sub">${escHtml(b200)}</span>` : ''}</div>`);
+    const lines = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-line"><span>${escHtml(k)}</span><b>${escHtml(idx[k].status)}</b></span>`).join('');
+    const b200 = isNum(br.above_200d_pct) ? Math.round(Number(br.above_200d_pct)) : null;
+    const meter = b200 === null ? '' : `<span class="mk-meter" role="img" aria-label="${b200}% of stocks above their 200-day average"><i style="width:${Math.max(2, Math.min(100, b200))}%"></i></span><span class="mk-sub"><b>${b200}%</b> of stocks above their 200-day average</span>`;
+    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v">${escHtml(tm.status)}${tm.since ? `<span class="mk-vl">since ${escHtml(String(tm.since).replace(/, \d{4}$/, ''))}</span>` : ''}</span>${lines ? `<span class="mk-lines">${lines}</span>` : ''}${meter}</div>`);
   }
   if (isNum(sn.score)) {
-    const subs = [isNum(sn.vix) ? `VIX ${Number(sn.vix).toFixed(1)}` : '', isNum(br.above_50d_pct) ? `${Math.round(Number(br.above_50d_pct))}% of stocks above their 50-day average` : ''].filter(Boolean).join(' · ');
-    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}<span class="mk-vl">${escHtml(sn.label || '')}</span></span><span class="mk-gauge" role="img" aria-label="${Math.round(sn.score)} on a scale from 0, extreme fear, to 100, extreme greed"><i style="left:${Math.max(2, Math.min(98, Math.round(sn.score)))}%"></i></span><span class="mk-ends"><span>Fear</span><span>Greed</span></span>${subs ? `<span class="mk-sub">${escHtml(subs)}</span>` : ''}</div>`);
+    const b50 = isNum(br.above_50d_pct) ? Math.round(Number(br.above_50d_pct)) : null;
+    const vix = isNum(sn.vix) ? `<span class="mk-line"><span>VIX, the market's fear gauge</span><b>${Number(sn.vix).toFixed(1)}</b></span>` : '';
+    const meter50 = b50 === null ? '' : `<span class="mk-meter" role="img" aria-label="${b50}% of stocks above their 50-day average"><i style="width:${Math.max(2, Math.min(100, b50))}%"></i></span><span class="mk-sub"><b>${b50}%</b> of stocks above their 50-day average</span>`;
+    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}<span class="mk-vl">${escHtml(sn.label || '')}</span></span><span class="mk-gauge" role="img" aria-label="${Math.round(sn.score)} on a scale from 0, extreme fear, to 100, extreme greed"><i style="left:${Math.max(2, Math.min(98, Math.round(sn.score)))}%"></i></span><span class="mk-ends"><span>Fear</span><span>Greed</span></span>${vix ? `<span class="mk-lines">${vix}</span>` : ''}${meter50}</div>`);
   }
   const rows = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone).map(([k, nm]) => {
     const z = iz[k], off = Math.round(Math.abs(Number(z.dd52)));
