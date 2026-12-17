@@ -1664,6 +1664,8 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .mk-idx .mk-nm { font-size: 19px; }
 .mk-idx .mk-off { font-size: 16px; }
 .mk-idx .mkp-zone { font-size: 16px; }
+.verdict-vol { display: inline-block; margin-left: 10px; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
+.verdict-zone .setup-tag + .verdict-vol { margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -4037,7 +4039,7 @@ function verdictHtml(d, zoneKey) {
   const volWord = ur && VOL_WORD[ur.vol_lbl] ? VOL_WORD[ur.vol_lbl] : '';
   const labels = ZONE_KEYS.map(k => `<span${k === zoneKey ? ' class="on"' : ''}>${escHtml(zoneLabel(k))}</span>`).join('');
   return `<section class="card verdict" aria-label="Price versus its usual">
-    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}</h2>${volWord ? `<p class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</p>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
+    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}</h2>${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
     ${ladderHtml(zoneKey, 'big').replace('lad lad-big', `lad lad-big lz-${ZONE_SLUG[zoneKey]}`)}
     <div class="lad-labels" aria-hidden="true">${labels}</div>
     <div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div>
