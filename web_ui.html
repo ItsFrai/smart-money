@@ -1654,6 +1654,10 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .trunc-notice { align-items: center; justify-content: center; gap: 16px; padding: 16px 0 8px; }
 .trunc-notice .btn-quiet:disabled { opacity: .4; cursor: default; }
 .pager-txt { color: var(--ink-2); font-size: 14px; }
+.stocks-toolbar { margin-bottom: 14px; }
+.stocks-toolbar .list-find { margin: 0 0 0 auto; gap: 10px 12px; }
+.stocks-toolbar .list-find .sel-lbl .ctrl-select { min-width: 150px; }
+@media (max-width: 900px) { .stocks-toolbar .list-find { margin-left: 0; width: 100%; } }
 </style>
 </head>
 <body>
@@ -1714,6 +1718,18 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
           <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All 1,526</button>
         </div>
+        <div class="list-find">
+        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
+        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
+          <option value="discount">Deepest discount</option>
+          <option value="vs_self_val">Cheapest on earnings</option>
+          <option value="dca_mult">Zone (depth)</option>
+          <option value="dd52">Deepest off 1Y high</option>
+          <option value="ticker">Ticker A–Z</option>
+          <option value="conviction">Conviction score</option>
+        </select></label>
+        <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
+      </div>
       </div>
       <div class="filter-def-bar" id="filterDefBar"></div>
     </div>
@@ -1804,18 +1820,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
 
     <!-- List page -->
     <div id="stocksTableView" style="display:block;">
-      <div class="list-find">
-        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
-          <option value="discount">Deepest discount</option>
-          <option value="vs_self_val">Cheapest on earnings</option>
-          <option value="dca_mult">Zone (depth)</option>
-          <option value="dd52">Deepest off 1Y high</option>
-          <option value="ticker">Ticker A–Z</option>
-          <option value="conviction">Conviction score</option>
-        </select></label>
-        <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
-      </div>
       <div id="saleGroups"></div>
       <p class="list-note" id="listNote"></p>
       <div class="trunc-notice" id="tableTrunc" style="display:none;"></div>
