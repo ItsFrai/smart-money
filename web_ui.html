@@ -1270,7 +1270,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 .mk-cell:first-child .mk-line b { font-size: 18px; }
 .mk-cell:first-child .mk-line:last-child { border-bottom: 0; }
 .score-sub { margin: 0 0 10px; font-size: var(--fs-13); color: var(--ink-2); }
-#scoreCard .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#scoreCard .sp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 </style>
 </head>
 <body>
@@ -1406,7 +1406,6 @@ footer a { display: inline-block; padding: 12px 6px; }
           </div>
           <p class="score-sub">Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price.</p>
           <div class="sp-stats" role="group" aria-label="Today's readings">
-            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-conv);"></span>Conviction</span><span class="sp-val" id="svConv">—</span></div>
             <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></div>
             <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-gap);"></span>Buy gap</span><span class="sp-val" id="svGap">—</span></div>
           </div>
@@ -3256,7 +3255,7 @@ function renderScoreChart(d) {
   if (series.length < 2 || !gap.some(g => g !== null)) {
     wrap.innerHTML = '<div style="padding:18px; text-align:center; color:var(--fg-3); font-size:13px;">Not enough Conviction history for this one yet</div>';
     rd.textContent = '—';
-    setV('svConv', '—'); setV('svPrice', '—'); setV('svGap', '—');
+    setV('svPrice', '—'); setV('svGap', '—');
     window.__syncScoreHover = null;
     return;
   }
@@ -3308,7 +3307,6 @@ function renderScoreChart(d) {
 
   const showScoreIdx = idx => {
     const pt = series[idx];
-    setV('svConv', isNum(pt.conv) ? String(pt.conv) : '—');
     setV('svPrice', isNum(prices[idx]) ? `$${fmtScorePrice(prices[idx])}` : '—');
     setV('svGap', gap[idx] !== null ? String(gap[idx]) : '—');
     const note = gap[idx] === null ? 'Needs about 6 months of Conviction history.' : '';
