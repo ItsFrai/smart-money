@@ -29,14 +29,7 @@ def test_revenue_bars_get_different_heights_when_values_are_close():
     assert empty == [0, 0]
 
 
-def test_how_i_use_it_is_a_page_with_its_own_hash():
-    assert 'id="view-how"' in HTML
-    assert re.search(r"normH === '#how'\)\s*\{", HTML)
-    assert "else if (tab === 'how') target = '#how';" in HTML
-    assert "else if (k === 'how') { switchTab('how');" in HTML
-    page = HTML[HTML.index('id="view-how"') : HTML.index("</main>")]
-    assert "Research, not advice" not in page  # the footer carries the disclaimer once
-    assert not re.search(r"\d+(\.\d+)?%\s*(return|a year better|outperform)", page)  # no return numbers
+
 
 
 def test_disclaimer_backdrop_is_a_dim_scrim_not_the_link_colour():

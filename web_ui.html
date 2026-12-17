@@ -37,6 +37,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 :root {
   color-scheme: dark;
   --z-deep: #3A62DC; --z-disc: #7C9AF0; --z-mild: #AFC0F3; --z-fair: #5C6B80; --z-above: #E3B35E; --z-far: #D9823F;
+  --vix-lo: #1F7A4D; --vix-mid: #8A7A2A; --vix-hi: #A12B2B; /* calm to panic; his call, 17 Dec */
   --z-deep-tint: #253A6B; --z-disc-tint: #2A3F78; --z-mild-tint: #2A3B5C; --z-fair-tint: #2C3646; --z-above-tint: #4A3D22; --z-far-tint: #4A3020;
   --on-deep: #FFFFFF; --on-disc: #0E1726; --on-mild: #0E1726; --on-fair: #FFFFFF; --on-above: #0E1726; --on-far: #0E1726;
   --zt-deep: #9DB4FF; --zt-disc: #9DB4FF; --zt-mild: #B9C9F5; --zt-fair: #A9B6C6; --zt-above: #F2C46D; --zt-far: #F0A56B;
@@ -663,7 +664,6 @@ main#main { display: block; }
 @media (max-width: 640px) { .reach-form input[type="email"] { flex: 1 1 100%; min-width: 0; } }
 
 /* ---- Phone tab bar ---- */
-.tabbar { display: none; }
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
   .main-nav { display: none; }
@@ -673,11 +673,7 @@ main#main { display: block; }
   .ctrl-input { padding-right: 12px; }
   .brand-title { font-size: 18px; }
   .view { margin-top: 20px; }
-  .foot { margin-bottom: 76px; }
-  
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--rule); padding: 4px 4px max(8px, env(safe-area-inset-bottom)); }
-  .tab-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; padding: 6px 0; border: 0; background: transparent; color: var(--ink-2); font-size: var(--fs-13); cursor: pointer; border-radius: 8px; }
-  .tab-item.active { color: var(--link); font-weight: 700; }
+  .foot-keys { display: none; }
 }
 
 /* ---- Page titles, list head ---- */
@@ -1223,6 +1219,56 @@ footer a { display: inline-block; padding: 12px 6px; }
   .card, .chart-card { padding: 12px 14px; }
 }
 @media (min-width: 900px) { .how-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* MARKET PANEL, bigger (17 Dec) */
+.market-strip { grid-template-columns: 1fr 1fr 1.15fr; margin-bottom: 16px; box-shadow: 0 1px 0 var(--rule-soft); }
+.mk-cell { gap: 8px; padding: 18px 24px; }
+.mk-k { font-size: var(--fs-13); font-weight: 600; letter-spacing: .02em; color: var(--ink-2); }
+.mk-v { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.mk-vl { margin-left: 10px; font-size: 16px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+.mk-pill { font-size: 14px; font-weight: 600; padding: 3px 11px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.mk-sub { font-size: 14px; }
+.mk-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.mk-line { display: flex; justify-content: space-between; font-size: 15px; color: var(--ink-2); padding: 3px 0; border-bottom: 1px solid var(--rule-soft); }
+.mk-line b { color: var(--ink); font-weight: 600; }
+.mk-meter { display: block; height: 8px; margin-top: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; }
+.mk-meter i { display: block; height: 100%; border-radius: 999px; background: var(--z-disc); }
+.mk-sub b { color: var(--ink); }
+.mk-gauge { position: relative; display: block; height: 8px; margin-top: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--z-deep), var(--z-mild) 30%, var(--z-fair) 50%, var(--z-above) 75%, var(--z-far)); }
+.mk-vix { background: linear-gradient(90deg, var(--vix-lo), var(--vix-mid) 50%, var(--vix-hi)); }
+.mk-gauge i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--rule-strong); }
+.mk-ends { display: flex; justify-content: space-between; font-size: var(--fs-13); color: var(--ink-2); }
+.mk-row { font-size: 15px; padding: 4px 0; }
+.mk-help { display: none; }
+@media (max-width: 1000px) { .market-strip { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .market-strip { grid-template-columns: 1fr; } .mk-cell { padding: 14px 18px; } .mk-v { font-size: 24px; } }
+.trunc-notice { align-items: center; justify-content: center; gap: 16px; padding: 16px 0 8px; }
+.trunc-notice .btn-quiet:disabled { opacity: .4; cursor: default; }
+.pager-txt { color: var(--ink-2); font-size: 14px; }
+.stocks-toolbar { margin-bottom: 14px; }
+.stocks-toolbar .list-find { margin: 0 0 0 auto; gap: 10px 12px; }
+.stocks-toolbar .list-find .sel-lbl .ctrl-select { min-width: 150px; }
+@media (max-width: 900px) { .stocks-toolbar .list-find { margin-left: 0; width: 100%; } }
+.mk-idx { justify-content: space-between; }
+.mk-idx .mk-row { font-size: 18px; padding: 6px 0; flex: 1 1 auto; align-items: center; border-bottom: 1px solid var(--rule-soft); }
+.mk-idx .mk-row:last-child { border-bottom: 0; }
+.mk-idx .mk-nm { font-size: 19px; }
+.mk-idx .mk-off { font-size: 16px; }
+.mk-idx .mkp-zone { font-size: 16px; }
+.verdict-vol { display: inline-block; margin-left: 10px; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
+.verdict-zone .setup-tag + .verdict-vol { margin-left: 8px; }
+.mk-v-mood { font-size: 20px; }
+.mk-v-mood .mk-vl { font-size: 15px; font-weight: 500; }
+.mk-note { font-size: var(--fs-13); line-height: 1.4; }
+.mk-v2 { font-size: 20px; }
+.mk-v2 .mk-vl { font-size: 16px; font-weight: 600; }
+.mk-sep { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
+.mk-cell:first-child { justify-content: space-between; }
+.mk-v-mood { font-size: 30px; }
+.mk-v-mood .mk-vl { font-size: 17px; }
+.mk-cell:first-child .mk-lines { flex: 1 1 auto; justify-content: space-between; margin-top: 8px; }
+.mk-cell:first-child .mk-line { font-size: 18px; padding: 8px 0; flex: 1 1 auto; align-items: center; }
+.mk-cell:first-child .mk-line b { font-size: 18px; }
+.mk-cell:first-child .mk-line:last-child { border-bottom: 0; }
 </style>
 </head>
 <body>
@@ -1235,11 +1281,6 @@ footer a { display: inline-block; padding: 12px 6px; }
         <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="16" width="6" height="10" rx="1.5" fill="var(--z-deep)"/><rect x="11" y="10" width="6" height="16" rx="1.5" fill="var(--z-disc)"/><rect x="20" y="4" width="6" height="22" rx="1.5" fill="var(--z-mild)"/></svg>
         <span class="brand-title">SmartMoney</span>
       </a>
-      <nav class="main-nav" aria-label="Main">
-        <button type="button" class="nav-link active" data-nav="sale" aria-current="page">Stocks</button>
-        <button type="button" class="nav-link" data-nav="how" id="btnWiki">How to use it</button>
-        <button type="button" class="nav-link" data-nav="record" id="tabRecordBtn" hidden>A+ Record</button>
-      </nav>
       <div class="top-right">
         <div class="global-search-wrap" id="globalSearchWrap">
           <span class="search-icon" aria-hidden="true">
@@ -1262,7 +1303,6 @@ footer a { display: inline-block; padding: 12px 6px; }
   <div class="disc-banner" id="discBanner" role="region" aria-label="Research disclaimer">
     <div class="disc-banner-txt"><strong class="intro-line">You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it.</strong><br/><strong>Research, not advice.</strong> Automated scores from data that can be late or wrong.</div>
     <div class="disc-banner-actions">
-      <button type="button" class="btn-link" id="btnIntroHow">How to use it</button>
       <button type="button" class="btn-link" id="btnDiscMore">Read full disclaimer</button>
       <button type="button" class="btn-quiet" id="btnDiscOk">Got it</button>
     </div>
@@ -1280,17 +1320,6 @@ footer a { display: inline-block; padding: 12px 6px; }
     </div>
 
     <div id="stocksListHead">
-      <section class="list-hero">
-        <div class="hero-txt">
-          <h1 class="page-title" id="listTitle">Stocks</h1>
-          <p class="page-sub" id="listSub">Companies below their usual price for the past year.</p>
-        </div>
-        <div class="ladder-key" role="img" aria-label="Price scale from Deep discount to Far above usual">
-          <div class="lk-bar" aria-hidden="true"><span class="zf-deep"></span><span class="zf-disc"></span><span class="zf-mild"></span><span class="zf-fair"></span><span class="zf-above"></span><span class="zf-far"></span></div>
-          <div class="lk-labels lk-3" aria-hidden="true"><span class="on">Deep discount</span><span>Fair price</span><span>Far above usual</span></div>
-        </div>
-      </section>
-
       <div class="market-strip" id="marketStrip" role="group" aria-label="Market today" hidden></div>
 
       <div class="stocks-toolbar">
@@ -1300,6 +1329,18 @@ footer a { display: inline-block; padding: 12px 6px; }
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
           <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All 1,526</button>
         </div>
+        <div class="list-find">
+        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
+        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
+          <option value="discount">Deepest discount</option>
+          <option value="vs_self_val">Cheapest on earnings</option>
+          <option value="dca_mult">Zone (depth)</option>
+          <option value="dd52">Deepest off 1Y high</option>
+          <option value="ticker">Ticker A–Z</option>
+          <option value="conviction">Conviction score</option>
+        </select></label>
+        <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
+      </div>
       </div>
       <div class="filter-def-bar" id="filterDefBar"></div>
     </div>
@@ -1359,7 +1400,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 
         <section class="chart-card score-card" id="scoreCard" aria-labelledby="scoreHeading">
           <div class="sp-head">
-            <h2 class="sec-h" id="scoreHeading">Conviction and price <button type="button" class="q-help" data-wiki="conviction" title="How the scores work" aria-label="How the scores work">?</button></h2>
+            <h2 class="sec-h" id="scoreHeading">Conviction and price</h2>
             <div class="sp-range">
               <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
                 <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
@@ -1390,21 +1431,6 @@ footer a { display: inline-block; padding: 12px 6px; }
 
     <!-- List page -->
     <div id="stocksTableView" style="display:block;">
-      <div class="list-find">
-        <label class="find-lbl"><span class="sr-only">Filter this list</span>
-          <input id="tableSearch" class="ctrl-input plain" placeholder="Filter this list by name, ticker or industry (/)" autocomplete="off" spellcheck="false" />
-        </label>
-        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
-          <option value="discount">Deepest discount</option>
-          <option value="vs_self_val">Cheapest on earnings</option>
-          <option value="dca_mult">Zone (depth)</option>
-          <option value="dd52">Deepest off 1Y high</option>
-          <option value="ticker">Ticker A–Z</option>
-          <option value="conviction">Conviction score</option>
-        </select></label>
-        <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
-      </div>
       <div id="saleGroups"></div>
       <p class="list-note" id="listNote"></p>
       <div class="trunc-notice" id="tableTrunc" style="display:none;"></div>
@@ -1416,93 +1442,7 @@ footer a { display: inline-block; padding: 12px 6px; }
     <div id="recordRoot"><div class="load-status mono" role="status">Loading the A+ Signal Record…</div></div>
   </section>
 
-  <!-- ======================== HOW TO USE IT (a page, not a pop-up) ======================== -->
-  <section class="view" id="view-how" role="tabpanel" aria-labelledby="howTitle">
-    <div class="how-page">
-      <header class="how-hero">
-        <p class="eyebrow">How to use it</p>
-        <h1 class="page-title" id="howTitle">You pick the companies. SmartMoney shows when the price is low.</h1>
-        <p class="page-sub">Four steps to check a company you like.</p>
-      </header>
 
-      <ol class="how-steps">
-        <li><h2>Pick companies you'd keep</h2><p>Star the businesses you'd happily own for years. You'll see a note on your next visit when one moves into a discount.</p></li>
-        <li><h2>Check the price zone</h2><p>Each company is compared with its own price over the past year.</p></li>
-        <li><h2>Read the warnings</h2><p>A discount with a warning is a reason to look closer, not to buy.</p></li>
-        <li><h2>Look at the business</h2><p>The stock page shows four years of sales, profit and cash flow.</p></li>
-      </ol>
-
-      <section class="how-sec" aria-labelledby="howScaleH">
-        <h2 class="how-h" id="howScaleH">The price scale</h2>
-        <dl class="how-scale">
-          <div><dt><span class="hsw zf-deep"></span>Deep discount</dt><dd>Far below its usual price.</dd></div>
-          <div><dt><span class="hsw zf-disc"></span>Discount</dt><dd>Well below its usual price.</dd></div>
-          <div><dt><span class="hsw zf-mild"></span>Mild discount</dt><dd>A little below usual.</dd></div>
-          <div><dt><span class="hsw zf-fair"></span>Fair price</dt><dd>Close to its usual price.</dd></div>
-          <div><dt><span class="hsw zf-above"></span>Above usual</dt><dd>Higher than its usual range.</dd></div>
-          <div><dt><span class="hsw zf-far"></span>Far above usual</dt><dd>Much higher than its usual range.</dd></div>
-        </dl>
-      </section>
-
-      <section class="how-sec how-ex" id="how-ex-buy" aria-labelledby="howBuyH">
-        <p class="eyebrow">Example · a made-up company</p>
-        <h2 class="how-h" id="howBuyH">Checking a possible buy</h2>
-        <p class="how-lead">"Example Co" trades at $62, 35% under its 1-year high, so it reads Deep discount. Its warnings say Burning cash and Estimates cut. Its business card shows sales growing from $410M to $640M and profit staying positive. That looks like a company investing for growth, not shrinking. You decide whether to accept the risks. The names and figures are invented.</p>
-      </section>
-
-      <section class="how-sec" id="how-warnings" aria-labelledby="howWarnH">
-        <h2 class="how-h" id="howWarnH">Warning signs</h2>
-        <dl class="how-warn">
-          <div><dt><span class="sig-chip is-warn">Weak-business flag</span></dt><dd>Earnings, debt or cash flow look like a value trap: cheap because the business is getting worse.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Cyclical peak</span></dt><dd>Profits may be at the top of a boom and about to shrink.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Cheap price, not cheap earnings</span></dt><dd>The price fell but profits fell faster.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Shares diluting</span></dt><dd>New shares are being issued, so each share is a smaller slice.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Lost money</span></dt><dd>A net loss in some of the last four years.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Burning cash</span></dt><dd>Free cash flow was negative last year.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Low quality score</span></dt><dd>The business grades in the bottom fifth of all stocks.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Estimates cut</span></dt><dd>More analysts cut forecasts than raised them this month.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Earnings soon</span></dt><dd>Results are due within 7 days, so the price can jump either way.</dd></div>
-        </dl>
-      </section>
-
-      <section class="how-sec" aria-labelledby="howMoreH">
-        <h2 class="how-h" id="howMoreH">How it works</h2>
-        <div class="how-cards">
-          <article class="how-card" id="how-discount">
-            <h3>Price zones</h3>
-            <p>A zone shows how far a stock sits below its own usual price, judged against how much it normally swings. "Usual price" means the past year. The earnings-based number in the valuation table is a separate measure and can disagree.</p>
-          </article>
-          <article class="how-card" id="how-checks">
-            <h3>Conviction and the chart</h3>
-            <p>Conviction runs from 1 to 99 and is high only when a good business is also down in price. The chart rebuilds past values from old filings, so its history only approximates today's number. The price line takes the colour of the zone at each point.</p>
-          </article>
-          <article class="how-card" id="how-market">
-            <h3>The market panel</h3>
-            <p>The panel above the list is background: market mood (the big indexes against their 20-week average), fear and swings (0 is the most fearful), each index against its own past year, and the best and worst sectors this month. A weak market makes dips cheaper, and riskier.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="how-sec" id="how-glossary" aria-labelledby="howGlossH">
-        <h2 class="how-h" id="howGlossH">Glossary</h2>
-        <dl class="how-gloss">
-          <div><dt>Conviction</dt><dd>A score from 1 to 99 that blends the pullback with business quality. A Weak-business flag caps it.</dd></div>
-          <div><dt>Earnings-based price</dt><dd>Today's price against earnings, cash flow and sales, compared with the company's own last 4 years.</dd></div>
-          <div><dt>Fear and swings</dt><dd>A 0 to 100 gauge, 0 the most fearful, from market volatility, breadth and new highs against lows.</dd></div>
-          <div><dt>From 1Y high</dt><dd>How far the price is below its highest close of the past year.</dd></div>
-          <div><dt>Index fund</dt><dd>A fund that holds a whole market, such as the S&amp;P 500.</dd></div>
-          <div><dt>Market mood</dt><dd>Bullish, Neutral or Bearish: the S&amp;P 500 and Nasdaq-100 against their 20-week averages.</dd></div>
-          <div><dt>Quality score</dt><dd>Grades the business from 1 to 99 on growth, value, health and analyst outlook. Shown only as the Low quality score warning.</dd></div>
-          <div><dt>Steady, Normal swings, Volatile</dt><dd>How much a stock usually moves compared with other stocks.</dd></div>
-          <div><dt>Strong setup</dt><dd>A Deep discount stock well under its recent low with Conviction rising. A reason to look closer, not a signal.</dd></div>
-          <div><dt>Timing</dt><dd>The pullback part of Conviction: how deep the fall is and whether it is calming.</dd></div>
-          <div><dt>Usual price</dt><dd>Where a stock has traded over the past year.</dd></div>
-          <div><dt>Value trap</dt><dd>A stock that looks cheap because the business is getting worse.</dd></div>
-        </dl>
-      </section>
-      <p class="how-keys">Keys: 1/2 tabs · Ctrl+K search · / filter · ↑ ↓ step · Esc close</p>
-    </div>
-  </section>
   </main>
 
   </div>
@@ -1522,10 +1462,6 @@ footer a { display: inline-block; padding: 12px 6px; }
       <p class="foot-base"><span id="footMeta"></span><span class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span></p>
     </div>
   </footer>
-  <nav class="tabbar" aria-label="Main">
-    <button type="button" class="tab-item active" data-nav="sale" aria-current="page"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 11.5V4a1 1 0 011-1h7.5L19 10.5 11.5 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg>Stocks</button>
-    <button type="button" class="tab-item" data-nav="how"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 10v5M11 7v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>How to use it</button>
-  </nav>
 </div>
 
 <!-- Full research disclaimer -->
@@ -1581,8 +1517,8 @@ const FILTER_DEFS = {
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
 };
 const RAIL_LIMIT = 180;
-const TABLE_PAGE = 300;
-let tableLimit = TABLE_PAGE;
+const TABLE_PAGE = 20; // 20 stocks a page, Next / Previous for the rest (17 Dec)
+let tablePage = 0;
 
 let acMatches = [];
 let acIndex = -1;
@@ -1753,7 +1689,6 @@ function syncHash(tab, tk, push = true) {
   let target = '#pulse';
   if (tab === 'stocks') target = tk ? `#t=${encodeURIComponent(tk)}` : '#stocks';
   else if (tab === 'record') target = '#record';
-  else if (tab === 'how') target = '#how';
   lastAppliedHash = target;
   if (window.location.hash !== target) {
     try {
@@ -1793,13 +1728,7 @@ function applyHashRoute(isInit = false) {
     switchTab('record', true);
     return true;
   }
-  if (normH === '#how') {
-    if (!isInit && lastAppliedHash === '#how' && activeTab === 'how') return true;
-    lastAppliedHash = '#how';
-    switchTab('how', true);
-    return true;
-  }
-  if (normH === '#pulse') {
+  if (normH === '#pulse' || normH === '#how') {
     // The Market tab is gone (17 Dec); old links land on the Stocks list.
     lastAppliedHash = '#stocks';
     setStocksMode('table', true);
@@ -1986,8 +1915,6 @@ function jumpToTicker(ticker, fromHash = false) {
     if (row.cyclical_trap || row.value_trap) showTraps = true;
     document.getElementById('sectorSel').value = 'ALL';
     document.getElementById('railSearch').value = '';
-    const ts = document.getElementById('tableSearch');
-    if (ts) ts.value = '';
     syncFilterPills();
     applyStocksFilter();
   } else {
@@ -2002,19 +1929,22 @@ function jumpToTicker(ticker, fromHash = false) {
 /* ==================== MARKET PANEL (top of the Stocks page) ==================== */
 // Compact version of the old Market tab: mood, fear and four indexes. Colour only on zone words; no red.
 const MK_IDX = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq-100'], ['IWM', 'Small caps'], ['DIA', 'Dow']];
+const MK_MOOD_NAME = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'Small caps' };
 function marketStripHtml(p) {
   if (!p) return '';
   const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, iz = p.index_zones || {}, br = p.breadth || {};
   const idx = tm.indices || {};
   const cells = [];
   if (tm.status) {
-    const pills = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-pill">${escHtml(k)} ${escHtml(idx[k].status)}</span>`).join('');
-    const b200 = isNum(br.above_200d_pct) ? `${Math.round(Number(br.above_200d_pct))}% of stocks above their 200-day average` : '';
-    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v">${escHtml(tm.status)}${tm.since ? ' since ' + escHtml(String(tm.since).replace(/, \d{4}$/, '')) : ''}</span>${pills ? `<span class="mk-pills">${pills}</span>` : ''}${b200 ? `<span class="mk-sub">${escHtml(b200)}</span>` : ''}</div>`);
+    const lines = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-line"><span>${escHtml(MK_MOOD_NAME[k] || k)}</span><b>${escHtml(idx[k].status)}</b></span>`).join('');
+    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v mk-v-mood">${escHtml(tm.status)}${tm.since ? `<span class="mk-vl">since ${escHtml(String(tm.since).replace(/, \d{4}$/, ''))}</span>` : ''}</span>${lines ? `<span class="mk-lines">${lines}</span>` : ''}</div>`);
   }
   if (isNum(sn.score)) {
-    const subs = [isNum(sn.vix) ? `VIX ${Number(sn.vix).toFixed(1)}` : '', isNum(br.above_50d_pct) ? `${Math.round(Number(br.above_50d_pct))}% of stocks above their 50-day average` : ''].filter(Boolean).join(' · ');
-    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}, ${escHtml(sn.label || '')}</span>${subs ? `<span class="mk-sub">${escHtml(subs)}</span>` : ''}</div>`.replace(', </span>', '</span>'));
+    const b50 = isNum(br.above_50d_pct) ? Math.round(Number(br.above_50d_pct)) : null;
+    const vixPos = isNum(sn.vix) ? Math.max(2, Math.min(98, Math.round((Number(sn.vix) - 10) / 30 * 100))) : 0;
+    const vix = isNum(sn.vix) ? `<span class="mk-v mk-v2 mk-sep">${Number(sn.vix).toFixed(1)}<span class="mk-vl">VIX</span></span><span class="mk-gauge mk-vix" role="img" aria-label="VIX ${Number(sn.vix).toFixed(1)} on a scale from 10, calm, to 40, panic"><i style="left:${vixPos}%"></i></span><span class="mk-ends"><span>Calm</span><span>Panic</span></span>` : '';
+    const meter50 = b50 === null ? '' : `<span class="mk-v mk-v2 mk-sep">${b50}%<span class="mk-vl">Breadth</span></span><span class="mk-meter" role="img" aria-label="${b50}% of stocks above their 50-day average"><i style="width:${Math.max(2, Math.min(100, b50))}%"></i></span><span class="mk-sub">of stocks are above their 50-day average</span>`;
+    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}<span class="mk-vl">${escHtml(sn.label || '')}</span></span><span class="mk-gauge" role="img" aria-label="${Math.round(sn.score)} on a scale from 0, extreme fear, to 100, extreme greed"><i style="left:${Math.max(2, Math.min(98, Math.round(sn.score)))}%"></i></span><span class="mk-ends"><span>Fear</span><span>Greed</span></span>${vix}${meter50}</div>`);
   }
   const rows = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone).map(([k, nm]) => {
     const z = iz[k], off = Math.round(Math.abs(Number(z.dd52)));
@@ -2022,7 +1952,7 @@ function marketStripHtml(p) {
   }).join('');
   if (rows) cells.push(`<div class="mk-cell mk-idx" title="Each index against its own past year, on the same price scale as the stocks below."><span class="mk-k">Indexes vs usual</span>${rows}</div>`);
   if (!cells.length) return '';
-  return cells.join('') + '<button type="button" class="q-help mk-help" data-wiki="pulse" aria-label="What these mean">?</button>';
+  return cells.join('');
 }
 function renderMarketStrip() {
   const el = document.getElementById('marketStrip');
@@ -2514,7 +2444,6 @@ function setStocksMode(mode, skipLoad = false) {
 /* Header nav and phone tab bar share one set of buttons keyed by data-nav. */
 function navKeyNow() {
   if (activeTab === 'record') return 'record';
-  if (activeTab === 'how') return 'how';
   return 'sale';
 }
 function syncNav() {
@@ -2532,7 +2461,6 @@ function goNav(k) {
     listScrollY = 0;
     setStocksMode('table'); switchTab('stocks');
   } else if (k === 'record') switchTab('record');
-  else if (k === 'how') { switchTab('how'); window.scrollTo(0, 0); }
 }
 function goBackToList() {
   setStocksMode('table', true);
@@ -2557,7 +2485,7 @@ function applyStocksFilter() {
   };
 
   lastTrapCount = ['ALL', 'WL'].includes(activeFilter) ? 0 : UNIVERSE.filter(u => (u.cyclical_trap || u.value_trap) && matchesCore(u, true)).length;
-  tableLimit = TABLE_PAGE;
+  tablePage = 0;
 
   filteredStocks = UNIVERSE.filter(u => matchesCore(u, false));
 
@@ -2651,13 +2579,18 @@ function renderStocksTable() {
     if (trunc) trunc.style.display = 'none';
     return;
   }
-  const shown = filteredStocks.slice(0, tableLimit);
+  const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
+  if (tablePage >= pages) tablePage = pages - 1;
+  const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
   box.innerHTML = saleGroupsHtml(shown, sortKey === 'discount', new Set(watchlistTickers));
   if (trunc) {
-    if (filteredStocks.length > tableLimit) {
-      trunc.innerHTML = `Showing ${tableLimit.toLocaleString()} of ${filteredStocks.length.toLocaleString()}. <button type="button" class="btn-quiet" id="btnShowMore">Show ${Math.min(TABLE_PAGE, filteredStocks.length - tableLimit).toLocaleString()} more</button>`;
-      trunc.style.display = 'block';
-      document.getElementById('btnShowMore').addEventListener('click', () => { tableLimit += TABLE_PAGE; renderStocksTable(); });
+    if (pages > 1) {
+      const from = tablePage * TABLE_PAGE + 1, to = tablePage * TABLE_PAGE + shown.length;
+      trunc.innerHTML = `<button type="button" class="btn-quiet" id="btnPrevPage"${tablePage === 0 ? ' disabled' : ''}>Previous</button><span class="pager-txt">${from.toLocaleString()}–${to.toLocaleString()} of ${filteredStocks.length.toLocaleString()}</span><button type="button" class="btn-quiet" id="btnNextPage"${tablePage >= pages - 1 ? ' disabled' : ''}>Next</button>`;
+      trunc.style.display = 'flex';
+      const go = d => { tablePage += d; renderStocksTable(); const t = document.getElementById('stocksListHead'); if (t) t.scrollIntoView({ block: 'start' }); };
+      document.getElementById('btnPrevPage').addEventListener('click', () => go(-1));
+      document.getElementById('btnNextPage').addEventListener('click', () => go(1));
     } else trunc.style.display = 'none';
   }
 }
@@ -3636,10 +3569,9 @@ function verdictHtml(d, zoneKey) {
   const m = d.meta || {};
   const ur = UNIVERSE_BY_TK.get(d.ticker);
   const volWord = ur && VOL_WORD[ur.vol_lbl] ? VOL_WORD[ur.vol_lbl] : '';
-  const line = verdictLine(m, zoneKey);
   const labels = ZONE_KEYS.map(k => `<span${k === zoneKey ? ' class="on"' : ''}>${escHtml(zoneLabel(k))}</span>`).join('');
   return `<section class="card verdict" aria-label="Price versus its usual">
-    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}</h2><p class="verdict-line">${escHtml(line)}</p>${volWord ? `<p class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</p>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
+    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}</h2>${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
     ${ladderHtml(zoneKey, 'big').replace('lad lad-big', `lad lad-big lz-${ZONE_SLUG[zoneKey]}`)}
     <div class="lad-labels" aria-hidden="true">${labels}</div>
     <div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div>
@@ -3758,27 +3690,6 @@ function renderAnalysisGrid(d) {
   if (vs) { vs.innerHTML = html; vs.hidden = !html; }
 }
 
-/* ==================== HELP = CARDS ON THE HOW TO USE IT PAGE ==================== */
-// The old pop-up Wiki is gone. Every `?` button (its data-wiki key) opens the How to use it page at the matching card.
-const HOW_CARD_FOR = { guide3x4x: 'how-discount', fundamentals: 'how-warnings', conviction: 'how-checks', dca: 'how-checks', pulse: 'how-market', glossary: 'how-glossary' };
-document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-jump-to]');
-  if (!b) return;
-  const el = document.getElementById(b.dataset.jumpTo);
-  if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-});
-function openWiki(key) {
-  goNav('how');
-  const id = HOW_CARD_FOR[key];
-  const el = id && document.getElementById(id);
-  if (!el) { window.scrollTo(0, 0); return; }
-  requestAnimationFrame(() => {
-    el.scrollIntoView({ block: 'start' });
-    el.classList.add('flash');
-    setTimeout(() => el.classList.remove('flash'), 1600);
-  });
-}
-
 /* ==================== GLOBAL SEARCH AUTOCOMPLETE ==================== */
 function rankGlobalMatches(rawQ) {
   const q = (rawQ || '').trim().toUpperCase();
@@ -3881,11 +3792,6 @@ document.getElementById('btnBackList').addEventListener('click', e => { e.preven
 document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
 
 
-document.addEventListener('click', e => {
-  const qBtn = e.target.closest && e.target.closest('.q-help[data-wiki]');
-  if (qBtn) { e.stopPropagation(); openWiki(qBtn.dataset.wiki); }
-});
-
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
   activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter(); followFilterSelection();
 }));
@@ -3899,11 +3805,6 @@ document.getElementById('sortSel').addEventListener('change', e => {
 document.getElementById('railSearch').addEventListener('input', e => {
   const ts = document.getElementById('tableSearch');
   if (ts && ts.value !== e.target.value) ts.value = e.target.value;
-  applyStocksFilter();
-});
-document.getElementById('tableSearch').addEventListener('input', e => {
-  const rs = document.getElementById('railSearch');
-  if (rs && rs.value !== e.target.value) rs.value = e.target.value;
   applyStocksFilter();
 });
 document.getElementById('btnDismissBear').addEventListener('click', () => {
@@ -4007,14 +3908,12 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && !typing) {
     e.preventDefault();
     if (activeTab === 'stocks') {
-      (stocksMode === 'table' ? document.getElementById('tableSearch') : gInp).focus();
+      gInp.focus();
     } else gInp.focus();
   } else if (e.key === 'Escape' && typing) {
     document.activeElement.blur();
   } else if (!typing && e.key === '1') {
     switchTab('stocks');
-  } else if (!typing && e.key === '2') {
-    goNav('how');
   } else if (!typing && e.key === '3' && SHOW_RECORD) {
     switchTab('record');
   } else if (!typing && activeTab === 'stocks' && stocksMode === 'chart' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredStocks.length) {
@@ -4028,7 +3927,6 @@ document.addEventListener('keydown', e => {
   }
 });
 
-document.getElementById('btnIntroHow').addEventListener('click', () => goNav('how'));
 document.getElementById('btnDiscOk').addEventListener('click', () => {
   try { localStorage.setItem(DISC_ACK_KEY, '1'); } catch (_) {}
   document.getElementById('discBanner').classList.remove('open');

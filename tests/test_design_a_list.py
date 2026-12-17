@@ -64,12 +64,10 @@ def test_row_says_no_warning_signs_when_clean_and_lists_chips_when_not():
     assert "Earnings: 20% below 4-yr usual" in clean
 
 
-def test_footer_disclaimer_and_phone_tab_bar_exist_on_every_view():
+def test_footer_disclaimer_exists_and_there_are_no_tabs():
     foot = HTML[HTML.index('<footer class="foot">') : HTML.index("</footer>")]
     assert "Research, not advice." in foot and "Full disclaimer" in foot
-    tab = HTML[HTML.index('<nav class="tabbar"') : HTML.index("</nav>", HTML.index('<nav class="tabbar"'))]
-    assert [m for m in re.findall(r'data-nav="(\w+)"', tab)] == ["sale", "how"]
-    assert "min-height: 52px" in HTML  # touch targets over 44px
+    assert 'class="tabbar"' not in HTML and 'class="main-nav"' not in HTML  # no tabs (17 Dec)
 
 
 def test_stock_page_is_separate_with_a_back_link_and_has_no_advanced_section():

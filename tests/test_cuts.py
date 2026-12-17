@@ -22,12 +22,7 @@ def test_advanced_section_and_quality_timing_lines_are_gone():
         assert word not in HTML, word
 
 
-def test_how_cards_still_have_wiki_entries():
-    import re
-    keys = set(re.findall(r'data-wiki="([a-z0-9]+)"', HTML))
-    m = re.search(r"const HOW_CARD_FOR = \{(.*?)\};", HTML, re.S)
-    mapped = set(re.findall(r"(\w+):", m.group(1)))
-    assert keys - {"playbook"} <= mapped, keys - mapped  # playbook scrolls to the page top on purpose
+
 
 
 def test_meets_all_checks_badge_is_hidden():
