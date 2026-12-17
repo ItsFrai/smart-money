@@ -1586,6 +1586,17 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .mk-v { font-size: 16px; font-weight: 600; color: var(--ink); }
 .market-strip .q-help { margin-left: auto; }
 @media (max-width: 640px) { .market-strip { gap: 10px 20px; padding: 12px 14px; } .mk-item { flex: 1 1 40%; } }
+/* ---- SIMPLER FOOTER (17 Dec): disclaimer, one sign-up row, one small bottom line ---- */
+.foot-in { flex-direction: column; flex-wrap: nowrap; gap: 14px; padding-top: 24px; padding-bottom: 24px; }
+.foot-disc { flex: none; font-size: 15px; color: var(--ink-2); }
+.foot .reach { flex: none; border: 0; padding: 14px 18px; gap: 8px 20px; background: var(--paper); border-radius: var(--radius-card); }
+.foot .reach-form input[type="email"] { min-width: 220px; }
+.foot .reach-note { flex: 1 1 auto; font-size: var(--fs-13); text-align: right; }
+.foot-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; font-size: var(--fs-13); color: var(--ink-2); padding-top: 4px; }
+.foot-base .foot-legal { flex: none; }
+.foot-base a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.foot-base a:hover { color: var(--ink); }
+@media (max-width: 640px) { .foot .reach-note { text-align: left; flex-basis: 100%; } .foot .reach-form { flex: 1 1 100%; } }
 </style>
 </head>
 <body>
@@ -1871,7 +1882,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
   </div>
   <footer class="foot">
     <div class="wrap foot-in">
-      <p class="foot-disc"><strong>Research, not advice.</strong> Scores come from an automated model and data that can be late or wrong. They are the same for everyone and don't know your goals or finances. <a href="terms.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Full disclaimer</a></p>
+      <p class="foot-disc"><strong>Research, not advice.</strong> Scores are automated and the data can be late or wrong. <a href="terms.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Full disclaimer</a></p>
       <div class="reach" id="reachFoot" hidden>
         <form class="reach-form" method="post" target="_blank" rel="noopener" data-reach-form>
           <label for="reachFootEmail">Get the weekly note</label>
@@ -1880,10 +1891,9 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <button type="submit" class="btn-quiet">Sign up</button>
         </form>
         <a class="reach-x" data-reach-x target="_blank" rel="noopener noreferrer">Follow on X</a>
-        <p class="reach-note">One email a week, nothing else. Unsubscribe in one click. Your address is kept by Buttondown; see the <a href="privacy.html">Privacy Policy</a>.</p>
+        <p class="reach-note">One email a week. Unsubscribe anytime.</p>
       </div>
-      <p class="foot-meta" id="footMeta"></p>
-      <p class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></p>
+      <p class="foot-base"><span id="footMeta"></span><span class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span></p>
     </div>
   </footer>
   <nav class="tabbar" aria-label="Main">
@@ -2312,7 +2322,7 @@ async function bootstrap() {
 
   const pulseAsOf = (BOOT.pulse && BOOT.pulse.as_of) || (BOOT.macro && BOOT.macro.as_of) || '';
   document.getElementById('headerMeta').textContent = `${UNIVERSE.length.toLocaleString()} assets · Prices as of ${fmtSessionDate(pulseAsOf)}${STATIC_MODE ? ' · Static' : ''}`;
-  document.getElementById('footMeta').textContent = `Prices as of ${fmtSessionDate(pulseAsOf)}${BOOT.loaded_at ? ` · Site built ${BOOT.loaded_at} UTC` : ''}`;
+  { const fm = document.getElementById('footMeta'); fm.textContent = `Prices as of ${fmtSessionDate(pulseAsOf)}`; if (BOOT.loaded_at) fm.title = `Site built ${BOOT.loaded_at} UTC`; }
   renderStaleBanner(pulseAsOf, BOOT.market_holidays || []);
 
   const secSel = document.getElementById('sectorSel');
