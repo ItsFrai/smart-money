@@ -27,7 +27,7 @@ def test_score_card_sits_under_the_price_chart():
 def test_price_tile_and_token_exist():
     assert 'id="showPrice" type="checkbox" checked' in HTML
     assert 'id="svPrice"' in HTML
-    assert HTML.count("--series-price:") == 2  # light and dark
+    assert HTML.count("--series-price:") == 1
 
 
 @needs_node

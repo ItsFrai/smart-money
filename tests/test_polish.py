@@ -41,7 +41,7 @@ def test_how_i_use_it_is_a_page_with_its_own_hash():
 
 def test_disclaimer_backdrop_is_a_dim_scrim_not_the_link_colour():
     assert "--scrim: var(--border-accent)" not in HTML
-    assert HTML.count("--scrim: color-mix(") == 2
+    assert HTML.count("--scrim: color-mix(") == 1
 
 
 def test_market_boxes_use_short_plain_labels():

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,16 +24,6 @@
 <meta name="twitter:image" content="https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/share.png" />
 <link rel="icon" href="data:,">
 <script>
-/* Theme: saved choice wins, otherwise follow the system setting. Runs before first paint so there is no flash. */
-(function () {
-  var root = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null, saved = null;
-  try { saved = localStorage.getItem('sm_theme'); } catch (_) {}
-  function apply() { root.setAttribute('data-theme', (saved === 'light' || saved === 'dark') ? saved : (mq && mq.matches ? 'dark' : 'light')); }
-  apply();
-  if (mq && mq.addEventListener) mq.addEventListener('change', function () { try { saved = localStorage.getItem('sm_theme'); } catch (_) {} apply(); });
-})();
-</script>
-<script>
 /* GitHub Pages is always static (no /api): skip the 404 probe and start the data download while the page parses. */
 window.ON_STATIC_HOST = /\.github\.io$/.test(location.hostname);
 if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', { cache: 'no-cache' });
@@ -45,29 +35,21 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
    Two token sets (light, dark) with the same names, so no part needs its own dark rules.
    ===================================================================== */
 :root {
-  color-scheme: light;
-  /* Price scale (zone fills). Each step differs in lightness, so it still reads in greyscale. */
-  --z-deep: #1D3B9E; --z-disc: #3D63D1; --z-mild: #A9BDF0; --z-fair: #C3CBD6; --z-above: #F2C46D; --z-far: #8F4B14;
-  --z-deep-tint: #D5DDF3; --z-disc-tint: #DCE4F8; --z-mild-tint: #E9EEFB; --z-fair-tint: #EEF1F4; --z-above-tint: #FBF0DA; --z-far-tint: #F3E3D4;
-  /* Text that sits ON a zone fill */
-  --on-deep: #FFFFFF; --on-disc: #FFFFFF; --on-mild: #142030; --on-fair: #142030; --on-above: #142030; --on-far: #FFFFFF;
-  /* Zone colour used AS text on paper or card */
-  --zt-deep: #1D3B9E; --zt-disc: #3D63D1; --zt-mild: #3F5CA8; --zt-fair: #4B5A6B; --zt-above: #8A5300; --zt-far: #8F4B14;
-  /* Zone colour for the chart's price line (a graphic, needs 3:1 on the card) */
-  --zl-deep: #1D3B9E; --zl-disc: #3D63D1; --zl-mild: #6F8BD6; --zl-fair: #7F8B9B; --zl-above: #C0841A; --zl-far: #8F4B14;
-  /* Ink, paper */
-  --paper: #F5F7F9; --card: #FFFFFF; --ink: #142030; --ink-2: #4B5A6B; --rule: #DFE4EA; --rule-soft: #EDF0F3; --rule-strong: #C4CDD7;
-  --link: #1D3B9E; --link-tint: #EEF2FB;
-  --on-ink: #FFFFFF;
-  /* Warning: icon and chips only */
-  --vix-0: #2E7D4F; --vix-1: #8AA64F; --vix-2: #E0A93B; --vix-3: #D9792F; --vix-4: #B3261E;
-  --warn: #B3261E; --warn-text: #9F1F17; --warn-tint: #FCEDEB; --warn-rule: #F1C7C2;
-  --hover: var(--link-tint); --scrim: color-mix(in srgb, var(--ink) 45%, transparent);
-  --shadow-pop: 0 12px 32px color-mix(in srgb, var(--ink) 14%, transparent);
-  /* Candles: direction only (the one place colour is not price or a warning) and chart overlay lines */
-  --up: #1F7A4D; --down: #C23B33; --ov-fib: #6B4FBB; --ov-shelf: #1D3B9E;
-  /* Chart series (Advanced section) */
-  --series-conv: #142030; --series-fund: #1D3B9E; --series-tech: #7A8899; --series-exh: #8F4B14; --series-rs-up: #6B4FBB; --series-rs-dn: #8F4B14; --series-price: #8C97A6;
+  color-scheme: dark;
+  --z-deep: #3A62DC; --z-disc: #7C9AF0; --z-mild: #AFC0F3; --z-fair: #5C6B80; --z-above: #E3B35E; --z-far: #D9823F;
+  --z-deep-tint: #253A6B; --z-disc-tint: #2A3F78; --z-mild-tint: #2A3B5C; --z-fair-tint: #2C3646; --z-above-tint: #4A3D22; --z-far-tint: #4A3020;
+  --on-deep: #FFFFFF; --on-disc: #0E1726; --on-mild: #0E1726; --on-fair: #FFFFFF; --on-above: #0E1726; --on-far: #0E1726;
+  --zt-deep: #9DB4FF; --zt-disc: #9DB4FF; --zt-mild: #B9C9F5; --zt-fair: #A9B6C6; --zt-above: #F2C46D; --zt-far: #F0A56B;
+  --zl-deep: #4D74F0; --zl-disc: #8FA9F5; --zl-mild: #C3D0F7; --zl-fair: #7D8BA0; --zl-above: #E3B35E; --zl-far: #E08A47;
+  --paper: #0E1726; --card: #162133; --ink: #EAF0F7; --ink-2: #A9B6C6; --rule: #2A3A52; --rule-soft: #20304A; --rule-strong: #3C4F6B;
+  --link: #9DB4FF; --link-tint: #1E2D4D;
+  --on-ink: #0E1726;
+  --vix-0: #5BC589; --vix-1: #A8C766; --vix-2: #F2C46D; --vix-3: #F59A55; --vix-4: #FF7B6E;
+  --warn: #FF7B6E; --warn-text: #FF9A8F; --warn-tint: #2A1618; --warn-rule: #6B2E2A;
+  --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
+  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-price: #6E7D92;
   /* Scale */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --fs-13: 13px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-44: 44px;
@@ -84,23 +66,6 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --conv: var(--series-conv); --tech: var(--series-tech); --exh: var(--series-exh); --fund: var(--series-fund);
   --rs: var(--series-rs-dn); --rs-up: var(--series-rs-up);
   --accent: var(--link); --grid-line: var(--rule-soft);
-}
-[data-theme="dark"] {
-  color-scheme: dark;
-  --z-deep: #3A62DC; --z-disc: #7C9AF0; --z-mild: #AFC0F3; --z-fair: #5C6B80; --z-above: #E3B35E; --z-far: #D9823F;
-  --z-deep-tint: #253A6B; --z-disc-tint: #2A3F78; --z-mild-tint: #2A3B5C; --z-fair-tint: #2C3646; --z-above-tint: #4A3D22; --z-far-tint: #4A3020;
-  --on-deep: #FFFFFF; --on-disc: #0E1726; --on-mild: #0E1726; --on-fair: #FFFFFF; --on-above: #0E1726; --on-far: #0E1726;
-  --zt-deep: #9DB4FF; --zt-disc: #9DB4FF; --zt-mild: #B9C9F5; --zt-fair: #A9B6C6; --zt-above: #F2C46D; --zt-far: #F0A56B;
-  --zl-deep: #4D74F0; --zl-disc: #8FA9F5; --zl-mild: #C3D0F7; --zl-fair: #7D8BA0; --zl-above: #E3B35E; --zl-far: #E08A47;
-  --paper: #0E1726; --card: #162133; --ink: #EAF0F7; --ink-2: #A9B6C6; --rule: #2A3A52; --rule-soft: #20304A; --rule-strong: #3C4F6B;
-  --link: #9DB4FF; --link-tint: #1E2D4D;
-  --on-ink: #0E1726;
-  --vix-0: #5BC589; --vix-1: #A8C766; --vix-2: #F2C46D; --vix-3: #F59A55; --vix-4: #FF7B6E;
-  --warn: #FF7B6E; --warn-text: #FF9A8F; --warn-tint: #2A1618; --warn-rule: #6B2E2A;
-  --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
-  --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
-  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-price: #6E7D92;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -973,7 +938,6 @@ button { font-family: inherit; }
 .ac-tkr { font-size: 15px; }
 .icon-btn { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); display: inline-grid; place-items: center; cursor: pointer; flex: none; }
 .icon-btn:hover { color: var(--ink); background: var(--card); border-color: var(--link); }
-.ico-sun { display: none; } [data-theme="dark"] .ico-sun { display: block; } [data-theme="dark"] .ico-moon { display: none; }
 .btn-quiet { min-height: 44px; height: auto; padding: 0 16px; border-radius: 8px; background: var(--card); border: 1px solid var(--rule); color: var(--ink); font-size: 15px; font-weight: 600; }
 .btn-quiet:hover { background: var(--link-tint); color: var(--link); border-color: var(--link); }
 .btn-link { color: var(--link); font-size: 15px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
@@ -1648,10 +1612,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <span class="keycap mono" aria-hidden="true">Ctrl K</span>
           <div id="globalSuggest" class="ac-menu" role="listbox" aria-label="Matching companies"></div>
         </div>
-        <button type="button" class="icon-btn" id="btnTheme" aria-label="Switch to dark mode" title="Switch to dark mode">
-          <svg class="ico-moon" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-          <svg class="ico-sun" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        </button>
         <button type="button" class="btn-quiet" id="btnRefresh" style="display:none;">
           <span id="refreshLbl">Refresh</span>
         </button>
@@ -4338,18 +4298,6 @@ async function triggerRefresh() {
 document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => goNav(b.dataset.nav)));
 document.getElementById('brandLink').addEventListener('click', e => { e.preventDefault(); goNav('sale'); });
 document.getElementById('btnBackList').addEventListener('click', e => { e.preventDefault(); goBackToList(); });
-/* Light / dark: the saved choice wins; the head script already applied it (or the system setting) before first paint. */
-(function themeSwitch() {
-  const btn = document.getElementById('btnTheme'), root = document.documentElement;
-  const sync = () => { const dark = root.getAttribute('data-theme') === 'dark'; const t = dark ? 'Switch to light mode' : 'Switch to dark mode'; btn.setAttribute('aria-label', t); btn.title = t; };
-  sync();
-  btn.addEventListener('click', () => {
-    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem('sm_theme', next); } catch (_) {}
-    root.setAttribute('data-theme', next);
-    sync();
-  });
-})();
 document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
 
 

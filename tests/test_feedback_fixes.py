@@ -68,8 +68,7 @@ def test_price_line_changes_colour_with_the_zone():
     assert strokes == ['stroke="var(--zl-fair)"', 'stroke="var(--zl-deep)"', 'stroke="var(--zl-fair)"']
 
 
-def test_zone_line_tokens_exist_in_both_themes():
-    light = HTML[HTML.index(":root {") : HTML.index('[data-theme="dark"] {')]
-    dark = HTML[HTML.index('[data-theme="dark"] {') :]
+def test_zone_line_tokens_exist():
+    root = HTML[HTML.index(":root {") : HTML.index("\n}\n", HTML.index(":root {"))]
     for slug in ("deep", "disc", "mild", "fair", "above", "far"):
-        assert f"--zl-{slug}:" in light and f"--zl-{slug}:" in dark[:4000], slug
+        assert f"--zl-{slug}:" in root, slug
