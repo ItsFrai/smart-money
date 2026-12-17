@@ -72,8 +72,7 @@ def test_footer_disclaimer_and_phone_tab_bar_exist_on_every_view():
     assert "min-height: 52px" in HTML  # touch targets over 44px
 
 
-def test_stock_page_is_separate_with_a_back_link_and_advanced_is_closed():
+def test_stock_page_is_separate_with_a_back_link_and_has_no_advanced_section():
     assert 'id="btnBackList"' in HTML
-    assert re.search(r'<details class="adv-card" id="advDetails">', HTML)  # no `open` attribute
-    assert "Advanced: quality details" in HTML
+    assert "advDetails" not in HTML and "Advanced: quality details" not in HTML
     assert 'id="btnCandles"' in HTML and "let chartCandles = false;" in HTML

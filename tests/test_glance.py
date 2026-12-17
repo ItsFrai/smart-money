@@ -210,7 +210,7 @@ def test_unknown_trap_text_never_leaks():
          "meta": {"sector": "Technology", "cyclical_trap": True, "cyc_reason": "Brand new model text (12.3x vs 4.5x)",
                   "financials_4y": _fin([5, 6, 7, 8])}}
     w = _run(d)["warnings"][0]
-    assert "12.3x" not in w and "Weak-business flag (details in Advanced)" in w
+    assert "12.3x" not in w and "Weak-business flag" in w and "Advanced" not in w
 
 
 def test_every_python_trap_prefix_has_a_plain_sentence():

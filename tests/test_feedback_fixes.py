@@ -39,7 +39,6 @@ def test_page_is_called_how_to_use_it_everywhere():
 def test_research_not_advice_sits_in_the_footer_not_in_the_page_body():
     main = HTML[HTML.index("<main") : HTML.index("</main>")]
     assert "not advice" not in main.replace("SHOW_RECORD", "").split('id="view-record"')[0]
-    assert "Research, not advice" not in HTML[HTML.index('id="advDetails"') : HTML.index("</details>", HTML.index('id="advDetails"'))]
 
 
 def test_market_has_no_summary_line_or_vix_box():
@@ -51,8 +50,7 @@ def test_chart_overlays_live_in_chart_options_not_in_advanced():
     opts = HTML[HTML.index('id="chartOpts"') : HTML.index("</details>", HTML.index('id="chartOpts"'))]
     for i in ("showVol", "showFib", "showAplus"):
         assert f'id="{i}"' in opts, i
-    adv = HTML[HTML.index('id="advDetails"') : HTML.index("</details>", HTML.index('id="advDetails"'))]
-    assert "showVol" not in adv and "Chart overlays" not in adv
+    assert "advDetails" not in HTML
 
 
 @needs_node

@@ -30,9 +30,8 @@ def test_no_leftover_reference_to_removed_dilution_chip():
     assert "hasHighDil" not in HTML
 
 
-def test_advanced_has_no_timing_card_for_stocks():
-    assert '<div class="fv-col">${qualityCard}</div>`' in HTML
-    assert "${timingCard}${valCard}</div>`" not in HTML
+def test_no_quality_or_timing_cards_on_the_stock_page():
+    assert "qualityCard" not in HTML and "timingCard" not in HTML and "fvPanel" not in HTML
 
 
 def test_live_review_fixes():
