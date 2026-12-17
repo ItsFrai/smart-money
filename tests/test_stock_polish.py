@@ -22,7 +22,7 @@ def test_how_cards_are_columns_not_stretched_grid_rows():
 
 
 def test_labels_on_market_and_vs_spy():
-    assert "(20-week)" in HTML and "(10-month)" in HTML
+    assert "(20-week)" not in HTML and "(10-month)" not in HTML  # Market boxes removed 17 Dec
     assert "over ${chartYears}Y" in HTML
 
 
@@ -37,6 +37,6 @@ def test_no_quality_or_timing_cards_on_the_stock_page():
 def test_live_review_fixes():
     assert ".chk-pill[hidden] { display: none; }" in HTML
     assert "Advanced: scores and timing" not in HTML
-    assert "#view-pulse .bento { align-items: start; }" in HTML
+    assert "view-pulse" not in HTML
     assert 'id="lblShowRsSpy" hidden' in HTML and ".sp-stat[hidden] { display: none; }" in HTML
     assert "<dt>Vs SPY</dt>" not in HTML
