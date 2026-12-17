@@ -20,7 +20,7 @@ def _js(call):
     e0 = HTML.index("function isErSoon(e) {")
     parts.append(HTML[e0 : HTML.index("\n}\n", e0) + 3])
     a = HTML.index("const ZONE_DEPTH = ")
-    parts.append(HTML[a : HTML.index("function renderTop10Setups() {", a)])
+    parts.append(HTML[a : HTML.index("/* ==================== TAB 2: STOCKS FILTERING", a)])
     parts.append('const input = JSON.parse(require("fs").readFileSync(0, "utf8"));' + call)
     return "\n".join(parts)
 

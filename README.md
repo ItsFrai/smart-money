@@ -1,40 +1,33 @@
-# Smart Money v2 — Market Pulse, Screener & DCA Chart Lab
+# SmartMoney: a calm price check for stocks
 
-**Live Site:** https://itsfrai.github.io/smart-money/
+**Live site:** https://itsfrai.github.io/smart-money/
 
-A colorblind-safe, 2-tab investment dashboard covering **1,525+ equities, 11 GICS sector ETFs, 4 major index ETFs, and 3 cryptos** (`BTC-USD`, `ETH-USD`, `SOL-USD`), auto-updated every weekday after US market close via GitHub Actions.
+A dark, two-tab dashboard that shows how far each of about 1,500 stocks and ETFs sits below its usual price for the past year, with plain-words warnings. It rebuilds every weekday after the US market closes (GitHub Actions) and is served as a static site from `docs/`.
 
-> **Research, not investment advice.** Scores and price zones (Deep discount to Far above usual) describe business quality and how far a stock has pulled back. A 2015–2026 backtest (next-day entry, 0.1% cost per side, one open trade per stock) found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or median returns as performance claims; the only performance record is the forward `data/signal_ledger.csv`, reported as excess return over SPY once enough independent entries have matured.
+> **Research, not investment advice.** Scores and price zones describe how far a price has pulled back and how healthy the business looks. A 2015-2026 backtest found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or returns as performance claims.
 
-## Architecture Overview
+## What the site has
 
-- **Tab 1 — `Market Pulse` (`macro_pulse.py`):**
-  - **Market Climate** (`Calm` / `Chop` / `Storm`) with regime duration and concise *Investors* vs. *Traders* guidance.
-  - **Market Temperature** (`Bullish` / `Neutral` / `Bearish`) with `SPY`, `QQQ`, and `IWM` status vs. 20-week average.
-  - **Monthly Bear Signal** (`CLEAR` / `WARNING` / `BEAR`) computed strictly on completed month-end bars (`1995–present` daily proxies `^GSPC`, `^NDX`, `^RUT`, `^DJI`) plus intra-month preview note.
-  - **Sentiment Gauge** (0–100 with `1W` / `1M` / `1Y` history and component breakdown), **VIX** (level + 1Y percentile), **Market Breadth** (`% > 200d` & `% > 50d`), **11-Sector Leaders & Laggards** (`1M` / `YTD` toggle + price zone), **Index price vs usual** (`SPY`, `QQQ`, `IWM`, `DIA`), **Cross-Assets** (`10Y Yield`, `Short Yield`, `DXY`, `Gold`, `Oil`, `BTC`), and the **On sale today** card.
-- **Tab 2 — `Stocks` (Unified Screener + Chart Lab):**
-  - **`On sale` list (the landing page) & `Chart View`** sharing one filter bar (`On sale`, `Discount`, `★ Watchlist`, `All`, plus `More`: `Meets all checks`, `New Triggers`, `Selling Exhausted`; Sector & Sort). Sorted by discount depth, with warning chips per row. Crypto is hidden in the UI.
-  - **Full-Universe Fundamental Scoring (`smart_money_sniper.py`):** Every equity receives a **Pure Fundamental Score (1–99)** across 4 pillars (**A. Growth Power 0–30**, **B. Valuation Discount 0–30**, **C. Moat, Cash Flow & Health 0–25**, **D. Forward Consensus & Revision Momentum 0–15**) plus Cyclical/Value Trap guards. Pullback/quality screening is surfaced as `qualified_setup` + `setup_note` rather than hiding scores.
-  - **Smooth Technical & Selling Exhaustion Engine (`dca_engine.py`):** Continuous **Location (1–63)** + strictly causal 3-signal **Selling Exhaustion (0–36)** (`Vol-Absorb` using True Range with 3-week decay & floor-break invalidation, `RS-Sec`, `RS-SPY`), combined into **Geometric Conviction** (`Fund^0.55 × Tech^0.45`) with smooth quality-floor & falling-knife caps and a hard Trap cap (`≤ 42`).
-  - **Synchronized Score Chart:** Plotted directly beneath the Weekly/Monthly DCA candlestick chart (`Vol Demand` & `Fib .786–.843` toggles) in two modes:
-    - **`Synced (W/M)`** — shares exact horizontal axis and crosshair with the DCA candles using point-in-time historical fundamentals (`available_date <= bar_date`) and live fundamentals pinned on the final bar.
-    - **`Daily (90D / 1Y)`** — true day-by-day causal score series (`252` trading days for equities, `365` calendar days for crypto) using a shared rolling 5d/7d partial-week helper so the latest daily bar matches the weekly snapshot identically.
-- **Searchable `Wiki` Overlay:** Two-pane documentation (*30-Second Playbook*, *Conviction & Guardrail Caps*, *Fundamentals A–D*, *Discount Zones & Exhaustion*, *How I use it*, *Market Pulse & Bear Signal*, *Glossary A–Z*) with plain-English explanations first and exact formulas + dynamic live worked examples inside collapsible dropdowns.
+- **Stocks tab (the landing page, `web_ui.html`).** A small market panel (market mood, fear and swings, indexes vs usual), then the list grouped by price zone (Deep discount to Far above usual). Filters: Below usual, Deep discount only, My watchlist, All. Each row carries short warning chips (burning cash, losing money, shares growing, low quality score and so on). Crypto is hidden in the list.
+- **Stock page (`#t=TICKER`).** Price chart coloured by zone (line, or candles), a Conviction and Price chart underneath, an "At a glance" card with warnings, a four-year "How the business has done" card and a valuation table.
+- **How to use it tab.** Four steps, the price scale, one made-up example, the warning chips and a short glossary.
+- **Watchlist** lives in the browser (localStorage); zone-change alerts are in-page only.
 
-## Core Pipeline & Validation Scripts
+## How it is built
 
-| Script | Purpose |
+| Part | What it does |
 |---|---|
-| `expand_universe.py` | Refreshes daily OHLCV prices (`1,525+` equities + optional `data/custom_tickers.txt`), `benchmarks.pkl`, `sector_etfs.pkl`, `bear_indices.pkl` (`1995–present`), and `macro_assets.pkl`. |
-| `fetch_history_metrics.py` | Fetches 4Y valuation bands, ROIC, margin trends, EPS revisions, and forward consensus growth (`--backfill-missing` for throttled full-universe backfill). |
-| `refresh_incremental.py` | Daily post-earnings (1–4d) and rolling trickle metadata refresh used in GitHub Actions. |
-| `smart_money_sniper.py` | Computes Pure Fundamental Scores, Valuation tables, and Trap guards for all equities (Conviction is combined with the technical scores in `dca_engine.py`). |
-| `dca_engine.py` | Computes Weekly/Monthly DCA zones, continuous Location + Selling Exhaustion, Geometric Conviction, Fib `.786–.843` zones, `score_series`, and `daily_score_series`. |
-| `macro_pulse.py` | Builds the `Market Pulse` payload (Climate, Temperature, Monthly Bear Signal, Sentiment, VIX, Breadth, Sectors, Cross-Assets). |
-| `build_static_site.py` | Exports `docs/index.html` (synced from `web_ui.html`), `docs/data/bootstrap.json` (`< 1.5 MB`), and per-ticker `docs/data/dca/<TICKER>.json` payloads. |
-| `validate_conviction.py` | Walk-forward A/B validation (`2015–2026`), PIT Conviction monotonicity, 4-regime robustness (`2022` bear test), 1-week score stability, and an honest-edge summary (non-overlapping trades, excess over SPY and over random stocks on the same dates). Its raw-return tables are diagnostics, not performance claims. |
-| `validate_bear_signal.py` | `1995–present` Monthly Bear Signal audit across `^GSPC`, `^NDX`, `^RUT`, and `^DJI` (2000, 2008, 2020, 2022 vs. corrections). |
+| `web_ui.html` | The whole front end (one file). The nightly build copies it to `docs/index.html`. |
+| `build_static_site.py` | Writes `docs/data/bootstrap.json` (kept under 1.5 MB) and one `docs/data/dca/<TICKER>.json` per ticker. |
+| `smart_money_sniper.py` | Fundamental score (Growth, Value, Business health, Analyst outlook), trap guards and the qualified-setup check. |
+| `dca_engine.py` | Price zones, timing, chart series, Conviction and the A+ rule. |
+| `macro_pulse.py` | Market panel data and the monthly bear signal. |
+| `signal_ledger.py`, `ledger_verify.py` | The append-only A+ signal record (page hidden for now). |
+| `quality_gate.py`, `site_freshness.py`, `market_calendar.py`, `price_repair.py` | Nightly data checks, freshness and the blank-close repair. |
+| `expand_universe.py`, `fetch_history_metrics.py`, `fetch_valuations.py`, `fetch_fundamentals.py`, `refresh_incremental.py` | Price and company data refresh. |
+| `validate_conviction.py`, `validate_bear_signal.py`, `sniper_backtest.py`, `backtest_engine.py` | Backtests and the second copy of the history score (see `CLAUDE.md`). |
+
+`CLAUDE.md` lists the scoring rules and the gotchas that matter before changing anything.
 
 ## Running Locally (Live Refresh Mode)
 
