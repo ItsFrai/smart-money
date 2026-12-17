@@ -13,7 +13,7 @@ def test_removed_items_stay_removed():
 
 
 def test_list_pages_in_chunks_instead_of_a_hard_cap():
-    assert "TABLE_PAGE = 300" in HTML and "btnShowMore" in HTML and "tableLimit += TABLE_PAGE" in HTML
+    assert "TABLE_PAGE = 20;" in HTML and "btnNextPage" in HTML and 'id="tableSearch"' not in HTML
     assert "TABLE_LIMIT" not in HTML
 
 
