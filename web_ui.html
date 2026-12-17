@@ -1553,7 +1553,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 }
 .sp-stat[hidden] { display: none; }
 /* ---- MARKET PANEL (17 Dec): compact, four cells above the list ---- */
-.market-strip { position: relative; display: grid; grid-template-columns: 1fr 1fr 1.25fr 1fr; gap: 0; margin: 0 0 12px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
+.market-strip { position: relative; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 0; margin: 0 0 12px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
 .market-strip[hidden] { display: none; }
 .mk-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 16px; border-left: 1px solid var(--rule-soft); }
 .mk-cell:first-child { border-left: 0; }
@@ -1571,7 +1571,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .mk-off { color: var(--ink-2); font-size: var(--fs-13); }
 .mkp-zone { font-weight: 600; font-size: var(--fs-13); text-align: right; white-space: nowrap; }
 .mk-help { position: absolute; top: 8px; right: 10px; }
-@media (max-width: 1000px) { .market-strip { grid-template-columns: 1fr 1fr; } .mk-cell:nth-child(3) { border-left: 0; } .mk-cell:nth-child(n+3) { border-top: 1px solid var(--rule-soft); } }
+@media (max-width: 1000px) { .market-strip { grid-template-columns: 1fr 1fr; } .mk-cell:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule-soft); } }
 @media (max-width: 560px) { .market-strip { grid-template-columns: 1fr; } .mk-cell { border-left: 0; border-top: 1px solid var(--rule-soft); } .mk-cell:first-child { border-top: 0; }  }
 /* ---- SIMPLER FOOTER (17 Dec): disclaimer, one sign-up row, one small bottom line ---- */
 .foot-in { flex-direction: column; flex-wrap: nowrap; gap: 14px; padding-top: 24px; padding-bottom: 24px; }
@@ -2459,7 +2459,7 @@ function jumpToTicker(ticker, fromHash = false) {
 }
 
 /* ==================== MARKET PANEL (top of the Stocks page) ==================== */
-// Compact version of the old Market tab: mood, fear, four indexes, sector lead and lag. Colour only on zone words; no red.
+// Compact version of the old Market tab: mood, fear and four indexes. Colour only on zone words; no red.
 const MK_IDX = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq-100'], ['IWM', 'Small caps'], ['DIA', 'Dow']];
 function marketStripHtml(p) {
   if (!p) return '';
@@ -2480,11 +2480,6 @@ function marketStripHtml(p) {
     return `<button type="button" class="mk-row" data-jump="${k}" title="Open ${escHtml(nm)} (${k})"><span class="mk-nm">${escHtml(nm)}</span><span class="mk-off" title="${off >= 1 ? off + '% under its 1-year high' : 'At its 1-year high'}">${off >= 1 ? '−' + off + '%' : 'High'}</span><span class="mkp-zone" style="color:${ZONE_TEXT[z.zone] || 'var(--ink-2)'}">${escHtml(zoneLabel(z.zone))}</span></button>`;
   }).join('');
   if (rows) cells.push(`<div class="mk-cell mk-idx" title="Each index against its own past year, on the same price scale as the stocks below."><span class="mk-k">Indexes vs usual</span>${rows}</div>`);
-  const secs = ((p.sectors || {}).all || []).filter(x => isNum(x.ret_1m)).sort((a, b) => b.ret_1m - a.ret_1m);
-  if (secs.length >= 6) {
-    const f = x => `${escHtml(x.label)} ${x.ret_1m >= 0 ? '+' : '−'}${Math.abs(x.ret_1m).toFixed(1)}%`;
-    cells.push(`<div class="mk-cell" title="Best and worst sectors over the past month."><span class="mk-k">Sectors, past month</span><span class="mk-sub"><b>Leading:</b> ${secs.slice(0, 3).map(f).join(', ')}</span><span class="mk-sub"><b>Lagging:</b> ${secs.slice(-3).reverse().map(f).join(', ')}</span></div>`);
-  }
   if (!cells.length) return '';
   return cells.join('') + '<button type="button" class="q-help mk-help" data-wiki="pulse" aria-label="What these mean">?</button>';
 }
