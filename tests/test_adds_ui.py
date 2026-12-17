@@ -119,7 +119,6 @@ def test_strong_setup_tag_and_volatility_word():
     assert "Strong setup" in row
 
 
-def test_quality_tile_prints_no_number_outside_advanced():
+def test_quality_tile_is_gone_so_no_quality_number_is_printed():
     html = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web_ui.html"), encoding="utf-8").read()
-    line = next(l for l in html.splitlines() if "setV('svFund'" in l)
-    assert "String(fundVal)" not in line and "'Low'" in line and "'—'" in line
+    assert "svFund" not in html and "lblShowFund" not in html

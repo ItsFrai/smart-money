@@ -12,8 +12,14 @@ def test_removed_items_are_gone():
 
 def test_kept_items_remain():
     # Vs SPY tile is hidden (16 Dec, Fraidoon); its ids stay so the chart code still runs. Bullish divergence note stays
-    for word in ("svRs", "svRsTag", "Bullish Divergence", "Pullback depth"):
+    for word in ("svRs", "svRsTag"):
         assert word in HTML, word
+
+
+def test_advanced_section_and_quality_timing_lines_are_gone():
+    # 17 Dec (Fraidoon): chart is Price + Conviction only; the Advanced section is deleted, not moved.
+    for word in ("lblShowFund", "lblShowTech", "advDetails", "Advanced:", 'value="tech_score"', 'value="score"', "btnCopyTickers", "Copy tickers", "scoreAverages", "scoreAvgHtml", "score-avg", "Averages table"):
+        assert word not in HTML, word
 
 
 def test_how_cards_still_have_wiki_entries():

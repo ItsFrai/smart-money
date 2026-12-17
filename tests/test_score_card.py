@@ -17,13 +17,10 @@ def _fn(name):
     return HTML[i : HTML.index("\n}\n", i) + 3]
 
 
-def test_score_card_sits_under_the_price_chart_not_in_advanced():
+def test_score_card_sits_under_the_price_chart():
     chart = HTML.index('aria-labelledby="chartHeading"')
     card = HTML.index('id="scoreCard"')
-    adv = HTML.index('id="advDetails"')
-    assert chart < card < adv
-    adv_end = HTML.index("</details>", adv)
-    assert 'id="scoreSvgWrap"' not in HTML[adv:adv_end]
+    assert chart < card and "advDetails" not in HTML
     assert ".chart-main > .score-card { order: 5; }" in HTML
 
 
