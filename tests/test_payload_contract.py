@@ -91,3 +91,45 @@ def test_new_row_fields_stay_inside_the_bootstrap_size_budget():
     per_row = len(json.dumps({"vs_self_val": -41.2, "loss_years_4y": 2}, separators=(",", ":")))
     rows_upper_bound = 3000  # the universe is well under this
     assert per_row * rows_upper_bound < 150_000  # headroom is about 160 KB
+
+
+# Fields the page never reads, dropped from bootstrap.json in the 17 Dec cleanup. They stay in screener_data.json.
+UNUSED_STOCK_FIELDS = (
+    "score_parts", "exhaustion_parts", "exhaustion_signals", "exhaustion_capped", "rev_trend_90d_y1",
+    "fwd_eps_growth", "fwd_eps_g_y1", "dca_zone_m", "dca_mult_m", "location_score", "net_debt_ebitda",
+    "op_mgn_trend", "op_mgn", "fcf_yield", "fcf_to_ni", "roic_4y_med", "roe", "pb_ratio", "supp_6m",
+    "tech_score", "daily_rsi", "eps_beat_4q", "eps_beat_n", "conviction_cap_reason", "score_cap_reason",
+    "new_trigger", "trigger_reason",
+)
+UNUSED_DIR_FIELDS = ("daily_rsi", "tech_score", "w_rsi", "exhaustion_capped", "trigger_reason", "new_trigger",
+                     "conviction_cap_reason")
+
+
+def test_unused_fields_are_not_read_by_the_page_and_not_shipped():
+    html = open(UI, encoding="utf-8").read()
+    for k in set(UNUSED_STOCK_FIELDS) | set(UNUSED_DIR_FIELDS):
+        assert not re.search(rf"\b{k}\b", html), f"web_ui.html reads {k}: keep it in the payload"
+    assert set(UNUSED_STOCK_FIELDS) & set(bss.LEAN_STOCK_KEYS) == set()
+    assert set(UNUSED_DIR_FIELDS) <= set(bss.DIR_OMIT_KEYS)
+    item = _lean_stock_row()
+    lean = bss._lean_stock_item(item)
+    assert set(lean) & set(UNUSED_STOCK_FIELDS) == set()
+    assert {"ticker", "roic", "fwd_pe", "conviction", "qualified_setup", "price"} <= set(lean)  # the quality gate reads these
+
+
+def test_peer_fields_are_kept_on_purpose():
+    # The Value score uses peers, so the numbers stay in the payload even though the page hides them.
+    assert {"peer_group", "vs_peers_pe", "val_bands"} <= set(bss.LEAN_STOCK_KEYS)
+    lean = bss._lean_stock_item({"ticker": "A", "val_bands": [{"name": "P/E", "val": 20, "peer": 25, "basis": "4Y avg"}]})
+    assert lean["val_bands"][0]["peer"] == 25
+
+
+def _lean_stock_row() -> dict:
+    row = {k: 1 for k in bss.LEAN_STOCK_KEYS if k not in ("val_bands", "earnings")}
+    row.update({k: 1 for k in UNUSED_STOCK_FIELDS})
+    return row
+
+
+def test_stock_row_fields_the_list_reads_stay_in_the_lean_stock():
+    for k in ("fcf_neg_last", "sh_yoy", "strong_setup", "vol_lbl", "loss_years_4y", "dilution_warning", "vs_self_val"):
+        assert k in bss.LEAN_STOCK_KEYS, k

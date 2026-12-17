@@ -16,6 +16,7 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
   with `UPDATE_GOLDEN=1 python -m pytest tests/test_directory_golden.py` and explain the diff in the PR.
 - The pipeline rewrites tracked data files (`data/*.pkl`, `results/screener_data.json`, `docs/index.html`).
   Don't commit those from a feature branch. Never edit the A+ record files (`data/signal_ledger.csv`, `signal_outcomes.csv`, `signal_days.csv`) by hand.
+- `bootstrap.json` (the browser copy) has a 1.5 MB ceiling and was trimmed to about 1.14 MB on 17 Dec: `LEAN_STOCK_KEYS` / `DIR_OMIT_KEYS` in `build_static_site.py` ship only fields `web_ui.html` reads or the quality gate checks. A new field the page reads must be added there; later size notes in this file are older than this one.
 
 ## Scoring gotchas
 - **Two copies of the history (PIT) Fundamental score.** `dca_engine.compute_pit_fund_for_dates`

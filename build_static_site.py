@@ -32,19 +32,18 @@ EARNINGS_CACHE_PATH = os.path.join(DATA_DIR, "earnings_dates.json")
 
 WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
+# Only fields the page reads (or the quality gate checks). Everything else stays in results/screener_data.json.
+# peer_group / vs_peers_pe / val_bands.peer stay on purpose: the Value score uses peers (CLAUDE.md).
 LEAN_STOCK_KEYS = (
     "ticker", "short_name", "sector", "industry", "is_fin", "price", "off_52wh",
     "fwd_pe", "trail_pe", "vs_peers_pe", "vs_self_val", "rev_gr", "fwd_rev_g_y1",
-    "fwd_eps_g_y1", "fwd_eps_growth", "rev_trend_90d_y1", "roe", "pb_ratio",
-    "fcf_yield", "net_debt_ebitda", "roic", "roic_4y_med", "fcf_to_ni", "op_mgn",
-    "op_mgn_trend", "share_cagr_3y", "sh_yoy", "eps_rev_up_30d", "eps_rev_down_30d",
-    "eps_beat_4q", "eps_beat_n", "score", "score_cap_reason", "score_parts", "val_bands",
+    "roic", "share_cagr_3y", "sh_yoy", "eps_rev_up_30d", "eps_rev_down_30d",
+    "score", "val_bands",
     "cyclical_trap", "value_trap", "capex_cycle", "cyc_reason", "val_reason", "peer_group",
-    "supp_6m", "qualified_setup", "setup_note",
-    "dca_zone", "dca_mult", "dca_zone_m", "dca_mult_m", "location_score",
-    "exhaustion_score", "exhaustion_state", "exhaustion_signals", "exhaustion_parts",
-    "exhaustion_capped", "tech_score", "conviction", "conviction_cap_reason", "earnings",
-    "new_trigger", "trigger_reason", "daily_rsi", "rsi_bull_div", "balance_sheet", "dilution_warning",
+    "qualified_setup", "setup_note",
+    "dca_zone", "dca_mult",
+    "exhaustion_score", "exhaustion_state", "conviction", "earnings",
+    "rsi_bull_div", "balance_sheet", "dilution_warning",
     "loss_years_4y", "fcf_neg_last", "strong_setup", "vol_lbl",
 )
 VAL_BAND_KEYS = ("name", "val", "low", "med", "high", "peer", "basis", "unit", "cheap")
@@ -82,6 +81,9 @@ DIR_OMIT_KEYS = frozenset((
     "score_series", "daily_score_series", "chart", "chart_dates", "financials_4y",
     "exhaustion_parts", "exhaustion_parts_raw", "exhaustion_signals", "in_screener",
     "dca_mult_m", "dca_zone_m", "location_score", "fundamentals_as_of", "swing_levels",
+    # never read by the page (17 Dec cleanup); still in results/screener_data.json and the local app
+    "daily_rsi", "tech_score", "w_rsi", "exhaustion_capped", "trigger_reason", "new_trigger",
+    "conviction_cap_reason",
 ))
 
 
