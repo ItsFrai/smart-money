@@ -37,6 +37,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 :root {
   color-scheme: dark;
   --z-deep: #3A62DC; --z-disc: #7C9AF0; --z-mild: #AFC0F3; --z-fair: #5C6B80; --z-above: #E3B35E; --z-far: #D9823F;
+  --vix-lo: #1F7A4D; --vix-mid: #8A7A2A; --vix-hi: #A12B2B; /* calm to panic; his call, 17 Dec */
   --z-deep-tint: #253A6B; --z-disc-tint: #2A3F78; --z-mild-tint: #2A3B5C; --z-fair-tint: #2C3646; --z-above-tint: #4A3D22; --z-far-tint: #4A3020;
   --on-deep: #FFFFFF; --on-disc: #0E1726; --on-mild: #0E1726; --on-fair: #FFFFFF; --on-above: #0E1726; --on-far: #0E1726;
   --zt-deep: #9DB4FF; --zt-disc: #9DB4FF; --zt-mild: #B9C9F5; --zt-fair: #A9B6C6; --zt-above: #F2C46D; --zt-far: #F0A56B;
@@ -1643,6 +1644,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .mk-meter i { display: block; height: 100%; border-radius: 999px; background: var(--z-disc); }
 .mk-sub b { color: var(--ink); }
 .mk-gauge { position: relative; display: block; height: 8px; margin-top: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--z-deep), var(--z-mild) 30%, var(--z-fair) 50%, var(--z-above) 75%, var(--z-far)); }
+.mk-vix { background: linear-gradient(90deg, var(--vix-lo), var(--vix-mid) 50%, var(--vix-hi)); }
 .mk-gauge i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--rule-strong); }
 .mk-ends { display: flex; justify-content: space-between; font-size: var(--fs-13); color: var(--ink-2); }
 .mk-row { font-size: 15px; padding: 4px 0; }
@@ -2374,9 +2376,10 @@ function marketStripHtml(p) {
   }
   if (isNum(sn.score)) {
     const b50 = isNum(br.above_50d_pct) ? Math.round(Number(br.above_50d_pct)) : null;
-    const vix = isNum(sn.vix) ? `<span class="mk-line"><span>VIX, the market's fear gauge</span><b>${Number(sn.vix).toFixed(1)}</b></span>` : '';
+    const vixPos = isNum(sn.vix) ? Math.max(2, Math.min(98, Math.round((Number(sn.vix) - 10) / 30 * 100))) : 0;
+    const vix = isNum(sn.vix) ? `<span class="mk-line"><span>VIX, the market's fear gauge</span><b>${Number(sn.vix).toFixed(1)}</b></span><span class="mk-gauge mk-vix" role="img" aria-label="VIX ${Number(sn.vix).toFixed(1)} on a scale from 10, calm, to 40, panic"><i style="left:${vixPos}%"></i></span><span class="mk-ends"><span>Calm</span><span>Panic</span></span>` : '';
     const meter50 = b50 === null ? '' : `<span class="mk-meter" role="img" aria-label="${b50}% of stocks above their 50-day average"><i style="width:${Math.max(2, Math.min(100, b50))}%"></i></span><span class="mk-sub"><b>${b50}%</b> of stocks above their 50-day average</span>`;
-    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}<span class="mk-vl">${escHtml(sn.label || '')}</span></span><span class="mk-gauge" role="img" aria-label="${Math.round(sn.score)} on a scale from 0, extreme fear, to 100, extreme greed"><i style="left:${Math.max(2, Math.min(98, Math.round(sn.score)))}%"></i></span><span class="mk-ends"><span>Fear</span><span>Greed</span></span>${vix ? `<span class="mk-lines">${vix}</span>` : ''}${meter50}</div>`);
+    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}<span class="mk-vl">${escHtml(sn.label || '')}</span></span><span class="mk-gauge" role="img" aria-label="${Math.round(sn.score)} on a scale from 0, extreme fear, to 100, extreme greed"><i style="left:${Math.max(2, Math.min(98, Math.round(sn.score)))}%"></i></span><span class="mk-ends"><span>Fear</span><span>Greed</span></span>${vix}${meter50}</div>`);
   }
   const rows = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone).map(([k, nm]) => {
     const z = iz[k], off = Math.round(Math.abs(Number(z.dd52)));
