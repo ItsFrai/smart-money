@@ -1358,32 +1358,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
 @media (max-width: 640px) { .how-keys { display: none; } }
 /* ---- POLISH: Market page ---- */
 #pulseBento { gap: 24px; }
-.mk-head { display: flex; flex-direction: column; gap: 4px; }
-.mk-head .page-sub { max-width: 64ch; }
-.mk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
-.mk-stat { background: var(--card); padding: 22px 24px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.mk-lbl { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
-.mk-big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--ink); }
-.mk-big.is-warn { color: var(--warn-text); }
-.mk-unit { font-size: 17px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
-.mk-sub { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.45; }
-.mk-meter { position: relative; height: 6px; border-radius: 3px; margin: 6px 0 4px; background: linear-gradient(90deg, var(--z-deep), var(--z-fair) 50%, var(--z-above)); }
-.mk-meter i { position: absolute; top: -5px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
-.mk-idx { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; }
-.mk-tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tk px" "zone chg"; gap: 10px 12px; align-items: baseline; text-align: left; padding: 18px 20px; border-radius: var(--radius-card); border: 1px solid var(--rule); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
-.mk-tile:hover { border-color: var(--link); }
-.mk-tk { grid-area: tk; font-size: 17px; font-weight: 800; display: flex; flex-direction: column; }
-.mk-nm { font-size: var(--fs-13); font-weight: 500; color: var(--ink-2); }
-.mk-px { grid-area: px; justify-self: end; font-size: 17px; font-weight: 700; font-variant-numeric: normal; }
-.mk-zone { grid-area: zone; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-.mk-zone .zdot { width: 10px; height: 10px; border-radius: 50%; background: var(--lc); flex: none; }
-.mk-chg { grid-area: chg; font-size: var(--fs-13); color: var(--ink-2); font-variant-numeric: normal; text-align: right; }
-.mk-sectors .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-.mk-sectors .card-title { margin: 0; }
-.mk-sectors .sector-grid { gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-sm); overflow: hidden; }
-.mk-sectors .sec-tile { border: 0; border-radius: 0; background: var(--card); padding: 14px 16px; gap: 8px; }
-.mk-sectors .sec-tile:hover { background: var(--hover); }
-.mk-sectors .sec-tile .bar-track { display: none; }
 /* ---- POLISH: On sale list ---- */
 .list-hero { margin-bottom: 28px; }
 .lk-bar { height: 12px; gap: 3px; }
@@ -1578,14 +1552,27 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .biz-kv > div { flex-wrap: wrap; }
 }
 .sp-stat[hidden] { display: none; }
-/* ---- MARKET STRIP (17 Dec): three readings above the list ---- */
-.market-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; margin: 0 0 16px; padding: 12px 18px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); }
+/* ---- MARKET PANEL (17 Dec): compact, four cells above the list ---- */
+.market-strip { position: relative; display: grid; grid-template-columns: 1fr 1fr 1.25fr 1fr; gap: 0; margin: 0 0 12px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
 .market-strip[hidden] { display: none; }
-.mk-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mk-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 16px; border-left: 1px solid var(--rule-soft); }
+.mk-cell:first-child { border-left: 0; }
 .mk-k { font-size: var(--fs-13); color: var(--ink-2); }
-.mk-v { font-size: 16px; font-weight: 600; color: var(--ink); }
-.market-strip .q-help { margin-left: auto; }
-@media (max-width: 640px) { .market-strip { gap: 10px 20px; padding: 12px 14px; } .mk-item { flex: 1 1 40%; } }
+.mk-v { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+.mk-sub { font-size: var(--fs-13); color: var(--ink-2); line-height: 1.35; }
+.mk-sub b { color: var(--ink); font-weight: 600; }
+.mk-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.mk-pill { font-size: var(--fs-13); padding: 1px 8px; border-radius: 999px; background: var(--paper); color: var(--ink-2); }
+.mk-row { all: unset; box-sizing: border-box; display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; font-size: 14px; padding: 2px 0; cursor: pointer; }
+.mk-row:hover .mk-nm, .mk-row:focus-visible .mk-nm { text-decoration: underline; }
+.mk-row:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+.mk-nm { color: var(--ink); font-weight: 600; white-space: nowrap; min-width: 6.5em; }
+.mk-off { white-space: nowrap; }
+.mk-off { color: var(--ink-2); font-size: var(--fs-13); }
+.mkp-zone { font-weight: 600; font-size: var(--fs-13); text-align: right; white-space: nowrap; }
+.mk-help { position: absolute; top: 8px; right: 10px; }
+@media (max-width: 1000px) { .market-strip { grid-template-columns: 1fr 1fr; } .mk-cell:nth-child(3) { border-left: 0; } .mk-cell:nth-child(n+3) { border-top: 1px solid var(--rule-soft); } }
+@media (max-width: 560px) { .market-strip { grid-template-columns: 1fr; } .mk-cell { border-left: 0; border-top: 1px solid var(--rule-soft); } .mk-cell:first-child { border-top: 0; }  }
 /* ---- SIMPLER FOOTER (17 Dec): disclaimer, one sign-up row, one small bottom line ---- */
 .foot-in { flex-direction: column; flex-wrap: nowrap; gap: 14px; padding-top: 24px; padding-bottom: 24px; }
 .foot-disc { flex: none; font-size: 15px; color: var(--ink-2); }
@@ -1597,6 +1584,55 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .foot-base a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 .foot-base a:hover { color: var(--ink); }
 @media (max-width: 640px) { .foot .reach-note { text-align: left; flex-basis: 100%; } .foot .reach-form { flex: 1 1 100%; } }
+/* ---- COMPACT PASS (17 Dec, Fraidoon): tighter space on every page. Late block, wins by order. ---- */
+.wrap { padding: 0 24px; }
+.view { margin-top: 18px; }
+.page-title { font-size: 32px; }
+.page-sub { margin-top: 4px; font-size: 15px; }
+.list-hero { margin-bottom: 10px; gap: 10px 32px; }
+.stocks-toolbar { margin-bottom: 8px; }
+.zone-group { gap: 8px; margin-bottom: 18px; }
+.sale-tbl tbody th, .sale-tbl tbody td { padding: 9px 14px; }
+.sale-tbl thead th { padding: 8px 14px; }
+.card { padding: 14px 18px; }
+.chart-main { gap: 12px; }
+.back-link { min-height: 36px; margin-bottom: -8px; }
+.stock-head { gap: 6px 24px; }
+.sh-name { font-size: 34px; }
+.sh-price { font-size: 30px; }
+.chart-card { padding: 14px 18px; gap: 8px; }
+.info-card { padding: 12px 18px; gap: 8px; }
+.verdict { padding: 14px 18px; gap: 10px; }
+.glance-side { gap: 0; }
+.glance-side .verdict { padding: 14px 18px; gap: 8px; }
+.glance-side .info-card { padding: 12px 18px; gap: 6px; }
+.glance-side .price-kv > div { padding: 6px 0; }
+.glance-side .warn-list { gap: 6px; }
+.verdict-zone { font-size: 24px; }
+.sp-stats { gap: 6px; margin-bottom: 6px; }
+.sp-stat { padding: 8px 10px 7px; }
+.biz-card { gap: 10px; }
+.biz-grid { gap: 18px 28px; }
+.val-section { gap: 6px; }
+.val-tbl th, .val-tbl td, .val-tbl tbody th { padding-top: 7px; padding-bottom: 7px; }
+.how-page { gap: 20px; padding: 0 0 8px; }
+.how-steps li { padding: 14px 16px; gap: 4px; }
+.how-h { font-size: 22px; }
+.how-sec { gap: 6px; }
+.how-scale > div, .how-warn > div { padding: 8px 0; }
+.how-ex { padding: 16px 20px; }
+.how-card { padding: 14px 18px; margin-bottom: 10px; }
+.how-cards { column-gap: 10px; }
+.how-gloss > div { padding: 8px 0; }
+.foot { margin-top: 24px; }
+.foot-in { gap: 10px; padding-top: 16px; padding-bottom: 16px; }
+@media (max-width: 640px) {
+  .wrap { padding: 0 14px; }
+  .page-title { font-size: 28px; }
+  .sh-name { font-size: 28px; }
+  .card, .chart-card { padding: 12px 14px; }
+}
+@media (min-width: 900px) { .how-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -1851,8 +1887,8 @@ tbody tr.row-item:hover td { background: var(--hover); }
             <p>Conviction runs from 1 to 99 and is high only when a good business is also down in price. The chart rebuilds past values from old filings, so its history only approximates today's number. The price line takes the colour of the zone at each point.</p>
           </article>
           <article class="how-card" id="how-market">
-            <h3>The market strip</h3>
-            <p>The three readings above the list are background: a weak market makes dips cheaper, and riskier.</p>
+            <h3>The market panel</h3>
+            <p>The panel above the list is background: market mood (the big indexes against their 20-week average), fear and swings (0 is the most fearful), each index against its own past year, and the best and worst sectors this month. A weak market makes dips cheaper, and riskier.</p>
           </article>
         </div>
       </section>
@@ -2422,21 +2458,35 @@ function jumpToTicker(ticker, fromHash = false) {
   loadTicker(tk);
 }
 
-/* ==================== MARKET STRIP (top of the Stocks page) ==================== */
-// Three readings only. Colour only on the S&P 500 zone word; no red.
+/* ==================== MARKET PANEL (top of the Stocks page) ==================== */
+// Compact version of the old Market tab: mood, fear, four indexes, sector lead and lag. Colour only on zone words; no red.
+const MK_IDX = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq-100'], ['IWM', 'Small caps'], ['DIA', 'Dow']];
 function marketStripHtml(p) {
   if (!p) return '';
-  const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, spy = (p.index_zones || {}).SPY || {};
-  const items = [];
-  if (tm.status) items.push(['Market mood', `${tm.status}${tm.since ? ' since ' + String(tm.since).replace(/, \d{4}$/, '') : ''}`, '', 'Trend of the S&P 500 and Nasdaq-100 against their 20-week averages.']);
-  if (isNum(sn.score)) items.push(['Fear and swings', `${Math.round(sn.score)}, ${sn.label || ''}`.replace(/, $/, ''), '', 'From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs.']);
-  if (isNum(spy.dd52) && spy.zone) {
-    const off = Math.round(Math.abs(Number(spy.dd52)));
-    items.push(['S&P 500', off >= 1 ? `${off}% under its high` : 'At its high', zoneLabel(spy.zone), 'The S&P 500 against its own past year, on the same price scale as the stocks below.', ZONE_TEXT[spy.zone]]);
+  const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, iz = p.index_zones || {}, br = p.breadth || {};
+  const idx = tm.indices || {};
+  const cells = [];
+  if (tm.status) {
+    const pills = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-pill">${escHtml(k)} ${escHtml(idx[k].status)}</span>`).join('');
+    const b200 = isNum(br.above_200d_pct) ? `${Math.round(Number(br.above_200d_pct))}% of stocks above their 200-day average` : '';
+    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v">${escHtml(tm.status)}${tm.since ? ' since ' + escHtml(String(tm.since).replace(/, \d{4}$/, '')) : ''}</span>${pills ? `<span class="mk-pills">${pills}</span>` : ''}${b200 ? `<span class="mk-sub">${escHtml(b200)}</span>` : ''}</div>`);
   }
-  if (!items.length) return '';
-  return items.map(([k, v, z, tip, col]) => `<div class="mk-item" title="${escHtml(tip)}"><span class="mk-k">${escHtml(k)}</span><span class="mk-v">${escHtml(v)}${z ? `, <b style="color:${col || 'var(--ink)'}">${escHtml(z)}</b>` : ''}</span></div>`).join('')
-    + '<button type="button" class="q-help" data-wiki="pulse" aria-label="What these mean">?</button>';
+  if (isNum(sn.score)) {
+    const subs = [isNum(sn.vix) ? `VIX ${Number(sn.vix).toFixed(1)}` : '', isNum(br.above_50d_pct) ? `${Math.round(Number(br.above_50d_pct))}% of stocks above their 50-day average` : ''].filter(Boolean).join(' · ');
+    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}, ${escHtml(sn.label || '')}</span>${subs ? `<span class="mk-sub">${escHtml(subs)}</span>` : ''}</div>`.replace(', </span>', '</span>'));
+  }
+  const rows = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone).map(([k, nm]) => {
+    const z = iz[k], off = Math.round(Math.abs(Number(z.dd52)));
+    return `<button type="button" class="mk-row" data-jump="${k}" title="Open ${escHtml(nm)} (${k})"><span class="mk-nm">${escHtml(nm)}</span><span class="mk-off" title="${off >= 1 ? off + '% under its 1-year high' : 'At its 1-year high'}">${off >= 1 ? '−' + off + '%' : 'High'}</span><span class="mkp-zone" style="color:${ZONE_TEXT[z.zone] || 'var(--ink-2)'}">${escHtml(zoneLabel(z.zone))}</span></button>`;
+  }).join('');
+  if (rows) cells.push(`<div class="mk-cell mk-idx" title="Each index against its own past year, on the same price scale as the stocks below."><span class="mk-k">Indexes vs usual</span>${rows}</div>`);
+  const secs = ((p.sectors || {}).all || []).filter(x => isNum(x.ret_1m)).sort((a, b) => b.ret_1m - a.ret_1m);
+  if (secs.length >= 6) {
+    const f = x => `${escHtml(x.label)} ${x.ret_1m >= 0 ? '+' : '−'}${Math.abs(x.ret_1m).toFixed(1)}%`;
+    cells.push(`<div class="mk-cell" title="Best and worst sectors over the past month."><span class="mk-k">Sectors, past month</span><span class="mk-sub"><b>Leading:</b> ${secs.slice(0, 3).map(f).join(', ')}</span><span class="mk-sub"><b>Lagging:</b> ${secs.slice(-3).reverse().map(f).join(', ')}</span></div>`);
+  }
+  if (!cells.length) return '';
+  return cells.join('') + '<button type="button" class="q-help mk-help" data-wiki="pulse" aria-label="What these mean">?</button>';
 }
 function renderMarketStrip() {
   const el = document.getElementById('marketStrip');
@@ -2444,6 +2494,7 @@ function renderMarketStrip() {
   const h = marketStripHtml(BOOT && BOOT.pulse);
   el.innerHTML = h;
   el.hidden = !h;
+  el.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => jumpToTicker(b.dataset.jump)));
 }
 
 /* ==================== TAB 3: A+ SIGNAL RECORD ==================== */

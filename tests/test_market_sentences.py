@@ -9,7 +9,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node
 
 def _run(expr: str):
     html = UI.read_text(encoding="utf-8")
-    a = html.index("function marketStripHtml(")
+    a = html.index("const MK_IDX")
     b = html.index("function renderMarketStrip(")
     pre = "\n".join(re.search(p, html, re.M).group(0) for p in (r"^const isNum = .*$",))
     pre += "\nconst escHtml = s => String(s); const zoneLabel = z => z; const ZONE_TEXT = {};"
@@ -19,11 +19,15 @@ def _run(expr: str):
 
 
 def test_market_strip_shows_three_plain_readings():
-    p = {"temperature": {"status": "Bearish", "since": "Oct 30, 2026"}, "sentiment": {"now": {"score": 19, "label": "Extreme Fear"}},
-         "index_zones": {"SPY": {"zone": "2X DCA", "dd52": -10.6}}}
+    p = {"temperature": {"status": "Bearish", "since": "Oct 30, 2026", "indices": {"SPY": {"status": "Bearish"}}},
+         "sentiment": {"now": {"score": 19, "label": "Extreme Fear", "vix": 23.8}}, "breadth": {"above_200d_pct": 37.2, "above_50d_pct": 26.0},
+         "index_zones": {"SPY": {"zone": "2X DCA", "dd52": -10.6}, "QQQ": {"zone": "2X DCA", "dd52": -15.0}},
+         "sectors": {"all": [{"label": f"S{i}", "ret_1m": i - 4.0} for i in range(8)]}}
     h = _run("marketStripHtml(input)".replace("input", json.dumps(p)))
     assert "Market mood" in h and "Bearish since Oct 30<" in h  # the year is dropped
-    assert "19, Extreme Fear" in h and "11% under its high" in h and "S&P 500" in h
+    assert "19, Extreme Fear" in h and "−11%" in h and "S&P 500" in h
+    assert "VIX 23.8" in h and "37% of stocks above their 200-day" in h and "Nasdaq-100" in h and "−15%" in h
+    assert "Leading:" in h and "Lagging:" in h and "S7 +3.0%" in h and "S0 −4.0%" in h
 
 
 def test_market_strip_is_empty_without_data():
