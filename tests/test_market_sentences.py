@@ -26,7 +26,7 @@ def test_market_strip_shows_three_plain_readings():
     h = _run("marketStripHtml(input)".replace("input", json.dumps(p)))
     assert "Market mood" in h and "since Oct 30<" in h and "Bearish" in h  # the year is dropped
     assert "19<span class=\"mk-vl\">Extreme Fear" in h and "mk-gauge" in h and "−11%" in h and "S&P 500" in h
-    assert "23.8" in h and "VIX" in h and "<b>37%</b> of stocks above their 200-day" in h and "Nasdaq-100" in h and "−15%" in h
+    assert "23.8" in h and "VIX" in h and "Breadth" in h and "37%" in h and "of stocks are above their 200-day" in h and "Nasdaq-100" in h and "−15%" in h
     assert "Leading:" not in h and "Sectors" not in h  # sector lead/lag cell removed on request
 
 
