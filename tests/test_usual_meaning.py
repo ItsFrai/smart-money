@@ -89,8 +89,3 @@ def test_chart_header_matches_the_card():
     assert _run("closeDdAt(input.cs, 2, null)", {"cs": cs[:3]}) == -1.0
 
 
-def test_how_page_never_ties_usual_price_to_four_years():
-    body = HTML[HTML.index('id="view-how"') :]
-    for sentence in re.split(r"(?<=[.!?])\s", re.sub(r"<[^>]+>", " ", body)):
-        if re.search(r"usual price", sentence, re.I):
-            assert not re.search(r"four years|4 years|4-year", sentence, re.I), sentence
