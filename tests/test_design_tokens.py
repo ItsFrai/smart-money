@@ -25,12 +25,12 @@ def ratio(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
-LIGHT, DARK = _tokens(":root"), _tokens('[data-theme="dark"]')
+DARK = _tokens(":root")  # dark is the only theme (17 Dec, Fraidoon)
 ZONES = ["deep", "disc", "mild", "fair", "above", "far"]
 
 
 def test_every_zone_has_fill_tint_text_colours_in_both_themes():
-    for t in (LIGHT, DARK):
+    for t in (DARK,):
         for z in ZONES:
             for p in ("--z-", "--zt-", "--on-"):
                 assert p + z in t, (p, z)
@@ -40,7 +40,7 @@ def test_every_zone_has_fill_tint_text_colours_in_both_themes():
 
 
 def test_text_pairs_are_at_least_4_5_to_1_in_both_themes():
-    for name, t in (("light", LIGHT), ("dark", DARK)):
+    for name, t in (("dark", DARK),):
         pairs = [("--ink", "--paper"), ("--ink", "--card"), ("--ink-2", "--paper"), ("--ink-2", "--card"),
                  ("--link", "--card"), ("--link", "--link-tint"), ("--warn-text", "--warn-tint"), ("--warn-text", "--card"),
                  ("--on-ink", "--ink")]
@@ -52,7 +52,7 @@ def test_text_pairs_are_at_least_4_5_to_1_in_both_themes():
 
 
 def test_zone_fills_are_distinct_in_lightness_not_just_hue():
-    for t in (LIGHT, DARK):
+    for t in (DARK,):
         lums = [round(_lum(t[f"--z-{z}"]), 3) for z in ZONES]
         assert len(set(lums)) == 6
 
@@ -63,9 +63,9 @@ def test_no_neon_old_colours_or_mono_font_left():
     assert "Schibsted+Grotesk" in HTML
 
 
-def test_dark_theme_follows_the_system_and_can_be_switched():
-    assert "prefers-color-scheme: dark" in HTML and "sm_theme" in HTML
-    assert 'id="btnTheme"' in HTML
+def test_dark_is_the_only_theme_and_there_is_no_switch():
+    assert "prefers-color-scheme" not in HTML and "sm_theme" not in HTML and 'id="btnTheme"' not in HTML
+    assert '<html lang="en" data-theme="dark">' in HTML and "color-scheme: dark;" in HTML and "color-scheme: light" not in HTML
 
 
 def test_no_visible_font_size_under_13px():
@@ -80,7 +80,7 @@ def test_accessibility_polish_rules_present():
 
 
 def test_candle_and_overlay_colours_are_visible_on_the_chart_background():
-    for name, t in (("light", LIGHT), ("dark", DARK)):
+    for name, t in (("dark", DARK),):
         for k in ("--up", "--down", "--ov-fib", "--ov-shelf"):
             assert ratio(t[k], t["--card"]) >= 3.0, (name, k, round(ratio(t[k], t["--card"]), 2))
         assert t["--up"] != t["--down"] and t["--down"] != t["--warn"]
