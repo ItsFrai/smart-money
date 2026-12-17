@@ -23,7 +23,6 @@ def test_how_cards_are_columns_not_stretched_grid_rows():
 
 def test_labels_on_market_and_vs_spy():
     assert "(20-week)" not in HTML and "(10-month)" not in HTML  # Market boxes removed 17 Dec
-    assert "over ${chartYears}Y" in HTML
 
 
 def test_no_leftover_reference_to_removed_dilution_chip():
@@ -38,5 +37,4 @@ def test_live_review_fixes():
     assert ".chk-pill[hidden] { display: none; }" in HTML
     assert "Advanced: scores and timing" not in HTML
     assert "view-pulse" not in HTML
-    assert 'id="lblShowRsSpy" hidden' in HTML and ".sp-stat[hidden] { display: none; }" in HTML
     assert "<dt>Vs SPY</dt>" not in HTML

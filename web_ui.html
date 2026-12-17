@@ -50,7 +50,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
-  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-price: #6E7D92;
+  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-price: #6E7D92; --series-gap: #EAF0F7;
   /* Scale */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --fs-13: 13px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-44: 44px;
@@ -1269,6 +1269,8 @@ footer a { display: inline-block; padding: 12px 6px; }
 .mk-cell:first-child .mk-line { font-size: 18px; padding: 8px 0; flex: 1 1 auto; align-items: center; }
 .mk-cell:first-child .mk-line b { font-size: 18px; }
 .mk-cell:first-child .mk-line:last-child { border-bottom: 0; }
+.score-sub { margin: 0 0 10px; font-size: var(--fs-13); color: var(--ink-2); }
+#scoreCard .sp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 </style>
 </head>
 <body>
@@ -1400,22 +1402,12 @@ footer a { display: inline-block; padding: 12px 6px; }
 
         <section class="chart-card score-card" id="scoreCard" aria-labelledby="scoreHeading">
           <div class="sp-head">
-            <h2 class="sec-h" id="scoreHeading">Conviction and price</h2>
-            <div class="sp-range">
-              <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
-                <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
-                <button type="button" class="seg-btn" data-sm="daily" aria-pressed="false">Daily</button>
-              </div>
-              <div class="seg-group" id="dailyWinSeg" style="display:none;">
-                <button type="button" class="seg-btn active" data-dw="90">90D</button>
-                <button type="button" class="seg-btn" data-dw="365">1Y</button>
-              </div>
-            </div>
+            <h2 class="sec-h" id="scoreHeading">Conviction vs price</h2>
           </div>
-          <div class="sp-stats" role="group" aria-label="Scores shown on the chart. Tap one to show or hide its line.">
-            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-conv);"></span>Conviction</span><span class="sp-val" id="svConv">—</span></div>
-            <label class="sp-stat checked" id="lblShowPrice" title="Share price on its own scale, so you can see how the scores moved with it."><input id="showPrice" type="checkbox" checked /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></label>
-            <label class="sp-stat" id="lblShowRsSpy" hidden title="Solid line: keeping up with the S&amp;P 500. Faint dashed: lagging it."><input id="showRsSpy" type="checkbox" /><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-rs-up);"></span>Vs SPY</span><span class="sp-val" id="svRs">—</span><span class="sp-tag" id="svRsTag"></span></label>
+          <p class="score-sub">Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price.</p>
+          <div class="sp-stats" role="group" aria-label="Today's readings">
+            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></div>
+            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-gap);"></span>Buy gap</span><span class="sp-val" id="svGap">—</span><span class="sp-tag" id="svGapAsOf"></span></div>
           </div>
           <div class="plot-box">
             <div class="plot-readout" id="scoreReadout">—</div>
@@ -1497,10 +1489,6 @@ let selectedTicker = null;
 let chartTf = 'W';
 let chartYears = 5;
 let logScale = true;
-let scoreMode = 'synced';
-let dailyWindow = 90;
-let showRsSpyLine = false;
-let showPriceLine = true;
 let lastChartWrapW = 0;
 let lastChartData = null;
 let chartCandles = false;
@@ -2875,6 +2863,7 @@ async function loadTicker(ticker) {
         years: chartYears,
         candles: slicedCandles,
         score_series: slicedScores,
+        gap_weekly: bundle.W && !bundle.W.error ? { candles: bundle.W.candles || [], score_series: bundle.W.score_series || [] } : null,
         fib_zone: recomputedFib,
         smart_money_zone: recomputedVol,
       });
@@ -3179,11 +3168,11 @@ function renderSyncedCharts(d) {
     gx.setAttribute('x1', cx); gx.setAttribute('x2', cx); gx.setAttribute('opacity', '1');
     gy.setAttribute('y1', cy); gy.setAttribute('y2', cy); gy.setAttribute('opacity', '1');
     showCandleIdx(idx);
-    if (scoreMode === 'synced' && window.__syncScoreHover) window.__syncScoreHover(idx);
+    if (window.__syncScoreHover) window.__syncScoreHover(idx);
   }, () => {
     gx.setAttribute('opacity', '0'); gy.setAttribute('opacity', '0');
     showCandleIdx(cs.length - 1);
-    if (scoreMode === 'synced' && window.__syncScoreHover) window.__syncScoreHover(-1);
+    if (window.__syncScoreHover) window.__syncScoreHover(-1);
   });
 
   window.__syncCandleHover = idx => {
@@ -3210,272 +3199,156 @@ function fmtScorePrice(v) {
   const n = Number(v);
   return n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n.toFixed(2);
 }
+// Buy gap: how far Conviction's place in its own past year is ahead of the price's place in its own past year.
+// For weekly bar t (needs 26+ earlier bars): rank = share of the previous up to 51 bars that sit below bar t.
+// gap = round(50 + 50 * (convRank - priceRank)), 0 to 100. Past bars only, so it never changes when the chart range changes.
+const BUY_GAP_LINE = 75, BUY_GAP_LOW = 25;
+function buyGapSeries(conv, close) {
+  const out = new Array(conv.length).fill(null);
+  const fin = v => v !== null && v !== undefined && v !== '' && isFinite(Number(v));
+  for (let t = 0; t < conv.length; t++) {
+    if (!fin(conv[t]) || !fin(close[t])) continue;
+    let nC = 0, nP = 0, lowC = 0, lowP = 0;
+    for (let j = Math.max(0, t - 51); j < t; j++) {
+      if (fin(conv[j])) { nC++; if (Number(conv[j]) < Number(conv[t])) lowC++; }
+      if (fin(close[j])) { nP++; if (Number(close[j]) < Number(close[t])) lowP++; }
+    }
+    if (nC < 26 || nP < 26) continue;
+    out[t] = Math.round(50 + 50 * (lowC / nC - lowP / nP));
+  }
+  return out;
+}
+// True on the first week the line crosses up through the line (week before under it, this week at or above it).
+function buyGapCrossings(gap, line) {
+  const L = (line === undefined) ? BUY_GAP_LINE : line;
+  return gap.map((g, i) => g !== null && i > 0 && gap[i - 1] !== null && gap[i - 1] < L && g >= L);
+}
+// Weekly history for the card: the full weekly payload in the static site, or the loaded one when it is already weekly.
+function gapSource(d) {
+  if (d && d.gap_weekly && (d.gap_weekly.score_series || []).length) return d.gap_weekly;
+  if (d && d.tf === 'W') return d;
+  return null;
+}
+function lastIdxOnOrBefore(dates, day) {
+  let lo = 0, hi = dates.length - 1, ans = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (dates[m] <= day) { ans = m; lo = m + 1; } else hi = m - 1; }
+  return ans;
+}
+function firstIdxOnOrAfter(dates, day) {
+  let lo = 0, hi = dates.length - 1, ans = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (dates[m] >= day) { ans = m; hi = m - 1; } else lo = m + 1; }
+  return ans;
+}
 function renderScoreChart(d) {
   const wrap = document.getElementById('scoreSvgWrap');
   const rd = document.getElementById('scoreReadout');
-  document.getElementById('dailyWinSeg').style.display = scoreMode === 'daily' ? 'inline-flex' : 'none';
-
-  const isDaily = scoreMode === 'daily';
-  const rawSeries = isDaily ? (d.daily_score_series || []) : (d.score_series || []);
-  const series = isDaily ? (dailyWindow === 90 ? rawSeries.slice(-90) : rawSeries) : rawSeries;
-  if (series.length < 2) {
-    wrap.innerHTML = '<div style="padding:18px; text-align:center; color:var(--fg-3); font-size:13px;">No score history available</div>';
+  const setV = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  const src = gapSource(d);
+  const full = src ? (src.score_series || []) : [];
+  const fullPx = src ? scorePrices(full, src.candles || [], false) : [];
+  // The newest weekly point carries the LIVE Conviction (other weeks are history), which jumps and fakes crossings.
+  // Leave it out: the line ends at the last history week.
+  const gapAll = buyGapSeries(full.map((p, i) => (i === full.length - 1 && p.fund_mode === 'live') ? null : p.conv), fullPx);
+  const crossAll = buyGapCrossings(gapAll);
+  // Show the same number of years as the price chart, but the numbers were computed on the full weekly history.
+  const n = Math.min(full.length, Math.max(12, Math.round(chartYears * 52)));
+  const off = full.length - n;
+  const series = full.slice(off), gap = gapAll.slice(off), cross = crossAll.slice(off), prices = fullPx.slice(off);
+  if (series.length < 2 || !gap.some(g => g !== null)) {
+    wrap.innerHTML = '<div style="padding:18px; text-align:center; color:var(--fg-3); font-size:13px;">Not enough Conviction history for this one yet</div>';
     rd.textContent = '—';
+    setV('svPrice', '—'); setV('svGap', '—');
+    window.__syncScoreHover = null;
     return;
   }
 
-  const W = chartDrawWidth('scoreSvgWrap'), H = 190, padL = 12, padR = 68, padT = 14, padB = 24;
+  const W = chartDrawWidth('scoreSvgWrap'), H = 190, padL = 12, padR = 40, padT = 14, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const slotW = plotW / series.length;
   const xAt = i => padL + (i + 0.5) * slotW;
   const yAt = v => padT + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
 
-  // Subtle horizontal tier backdrop bands (A+ 70-100 emerald tint, <50 quiet base)
-  const yBase = H - padB;
-  const tierBandsSvg = '';
-
   const yLines = [
-    { v: 100, lbl: '100', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '' },
-    { v: 70, lbl: '70', col: 'var(--rule-strong)', txtCol: 'var(--ink-2)', dash: '4 4' },
-    { v: 50, lbl: '50', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '' },
-    { v: 0, lbl: '0', col: 'var(--grid-line)', txtCol: 'var(--fg-3)', dash: '' },
+    { v: 100, col: 'var(--grid-line)', dash: '' },
+    { v: BUY_GAP_LINE, col: 'var(--ink-2)', dash: '5 4' },
+    { v: 50, col: 'var(--grid-line)', dash: '' },
+    { v: BUY_GAP_LOW, col: 'var(--rule-strong)', dash: '3 4' },
+    { v: 0, col: 'var(--grid-line)', dash: '' },
   ].map(l => {
     const y = yAt(l.v).toFixed(1);
     return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${l.col}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} stroke-width="1"/>
-            <text x="${W - padR + 7}" y="${(Number(y) + 3.5).toFixed(1)}" fill="${l.txtCol}" font-size="13" class="mono">${l.lbl}</text>`;
+            <text x="${W - padR + 7}" y="${(Number(y) + 4.5).toFixed(1)}" fill="${l.v === BUY_GAP_LINE ? 'var(--ink-2)' : 'var(--fg-3)'}" font-size="13">${l.v}</text>`;
   }).join('');
 
-  // Subtle vertical dashed divider + tiny muted Live tag at PIT -> Live fundamental transition
-  let pitLiveSvg = '';
-  let liveIdx = -1;
-  for (let i = 1; i < series.length; i++) {
-    if (series[i - 1].fund_mode === 'pit' && series[i].fund_mode === 'live') {
-      liveIdx = i;
-      break;
-    }
-  }
-  if (liveIdx > 0) {
-    const divX = (xAt(liveIdx - 1) + xAt(liveIdx)) / 2;
-    const roomRight = (W - padR) - divX >= 28;
-    const lblX = roomRight ? (divX + 4) : (divX - 4);
-    const lblAnchor = roomRight ? 'start' : 'end';
-    pitLiveSvg = `<line x1="${divX.toFixed(1)}" y1="${padT}" x2="${divX.toFixed(1)}" y2="${H - padB}" stroke="var(--ink-2)" stroke-dasharray="3 3" stroke-width="1"/>
-                  <text x="${lblX.toFixed(1)}" y="${padT + 9}" text-anchor="${lblAnchor}" fill="var(--fg-3)" font-size="13" class="mono">${roomRight ? 'Today' : 'History | Today'}</text>`;
-  }
-
-  const buildPath = key => {
-    let p = '', pen = false;
-    for (let i = 0; i < series.length; i++) {
-      const v = series[i][key];
-      if (!isNum(v)) { pen = false; continue; }
-      p += `${pen ? 'L' : 'M'}${xAt(i).toFixed(1)},${yAt(Number(v)).toFixed(1)} `;
-      pen = true;
-    }
-    return p;
-  };
-  const buildAreaPath = key => {
-    let out = '';
-    let seg = [];
-    const flush = () => {
-      if (seg.length < 2) { seg = []; return; }
-      const firstX = seg[0][0], lastX = seg[seg.length - 1][0];
-      out += `M${firstX.toFixed(1)},${yBase.toFixed(1)} `;
-      for (const [sx, sy] of seg) out += `L${sx.toFixed(1)},${sy.toFixed(1)} `;
-      out += `L${lastX.toFixed(1)},${yBase.toFixed(1)} Z `;
-      seg = [];
-    };
-    for (let i = 0; i < series.length; i++) {
-      const v = series[i][key];
-      if (!isNum(v)) { flush(); continue; }
-      seg.push([xAt(i), yAt(Number(v))]);
-    }
-    flush();
-    return out;
-  };
-  const convPath = buildPath('conv');
-  const convArea = buildAreaPath('conv');
-
-  // Causal RS/SPY line (synced Weekly/Monthly mode, scaled independently to plot height)
-  // Dynamic 2-state coloring: solid electric lime when stabilizing/beating SPY vs dashed rose when lagging SPY
-  let baseRs = null;
-  if (!isDaily) {
-    for (let i = 0; i < series.length; i++) {
-      const rv = series[i].rs_spy;
-      if (isNum(rv) && Number(rv) > 0) { baseRs = Number(rv); break; }
-    }
-  }
-  const rsNorm = series.map(pt => (!isDaily && baseRs && isNum(pt.rs_spy) && Number(pt.rs_spy) > 0) ? ((Number(pt.rs_spy) / baseRs) * 100.0) : null);
-  const finiteRs = rsNorm.filter(v => v !== null);
-  const hasRsSpy = finiteRs.length >= 2;
-
-  const rsState = new Array(series.length).fill(null);
-  if (hasRsSpy) {
-    for (let i = 0; i < rsNorm.length; i++) {
-      const cur = rsNorm[i];
-      if (cur === null) continue;
-      let prev = null;
-      const lbStart = Math.max(0, i - 3);
-      for (let j = lbStart; j < i; j++) {
-        if (rsNorm[j] !== null) { prev = rsNorm[j]; break; }
-      }
-      if (prev === null || prev <= 0) {
-        rsState[i] = 'down';
-        continue;
-      }
-      let low4 = cur;
-      for (let j = lbStart; j <= i; j++) {
-        if (rsNorm[j] !== null && rsNorm[j] < low4) low4 = rsNorm[j];
-      }
-      const slope = (cur / prev) - 1.0;
-      const holdingLow = cur >= low4 * 1.003;
-      rsState[i] = (slope >= 0.0 || (slope >= -0.01 && holdingLow)) ? 'up' : 'down';
-    }
-  }
-
-  const rsToggleEl = document.getElementById('lblShowRsSpy');
-  if (rsToggleEl) rsToggleEl.classList.toggle('is-disabled', !hasRsSpy);
-
-  let rsDownPath = '', rsUpPath = '';
-  let yRsAtFn = null;
-  if (hasRsSpy && showRsSpyLine) {
-    const rsMin = Math.min(...finiteRs);
-    const rsMax = Math.max(...finiteRs);
-    const rsSpan = rsMax - rsMin;
-    yRsAtFn = v => rsSpan > 1e-6
-      ? (padT + 8) + (1 - (v - rsMin) / rsSpan) * (plotH - 16)
-      : (padT + plotH / 2);
-    let lastUpIdx = -2, lastDownIdx = -2;
-    for (let i = 1; i < rsNorm.length; i++) {
-      if (rsNorm[i] === null || rsNorm[i - 1] === null) continue;
-      const x0 = xAt(i - 1).toFixed(1), y0 = yRsAtFn(rsNorm[i - 1]).toFixed(1);
-      const x1 = xAt(i).toFixed(1), y1 = yRsAtFn(rsNorm[i]).toFixed(1);
-      if (rsState[i] === 'up') {
-        rsUpPath += (lastUpIdx === i - 1) ? `L${x1},${y1} ` : `M${x0},${y0} L${x1},${y1} `;
-        lastUpIdx = i;
-      } else {
-        rsDownPath += (lastDownIdx === i - 1) ? `L${x1},${y1} ` : `M${x0},${y0} L${x1},${y1} `;
-        lastDownIdx = i;
-      }
-    }
-  }
-
-  // Price on its own scale (log when the price chart is log), drawn behind the scores
-  const prices = scorePrices(series, d.candles || [], isDaily);
-  const finitePx = prices.filter(v => v !== null);
-  const hasPrice = finitePx.length >= 2;
-  const priceToggleEl = document.getElementById('lblShowPrice');
-  if (priceToggleEl) priceToggleEl.classList.toggle('is-disabled', !hasPrice);
-  let pricePath = '', priceArea = '';
-  if (hasPrice && showPriceLine) {
-    const logEl = document.getElementById('chkLogScale');
-    const useLogPx = !!(logEl && logEl.checked) && finitePx.every(v => v > 0);
-    const tf = v => useLogPx ? Math.log(v) : v;
-    const lo = Math.min(...finitePx.map(tf)), hi = Math.max(...finitePx.map(tf));
-    const span = hi - lo;
-    const yPx = v => span > 1e-9 ? (padT + 8) + (1 - (tf(v) - lo) / span) * (plotH - 16) : (padT + plotH / 2);
-    let seg = [];
-    const flushPx = () => {
-      if (seg.length >= 2) {
-        pricePath += seg.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ') + ' ';
-        priceArea += `M${seg[0][0].toFixed(1)},${yBase.toFixed(1)} ` + seg.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join(' ') + ` L${seg[seg.length - 1][0].toFixed(1)},${yBase.toFixed(1)} Z `;
-      }
-      seg = [];
-    };
-    for (let i = 0; i < prices.length; i++) {
-      if (prices[i] === null) { flushPx(); continue; }
-      seg.push([xAt(i), yPx(prices[i])]);
-    }
-    flushPx();
+  let path = '', pen = false, dots = '';
+  for (let i = 0; i < gap.length; i++) {
+    if (gap[i] === null) { pen = false; continue; }
+    path += `${pen ? 'L' : 'M'}${xAt(i).toFixed(1)},${yAt(gap[i]).toFixed(1)} `;
+    pen = true;
+    if (cross[i]) dots += `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(gap[i]).toFixed(1)}" r="4" fill="var(--z-deep)" stroke="var(--card)" stroke-width="1.2"><title>${escHtml(displayDate(series[i].d))}: first week at or above ${BUY_GAP_LINE}</title></circle>`;
   }
 
   const tickPos = W < 560 ? [0, Math.floor(series.length * 0.5), series.length - 1] : [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
-  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13" class="mono">${displayDate(series[idx].d).slice(isDaily ? 5 : 0, isDaily ? 10 : 7)}</text>`).join('');
+  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13">${displayDate(series[idx].d).slice(0, 7)}</text>`).join('');
 
   wrap.innerHTML = `
-    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:240px; display:block; cursor:crosshair;">
-      <defs>
-        <linearGradient id="scoreConvGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--series-conv)" stop-opacity="0.10"/>
-          <stop offset="100%" stop-color="var(--series-conv)" stop-opacity="0.0"/>
-        </linearGradient>
-      </defs>
-      ${tierBandsSvg}
-      ${priceArea ? `<path d="${priceArea}" fill="var(--series-price)" fill-opacity="0.14"/>` : ''}
-      ${pricePath ? `<path d="${pricePath}" fill="none" stroke="var(--series-price)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
-      ${yLines}${pitLiveSvg}
-      ${convArea && !pricePath ? `<path d="${convArea}" fill="url(#scoreConvGrad)"/>` : ''}
-      ${rsDownPath ? `<path d="${rsDownPath}" fill="none" stroke="var(--series-rs-dn)" stroke-dasharray="3 2.5" stroke-width="1.35" opacity="0.52"/>` : ''}
-      ${rsUpPath ? `<path d="${rsUpPath}" fill="none" stroke="var(--series-rs-up)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>` : ''}
-       ${convPath ? `<path d="${convPath}" fill="none" stroke="var(--series-conv)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:240px; display:block; cursor:crosshair;" role="img" aria-label="Buy gap by week, 0 to 100, with a line at ${BUY_GAP_LINE}">
+      ${yLines}
+      ${path ? `<path d="${path}" fill="none" stroke="var(--series-gap)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      ${dots}
       <line id="sGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
-      <circle id="sRsDot" cx="0" cy="0" r="3.4" fill="var(--series-rs-up)" stroke="var(--card)" stroke-width="1" opacity="0"/>
-      <circle id="sDot" cx="0" cy="0" r="4.0" fill="var(--series-conv)" stroke="var(--card)" stroke-width="1.2" opacity="0"/>
+      <circle id="sDot" cx="0" cy="0" r="4.0" fill="var(--series-gap)" stroke="var(--card)" stroke-width="1.2" opacity="0"/>
       ${xTicks}
     </svg>`;
 
   const sSvg = document.getElementById('scoreSvg');
   const sGx = document.getElementById('sGuideX');
   const sDot = document.getElementById('sDot');
-  const sRsDot = document.getElementById('sRsDot');
+  const dates = series.map(p => p.d);
+  const lastGap = (() => { for (let i = gap.length - 1; i >= 0; i--) if (gap[i] !== null) return i; return gap.length - 1; })();
 
   const showScoreIdx = idx => {
     const pt = series[idx];
-    const dConvStr = (isDaily && isNum(pt.d_conv)) ? ` (${pt.d_conv > 0 ? '+' : ''}${pt.d_conv})` : '';
-    const rsVal = rsNorm[idx];
-    const isRsUp = rsState[idx] === 'up';
-    const rsCol = isRsUp ? 'var(--series-rs-up)' : 'var(--series-rs-dn)';
-    const pre2022Note = (!isNum(pt.conv) && pt.fund_mode !== 'tech_only') ? 'Conviction history starts around 2022.' : '';
-    const setV = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setV('svConv', `${pt.conv ?? '—'}${dConvStr}`);
     setV('svPrice', isNum(prices[idx]) ? `$${fmtScorePrice(prices[idx])}` : '—');
-    setV('svRs', (hasRsSpy && isNum(rsVal)) ? `${rsVal - 100 >= 0 ? '+' : '−'}${Math.abs(rsVal - 100).toFixed(0)}% over ${chartYears}Y` : '—');
-    const rsTagEl = document.getElementById('svRsTag');
-    if (rsTagEl) {
-      const has = hasRsSpy && isNum(rsVal);
-      rsTagEl.textContent = has ? (isRsUp ? ((isNum(pt.loc) && Number(pt.loc) >= 35) ? 'Catching up' : 'Beating SPY') : 'Lagging SPY') : '';
-      rsTagEl.classList.toggle('is-up', has && isRsUp);
-      rsTagEl.title = !has ? '' : !isRsUp ? 'Lagging the S&P 500 over the last few weeks.' : rsTagEl.textContent === 'Catching up' ? 'Gaining on the S&P 500 over the last few weeks while the stock is in a dip.' : 'Keeping up with or beating the S&P 500 over the last few weeks.';
-    }
-    rd.innerHTML = `<span>${displayDate(pt.d)}</span>${pre2022Note ? `<span class="muted">${pre2022Note}</span>` : ''}`;
+    setV('svGap', gap[idx] !== null ? String(gap[idx]) : '—');
+    setV('svGapAsOf', gap[idx] !== null ? `as of ${displayDate(pt.d)}` : '');
+    const note = gap[idx] === null ? 'Needs about 6 months of Conviction history.' : '';
+    rd.innerHTML = `<span>${displayDate(pt.d)}</span>${note ? `<span class="muted">${note}</span>` : ''}`;
   };
-  showScoreIdx(series.length - 1);
+  showScoreIdx(lastGap);
 
   const highlightIdx = idx => {
     if (idx < 0 || idx >= series.length) {
       sGx.setAttribute('opacity', '0'); sDot.setAttribute('opacity', '0');
-      if (sRsDot) sRsDot.setAttribute('opacity', '0');
-      showScoreIdx(series.length - 1);
+      showScoreIdx(lastGap);
       return;
     }
     const cx = xAt(idx).toFixed(1);
     sGx.setAttribute('x1', cx); sGx.setAttribute('x2', cx); sGx.setAttribute('opacity', '1');
-    const v = isNum(series[idx].conv) ? series[idx].conv : series[idx].tech;
-    if (isNum(v)) {
-      sDot.setAttribute('cx', cx); sDot.setAttribute('cy', yAt(Number(v)).toFixed(1)); sDot.setAttribute('opacity', '1');
+    if (gap[idx] !== null) {
+      sDot.setAttribute('cx', cx); sDot.setAttribute('cy', yAt(gap[idx]).toFixed(1)); sDot.setAttribute('opacity', '1');
     } else {
       sDot.setAttribute('opacity', '0');
     }
-    if (sRsDot && yRsAtFn && showRsSpyLine && isNum(rsNorm[idx])) {
-      sRsDot.setAttribute('cx', cx);
-      sRsDot.setAttribute('cy', yRsAtFn(rsNorm[idx]).toFixed(1));
-      sRsDot.setAttribute('fill', rsState[idx] === 'up' ? 'var(--series-rs-up)' : 'var(--series-rs-dn)');
-      sRsDot.setAttribute('opacity', '1');
-    } else if (sRsDot) {
-      sRsDot.setAttribute('opacity', '0');
-    }
     showScoreIdx(idx);
   };
-  window.__syncScoreHover = highlightIdx;
+  // Called by the price chart with ITS bar index: find the matching week by date.
+  window.__syncScoreHover = ci => {
+    const cs = d.candles || [];
+    if (ci < 0 || ci >= cs.length) { highlightIdx(-1); return; }
+    highlightIdx(lastIdxOnOrBefore(dates, cs[ci].d));
+  };
 
   bindSvgScrub(sSvg, clientX => {
     const r = sSvg.getBoundingClientRect();
     const relX = ((clientX - r.left) / Math.max(1, r.width)) * W;
     const idx = Math.max(0, Math.min(series.length - 1, Math.floor((relX - padL) / slotW)));
     highlightIdx(idx);
-    if (!isDaily && window.__syncCandleHover) window.__syncCandleHover(idx);
+    const cs = d.candles || [];
+    if (window.__syncCandleHover && cs.length) window.__syncCandleHover(firstIdxOnOrAfter(cs.map(c => c.d), series[idx].d));
   }, () => {
     highlightIdx(-1);
-    if (!isDaily && window.__syncCandleHover) window.__syncCandleHover(-1);
+    if (window.__syncCandleHover) window.__syncCandleHover(-1);
   });
 }
 
@@ -3861,29 +3734,9 @@ document.getElementById('showAplus').addEventListener('change', e => {
   document.getElementById('lblShowAplus').classList.toggle('checked', e.target.checked);
   if (lastChartData) renderSyncedCharts(lastChartData);
 });
-document.getElementById('showPrice').addEventListener('change', e => {
-  showPriceLine = e.target.checked;
-  document.getElementById('lblShowPrice').classList.toggle('checked', e.target.checked);
-  if (lastChartData) renderScoreChart(lastChartData);
-});
-document.getElementById('showRsSpy').addEventListener('change', e => {
-  showRsSpyLine = e.target.checked;
-  document.getElementById('lblShowRsSpy').classList.toggle('checked', e.target.checked);
-  if (lastChartData) renderScoreChart(lastChartData);
-});
 document.getElementById('btnLedgerStatus')?.addEventListener('click', () => switchTab('record'));
 window.addEventListener('popstate', () => applyHashRoute(false));
 window.addEventListener('hashchange', () => applyHashRoute(false));
-document.querySelectorAll('#scoreModeSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
-  scoreMode = b.dataset.sm;
-  document.querySelectorAll('#scoreModeSeg .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.sm === scoreMode));
-  if (lastChartData) renderScoreChart(lastChartData);
-}));
-document.querySelectorAll('#dailyWinSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
-  dailyWindow = Number(b.dataset.dw);
-  document.querySelectorAll('#dailyWinSeg .seg-btn').forEach(x => x.classList.toggle('active', Number(x.dataset.dw) === dailyWindow));
-  if (lastChartData) renderScoreChart(lastChartData);
-}));
 
 const gInp = document.getElementById('globalSearch');
 gInp.addEventListener('focus', () => { gInp.select(); renderGlobalSuggest(gInp.value); });
