@@ -104,6 +104,18 @@ def test_etf_shows_no_business_score():
     assert "No warning signs" not in out["html"]
 
 
+def test_card_wording_follows_the_kind_of_fund():
+    def html(sector):
+        return _run({"ticker": "X", "zone": "1X DCA", "scores": {"mode": "technical_only"}, "meta": {"sector": sector}})["html"]
+
+    btc = html("Crypto")
+    assert "About this coin" in btc and "Cryptocurrency: no business score" in btc and "Index fund" not in btc
+    xlk = html("Sector ETF")
+    assert "Sector fund: no business score" in xlk and "Index fund" not in xlk
+    spy = html("Index ETF")
+    assert "Index fund: no business score" in spy
+
+
 # ---- peer averages are gone from the stock page ----
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
