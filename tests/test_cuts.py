@@ -12,8 +12,9 @@ def test_removed_items_are_gone():
 
 def test_kept_items_remain():
     # Vs SPY tile is hidden (16 Dec, Fraidoon); its ids stay so the chart code still runs. Bullish divergence note stays
-    for word in ("svRs", "svRsTag"):
-        assert word in HTML, word
+    # (17 Dec: the Vs SPY tile and its chart line went with the Buy gap rebuild)
+    for word in ("svRs", "svRsTag", "lblShowRsSpy", "showRsSpyLine", "scoreModeSeg", "dailyWinSeg", "Match chart"):
+        assert word not in HTML, word
 
 
 def test_advanced_section_and_quality_timing_lines_are_gone():

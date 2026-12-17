@@ -1,5 +1,4 @@
-"""Scores and price card: sits right under the price chart (not inside Advanced) and draws the share price
-on its own scale next to the scores, on weekly, monthly and daily."""
+"""Conviction vs price card: sits right under the price chart (not inside Advanced), weekly only, draws the Buy gap line."""
 import json
 import os
 import shutil
@@ -24,10 +23,13 @@ def test_score_card_sits_under_the_price_chart():
     assert ".chart-main > .score-card { order: 5; }" in HTML
 
 
-def test_price_tile_and_token_exist():
-    assert 'id="showPrice" type="checkbox" checked' in HTML
-    assert 'id="svPrice"' in HTML
-    assert HTML.count("--series-price:") == 1
+def test_tiles_and_tokens_exist():
+    for tid in ("svConv", "svPrice", "svGap"):
+        assert f'id="{tid}"' in HTML
+    assert HTML.count("--series-price:") == 1 and HTML.count("--series-gap:") == 1
+    assert 'id="scoreHeading">Conviction vs price<' in HTML
+    assert "Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price." in HTML
+    assert "History scores only approximate today's live score." in HTML
 
 
 @needs_node
@@ -45,10 +47,65 @@ def test_score_prices_match_candles_by_date_and_use_daily_close():
     assert json.loads(r.stdout) == [[10, 12, None], [5, None]]
 
 
-def test_vs_spy_tag_stays_and_exhaustion_tile_is_gone():
-    import pathlib
-    html = (pathlib.Path(__file__).resolve().parent.parent / "web_ui.html").read_text()
-    assert "svExh" not in html and "showExh" not in html
-    assert 'id="svRsTag"' in html
-    for word in ("Beating SPY", "Lagging SPY", "Catching up"):
-        assert word in html
+# ---- Buy gap formula (pure functions run in Node) ----
+def _gap_js():
+    return "const BUY_GAP_LINE = 75;" + _fn("buyGapSeries") + _fn("buyGapCrossings")
+
+
+def _node(expr):
+    r = subprocess.run(["node", "-e", _gap_js() + f"console.log(JSON.stringify({expr}));"], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@needs_node
+def test_gap_needs_26_earlier_weeks_and_is_0_to_100():
+    conv = [50 + (i % 7) for i in range(80)]
+    px = [100 + i for i in range(80)]
+    g = _node(f"buyGapSeries({conv}, {px})")
+    assert all(v is None for v in g[:26]) and all(v is not None and 0 <= v <= 100 for v in g[26:])
+
+
+@needs_node
+def test_gap_formula_by_hand():
+    # Conviction rises every week (rank 1.0) while price falls every week (rank 0.0): gap = 50 + 50*(1-0) = 100
+    n = 40
+    conv = list(range(n)); px = [200 - i for i in range(n)]
+    assert _node(f"buyGapSeries({conv}, {px})")[30] == 100
+    # the reverse: gap 0
+    assert _node(f"buyGapSeries({px}, {conv})")[30] == 0
+    # both flat: nothing is strictly below, ranks 0 and 0: gap 50
+    assert _node(f"buyGapSeries({[5]*n}, {[9]*n})")[30] == 50
+
+
+@needs_node
+def test_gap_uses_only_the_last_51_weeks_and_never_looks_ahead():
+    n = 120
+    conv = [(i * 37) % 91 for i in range(n)]; px = [100 + (i * 53) % 77 for i in range(n)]
+    full = _node(f"buyGapSeries({conv}, {px})")
+    cut = _node(f"buyGapSeries({conv[:80]}, {px[:80]})")
+    assert full[:80] == cut  # later weeks never change earlier ones
+    # a spike 60 weeks back is outside the window: changing it does not move week 70
+    conv2 = list(conv); conv2[5] = 999
+    assert _node(f"buyGapSeries({conv2}, {px})")[70] == full[70]
+
+
+@needs_node
+def test_gap_skips_missing_values():
+    n = 60
+    conv = [None] * 20 + [40 + (i % 9) for i in range(n - 20)]
+    px = [100 + i for i in range(n)]
+    g = _node(f"buyGapSeries({json.dumps(conv)}, {px})")
+    assert all(v is None for v in g[:46])  # 20 missing + 26 needed
+
+
+@needs_node
+def test_crossings_only_on_first_week_up_through_75():
+    gap = [None, 60, 74, 75, 80, 70, 76, 76, None, 50, 90]
+    assert _node(f"buyGapCrossings({json.dumps(gap)})") == [False, False, False, True, False, False, True, False, False, False, True]
+
+
+def test_card_is_weekly_only_and_uses_tokens():
+    card = HTML[HTML.index("function renderScoreChart("):HTML.index("/* ==================== AT A GLANCE")]
+    assert "daily_score_series" not in card and "isDaily" not in card
+    assert not __import__("re").search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", card)
