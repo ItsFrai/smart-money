@@ -110,3 +110,8 @@ def test_card_is_weekly_only_and_uses_tokens():
     card = HTML[HTML.index("function renderScoreChart("):HTML.index("/* ==================== AT A GLANCE")]
     assert "daily_score_series" not in card and "isDaily" not in card
     assert not __import__("re").search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", card)
+
+
+def test_live_conviction_point_is_left_out_of_the_gap():
+    card = HTML[HTML.index("function renderScoreChart("):HTML.index("/* ==================== AT A GLANCE")]
+    assert "p.fund_mode === 'live'" in card and 'id="svGapAsOf"' in HTML

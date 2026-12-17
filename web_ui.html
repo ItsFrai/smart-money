@@ -1407,7 +1407,7 @@ footer a { display: inline-block; padding: 12px 6px; }
           <p class="score-sub">Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price.</p>
           <div class="sp-stats" role="group" aria-label="Today's readings">
             <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></div>
-            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-gap);"></span>Buy gap</span><span class="sp-val" id="svGap">—</span></div>
+            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-gap);"></span>Buy gap</span><span class="sp-val" id="svGap">—</span><span class="sp-tag" id="svGapAsOf"></span></div>
           </div>
           <div class="plot-box">
             <div class="plot-readout" id="scoreReadout">—</div>
@@ -3246,7 +3246,9 @@ function renderScoreChart(d) {
   const src = gapSource(d);
   const full = src ? (src.score_series || []) : [];
   const fullPx = src ? scorePrices(full, src.candles || [], false) : [];
-  const gapAll = buyGapSeries(full.map(p => p.conv), fullPx);
+  // The newest weekly point carries the LIVE Conviction (other weeks are history), which jumps and fakes crossings.
+  // Leave it out: the line ends at the last history week.
+  const gapAll = buyGapSeries(full.map((p, i) => (i === full.length - 1 && p.fund_mode === 'live') ? null : p.conv), fullPx);
   const crossAll = buyGapCrossings(gapAll);
   // Show the same number of years as the price chart, but the numbers were computed on the full weekly history.
   const n = Math.min(full.length, Math.max(12, Math.round(chartYears * 52)));
@@ -3309,6 +3311,7 @@ function renderScoreChart(d) {
     const pt = series[idx];
     setV('svPrice', isNum(prices[idx]) ? `$${fmtScorePrice(prices[idx])}` : '—');
     setV('svGap', gap[idx] !== null ? String(gap[idx]) : '—');
+    setV('svGapAsOf', gap[idx] !== null ? `as of ${displayDate(pt.d)}` : '');
     const note = gap[idx] === null ? 'Needs about 6 months of Conviction history.' : '';
     rd.innerHTML = `<span>${displayDate(pt.d)}</span>${note ? `<span class="muted">${note}</span>` : ''}`;
   };
