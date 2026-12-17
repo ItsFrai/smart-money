@@ -47,7 +47,7 @@ def test_disclaimer_backdrop_is_a_dim_scrim_not_the_link_colour():
 def test_market_boxes_use_short_plain_labels():
     for old in ("Off H)", "R2K · info", "Click any card", "Completed month-end", "Above 200d SMA ("):
         assert old not in HTML, old
-    assert "Stocks above 200-day avg" in HTML
+    assert "Stocks above 200-day avg" not in HTML  # Market boxes are gone; a three-reading strip replaced them
 
 
 def test_four_year_financials_live_in_one_card_only():

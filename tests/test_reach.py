@@ -7,8 +7,8 @@ PRIVACY = (Path(__file__).resolve().parents[1] / "legal" / "privacy.html").read_
 
 
 def test_two_blocks_hidden_by_default_and_safe():
-    assert len(re.findall(r'<div class="reach" id="reach(Foot|How)" hidden>', PAGE)) == 2
-    assert PAGE.count('data-reach-form') >= 2
+    assert len(re.findall(r'<div class="reach" id="reach(Foot|How)" hidden>', PAGE)) == 1  # footer only (17 Dec)
+    assert PAGE.count('data-reach-form') >= 1
     # no action in markup: it is set from REACH only, always https on the provider
     assert 'https://buttondown.com/api/emails/embed-subscribe/' in PAGE
     assert re.search(r"const REACH = \{ bdUser: '[A-Za-z0-9_-]*', xHandle: '[A-Za-z0-9_-]*' \};", PAGE)

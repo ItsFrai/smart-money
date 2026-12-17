@@ -203,7 +203,7 @@ def test_record_tab_is_hidden_while_show_record_is_off():
     assert re.search(r"^const SHOW_RECORD = false;", html, re.M)
     btn = re.search(r'<button[^>]*data-nav="record"[^>]*>', html).group(0)
     assert " hidden" in btn
-    assert "if (tab === 'record' && !SHOW_RECORD) tab = 'pulse';" in html
+    assert "if ((tab === 'record' && !SHOW_RECORD) || tab === 'pulse') tab = 'stocks';" in html
     assert "normH === '#record' && SHOW_RECORD" in html
     assert "e.key === '3' && SHOW_RECORD" in html
     assert "if (!lg || !SHOW_RECORD)" in html  # status pill

@@ -1,4 +1,4 @@
-"""The Market tab leads with plain sentences (design A, R5)."""
+"""The Market tab is gone; a three-reading strip sits on the Stocks page (17 Dec). Python sentiment tests stay."""
 import json, re, shutil, subprocess
 from pathlib import Path
 import pytest
@@ -9,33 +9,31 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node
 
 def _run(expr: str):
     html = UI.read_text(encoding="utf-8")
-    a = html.index("function pctYearText(")
-    b = html.index("function renderPulseSectors(")
-    pre = "\n".join(re.search(p, html, re.M).group(0) for p in (r"^const isNum = .*$", r"^const fmtNum = .*$"))
+    a = html.index("function marketStripHtml(")
+    b = html.index("function renderMarketStrip(")
+    pre = "\n".join(re.search(p, html, re.M).group(0) for p in (r"^const isNum = .*$",))
+    pre += "\nconst escHtml = s => String(s); const zoneLabel = z => z; const ZONE_TEXT = {};"
     out = subprocess.run(["node", "-e", pre + "\n" + html[a:b] + f"\nconsole.log(JSON.stringify({expr}))"],
                          capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
-def test_missing_data_does_not_crash():
-    assert _run("compDetail({})") == ""
+def test_market_strip_shows_three_plain_readings():
+    p = {"temperature": {"status": "Bearish", "since": "Oct 30, 2026"}, "sentiment": {"now": {"score": 19, "label": "Extreme Fear"}},
+         "index_zones": {"SPY": {"zone": "2X DCA", "dd52": -10.6}}}
+    h = _run("marketStripHtml(input)".replace("input", json.dumps(p)))
+    assert "Market mood" in h and "Bearish since Oct 30<" in h  # the year is dropped
+    assert "19, Extreme Fear" in h and "11% under its high" in h and "S&P 500" in h
 
 
-def test_fear_readings_show_what_drove_them_in_plain_words():
-    m = _run("compDetail({detail:'-7.3% avg vs 50d SMA'})")
-    assert m == "-7.3% vs 50-day average"
-    b = _run("compDetail({detail:'SPY -8.2% vs Treasuries (20d)'})")
-    assert b == "SPY -8.2% vs Treasuries over 20 days"
-    assert "of stocks above 50-day average" in _run("compDetail({detail:'32% of equities above 50d avg'})")
+def test_market_strip_is_empty_without_data():
+    assert _run("marketStripHtml(null)") == "" and _run("marketStripHtml({})") == ""
 
 
-def test_vix_and_breadth_show_one_year_percentile_in_plain_words():
-    hi = _run("compDetail({detail:'VIX 22.0 (50d avg 18.0)', pct_1y: 85})")
-    assert hi.endswith("Higher than 85% of the past year")
-    lo = _run("compDetail({detail:'VIX 12.0', pct_1y: 10})")
-    assert lo.endswith("Lower than 90% of the past year")
-    assert "past year" not in _run("compDetail({detail:'SPY -1% vs Treasuries (20d)'})")  # other readings unchanged
-    assert _run("compDetail({})") == ""
+def test_market_tab_and_old_boxes_are_gone():
+    html = UI.read_text(encoding="utf-8")
+    for gone in ("renderMarketPulse", "vixScaleHtml", "renderPulseSectors", "view-pulse", "Long-term trend", 'data-nav="market"'):
+        assert gone not in html, gone
 
 
 def test_year_percentile_is_display_only_and_correct():
@@ -64,27 +62,4 @@ def test_fear_score_uses_only_vix_breadth_and_highs_vs_washout():
     assert abs(now["score"] - expect) <= 1.0  # components are rounded for display
 
 
-def test_market_page_has_no_summary_sentences_or_month_end_text():
-    html = UI.read_text(encoding="utf-8")
-    for gone in ("regimeSentence", "bearSentence", "Could change at month-end", "10-month average at the last month-end", "bearPaceLine"):
-        assert gone not in html
-    a = html.index("const regimeCard")
-    b = html.index("const sectorsCard")
-    assert "card-says" not in html[a:b]
-    assert "vs_20w_pct" not in html[a:b] and "vs_sma10_pct" not in html[a:b]
 
-
-def test_vix_row_is_a_five_step_green_to_red_scale_with_the_number_and_no_highs_row():
-    html = UI.read_text(encoding="utf-8")
-    assert "vixScaleHtml(sNow.vix)" in html
-    assert "c.name !== 'Highs vs washout'" in html          # hidden, still in the score (macro_pulse unchanged)
-    assert all(f"--vix-{i}:" in html for i in range(5))
-    a = html.index("function vixScaleHtml(")
-    b = html.index("function pctYearText(")
-    out = subprocess.run(["node", "-e", html[a:b] + "\nconst f=v=>vixScaleHtml(v).split('vix-seg').map(x=>x.startsWith(' on')?1:0).slice(1).join('');console.log(vixScaleHtml(25.4).includes('25.4')+'|'+f(25.4)+'|'+f(12)+'|'+f(5)+'|'+f(99))"],
-                         capture_output=True, text=True, check=True).stdout.strip().split("|")
-    assert out == ["true", "00010", "10000", "10000", "00001"]   # steps: <15, 15-20, 20-25, 25-30, 30+
-
-
-def test_vix_detail_does_not_repeat_the_level():
-    assert _run("compDetail({detail:'VIX 25.4 (50d avg 20.8)', pct_1y: 92})") == "50-day average 20.8 · Higher than 92% of the past year"

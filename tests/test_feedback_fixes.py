@@ -33,7 +33,7 @@ def test_page_is_called_how_to_use_it_everywhere():
     tab = HTML[HTML.index('<nav class="tabbar"') : HTML.index("</nav>", HTML.index('<nav class="tabbar"'))]
     assert "How to use it" in tab
     page = HTML[HTML.index('id="view-how"') : HTML.index("</main>")]
-    assert page.count('class="how-card"') == 6 and "how-link" not in page
+    assert page.count('class="how-card"') == 3 and "how-link" not in page
 
 
 def test_research_not_advice_sits_in_the_footer_not_in_the_page_body():
