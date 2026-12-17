@@ -58,7 +58,7 @@ def test_losses_and_dilution_give_two_warnings_even_with_a_strong_grade():
     out = _run(d)
     assert out["warnings"] == ["Shares up 15% a year (your slice shrinks)", "Lost money 2 of the last 4 years"]
     assert "Strong" not in out["html"]
-    assert "Well below its usual range." in out["html"] and "own usual" not in out["html"]
+    assert "Well below its usual range." not in out["html"] and "own usual" not in out["html"]  # verdict sentence removed 17 Dec; The price card carries the number
     assert "41% cheaper" not in out["html"]  # the verdict already says it; The price card no longer repeats it
     assert "Quality score" not in out["html"]  # scores live in Advanced, never on the main cards
     assert out["html"].count("<li>") == 2 and "is-warn" in out["html"]
@@ -102,6 +102,18 @@ def test_etf_shows_no_business_score():
     assert out["warnings"] == []
     assert "Index fund: no business score" in out["html"]
     assert "No warning signs" not in out["html"]
+
+
+def test_card_wording_follows_the_kind_of_fund():
+    def html(sector):
+        return _run({"ticker": "X", "zone": "1X DCA", "scores": {"mode": "technical_only"}, "meta": {"sector": sector}})["html"]
+
+    btc = html("Crypto")
+    assert "About this coin" in btc and "Cryptocurrency: no business score" in btc and "Index fund" not in btc
+    xlk = html("Sector ETF")
+    assert "Sector fund: no business score" in xlk and "Index fund" not in xlk
+    spy = html("Index ETF")
+    assert "Index fund: no business score" in spy
 
 
 # ---- peer averages are gone from the stock page ----

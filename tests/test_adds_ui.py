@@ -22,7 +22,7 @@ def _js(call):
     parts.append(HTML[e0 : HTML.index("\n}\n", e0) + 3])
     parts.append(HTML[HTML.index("function fmtDollarShort(v) {") : HTML.index("function fmtVolShort")])
     a = HTML.index("const ZONE_DEPTH = ")
-    parts.append(HTML[a : HTML.index("function renderTop10Setups() {", a)])  # includes the adds helpers, rowWarnChips, saleRowHtml
+    parts.append(HTML[a : HTML.index("/* ==================== TAB 2: STOCKS FILTERING", a)])  # includes the adds helpers, rowWarnChips, saleRowHtml
     parts.append("let UNIVERSE_BY_TK = new Map();")
     g0 = HTML.index("function glanceIsFund(d) {")
     parts.append(HTML[g0 : HTML.index("function renderGlance(d) {", g0)])

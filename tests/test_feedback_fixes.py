@@ -18,22 +18,7 @@ def _fn(name):
     return HTML[i : HTML.index("\n}\n", i) + 3]
 
 
-def test_wiki_pop_up_is_gone_and_help_buttons_point_at_how_cards():
-    assert "WIKI_SECTIONS" not in HTML and 'id="wikiOverlay"' not in HTML and "wiki-" not in HTML
-    keys = set(re.findall(r'data-wiki="(\w+)"', HTML))
-    m = re.search(r"const HOW_CARD_FOR = (\{.*?\});", HTML)
-    mapping = dict(re.findall(r"(\w+): '([\w-]+)'", m.group(1)))
-    for k in keys - {"playbook"}:  # playbook opens the top of the page
-        assert k in mapping, k
-        assert f'id="{mapping[k]}"' in HTML, mapping[k]
 
-
-def test_page_is_called_how_to_use_it_everywhere():
-    assert "How I use it" not in HTML
-    tab = HTML[HTML.index('<nav class="tabbar"') : HTML.index("</nav>", HTML.index('<nav class="tabbar"'))]
-    assert "How to use it" in tab
-    page = HTML[HTML.index('id="view-how"') : HTML.index("</main>")]
-    assert page.count('class="how-card"') == 3 and "how-link" not in page
 
 
 def test_research_not_advice_sits_in_the_footer_not_in_the_page_body():

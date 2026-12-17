@@ -37,6 +37,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 :root {
   color-scheme: dark;
   --z-deep: #3A62DC; --z-disc: #7C9AF0; --z-mild: #AFC0F3; --z-fair: #5C6B80; --z-above: #E3B35E; --z-far: #D9823F;
+  --vix-lo: #1F7A4D; --vix-mid: #8A7A2A; --vix-hi: #A12B2B; /* calm to panic; his call, 17 Dec */
   --z-deep-tint: #253A6B; --z-disc-tint: #2A3F78; --z-mild-tint: #2A3B5C; --z-fair-tint: #2C3646; --z-above-tint: #4A3D22; --z-far-tint: #4A3020;
   --on-deep: #FFFFFF; --on-disc: #0E1726; --on-mild: #0E1726; --on-fair: #FFFFFF; --on-above: #0E1726; --on-far: #0E1726;
   --zt-deep: #9DB4FF; --zt-disc: #9DB4FF; --zt-mild: #B9C9F5; --zt-fair: #A9B6C6; --zt-above: #F2C46D; --zt-far: #F0A56B;
@@ -91,13 +92,9 @@ body {
 
 .c-z4, .c-good { color: var(--z4); }
 .c-z3 { color: var(--z3); }
-.c-z2 { color: var(--z2); }
-.c-z1 { color: var(--z1); }
+
 .c-lt, .c-warn { color: var(--zlt); }
-.c-st, .c-bad, .c-danger { color: var(--zst); }
-.c-tech { color: var(--tech); }
-.c-exh { color: var(--exh); }
-.c-fund { color: var(--fund); }
+.c-bad { color: var(--zst); }
 
 .dot {
   width: 8px; height: 8px; border-radius: 999px;
@@ -118,51 +115,30 @@ body {
   background: var(--hover);
   white-space: nowrap;
 }
-.pill-solid-tint {
-  border-width: 1px;
-  border-style: solid;
-}
-.trig-badge {
-  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
-  font-size: 13px; font-weight: 600; line-height: 15px;
-  color: var(--z4); border: 1px solid var(--border-accent); background: var(--link-tint);
-  white-space: nowrap;
-}
+
 .div-badge {
   display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
   font-size: 13px; font-weight: 600; line-height: 15px;
   color: var(--fund); border: 1px solid var(--border-accent); background: var(--link-tint);
   white-space: nowrap;
 }
-.dil-warn {
-  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
-  font-size: 13px; font-weight: 600; line-height: 15px;
-  color: var(--exh); border: 1px solid var(--border-accent); background: var(--link-tint);
-  white-space: nowrap;
-}
+
 .er-badge {
   display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
   font-size: 13px; font-weight: 600; line-height: 15px;
   color: var(--zlt); border: 1px solid var(--z-above); background: var(--z-above-tint);
   white-space: nowrap;
 }
-.tier-badge {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 24px; height: 19px; padding: 0 6px;
-  border-radius: 5px; font-size: 13px; font-weight: 700;
-  border: 1px solid currentColor; background: var(--hover);
-}
+
 .note-tag {
   display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
   font-size: 13px; font-weight: 500; color: var(--fg-2);
   background: var(--raised); border: 1px solid var(--border); white-space: nowrap;
 }
-.flag-mark { font-size: 13px; color: var(--danger); font-weight: 700; text-transform: uppercase; }
+
 .star-mark { color: var(--zlt); font-size: 13px; }
 
 /* Page Shell */
-.shell { max-width: 1480px; margin: 0 auto; padding: 16px 24px 32px; }
-@media (max-width: 640px) { .shell { padding: 12px 12px 24px; } }
 
 /* Animations */
 @keyframes riseIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -187,28 +163,6 @@ body {
   font-size: 13px; line-height: 18px;
 }
 .stale-banner strong { color: var(--zlt); }
-.brand-meta { font-size: 13px; line-height: 15px; color: var(--fg-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.nav-tabs {
-  display: inline-flex; align-items: center; gap: 3px; padding: 3px;
-  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-}
-.tab-btn[hidden] { display: none; }
-.tab-btn {
-  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 15px;
-  border: 1px solid transparent; border-radius: 7px; background: transparent;
-  color: var(--fg-2); font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer;
-  transition: background 140ms, color 140ms, border-color 140ms;
-}
-.tab-btn:hover { color: var(--fg); background: var(--hover); }
-.tab-btn.active {
-  background: var(--raised); color: var(--fg); font-weight: 600;
-  border-color: var(--border-accent);
-}
-.tab-k {
-  font-size: 13px; color: var(--fg-3); padding: 0 4px; border-radius: 4px;
-  border: 1px solid var(--border); line-height: 15px;
-}
 
 .top-right { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; min-width: 240px; }
 @media (max-width: 760px) { .top-right { flex: 1 1 100%; justify-content: space-between; min-width: 0; } }
@@ -299,87 +253,16 @@ body {
 }
 .card-meta { font-size: 13px; color: var(--fg-3); }
 
-.bento {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 14px;
-  align-items: stretch;
-}
-.bento > .card {
-  display: flex;
-  flex-direction: column;
-}
-.span-4 { grid-column: span 4; }
-.span-6 { grid-column: span 6; }
-.span-8 { grid-column: span 8; }
-.span-12 { grid-column: span 12; }
-@media (max-width: 1120px) {
-  .span-4, .span-8 { grid-column: span 6; }
-}
 /* Reserve the approximate filled height so the Top 10 card below doesn't jump when data arrives (CLS). */
-#pulseBento:empty { min-height: 680px; }
-@media (max-width: 760px) {
-  #pulseBento:empty { min-height: 1800px; }
-  .bento { grid-template-columns: 1fr; }
-  .span-4, .span-6, .span-8, .span-12 { grid-column: span 1; }
-}
 
-.hero-row {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-}
-.regime-pills {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
-}
-.status-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; border-radius: 7px;
-  font-size: 13px; font-weight: 600;
-  border: 1px solid currentColor;
-  background: var(--hover);
-}
-.status-chip-lbl { color: var(--fg-3); font-weight: 500; font-size: 13px; }
-
-.mini-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.mini-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.mini-box {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
-}
 .mini-lbl { font-size: 13px; font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
-.mini-val { font-size: 13.5px; font-weight: 600; }
-.mini-sub { font-size: 13px; color: var(--fg-2); }
 
-.breadth-block {
-  margin-top: auto; padding-top: 13px; border-top: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 10px;
-}
-.breadth-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
 .bar-track { height: 6px; border-radius: 999px; background: var(--raised); overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 999px; transition: width 320ms var(--ease-out); }
 
 /* Bear Signal 2x2 */
-.bear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; flex: 1; align-content: stretch; }
-.bear-tile {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 10px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0;
-}
-.bear-tile-title {
-  font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.bear-foot {
-  margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--border);
-  font-size: 13px; color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
 
 /* Fear & Volatility */
-.fv-top { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
-.vix-box {
-  margin-left: auto; text-align: right;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 7px 11px; min-width: 96px; flex-shrink: 0;
-}
-.comp-list { margin-top: auto; padding-top: 11px; display: flex; flex-direction: column; gap: 6px; }
-.comp-row { display: grid; grid-template-columns: 118px 1fr 28px; align-items: center; gap: 8px; font-size: 13px; }
 
 /* Segmented Controls */
 .seg-group {
@@ -395,33 +278,6 @@ body {
 .seg-btn.active { background: var(--raised); color: var(--fg); font-weight: 600; }
 
 /* 11 Sectors + Avg (Exact 4x3 Grid) & Index DCA Zones */
-.sector-grid {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1;
-}
-@media (max-width: 1120px) { .sector-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 640px)  { .sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.sec-tile {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
-  min-width: 0; transition: border-color 140ms, background 140ms;
-}
-.sec-tile:hover { border-color: var(--border-accent); background: var(--link-tint); }
-.sec-tile.is-avg {
-  border-style: dashed; border-color: var(--border-accent); background: var(--link-tint);
-}
-.sec-tile.is-avg:hover { border-style: solid; border-color: var(--border-accent); background: var(--link-tint); }
-
-.idx-zone-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; flex: 1; align-content: stretch; }
-.idx-zone-tile {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 11px 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
-  min-width: 0; transition: border-color 140ms, background 140ms;
-}
-.idx-zone-tile:hover { border-color: var(--border-accent); background: var(--link-tint); }
-.idx-zone-foot {
-  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
-  font-size: 13px; color: var(--fg-3); display: flex; justify-content: space-between; align-items: center; gap: 6px;
-}
 
 /* =====================================================================
    TABLES
@@ -499,16 +355,11 @@ tbody tr.row-item.active td { background: var(--raised); }
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
 }
 
-.chart-lab {
-  display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 14px; align-items: start;
-}
-@media (max-width: 980px) { .chart-lab { grid-template-columns: 1fr; } }
-
 .stock-rail {
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
   overflow: hidden; display: flex; flex-direction: column;
 }
-.rail-head { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+
 .rail-list { max-height: 820px; overflow-y: auto; }
 @media (max-width: 980px) { .rail-list { max-height: 220px; } }
 .rail-row {
@@ -527,21 +378,9 @@ tbody tr.row-item.active td { background: var(--raised); }
 .chart-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
 /* Structured 2-Tier Ticker Bar */
-.ticker-bar {
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
-  padding: 12px 18px; display: flex; flex-direction: column; gap: 8px;
-}
-.tb-primary {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-}
-.tb-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+
 .tb-sym { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); }
-.tb-name { font-size: 13px; color: var(--fg-3); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
-.tb-signals {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  padding-top: 8px; border-top: 1px solid var(--border);
-}
+
 .sig-chip {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 7px; border-radius: 5px;
@@ -595,15 +434,6 @@ tbody tr.row-item.active td { background: var(--raised); }
 .chk-pill.exh-toggle input { accent-color: var(--exh); }
 .chk-pill.is-disabled { opacity: 0.42; pointer-events: none; }
 
-.ledger-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 24px; padding: 0 9px; border-radius: 6px;
-  background: var(--link-tint); border: 1px solid var(--border-accent);
-  color: var(--z4); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
-  transition: background 140ms, border-color 140ms;
-}
-.ledger-pill:hover { background: var(--border-accent); border-color: var(--border-accent); }
-
 .plot-box {
   background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
   padding: 9px 11px;
@@ -617,100 +447,16 @@ tbody tr.row-item.active td { background: var(--raised); }
   font-size: 13px; color: var(--fg-2);
 }
 .leg-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.score-panel-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 
 /* At a glance card (stock page) */
-.glance { margin-bottom: 12px; }
-.glance-sec { padding: 8px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
-.glance-sec:first-of-type { border-top: 0; }
-.glance-h { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
-.glance-row { font-size: 13px; line-height: 18px; color: var(--fg-2); }
-.glance-warn { color: var(--exh); font-weight: 600; }
-.glance-ok { color: var(--fund); font-weight: 600; }
-.card-sub { font-size: 13px; color: var(--fg-3); margin-top: 2px; }
-.more-pills[hidden] { display: none; }
-.more-pills { display: contents; }
-.filter-more { background: transparent; border: 1px dashed var(--border); color: var(--fg-3); border-radius: 999px; padding: 0 10px; height: 26px; font-size: 13px; cursor: pointer; }
+
 .warn-chips { display: flex; gap: 4px; flex-wrap: wrap; }
-.adv-details { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
-.adv-details > summary { cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-2); list-style: none; }
-.adv-details > summary::-webkit-details-marker { display: none; }
-.adv-details > summary::before { content: '▸ '; }
-.adv-details[open] > summary::before { content: '▾ '; }
 
 /* =====================================================================
    2-COLUMN MASONRY ANALYSIS GRID BELOW CHARTS (ZERO VERTICAL VOIDS)
    ===================================================================== */
-.fv-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: start;
-}
-.fv-grid.is-tech-only { align-items: stretch; }
-.fv-col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-@media (max-width: 920px) { .fv-grid { grid-template-columns: 1fr; } }
-
-.pillar-row {
-  display: grid; grid-template-columns: 128px 1fr 44px; align-items: center; gap: 10px;
-  font-size: 13px; margin-top: 9px;
-}
-.moat-pills-2 {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
-  margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--border);
-}
-.moat-pill {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 8px 11px; display: flex; flex-direction: column; gap: 2px;
-}
-.moat-pill-lbl { font-size: 13px; font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
-.moat-pill-val { font-size: 14px; font-weight: 600; color: var(--fg); }
-
-.more-metrics {
-  margin-top: 10px; font-size: 13px; color: var(--fg-2);
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 7px 11px;
-}
-.more-metrics summary {
-  cursor: pointer; color: var(--z3); font-size: 13px; font-weight: 600; user-select: none;
-  display: flex; align-items: center; gap: 6px;
-}
-.more-metrics-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px;
-  margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border);
-}
-@media (max-width: 560px) { .more-metrics-grid { grid-template-columns: 1fr; } }
-.more-kv { display: flex; flex-direction: column; gap: 2px; }
-.more-k { font-size: 13px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
-.more-v { font-size: 13px; font-weight: 600; color: var(--fg); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 
 /* Timing Card */
-.loc-exh-split {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px;
-}
-.exh-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-@media (max-width: 560px) { .exh-pills { grid-template-columns: 1fr; } }
-.exh-sig {
-  padding: 7px 9px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border);
-  font-size: 13px; color: var(--fg-3); display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
-}
-.exh-sig.on {
-  color: var(--fg); border-color: var(--border-accent); background: var(--link-tint);
-}
-.exh-sig.gated {
-  color: var(--fg-2); border-color: var(--border-accent); background: var(--link-tint);
-}
-.exh-sig-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; white-space: nowrap; }
-.exh-pts { font-weight: 600; color: var(--fg-3); }
-.exh-sig.on .exh-pts { color: var(--z3); }
-.exh-sig.gated .exh-pts { color: var(--fg-2); }
-.exh-raw { font-size: 13px; color: var(--fg-3); }
-
 
 #candleSvg, #scoreSvg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 
@@ -719,40 +465,8 @@ tbody tr.row-item.active td { background: var(--raised); }
   padding: 8px 10px; border-radius: var(--radius-sm);
   background: var(--surface); border: 1px solid var(--border);
 }
-.cap-alert {
-  margin-top: 10px; font-size: 13px; line-height: 17px; color: var(--zlt);
-  padding: 8px 10px; border-radius: var(--radius-sm);
-  background: var(--z-above-tint); border: 1px solid var(--z-above);
-}
-.trap-alert {
-  margin-top: 10px; font-size: 13px; line-height: 17px; color: var(--danger);
-  padding: 8px 10px; border-radius: var(--radius-sm);
-  background: var(--warn-tint); border: 1px solid var(--warn-rule);
-}
 
 /* 4-Year Financials Mini Bar Charts */
-.fin4y-charts {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
-}
-@media (max-width: 600px) { .fin4y-charts { grid-template-columns: 1fr; } }
-.fin4y-sub {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 9px 10px 7px; display: flex; flex-direction: column; gap: 4px;
-}
-.fin4y-sub-head {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-3);
-}
-.fin4y-margins {
-  margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-}
-.fin4y-mgn-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-.mgn-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 8px; border-radius: 6px; font-size: 13px;
-  background: var(--surface); border: 1px solid var(--border);
-}
 
 /* Valuation Table */
 .val-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -764,7 +478,6 @@ tbody tr.row-item.active td { background: var(--raised); }
 .val-tbl th:last-child, .val-tbl td:last-child { padding-right: 0; }
 .val-tbl td { height: 38px; padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--border); }
 .val-tbl tr:last-child td { border-bottom: none; }
-
 
 .foot {
   margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border);
@@ -787,9 +500,8 @@ tbody tr.row-item.active td { background: var(--raised); }
 .disc-banner-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 640px) { .disc-banner { flex-direction: column; } .disc-banner-actions { justify-content: flex-start; } }
 /* On a phone the list is the landing page: trim the chrome above it so rows show without scrolling. */
-@media (max-width: 640px) { #filterDefBar, #stocksTableView .table-hint { display: none; } }
-.disc-note { padding: 10px 16px; font-size: 13px; line-height: 16px; color: var(--fg-3); border-top: 1px solid var(--border); }
-.disc-note button, .disc-link { background: none; border: none; padding: 0; color: var(--z3); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 640px) { #filterDefBar { display: none; } }
+
 .score-disc { margin-top: 7px; font-size: 13px; color: var(--fg-3); }
 .disc-backdrop {
   position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center;
@@ -805,16 +517,11 @@ tbody tr.row-item.active td { background: var(--raised); }
 .disc-dialog p { margin: 0 0 14px 0; }
 
 /* Pulse: plain-language summary of the market cards */
-.pulse-summary { font-size: 18px; line-height: 1.55; color: var(--fg-2); max-width: 68ch; }
-.card-says { margin: 0 0 12px 0; font-size: 16px; line-height: 1.5; color: var(--ink); max-width: 68ch; }
-.pulse-summary strong { color: var(--fg); }
-.pulse-summary .muted { font-size: 13px; }
 
 /* Loading skeleton while bootstrap.json downloads */
-.skel { background: linear-gradient(90deg, var(--surface) 0%, var(--raised) 50%, var(--surface) 100%); background-size: 200% 100%; animation: skelShimmer 1.3s linear infinite; border-radius: 8px; }
+
 @keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
-.skel-card { min-height: 190px; }
+
 .load-status { font-size: 13px; color: var(--fg-2); padding: 4px 2px 12px; }
 .load-error { color: var(--danger); }
 
@@ -823,25 +530,8 @@ tbody tr.row-item.active td { background: var(--raised); }
 .chart-err .c-bad { font-weight: 600; }
 
 /* ETF / crypto: don't stretch the short right-hand card to the timing card's height */
-.fv-grid.is-tech-only > .card { align-self: start; }
 
 /* Phones and small tablets: tables become stacked cards so every column stays visible */
-@media (max-width: 820px) {
-  .card-table thead { display: none; }
-  .card-table tbody tr.row-item {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 6px 10px;
-    padding: 11px 14px; border-bottom: 1px solid var(--border);
-  }
-  .card-table tbody tr.row-item td { display: block; padding: 0; border: none; height: auto; text-align: left; background: none !important; white-space: normal; }
-  .card-table tbody tr.row-item td.cell-main { grid-column: 1 / -1; }
-  .card-table tbody tr.row-item td.cell-wide { grid-column: span 2; }
-  .card-table td[data-label]::before {
-    content: attr(data-label); display: block; font-family: inherit; font-size: 13px; font-weight: 600;
-    letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); margin-bottom: 2px;
-  }
-  .card-table .px-cell { align-items: flex-start; }
-  .card-table tbody tr.row-item.active { background: var(--raised); }
-}
 
 /* A+ Signal Record tab */
 .rec-wrap { display: flex; flex-direction: column; gap: 14px; }
@@ -878,7 +568,7 @@ tbody tr.row-item.active td { background: var(--raised); }
 }
 /* ---- Accessibility (WCAG 2.1 AA) ---- */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ctrl-input:focus-visible, .ctrl-select:focus-visible, .adv-details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ctrl-input:focus-visible, .ctrl-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rail-row:focus-visible, tr.row-item:focus-visible, [data-jump]:focus-visible, th[data-k]:focus-visible { outline-offset: -2px; }
 .chk-pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chk-pill, .q-help { position: relative; }
@@ -887,7 +577,6 @@ tbody tr.row-item.active td { background: var(--raised); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-.vix-box { min-width: 0; max-width: 100%; }
 
 /* =====================================================================
    DESIGN A, "CALM PRICE CHECK": shell, list, stock page.
@@ -905,12 +594,12 @@ button { font-family: inherit; }
 .zf-fair { background: var(--z-fair); } .zf-above { background: var(--z-above); } .zf-far { background: var(--z-far); }
 .zt-deep { color: var(--zt-deep); } .zt-disc { color: var(--zt-disc); } .zt-mild { color: var(--zt-mild); }
 .zt-fair { color: var(--zt-fair); } .zt-above { color: var(--zt-above); } .zt-far { color: var(--zt-far); }
-.c-good { color: var(--zt-deep); } .c-bad, .c-warn, .c-danger { color: var(--warn-text); }
-.c-z4 { color: var(--zt-deep); } .c-z3 { color: var(--zt-disc); } .c-z2 { color: var(--zt-mild); } .c-z1 { color: var(--zt-fair); }
-.c-lt { color: var(--zt-above); } .c-st { color: var(--zt-far); } .c-tech, .c-exh, .c-fund { color: var(--ink); }
+.c-good { color: var(--zt-deep); } .c-bad, .c-warn { color: var(--warn-text); }
+.c-z4 { color: var(--zt-deep); } .c-z3 { color: var(--zt-disc); }  
+.c-lt { color: var(--zt-above); }  
 
 /* ---- Shell ---- */
-.shell, #shellRoot { max-width: none; padding: 0; margin: 0; }
+#shellRoot { max-width: none; padding: 0; margin: 0; }
 .topbar { background: var(--card); border-bottom: 1px solid var(--rule); padding: 0; flex-wrap: nowrap; display: block; }
 .topbar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; padding-top: 12px; padding-bottom: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); min-height: 44px; }
@@ -922,8 +611,7 @@ button { font-family: inherit; }
 .nav-link[hidden] { display: none; }
 .nav-link:hover { color: var(--ink); background: var(--hover); }
 .nav-link.active { background: var(--link-tint); color: var(--link); font-weight: 700; }
-.nav-dot[hidden] { display: none; }
-.nav-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--link); display: inline-block; }
+
 .top-right { flex: 1 1 260px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .global-search-wrap { position: relative; flex: 1; max-width: 320px; min-width: 150px; }
 .ctrl-input { height: 44px; border-radius: 8px; font-size: 15px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink); padding: 0 56px 0 36px; }
@@ -936,8 +624,7 @@ button { font-family: inherit; }
 .ac-item { min-height: 44px; }
 .ac-name, .ac-right { font-size: var(--fs-13); }
 .ac-tkr { font-size: 15px; }
-.icon-btn { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); display: inline-grid; place-items: center; cursor: pointer; flex: none; }
-.icon-btn:hover { color: var(--ink); background: var(--card); border-color: var(--link); }
+
 .btn-quiet { min-height: 44px; height: auto; padding: 0 16px; border-radius: 8px; background: var(--card); border: 1px solid var(--rule); color: var(--ink); font-size: 15px; font-weight: 600; }
 .btn-quiet:hover { background: var(--link-tint); color: var(--link); border-color: var(--link); }
 .btn-link { color: var(--link); font-size: 15px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
@@ -976,9 +663,7 @@ main#main { display: block; }
 .reach-note { flex: 1 1 100%; margin: 0; font-size: var(--fs-13); color: var(--ink-2); }
 @media (max-width: 640px) { .reach-form input[type="email"] { flex: 1 1 100%; min-width: 0; } }
 
-
 /* ---- Phone tab bar ---- */
-.tabbar { display: none; }
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
   .main-nav { display: none; }
@@ -988,11 +673,7 @@ main#main { display: block; }
   .ctrl-input { padding-right: 12px; }
   .brand-title { font-size: 18px; }
   .view { margin-top: 20px; }
-  .foot { margin-bottom: 76px; }
   .foot-keys { display: none; }
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--rule); padding: 4px 4px max(8px, env(safe-area-inset-bottom)); }
-  .tab-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; padding: 6px 0; border: 0; background: transparent; color: var(--ink-2); font-size: var(--fs-13); cursor: pointer; border-radius: 8px; }
-  .tab-item.active { color: var(--link); font-weight: 700; }
 }
 
 /* ---- Page titles, list head ---- */
@@ -1029,7 +710,7 @@ main#main { display: block; }
 .alert-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; background: var(--z-deep); color: var(--on-deep); border-radius: var(--radius-sm); padding: 12px 20px; margin-bottom: 24px; }
 .alert-bar[hidden] { display: none; }
 .alert-msg { font-size: var(--fs-16); }
-.alert-act { background: transparent; border: 0; color: inherit; font-weight: 700; font-size: 15px; min-height: 44px; padding: 0 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
 .alert-x { width: 44px; height: 44px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: 18px; cursor: pointer; opacity: .85; }
 .macro-bear-banner { border-radius: var(--radius-sm); border: 1px solid var(--z-above); background: var(--z-above-tint); font-size: 15px; color: var(--ink); margin-bottom: 24px; padding: 12px 16px; }
 .macro-bear-banner.is-bear { border-color: var(--warn-rule); background: var(--warn-tint); }
@@ -1042,8 +723,7 @@ main#main { display: block; }
 .filter-pill { min-height: 44px; height: auto; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); font-size: 15px; font-weight: 500; }
 .filter-pill:hover { border-color: var(--ink-2); color: var(--ink); }
 .filter-pill.active { background: var(--ink); color: var(--on-ink); border-color: var(--ink); font-weight: 700; }
-.filter-more { min-height: 44px; height: auto; padding: 0 14px; border-radius: 999px; border: 1px dashed var(--rule-strong); background: transparent; color: var(--ink-2); font-size: 15px; cursor: pointer; }
-.filter-more:hover { color: var(--ink); border-color: var(--ink-2); }
+
 .sel-lbl { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-2); }
 .ctrl-select { height: 44px; border-radius: 8px; background: var(--card); border: 1px solid var(--rule); color: var(--ink); font-size: 15px; padding: 0 10px; }
 .ctrl-select:hover, .ctrl-select:focus { border-color: var(--link); }
@@ -1117,9 +797,8 @@ main#main { display: block; }
 /* ---- Cards (shared) ---- */
 .card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); padding: 20px 24px; }
 .card-title { font-size: var(--fs-20); font-weight: 800; color: var(--ink); text-transform: none; letter-spacing: 0; }
-.card-meta, .card-sub { font-size: var(--fs-13); color: var(--ink-2); }
+.card-meta { font-size: var(--fs-13); color: var(--ink-2); }
 .sec-h { margin: 0; font-size: var(--fs-20); font-weight: 800; flex: 1 1 auto; }
-.sec-h-sm { margin: 0; font-size: 15px; font-weight: 700; }
 
 /* ---- Stock page ---- */
 .stock-page { display: block; }
@@ -1134,7 +813,7 @@ main#main { display: block; }
 .sh-right { display: flex; align-items: flex-end; gap: 24px; }
 .sh-px { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .sh-price { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-.sh-sub { font-size: 15px; color: var(--ink-2); }
+
 .watch-btn { height: 48px; padding: 0 20px; border-radius: 10px; font-size: var(--fs-16); font-weight: 700; cursor: pointer; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); }
 .watch-btn[aria-pressed="true"] { border-color: var(--link); background: var(--link-tint); color: var(--link); }
 @media (max-width: 640px) {
@@ -1152,9 +831,9 @@ main#main { display: block; }
 .verdict-trim { margin: 4px 0 0; font-size: 15px; color: var(--ink); }
 .setup-tag { display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--zt-deep); background: var(--card); color: var(--zt-deep); font-size: var(--fs-13); font-weight: 600; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
 .co-tk .setup-tag { margin-left: 0; }
-.verdict-note { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 80ch; }
+
 @media (max-width: 640px) { .verdict { padding: 16px; gap: 12px; } .verdict-zone { font-size: 24px; } }
-.three-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
+
 .info-card { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; }
 .info-card h2 { margin: 0; font-size: var(--fs-20); font-weight: 800; }
 .info-card.is-warn { background: var(--warn-tint); border-color: var(--warn-rule); }
@@ -1163,12 +842,7 @@ main#main { display: block; }
 .warn-list li { display: flex; gap: 10px; }
 .warn-list svg { flex: none; margin-top: 2px; }
 .all-clear { margin: 0; font-size: var(--fs-16); color: var(--ink); }
-.biz-bars { display: flex; align-items: flex-end; gap: 10px; height: 88px; }
-.biz-bars .bb { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
-.biz-bars .bb i { display: block; width: 100%; background: var(--rule-strong); border-radius: 3px 3px 0 0; min-height: 3px; }
-.biz-bars .bb.last i { background: var(--ink); }
-.biz-bars .bb span { font-size: var(--fs-13); color: var(--ink-2); }
-.biz-bars .bb.last span { color: var(--ink); font-weight: 700; }
+
 .kv { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 15px; }
 .kv dt { color: var(--ink-2); } .kv dd { margin: 0; font-weight: 600; }
 .price-kv { margin: 0; display: flex; flex-direction: column; gap: 12px; font-size: 15px; }
@@ -1209,38 +883,22 @@ main#main { display: block; }
 .val-tbl .now { font-weight: 700; }
 .val-tbl .none { color: var(--ink-2); }
 
-.adv-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); padding: 0 24px; margin: 0; }
-.adv-card > summary { cursor: pointer; padding: 18px 0; font-size: 17px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink); list-style: none; min-height: 44px; }
-.adv-card > summary::before { content: '▸ '; }
-.adv-card[open] > summary::before { content: '▾ '; }
-.adv-intro { margin: 0; font-size: 15px; color: var(--ink-2); }
-.tb-signals { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
-.fv-grid { gap: 20px; }
-.fv-col { gap: 20px; }
-.fv-grid .card { padding: 16px 18px; background: var(--paper); }
-.mini-box, .moat-pill, .exh-sig, .fin4y-sub, .info-note, .more-metrics, .mgn-chip, .rec-hz { background: var(--card); border-color: var(--rule); }
-.mini-lbl, .moat-pill-lbl, .more-k, .fin4y-sub-head, .glance-h, .exh-raw { font-size: var(--fs-13); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
-.exh-sig { font-size: var(--fs-13); }
-.exh-sig.on { border-color: var(--link); background: var(--link-tint); color: var(--ink); }
-.exh-sig.gated { border-color: var(--rule); background: var(--paper); }
-.cap-alert { color: var(--ink); background: var(--z-above-tint); border-color: var(--z-above); font-size: 14px; }
-.trap-alert { color: var(--warn-text); background: var(--warn-tint); border-color: var(--warn-rule); font-size: 14px; }
+.info-note, .rec-hz { background: var(--card); border-color: var(--rule); }
+.mini-lbl { font-size: var(--fs-13); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
+
 .info-note { font-size: 14px; }
 .bar-track { background: var(--rule); }
-.score-panel-wrap { margin: 0; padding-top: 18px; border-top: 1px solid var(--rule); }
-.score-legend { font-size: var(--fs-13); gap: 10px; }
+
 .score-disc { font-size: var(--fs-13); color: var(--ink-2); margin-top: 8px; }
-.score-disc .disc-link, .disc-link { color: var(--link); }
 
 /* ---- Older cards that stay (Market tab, record): calmer ---- */
 .pill { border-radius: 999px; padding: 3px 10px; font-size: var(--fs-13); background: var(--paper); border: 1px solid currentColor; }
-.status-chip { border-radius: 999px; font-size: var(--fs-13); background: var(--paper); }
-.tier-badge { font-size: var(--fs-13); height: auto; padding: 1px 8px; border-radius: 999px; background: var(--paper); }
-.trig-badge, .div-badge, .dil-warn, .er-badge, .note-tag { font-size: var(--fs-13); border-radius: 999px; padding: 2px 10px; background: var(--link-tint); color: var(--link); border: 0; }
-.dil-warn, .er-badge { background: var(--warn-tint); color: var(--warn-text); }
-.card-table thead th, table thead th { font-size: var(--fs-13); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
+
+.div-badge, .er-badge, .note-tag { font-size: var(--fs-13); border-radius: 999px; padding: 2px 10px; background: var(--link-tint); color: var(--link); border: 0; }
+.er-badge { background: var(--warn-tint); color: var(--warn-text); }
+table thead th { font-size: var(--fs-13); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
 .star-mark { color: var(--link); font-size: var(--fs-13); }
-.flag-mark { color: var(--warn-text); font-size: var(--fs-13); }
+
 tbody tr.row-item:hover td { background: var(--hover); }
 
 /* ---- Wiki, disclaimer dialog ---- */
@@ -1324,7 +982,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .biz-kv > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule-soft); }
 .biz-kv > div:first-child { border-top: 0; }
 .biz-kv dt { color: var(--ink-2); } .biz-kv dd { margin: 0; font-weight: 700; text-align: right; }
-.fv-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+
 .val-tbl .none { color: var(--ink-2); }
 @media (max-width: 640px) {
   .val-tbl { min-width: 0; font-size: 14px; }
@@ -1333,22 +991,11 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .val-tbl th:last-child, .val-tbl td:last-child { padding-right: 12px; }
   .fin-bars .fv { font-size: var(--fs-13); letter-spacing: -0.01em; }
 }
-.how-jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -32px; }
-.how-jump { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.how-jump:hover { border-color: var(--link); color: var(--link); }
+
 .how-ex { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); padding: 28px; scroll-margin-top: 84px; }
 .how-ex .eyebrow { margin: 0; }
-.how-walk { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
-.how-walk li { padding: 16px 0; border-top: 1px solid var(--rule-soft); display: flex; flex-direction: column; gap: 4px; }
-.how-walk h3 { margin: 0; font-size: 17px; font-weight: 700; }
-.how-walk p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); max-width: 68ch; }
-.how-walk p strong { color: var(--ink); }
-.how-walk .sig-chip { margin: 0 2px; vertical-align: baseline; }
-.how-note { margin: 12px 0 0; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--link-tint); color: var(--ink); font-size: 15px; line-height: 1.5; }
-.how-more { margin-top: 8px; border-top: 1px solid var(--rule-soft); padding-top: 10px; }
-.how-more summary { cursor: pointer; font-size: 15px; font-weight: 700; color: var(--link); min-height: 32px; }
-.how-more p { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
-@media (max-width: 640px) { .how-ex { padding: 20px 16px; } .how-jumps { margin-top: -16px; } }
+
+@media (max-width: 640px) { .how-ex { padding: 20px 16px; }  }
 .how-gloss { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
 .how-gloss > div { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
 .how-gloss dt { font-weight: 700; }
@@ -1357,7 +1004,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .how-keys { margin: 16px 0 0; font-size: var(--fs-13); color: var(--ink-2); }
 @media (max-width: 640px) { .how-keys { display: none; } }
 /* ---- POLISH: Market page ---- */
-#pulseBento { gap: 24px; }
+
 /* ---- POLISH: On sale list ---- */
 .list-hero { margin-bottom: 28px; }
 .lk-bar { height: 12px; gap: 3px; }
@@ -1384,13 +1031,11 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .list-count { margin-left: 0; }
 }
 /* ---- R6: accessibility polish ---- */
-.bear-tile-title { white-space: normal; overflow: visible; text-overflow: clip; }
-.bear-tile-title .muted { display: block; }
-.bear-foot { white-space: normal; overflow: visible; text-overflow: clip; }
+
 .q-help { position: relative; }
 .q-help::after { content: ''; position: absolute; inset: -10px; }
 .seg-btn { min-height: 44px; }
-.disc-note a, .disc-note button, .site-foot a, footer a { display: inline-block; padding: 12px 6px; }
+footer a { display: inline-block; padding: 12px 6px; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
 
@@ -1409,66 +1054,9 @@ tbody tr.row-item:hover td { background: var(--hover); }
 /* ---- FEEDBACK FIX (Dec 15): nothing spills out of a card on a phone ---- */
 .card-head { flex-wrap: wrap; row-gap: 4px; }
 .card-title { white-space: nowrap; }
-.sec-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-width: 0; }
-.sec-name { font-size: 15px; font-weight: 700; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
-.sec-tag { font-size: var(--fs-13); font-weight: 700; flex: none; }
-.sec-ret { font-size: 15px; font-weight: 700; }
-.sec-etf { font-size: var(--fs-13); color: var(--ink-2); flex: none; }
-.sec-zone { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 600; min-width: 0; }
-.idx-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
-.idx-sym { font-weight: 700; font-size: 15px; }
-.idx-top .pill { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-.idx-px { font-size: var(--fs-13); }
-.bear-tile { flex-wrap: wrap; }
-.comp-name { display: flex; flex-direction: column; min-width: 0; }
-.comp-sub { font-size: var(--fs-13); color: var(--ink-2); line-height: 1.35; }
-.bear-tile { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; }
-.idx-zone-tile { justify-content: flex-start; gap: 8px; }
-.comp-list { gap: 10px; }
-.comp-row { grid-template-columns: minmax(0, 1fr) 28px; grid-template-areas: "name name" "bar num"; row-gap: 4px; }
-.comp-row .comp-name { grid-area: name; }
-.comp-row .bar-track { grid-area: bar; }
-.comp-row .num { grid-area: num; text-align: right; }
-.comp-name { gap: 2px; }
-@media (min-width: 1121px) { .pulse-fear { grid-row: span 2; } .idx-wide .idx-zone-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.breadth-block { margin-top: auto; }
-.vix-track { display: flex; gap: 4px; height: 18px; }
-.vix-seg { position: relative; flex: 1; border-radius: 5px; opacity: 0.55; }
-.vix-seg.on { opacity: 1; }
-.vix-dot { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--card); }
-.vix-lbls { display: flex; justify-content: space-between; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
-.vix-num { font-size: 20px; font-weight: 700; color: var(--ink); text-align: right; }
-.comp-row .comp-name .sec-txt { font-size: 17px; }
-.comp-row .comp-sub { font-size: 16px; }
-.pulse-fear .comp-list { gap: 22px; margin-top: 18px; }
-.bear-grid { flex: 1; }
-.regime-card .breadth-block, .breadth-block { margin-top: auto; padding-top: 14px; }
-.bear-tile { flex: 1; padding: 14px 16px; }
-.bear-tile-title { font-size: 17px; }
-.bear-tile .pill { font-size: 14px; padding: 4px 12px; }
-.comp-list { margin-top: 14px; }
-.comp-row:has(.vix-num) { grid-template-columns: minmax(0, 1fr) 52px; column-gap: 10px; }
-.comp-row:has(.vix-num) .vix-lbls { grid-column: 1; }
-.vix-num { font-size: 16px; font-weight: 700; color: var(--ink); text-align: right; }
-.bear-grid { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
-.bear-tile { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: nowrap; }
-.bear-tile-title { display: flex; align-items: baseline; gap: 8px; }
-.bear-tile-title .muted { display: inline; }
-.comp-row .comp-sub { font-size: 15px; color: var(--ink); line-height: 1.4; }
-.comp-scale { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
-.comp-row .comp-name .sec-txt { font-size: 15px; font-weight: 700; color: var(--ink); }
+
 @media (max-width: 820px) {
   /* Market "On sale today": same card shape as the On sale list, so the zone pill never runs into the next column */
-  #top10Body tr.row-item { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main px" "zone vs" "warn warn"; align-items: center; gap: 8px 12px; padding: 14px 4px; }
-  #top10Body td.t10-main { grid-area: main; grid-column: auto; }
-  #top10Body td.t10-px { grid-area: px; text-align: right; }
-  #top10Body td.t10-px .px-cell { align-items: flex-end; }
-  #top10Body td.t10-zone { grid-area: zone; }
-  #top10Body td.t10-vs { grid-area: vs; text-align: right; }
-  #top10Body td.t10-warn { grid-area: warn; }
-  #top10Body td.t10-warn.is-empty { display: none; }
-  #top10Body td[data-label]::before { display: none; }
-  #top10Body .pill { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 }
 .foot-disc a { display: inline; padding: 0; }
 /* ---- FEEDBACK FIX: Advanced is one flat section, not cards inside a card ---- */
@@ -1518,7 +1106,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 }
 .val-section .tbl-wrap { max-width: 720px; }
 .val-tbl { min-width: 0; }
-.card-sub-inline { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+
 /* ---- ONE CARD on the right of the chart, valuation beside the business card (16 Dec) ---- */
 .glance-side { gap: 0; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
 .glance-side > .card, .glance-side > .info-card { background: none; border: 0; border-radius: 0; box-shadow: none; }
@@ -1541,12 +1129,10 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .val-section { gap: 8px; }
 .glance-notes { margin: 10px 0 0; display: grid; gap: 4px; color: var(--ink-2); font-size: 14px; }
 .biz-asof { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
-}
-.pillar-grid { display: grid; grid-template-columns: 1fr; gap: 0 48px; }
-@media (min-width: 760px) { .pillar-grid { grid-template-columns: 1fr 1fr; } }
+
 /* ---- LIVE REVIEW FIXES (16 Dec) ---- */
 .chk-pill[hidden] { display: none; }
-.breadth-block, .regime-card .breadth-block { margin-top: 14px; }
+
 @media (max-width: 700px) {
   .biz-grid { grid-template-columns: 1fr; }
   .biz-kv > div { flex-wrap: wrap; }
@@ -1633,6 +1219,56 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .card, .chart-card { padding: 12px 14px; }
 }
 @media (min-width: 900px) { .how-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* MARKET PANEL, bigger (17 Dec) */
+.market-strip { grid-template-columns: 1fr 1fr 1.15fr; margin-bottom: 16px; box-shadow: 0 1px 0 var(--rule-soft); }
+.mk-cell { gap: 8px; padding: 18px 24px; }
+.mk-k { font-size: var(--fs-13); font-weight: 600; letter-spacing: .02em; color: var(--ink-2); }
+.mk-v { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.mk-vl { margin-left: 10px; font-size: 16px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+.mk-pill { font-size: 14px; font-weight: 600; padding: 3px 11px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.mk-sub { font-size: 14px; }
+.mk-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.mk-line { display: flex; justify-content: space-between; font-size: 15px; color: var(--ink-2); padding: 3px 0; border-bottom: 1px solid var(--rule-soft); }
+.mk-line b { color: var(--ink); font-weight: 600; }
+.mk-meter { display: block; height: 8px; margin-top: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; }
+.mk-meter i { display: block; height: 100%; border-radius: 999px; background: var(--z-disc); }
+.mk-sub b { color: var(--ink); }
+.mk-gauge { position: relative; display: block; height: 8px; margin-top: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--z-deep), var(--z-mild) 30%, var(--z-fair) 50%, var(--z-above) 75%, var(--z-far)); }
+.mk-vix { background: linear-gradient(90deg, var(--vix-lo), var(--vix-mid) 50%, var(--vix-hi)); }
+.mk-gauge i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--rule-strong); }
+.mk-ends { display: flex; justify-content: space-between; font-size: var(--fs-13); color: var(--ink-2); }
+.mk-row { font-size: 15px; padding: 4px 0; }
+.mk-help { display: none; }
+@media (max-width: 1000px) { .market-strip { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .market-strip { grid-template-columns: 1fr; } .mk-cell { padding: 14px 18px; } .mk-v { font-size: 24px; } }
+.trunc-notice { align-items: center; justify-content: center; gap: 16px; padding: 16px 0 8px; }
+.trunc-notice .btn-quiet:disabled { opacity: .4; cursor: default; }
+.pager-txt { color: var(--ink-2); font-size: 14px; }
+.stocks-toolbar { margin-bottom: 14px; }
+.stocks-toolbar .list-find { margin: 0 0 0 auto; gap: 10px 12px; }
+.stocks-toolbar .list-find .sel-lbl .ctrl-select { min-width: 150px; }
+@media (max-width: 900px) { .stocks-toolbar .list-find { margin-left: 0; width: 100%; } }
+.mk-idx { justify-content: space-between; }
+.mk-idx .mk-row { font-size: 18px; padding: 6px 0; flex: 1 1 auto; align-items: center; border-bottom: 1px solid var(--rule-soft); }
+.mk-idx .mk-row:last-child { border-bottom: 0; }
+.mk-idx .mk-nm { font-size: 19px; }
+.mk-idx .mk-off { font-size: 16px; }
+.mk-idx .mkp-zone { font-size: 16px; }
+.verdict-vol { display: inline-block; margin-left: 10px; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
+.verdict-zone .setup-tag + .verdict-vol { margin-left: 8px; }
+.mk-v-mood { font-size: 20px; }
+.mk-v-mood .mk-vl { font-size: 15px; font-weight: 500; }
+.mk-note { font-size: var(--fs-13); line-height: 1.4; }
+.mk-v2 { font-size: 20px; }
+.mk-v2 .mk-vl { font-size: 16px; font-weight: 600; }
+.mk-sep { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
+.mk-cell:first-child { justify-content: space-between; }
+.mk-v-mood { font-size: 30px; }
+.mk-v-mood .mk-vl { font-size: 17px; }
+.mk-cell:first-child .mk-lines { flex: 1 1 auto; justify-content: space-between; margin-top: 8px; }
+.mk-cell:first-child .mk-line { font-size: 18px; padding: 8px 0; flex: 1 1 auto; align-items: center; }
+.mk-cell:first-child .mk-line b { font-size: 18px; }
+.mk-cell:first-child .mk-line:last-child { border-bottom: 0; }
 </style>
 </head>
 <body>
@@ -1645,11 +1281,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
         <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="16" width="6" height="10" rx="1.5" fill="var(--z-deep)"/><rect x="11" y="10" width="6" height="16" rx="1.5" fill="var(--z-disc)"/><rect x="20" y="4" width="6" height="22" rx="1.5" fill="var(--z-mild)"/></svg>
         <span class="brand-title">SmartMoney</span>
       </a>
-      <nav class="main-nav" aria-label="Main">
-        <button type="button" class="nav-link active" data-nav="sale" aria-current="page">Stocks</button>
-        <button type="button" class="nav-link" data-nav="how" id="btnWiki">How to use it</button>
-        <button type="button" class="nav-link" data-nav="record" id="tabRecordBtn" hidden>A+ Record</button>
-      </nav>
       <div class="top-right">
         <div class="global-search-wrap" id="globalSearchWrap">
           <span class="search-icon" aria-hidden="true">
@@ -1672,7 +1303,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
   <div class="disc-banner" id="discBanner" role="region" aria-label="Research disclaimer">
     <div class="disc-banner-txt"><strong class="intro-line">You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it.</strong><br/><strong>Research, not advice.</strong> Automated scores from data that can be late or wrong.</div>
     <div class="disc-banner-actions">
-      <button type="button" class="btn-link" id="btnIntroHow">How to use it</button>
       <button type="button" class="btn-link" id="btnDiscMore">Read full disclaimer</button>
       <button type="button" class="btn-quiet" id="btnDiscOk">Got it</button>
     </div>
@@ -1690,17 +1320,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
     </div>
 
     <div id="stocksListHead">
-      <section class="list-hero">
-        <div class="hero-txt">
-          <h1 class="page-title" id="listTitle">Stocks</h1>
-          <p class="page-sub" id="listSub">Companies below their usual price for the past year.</p>
-        </div>
-        <div class="ladder-key" role="img" aria-label="Price scale from Deep discount to Far above usual">
-          <div class="lk-bar" aria-hidden="true"><span class="zf-deep"></span><span class="zf-disc"></span><span class="zf-mild"></span><span class="zf-fair"></span><span class="zf-above"></span><span class="zf-far"></span></div>
-          <div class="lk-labels lk-3" aria-hidden="true"><span class="on">Deep discount</span><span>Fair price</span><span>Far above usual</span></div>
-        </div>
-      </section>
-
       <div class="market-strip" id="marketStrip" role="group" aria-label="Market today" hidden></div>
 
       <div class="stocks-toolbar">
@@ -1710,6 +1329,18 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
           <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All 1,526</button>
         </div>
+        <div class="list-find">
+        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
+        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
+          <option value="discount">Deepest discount</option>
+          <option value="vs_self_val">Cheapest on earnings</option>
+          <option value="dca_mult">Zone (depth)</option>
+          <option value="dd52">Deepest off 1Y high</option>
+          <option value="ticker">Ticker A–Z</option>
+          <option value="conviction">Conviction score</option>
+        </select></label>
+        <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
+      </div>
       </div>
       <div class="filter-def-bar" id="filterDefBar"></div>
     </div>
@@ -1769,7 +1400,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 
         <section class="chart-card score-card" id="scoreCard" aria-labelledby="scoreHeading">
           <div class="sp-head">
-            <h2 class="sec-h" id="scoreHeading">Conviction and price <button type="button" class="q-help" data-wiki="conviction" title="How the scores work" aria-label="How the scores work">?</button></h2>
+            <h2 class="sec-h" id="scoreHeading">Conviction and price</h2>
             <div class="sp-range">
               <div class="seg-group" id="scoreModeSeg" role="group" aria-label="Score history range">
                 <button type="button" class="seg-btn active" data-sm="synced" aria-pressed="true">Match chart</button>
@@ -1800,21 +1431,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
 
     <!-- List page -->
     <div id="stocksTableView" style="display:block;">
-      <div class="list-find">
-        <label class="find-lbl"><span class="sr-only">Filter this list</span>
-          <input id="tableSearch" class="ctrl-input plain" placeholder="Filter this list by name, ticker or industry (/)" autocomplete="off" spellcheck="false" />
-        </label>
-        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
-          <option value="discount">Deepest discount</option>
-          <option value="vs_self_val">Cheapest on earnings</option>
-          <option value="dca_mult">Zone (depth)</option>
-          <option value="dd52">Deepest off 1Y high</option>
-          <option value="ticker">Ticker A–Z</option>
-          <option value="conviction">Conviction score</option>
-        </select></label>
-        <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
-      </div>
       <div id="saleGroups"></div>
       <p class="list-note" id="listNote"></p>
       <div class="trunc-notice" id="tableTrunc" style="display:none;"></div>
@@ -1826,93 +1442,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
     <div id="recordRoot"><div class="load-status mono" role="status">Loading the A+ Signal Record…</div></div>
   </section>
 
-  <!-- ======================== HOW TO USE IT (a page, not a pop-up) ======================== -->
-  <section class="view" id="view-how" role="tabpanel" aria-labelledby="howTitle">
-    <div class="how-page">
-      <header class="how-hero">
-        <p class="eyebrow">How to use it</p>
-        <h1 class="page-title" id="howTitle">You pick the companies. SmartMoney shows when the price is low.</h1>
-        <p class="page-sub">Four steps to check a company you like.</p>
-      </header>
 
-      <ol class="how-steps">
-        <li><h2>Pick companies you'd keep</h2><p>Star the businesses you'd happily own for years. You'll see a note on your next visit when one moves into a discount.</p></li>
-        <li><h2>Check the price zone</h2><p>Each company is compared with its own price over the past year.</p></li>
-        <li><h2>Read the warnings</h2><p>A discount with a warning is a reason to look closer, not to buy.</p></li>
-        <li><h2>Look at the business</h2><p>The stock page shows four years of sales, profit and cash flow.</p></li>
-      </ol>
-
-      <section class="how-sec" aria-labelledby="howScaleH">
-        <h2 class="how-h" id="howScaleH">The price scale</h2>
-        <dl class="how-scale">
-          <div><dt><span class="hsw zf-deep"></span>Deep discount</dt><dd>Far below its usual price.</dd></div>
-          <div><dt><span class="hsw zf-disc"></span>Discount</dt><dd>Well below its usual price.</dd></div>
-          <div><dt><span class="hsw zf-mild"></span>Mild discount</dt><dd>A little below usual.</dd></div>
-          <div><dt><span class="hsw zf-fair"></span>Fair price</dt><dd>Close to its usual price.</dd></div>
-          <div><dt><span class="hsw zf-above"></span>Above usual</dt><dd>Higher than its usual range.</dd></div>
-          <div><dt><span class="hsw zf-far"></span>Far above usual</dt><dd>Much higher than its usual range.</dd></div>
-        </dl>
-      </section>
-
-      <section class="how-sec how-ex" id="how-ex-buy" aria-labelledby="howBuyH">
-        <p class="eyebrow">Example · a made-up company</p>
-        <h2 class="how-h" id="howBuyH">Checking a possible buy</h2>
-        <p class="how-lead">"Example Co" trades at $62, 35% under its 1-year high, so it reads Deep discount. Its warnings say Burning cash and Estimates cut. Its business card shows sales growing from $410M to $640M and profit staying positive. That looks like a company investing for growth, not shrinking. You decide whether to accept the risks. The names and figures are invented.</p>
-      </section>
-
-      <section class="how-sec" id="how-warnings" aria-labelledby="howWarnH">
-        <h2 class="how-h" id="howWarnH">Warning signs</h2>
-        <dl class="how-warn">
-          <div><dt><span class="sig-chip is-warn">Weak-business flag</span></dt><dd>Earnings, debt or cash flow look like a value trap: cheap because the business is getting worse.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Cyclical peak</span></dt><dd>Profits may be at the top of a boom and about to shrink.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Cheap price, not cheap earnings</span></dt><dd>The price fell but profits fell faster.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Shares diluting</span></dt><dd>New shares are being issued, so each share is a smaller slice.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Lost money</span></dt><dd>A net loss in some of the last four years.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Burning cash</span></dt><dd>Free cash flow was negative last year.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Low quality score</span></dt><dd>The business grades in the bottom fifth of all stocks.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Estimates cut</span></dt><dd>More analysts cut forecasts than raised them this month.</dd></div>
-          <div><dt><span class="sig-chip is-warn">Earnings soon</span></dt><dd>Results are due within 7 days, so the price can jump either way.</dd></div>
-        </dl>
-      </section>
-
-      <section class="how-sec" aria-labelledby="howMoreH">
-        <h2 class="how-h" id="howMoreH">How it works</h2>
-        <div class="how-cards">
-          <article class="how-card" id="how-discount">
-            <h3>Price zones</h3>
-            <p>A zone shows how far a stock sits below its own usual price, judged against how much it normally swings. "Usual price" means the past year. The earnings-based number in the valuation table is a separate measure and can disagree.</p>
-          </article>
-          <article class="how-card" id="how-checks">
-            <h3>Conviction and the chart</h3>
-            <p>Conviction runs from 1 to 99 and is high only when a good business is also down in price. The chart rebuilds past values from old filings, so its history only approximates today's number. The price line takes the colour of the zone at each point.</p>
-          </article>
-          <article class="how-card" id="how-market">
-            <h3>The market panel</h3>
-            <p>The panel above the list is background: market mood (the big indexes against their 20-week average), fear and swings (0 is the most fearful), each index against its own past year, and the best and worst sectors this month. A weak market makes dips cheaper, and riskier.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="how-sec" id="how-glossary" aria-labelledby="howGlossH">
-        <h2 class="how-h" id="howGlossH">Glossary</h2>
-        <dl class="how-gloss">
-          <div><dt>Conviction</dt><dd>A score from 1 to 99 that blends the pullback with business quality. A Weak-business flag caps it.</dd></div>
-          <div><dt>Earnings-based price</dt><dd>Today's price against earnings, cash flow and sales, compared with the company's own last 4 years.</dd></div>
-          <div><dt>Fear and swings</dt><dd>A 0 to 100 gauge, 0 the most fearful, from market volatility, breadth and new highs against lows.</dd></div>
-          <div><dt>From 1Y high</dt><dd>How far the price is below its highest close of the past year.</dd></div>
-          <div><dt>Index fund</dt><dd>A fund that holds a whole market, such as the S&amp;P 500.</dd></div>
-          <div><dt>Market mood</dt><dd>Bullish, Neutral or Bearish: the S&amp;P 500 and Nasdaq-100 against their 20-week averages.</dd></div>
-          <div><dt>Quality score</dt><dd>Grades the business from 1 to 99 on growth, value, health and analyst outlook. Shown only as the Low quality score warning.</dd></div>
-          <div><dt>Steady, Normal swings, Volatile</dt><dd>How much a stock usually moves compared with other stocks.</dd></div>
-          <div><dt>Strong setup</dt><dd>A Deep discount stock well under its recent low with Conviction rising. A reason to look closer, not a signal.</dd></div>
-          <div><dt>Timing</dt><dd>The pullback part of Conviction: how deep the fall is and whether it is calming.</dd></div>
-          <div><dt>Usual price</dt><dd>Where a stock has traded over the past year.</dd></div>
-          <div><dt>Value trap</dt><dd>A stock that looks cheap because the business is getting worse.</dd></div>
-        </dl>
-      </section>
-      <p class="how-keys">Keys: 1/2 tabs · Ctrl+K search · / filter · ↑ ↓ step · Esc close</p>
-    </div>
-  </section>
   </main>
 
   </div>
@@ -1932,10 +1462,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
       <p class="foot-base"><span id="footMeta"></span><span class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span></p>
     </div>
   </footer>
-  <nav class="tabbar" aria-label="Main">
-    <button type="button" class="tab-item active" data-nav="sale" aria-current="page"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 11.5V4a1 1 0 011-1h7.5L19 10.5 11.5 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg>Stocks</button>
-    <button type="button" class="tab-item" data-nav="how"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 10v5M11 7v.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>How to use it</button>
-  </nav>
 </div>
 
 <!-- Full research disclaimer -->
@@ -1991,8 +1517,8 @@ const FILTER_DEFS = {
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
 };
 const RAIL_LIMIT = 180;
-const TABLE_PAGE = 300;
-let tableLimit = TABLE_PAGE;
+const TABLE_PAGE = 20; // 20 stocks a page, Next / Previous for the rest (17 Dec)
+let tablePage = 0;
 
 let acMatches = [];
 let acIndex = -1;
@@ -2032,15 +1558,6 @@ function zonePillHtml(z) {
   const c = ZONE_TEXT[z] || 'var(--ink-2)';
   return `<span class="pill" style="color:${c}; border-color:${ZONE_COLOR[z] || 'var(--rule)'}; background:var(--card);">${zoneDotHtml(z)}${escHtml(zoneLabel(z))}</span>`;
 }
-function bsPillHtml(bs) {
-  if (!bs || !bs.status || bs.status === 'N/A') return '';
-  const col = bs.status === 'Net Cash' ? 'var(--z4)' : (bs.status === 'High Debt' ? 'var(--zst)' : 'var(--z3)');
-  return `<span class="pill mono" style="color:${col};" title="${escHtml(bs.detail || bs.status)}">${escHtml(bs.status)}</span>`;
-}
-function divBadgeHtml(isDiv) {
-  if (!isDiv) return '';
-  return `<span class="div-badge mono" title="Daily 14d RSI bullish divergence (price lower low while RSI higher low)">Bull Div</span>`;
-}
 
 const WIN_RESERVED = new Set(['CON','PRN','AUX','NUL','COM1','COM2','COM3','COM4','COM5','COM6','COM7','COM8','COM9','LPT1','LPT2','LPT3','LPT4','LPT5','LPT6','LPT7','LPT8','LPT9']);
 const safeTickerFile = t => {
@@ -2049,11 +1566,8 @@ const safeTickerFile = t => {
 };
 const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const isNum = v => v !== null && v !== undefined && !Number.isNaN(Number(v)) && Number.isFinite(Number(v));
-const fmtNum = (v, suf = '', dec = 1) => isNum(v) ? `${Number(v).toFixed(dec)}${suf}` : '—';
 const fmtPct = (v, sign = false, dec = 1) => isNum(v) ? `${sign && Number(v) > 0 ? '+' : ''}${Number(v).toFixed(dec)}%` : '—';
-const fmtIntPct = (v, sign = false) => isNum(v) ? `${sign && Number(v) > 0 ? '+' : ''}${Math.round(Number(v))}%` : '—';
 const fmtPrice = v => !isNum(v) ? '—' : (Number(v) >= 1000 ? `$${Number(v).toLocaleString('en-US',{maximumFractionDigits:0})}` : `$${Number(v).toFixed(2)}`);
-const fmtDays = d => !isNum(d) ? '' : (Number(d) === 1 ? '1 day' : `${Number(d)} days`);
 
 function fmtDollarShort(v) {
   if (!isNum(v)) return '—';
@@ -2073,13 +1587,6 @@ function fmtVolShort(v) {
   if (a >= 1e6) return `${(a / 1e6).toFixed(a >= 1e8 ? 0 : 1)}M`;
   if (a >= 1e3) return `${(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`;
   return `${Math.round(a)}`;
-}
-function fmtDollarExact(v) {
-  if (!isNum(v)) return '—';
-  const n = Number(v);
-  const sign = n < 0 ? '−' : '';
-  const a = Math.abs(n);
-  return `${sign}$${a.toLocaleString('en-US', { maximumFractionDigits: a >= 100 ? 0 : 2 })}`;
 }
 
 // One A+ rule everywhere (A+ filter, badges, ticker bar, signal ledger): qualified setup, trap-free,
@@ -2105,36 +1612,13 @@ function exhStyle(state) {
   if (state === 'Falling Knife') return { cls: 'c-lt', short: 'Still Falling', col: 'var(--zlt)' };
   return { cls: 'muted', short: 'Neutral', col: 'var(--fg-3)' };
 }
-function sentColor(sc) {
-  if (!isNum(sc)) return 'var(--fg-2)';
-  if (sc < 25) return 'var(--z4)';
-  if (sc < 45) return 'var(--z3)';
-  if (sc <= 55) return 'var(--fg)';
-  if (sc <= 75) return 'var(--zlt)';
-  return 'var(--zst)';
-}
 function bearColor(st) {
   if (st === 'BEAR') return 'var(--danger)';
   if (st === 'WARNING') return 'var(--zlt)';
   return 'var(--z4)';
 }
-function climateColor(st) {
-  if (st === 'Storm') return 'var(--danger)';
-  if (st === 'Chop') return 'var(--zlt)';
-  return 'var(--z4)';
-}
-function tempColor(st) {
-  if (st === 'Bearish') return 'var(--zst)';
-  if (st === 'Neutral') return 'var(--zlt)';
-  return 'var(--z4)';
-}
 function isErSoon(e) {
   return !!(e && e.date && isNum(e.days) && e.days >= 0 && e.days <= 7);
-}
-function erBadgeHtml(e) {
-  if (!isErSoon(e)) return '';
-  const dTxt = e.days === 0 ? 'today' : `in ${e.days}d`;
-  return `<span class="er-badge mono" title="Binary event risk — consider waiting or sizing smaller (Earnings ${escHtml(e.date)})">⚠ Earnings ${dTxt}</span>`;
 }
 /* ---------- Data freshness (late-data banner) ----------
    Mirrors market_calendar.last_completed_session: the latest NYSE session whose close
@@ -2201,17 +1685,10 @@ function displayDate(dStr) {
   if (asOf && String(dStr) > String(asOf)) return asOf;
   return dStr;
 }
-function monthShortFromIso(iso) {
-  if (!iso || String(iso).length < 7) return 'Live';
-  const m = Number(String(iso).slice(5, 7));
-  const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return names[m - 1] || 'Live';
-}
 function syncHash(tab, tk, push = true) {
   let target = '#pulse';
   if (tab === 'stocks') target = tk ? `#t=${encodeURIComponent(tk)}` : '#stocks';
   else if (tab === 'record') target = '#record';
-  else if (tab === 'how') target = '#how';
   lastAppliedHash = target;
   if (window.location.hash !== target) {
     try {
@@ -2251,13 +1728,7 @@ function applyHashRoute(isInit = false) {
     switchTab('record', true);
     return true;
   }
-  if (normH === '#how') {
-    if (!isInit && lastAppliedHash === '#how' && activeTab === 'how') return true;
-    lastAppliedHash = '#how';
-    switchTab('how', true);
-    return true;
-  }
-  if (normH === '#pulse') {
+  if (normH === '#pulse' || normH === '#how') {
     // The Market tab is gone (17 Dec); old links land on the Stocks list.
     lastAppliedHash = '#stocks';
     setStocksMode('table', true);
@@ -2374,7 +1845,6 @@ async function bootstrap() {
   renderMacroBearBanner();
   renderLedgerPill();
   renderRecordTab();
-  renderTop10Setups();
   checkWatchlistAlerts();
   applyStocksFilter();
 
@@ -2445,8 +1915,6 @@ function jumpToTicker(ticker, fromHash = false) {
     if (row.cyclical_trap || row.value_trap) showTraps = true;
     document.getElementById('sectorSel').value = 'ALL';
     document.getElementById('railSearch').value = '';
-    const ts = document.getElementById('tableSearch');
-    if (ts) ts.value = '';
     syncFilterPills();
     applyStocksFilter();
   } else {
@@ -2461,19 +1929,22 @@ function jumpToTicker(ticker, fromHash = false) {
 /* ==================== MARKET PANEL (top of the Stocks page) ==================== */
 // Compact version of the old Market tab: mood, fear and four indexes. Colour only on zone words; no red.
 const MK_IDX = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq-100'], ['IWM', 'Small caps'], ['DIA', 'Dow']];
+const MK_MOOD_NAME = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'Small caps' };
 function marketStripHtml(p) {
   if (!p) return '';
   const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, iz = p.index_zones || {}, br = p.breadth || {};
   const idx = tm.indices || {};
   const cells = [];
   if (tm.status) {
-    const pills = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-pill">${escHtml(k)} ${escHtml(idx[k].status)}</span>`).join('');
-    const b200 = isNum(br.above_200d_pct) ? `${Math.round(Number(br.above_200d_pct))}% of stocks above their 200-day average` : '';
-    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v">${escHtml(tm.status)}${tm.since ? ' since ' + escHtml(String(tm.since).replace(/, \d{4}$/, '')) : ''}</span>${pills ? `<span class="mk-pills">${pills}</span>` : ''}${b200 ? `<span class="mk-sub">${escHtml(b200)}</span>` : ''}</div>`);
+    const lines = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-line"><span>${escHtml(MK_MOOD_NAME[k] || k)}</span><b>${escHtml(idx[k].status)}</b></span>`).join('');
+    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v mk-v-mood">${escHtml(tm.status)}${tm.since ? `<span class="mk-vl">since ${escHtml(String(tm.since).replace(/, \d{4}$/, ''))}</span>` : ''}</span>${lines ? `<span class="mk-lines">${lines}</span>` : ''}</div>`);
   }
   if (isNum(sn.score)) {
-    const subs = [isNum(sn.vix) ? `VIX ${Number(sn.vix).toFixed(1)}` : '', isNum(br.above_50d_pct) ? `${Math.round(Number(br.above_50d_pct))}% of stocks above their 50-day average` : ''].filter(Boolean).join(' · ');
-    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}, ${escHtml(sn.label || '')}</span>${subs ? `<span class="mk-sub">${escHtml(subs)}</span>` : ''}</div>`.replace(', </span>', '</span>'));
+    const b50 = isNum(br.above_50d_pct) ? Math.round(Number(br.above_50d_pct)) : null;
+    const vixPos = isNum(sn.vix) ? Math.max(2, Math.min(98, Math.round((Number(sn.vix) - 10) / 30 * 100))) : 0;
+    const vix = isNum(sn.vix) ? `<span class="mk-v mk-v2 mk-sep">${Number(sn.vix).toFixed(1)}<span class="mk-vl">VIX</span></span><span class="mk-gauge mk-vix" role="img" aria-label="VIX ${Number(sn.vix).toFixed(1)} on a scale from 10, calm, to 40, panic"><i style="left:${vixPos}%"></i></span><span class="mk-ends"><span>Calm</span><span>Panic</span></span>` : '';
+    const meter50 = b50 === null ? '' : `<span class="mk-v mk-v2 mk-sep">${b50}%<span class="mk-vl">Breadth</span></span><span class="mk-meter" role="img" aria-label="${b50}% of stocks above their 50-day average"><i style="width:${Math.max(2, Math.min(100, b50))}%"></i></span><span class="mk-sub">of stocks are above their 50-day average</span>`;
+    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${Math.round(sn.score)}<span class="mk-vl">${escHtml(sn.label || '')}</span></span><span class="mk-gauge" role="img" aria-label="${Math.round(sn.score)} on a scale from 0, extreme fear, to 100, extreme greed"><i style="left:${Math.max(2, Math.min(98, Math.round(sn.score)))}%"></i></span><span class="mk-ends"><span>Fear</span><span>Greed</span></span>${vix}${meter50}</div>`);
   }
   const rows = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone).map(([k, nm]) => {
     const z = iz[k], off = Math.round(Math.abs(Number(z.dd52)));
@@ -2481,7 +1952,7 @@ function marketStripHtml(p) {
   }).join('');
   if (rows) cells.push(`<div class="mk-cell mk-idx" title="Each index against its own past year, on the same price scale as the stocks below."><span class="mk-k">Indexes vs usual</span>${rows}</div>`);
   if (!cells.length) return '';
-  return cells.join('') + '<button type="button" class="q-help mk-help" data-wiki="pulse" aria-label="What these mean">?</button>';
+  return cells.join('');
 }
 function renderMarketStrip() {
   const el = document.getElementById('marketStrip');
@@ -2909,27 +2380,6 @@ function saleGroupsHtml(rows, grouped, watchSet) {
   }).join('');
 }
 
-function renderTop10Setups() {
-  const body = document.getElementById('top10Body');
-  if (!body) return;
-  const rows = onSaleRows(UNIVERSE, 10);
-
-  if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--fg-3); padding:22px;">Nothing below its usual price right now</td></tr>';
-    return;
-  }
-
-  body.innerHTML = rows.map(s => `<tr class="row-item" data-jump="${escHtml(s.ticker)}">
-      <td class="cell-main t10-main"><div class="tkr-cell"><span class="tkr-sym">${escHtml(s.ticker)}</span><span class="tkr-sub">${escHtml(s.short_name || s.industry || s.sector)}</span></div></td>
-      <td class="num mono t10-px" data-label="Price"><div class="px-cell"><span>${fmtPrice(s.price)}</span><span class="px-sub">${fmtPct(s.dd52, false, 0)} from high</span></div></td>
-      <td class="t10-zone" data-label="Zone">${zonePillHtml(s.dca_zone)}</td>
-      <td class="num mono t10-vs" data-label="Vs usual">${vsOwnHtml(s.vs_self_val)}</td>
-      <td class="t10-warn${rowWarnChips(s, 2).length ? '' : ' is-empty'}" data-label="What could be wrong">${warnChipsHtml(s)}</td>
-    </tr>`).join('');
-
-  body.querySelectorAll('tr[data-jump]').forEach(tr => tr.addEventListener('click', () => jumpToTicker(tr.dataset.jump)));
-}
-
 /* ==================== TAB 2: STOCKS FILTERING, RAIL & TABLE ==================== */
 function syncFilterPills() {
   document.querySelectorAll('#filterPills .filter-pill').forEach(p => {
@@ -2994,7 +2444,6 @@ function setStocksMode(mode, skipLoad = false) {
 /* Header nav and phone tab bar share one set of buttons keyed by data-nav. */
 function navKeyNow() {
   if (activeTab === 'record') return 'record';
-  if (activeTab === 'how') return 'how';
   return 'sale';
 }
 function syncNav() {
@@ -3012,7 +2461,6 @@ function goNav(k) {
     listScrollY = 0;
     setStocksMode('table'); switchTab('stocks');
   } else if (k === 'record') switchTab('record');
-  else if (k === 'how') { switchTab('how'); window.scrollTo(0, 0); }
 }
 function goBackToList() {
   setStocksMode('table', true);
@@ -3037,7 +2485,7 @@ function applyStocksFilter() {
   };
 
   lastTrapCount = ['ALL', 'WL'].includes(activeFilter) ? 0 : UNIVERSE.filter(u => (u.cyclical_trap || u.value_trap) && matchesCore(u, true)).length;
-  tableLimit = TABLE_PAGE;
+  tablePage = 0;
 
   filteredStocks = UNIVERSE.filter(u => matchesCore(u, false));
 
@@ -3131,13 +2579,18 @@ function renderStocksTable() {
     if (trunc) trunc.style.display = 'none';
     return;
   }
-  const shown = filteredStocks.slice(0, tableLimit);
+  const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
+  if (tablePage >= pages) tablePage = pages - 1;
+  const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
   box.innerHTML = saleGroupsHtml(shown, sortKey === 'discount', new Set(watchlistTickers));
   if (trunc) {
-    if (filteredStocks.length > tableLimit) {
-      trunc.innerHTML = `Showing ${tableLimit.toLocaleString()} of ${filteredStocks.length.toLocaleString()}. <button type="button" class="btn-quiet" id="btnShowMore">Show ${Math.min(TABLE_PAGE, filteredStocks.length - tableLimit).toLocaleString()} more</button>`;
-      trunc.style.display = 'block';
-      document.getElementById('btnShowMore').addEventListener('click', () => { tableLimit += TABLE_PAGE; renderStocksTable(); });
+    if (pages > 1) {
+      const from = tablePage * TABLE_PAGE + 1, to = tablePage * TABLE_PAGE + shown.length;
+      trunc.innerHTML = `<button type="button" class="btn-quiet" id="btnPrevPage"${tablePage === 0 ? ' disabled' : ''}>Previous</button><span class="pager-txt">${from.toLocaleString()}–${to.toLocaleString()} of ${filteredStocks.length.toLocaleString()}</span><button type="button" class="btn-quiet" id="btnNextPage"${tablePage >= pages - 1 ? ' disabled' : ''}>Next</button>`;
+      trunc.style.display = 'flex';
+      const go = d => { tablePage += d; renderStocksTable(); const t = document.getElementById('stocksListHead'); if (t) t.scrollIntoView({ block: 'start' }); };
+      document.getElementById('btnPrevPage').addEventListener('click', () => go(-1));
+      document.getElementById('btnNextPage').addEventListener('click', () => go(1));
     } else trunc.style.display = 'none';
   }
 }
@@ -4116,10 +3569,9 @@ function verdictHtml(d, zoneKey) {
   const m = d.meta || {};
   const ur = UNIVERSE_BY_TK.get(d.ticker);
   const volWord = ur && VOL_WORD[ur.vol_lbl] ? VOL_WORD[ur.vol_lbl] : '';
-  const line = verdictLine(m, zoneKey);
   const labels = ZONE_KEYS.map(k => `<span${k === zoneKey ? ' class="on"' : ''}>${escHtml(zoneLabel(k))}</span>`).join('');
   return `<section class="card verdict" aria-label="Price versus its usual">
-    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}</h2><p class="verdict-line">${escHtml(line)}</p>${volWord ? `<p class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</p>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
+    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}</h2>${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
     ${ladderHtml(zoneKey, 'big').replace('lad lad-big', `lad lad-big lz-${ZONE_SLUG[zoneKey]}`)}
     <div class="lad-labels" aria-hidden="true">${labels}</div>
     <div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div>
@@ -4197,9 +3649,13 @@ function priceCardHtml(d, fund) {
 }
 function glanceHtml(d, zoneKey) {
   const fund = glanceIsFund(d);
+  const sector = ((d && d.meta) || {}).sector;
+  const about = sector === 'Crypto' ? ['About this coin', 'Cryptocurrency: no business score']
+    : sector === 'Sector ETF' ? ['About this fund', 'Sector fund: no business score']
+    : ['About this fund', 'Index fund: no business score'];
   const side = fund
     ? warnCardHtml(d) + priceCardHtml(d, true)
-    : `<article class="card info-card"><h2>About this fund</h2><p class="all-clear">Index fund: no business score</p></article>` + priceCardHtml(d, false);
+    : `<article class="card info-card"><h2>${about[0]}</h2><p class="all-clear">${about[1]}</p></article>` + priceCardHtml(d, false);
   return `<div class="glance-side">${verdictHtml(d, zoneKey)}${side}</div>` + (fund ? `<div class="glance-biz">${bizCardHtml(d)}</div>` : '');
 }
 function renderGlance(d) {
@@ -4234,32 +3690,11 @@ function renderAnalysisGrid(d) {
   if (vs) { vs.innerHTML = html; vs.hidden = !html; }
 }
 
-/* ==================== HELP = CARDS ON THE HOW TO USE IT PAGE ==================== */
-// The old pop-up Wiki is gone. Every `?` button (its data-wiki key) opens the How to use it page at the matching card.
-const HOW_CARD_FOR = { guide3x4x: 'how-discount', fundamentals: 'how-warnings', conviction: 'how-checks', dca: 'how-checks', pulse: 'how-market', glossary: 'how-glossary' };
-document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-jump-to]');
-  if (!b) return;
-  const el = document.getElementById(b.dataset.jumpTo);
-  if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-});
-function openWiki(key) {
-  goNav('how');
-  const id = HOW_CARD_FOR[key];
-  const el = id && document.getElementById(id);
-  if (!el) { window.scrollTo(0, 0); return; }
-  requestAnimationFrame(() => {
-    el.scrollIntoView({ block: 'start' });
-    el.classList.add('flash');
-    setTimeout(() => el.classList.remove('flash'), 1600);
-  });
-}
-
 /* ==================== GLOBAL SEARCH AUTOCOMPLETE ==================== */
 function rankGlobalMatches(rawQ) {
   const q = (rawQ || '').trim().toUpperCase();
   if (!q) {
-    const pinned = ['NVDA', 'AAPL', 'MSFT', 'NOW', 'ZETA', 'BTC-USD', 'SPY', 'QQQ'];
+    const pinned = ['NVDA', 'AAPL', 'MSFT', 'NOW', 'ZETA', 'SPY', 'QQQ'];
     return pinned.map(t => UNIVERSE_BY_TK.get(t)).filter(Boolean);
   }
   const scored = [];
@@ -4357,11 +3792,6 @@ document.getElementById('btnBackList').addEventListener('click', e => { e.preven
 document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
 
 
-document.addEventListener('click', e => {
-  const qBtn = e.target.closest && e.target.closest('.q-help[data-wiki]');
-  if (qBtn) { e.stopPropagation(); openWiki(qBtn.dataset.wiki); }
-});
-
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
   activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter(); followFilterSelection();
 }));
@@ -4375,11 +3805,6 @@ document.getElementById('sortSel').addEventListener('change', e => {
 document.getElementById('railSearch').addEventListener('input', e => {
   const ts = document.getElementById('tableSearch');
   if (ts && ts.value !== e.target.value) ts.value = e.target.value;
-  applyStocksFilter();
-});
-document.getElementById('tableSearch').addEventListener('input', e => {
-  const rs = document.getElementById('railSearch');
-  if (rs && rs.value !== e.target.value) rs.value = e.target.value;
   applyStocksFilter();
 });
 document.getElementById('btnDismissBear').addEventListener('click', () => {
@@ -4483,14 +3908,12 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && !typing) {
     e.preventDefault();
     if (activeTab === 'stocks') {
-      (stocksMode === 'table' ? document.getElementById('tableSearch') : gInp).focus();
+      gInp.focus();
     } else gInp.focus();
   } else if (e.key === 'Escape' && typing) {
     document.activeElement.blur();
   } else if (!typing && e.key === '1') {
     switchTab('stocks');
-  } else if (!typing && e.key === '2') {
-    goNav('how');
   } else if (!typing && e.key === '3' && SHOW_RECORD) {
     switchTab('record');
   } else if (!typing && activeTab === 'stocks' && stocksMode === 'chart' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredStocks.length) {
@@ -4504,7 +3927,6 @@ document.addEventListener('keydown', e => {
   }
 });
 
-document.getElementById('btnIntroHow').addEventListener('click', () => goNav('how'));
 document.getElementById('btnDiscOk').addEventListener('click', () => {
   try { localStorage.setItem(DISC_ACK_KEY, '1'); } catch (_) {}
   document.getElementById('discBanner').classList.remove('open');

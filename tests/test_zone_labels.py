@@ -27,8 +27,3 @@ def test_no_old_zone_names_in_visible_text():
         assert k not in body, k
 
 
-def test_how_to_use_it_page_has_no_return_numbers():
-    page = HTML[HTML.index('id="view-how"') : HTML.index("</main>")]
-    # Rule thresholds ("more than 3% a year") are fine; return or win-rate numbers are not.
-    assert not re.search(r"\d+(\.\d+)?\s*%\s*(return|a year better|outperform|win|gain|beat)", page, re.I)
-    assert not re.search(r"(return|gain|beat|win rate)[^.<]{0,30}\d+(\.\d+)?\s*%", page, re.I)
