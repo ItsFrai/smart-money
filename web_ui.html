@@ -1672,6 +1672,13 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .mk-v2 { font-size: 20px; }
 .mk-v2 .mk-vl { font-size: 16px; font-weight: 600; }
 .mk-sep { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
+.mk-cell:first-child { justify-content: space-between; }
+.mk-v-mood { font-size: 30px; }
+.mk-v-mood .mk-vl { font-size: 17px; }
+.mk-cell:first-child .mk-lines { flex: 1 1 auto; justify-content: space-between; margin-top: 8px; }
+.mk-cell:first-child .mk-line { font-size: 18px; padding: 8px 0; flex: 1 1 auto; align-items: center; }
+.mk-cell:first-child .mk-line b { font-size: 18px; }
+.mk-cell:first-child .mk-line:last-child { border-bottom: 0; }
 </style>
 </head>
 <body>
@@ -2389,9 +2396,7 @@ function marketStripHtml(p) {
   const cells = [];
   if (tm.status) {
     const lines = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-line"><span>${escHtml(MK_MOOD_NAME[k] || k)}</span><b>${escHtml(idx[k].status)}</b></span>`).join('');
-    const b200 = isNum(br.above_200d_pct) ? Math.round(Number(br.above_200d_pct)) : null;
-    const meter = b200 === null ? '' : `<span class="mk-v mk-v2 mk-sep">${b200}%<span class="mk-vl">Breadth</span></span><span class="mk-meter" role="img" aria-label="${b200}% of stocks above their 200-day average"><i style="width:${Math.max(2, Math.min(100, b200))}%"></i></span><span class="mk-sub">of stocks are above their 200-day average</span>`;
-    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v mk-v-mood">${escHtml(tm.status)}${tm.since ? `<span class="mk-vl">since ${escHtml(String(tm.since).replace(/, \d{4}$/, ''))}</span>` : ''}</span>${lines ? `<span class="mk-lines">${lines}</span>` : ''}${meter}</div>`);
+    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v mk-v-mood">${escHtml(tm.status)}${tm.since ? `<span class="mk-vl">since ${escHtml(String(tm.since).replace(/, \d{4}$/, ''))}</span>` : ''}</span>${lines ? `<span class="mk-lines">${lines}</span>` : ''}</div>`);
   }
   if (isNum(sn.score)) {
     const b50 = isNum(br.above_50d_pct) ? Math.round(Number(br.above_50d_pct)) : null;
