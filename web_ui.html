@@ -1666,6 +1666,9 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .mk-idx .mkp-zone { font-size: 16px; }
 .verdict-vol { display: inline-block; margin-left: 10px; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
 .verdict-zone .setup-tag + .verdict-vol { margin-left: 8px; }
+.mk-v-mood { font-size: 20px; }
+.mk-v-mood .mk-vl { font-size: 15px; font-weight: 500; }
+.mk-note { font-size: var(--fs-13); line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -2375,16 +2378,17 @@ function jumpToTicker(ticker, fromHash = false) {
 /* ==================== MARKET PANEL (top of the Stocks page) ==================== */
 // Compact version of the old Market tab: mood, fear and four indexes. Colour only on zone words; no red.
 const MK_IDX = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq-100'], ['IWM', 'Small caps'], ['DIA', 'Dow']];
+const MK_MOOD_NAME = { SPY: 'S&P 500', QQQ: 'Nasdaq-100', IWM: 'Small caps' };
 function marketStripHtml(p) {
   if (!p) return '';
   const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, iz = p.index_zones || {}, br = p.breadth || {};
   const idx = tm.indices || {};
   const cells = [];
   if (tm.status) {
-    const lines = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-line"><span>${escHtml(k)}</span><b>${escHtml(idx[k].status)}</b></span>`).join('');
+    const lines = ['SPY', 'QQQ', 'IWM'].filter(k => idx[k] && idx[k].status).map(k => `<span class="mk-line"><span>${escHtml(MK_MOOD_NAME[k] || k)}</span><b>${escHtml(idx[k].status)}</b></span>`).join('');
     const b200 = isNum(br.above_200d_pct) ? Math.round(Number(br.above_200d_pct)) : null;
     const meter = b200 === null ? '' : `<span class="mk-meter" role="img" aria-label="${b200}% of stocks above their 200-day average"><i style="width:${Math.max(2, Math.min(100, b200))}%"></i></span><span class="mk-sub"><b>${b200}%</b> of stocks above their 200-day average</span>`;
-    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v">${escHtml(tm.status)}${tm.since ? `<span class="mk-vl">since ${escHtml(String(tm.since).replace(/, \d{4}$/, ''))}</span>` : ''}</span>${lines ? `<span class="mk-lines">${lines}</span>` : ''}${meter}</div>`);
+    cells.push(`<div class="mk-cell" title="Trend of the S&P 500 and Nasdaq-100 against their 20-week averages."><span class="mk-k">Market mood</span><span class="mk-v mk-v-mood">${escHtml(tm.status)}${tm.since ? `<span class="mk-vl">since ${escHtml(String(tm.since).replace(/, \d{4}$/, ''))}</span>` : ''}</span>${lines ? `<span class="mk-lines">${lines}</span>` : ''}${meter}</div>`);
   }
   if (isNum(sn.score)) {
     const b50 = isNum(br.above_50d_pct) ? Math.round(Number(br.above_50d_pct)) : null;
