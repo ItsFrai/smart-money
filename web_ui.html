@@ -986,6 +986,18 @@ main#main { display: block; }
 .foot-legal { flex: 1 1 100%; font-size: var(--fs-13); }
 .foot-legal a, .foot-disc a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 .foot-legal a:hover, .foot-disc a:hover { color: var(--ink); }
+/* Reach: email sign-up and Follow on X. Hidden until REACH below has real values. */
+.reach { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.reach[hidden], .reach [hidden] { display: none; }
+.reach-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.reach-form label { font-weight: 600; color: var(--ink); }
+.reach-form input[type="email"] { min-height: 44px; min-width: 240px; padding: 0 12px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+.reach-x { font-weight: 600; color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.reach-x:hover { color: var(--ink); }
+.reach-note a { display: inline; min-height: 0; padding: 0; color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.reach-note { flex: 1 1 100%; margin: 0; font-size: var(--fs-13); color: var(--ink-2); }
+@media (max-width: 640px) { .reach-form input[type="email"] { flex: 1 1 100%; min-width: 0; } }
+
 
 /* ---- Phone tab bar ---- */
 .tabbar { display: none; }
@@ -2046,6 +2058,16 @@ tbody tr.row-item:hover td { background: var(--hover); }
           <div><dt>Weak-business flag</dt><dd>A warning: earnings, debt or cash flow look like a value trap. It caps Conviction.</dd></div>
         </dl>
       </section>
+      <div class="reach" id="reachHow" hidden>
+        <form class="reach-form" method="post" target="_blank" rel="noopener" data-reach-form>
+          <label for="reachHowEmail">Get the weekly note</label>
+          <input type="email" id="reachHowEmail" name="email" required autocomplete="email" placeholder="you@example.com" />
+          <input type="hidden" name="embed" value="1" />
+          <button type="submit" class="btn-quiet">Sign up</button>
+        </form>
+        <a class="reach-x" data-reach-x target="_blank" rel="noopener noreferrer">Follow on X</a>
+        <p class="reach-note">One email a week, nothing else. Unsubscribe in one click. Your address is kept by Buttondown; see the <a href="privacy.html">Privacy Policy</a>.</p>
+      </div>
       <p class="how-keys">Keys: 1/2 tabs · Ctrl+K search · / filter · ↑ ↓ step · Esc close</p>
     </div>
   </section>
@@ -2055,6 +2077,16 @@ tbody tr.row-item:hover td { background: var(--hover); }
   <footer class="foot">
     <div class="wrap foot-in">
       <p class="foot-disc"><strong>Research, not advice.</strong> Scores come from an automated model and data that can be late or wrong. They are the same for everyone and don't know your goals or finances. <a href="terms.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Full disclaimer</a></p>
+      <div class="reach" id="reachFoot" hidden>
+        <form class="reach-form" method="post" target="_blank" rel="noopener" data-reach-form>
+          <label for="reachFootEmail">Get the weekly note</label>
+          <input type="email" id="reachFootEmail" name="email" required autocomplete="email" placeholder="you@example.com" />
+          <input type="hidden" name="embed" value="1" />
+          <button type="submit" class="btn-quiet">Sign up</button>
+        </form>
+        <a class="reach-x" data-reach-x target="_blank" rel="noopener noreferrer">Follow on X</a>
+        <p class="reach-note">One email a week, nothing else. Unsubscribe in one click. Your address is kept by Buttondown; see the <a href="privacy.html">Privacy Policy</a>.</p>
+      </div>
       <p class="foot-meta" id="footMeta"></p>
       <p class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></p>
     </div>
@@ -5149,6 +5181,23 @@ bootstrap();
   enhance(document);
   const live = document.getElementById('a11yAnnounce'), bar = document.getElementById('tickerBar');
   if (live && bar) { let last = ''; new MutationObserver(() => { const s = (bar.querySelector('.tb-sym')?.textContent || '').trim(); if (s && s !== last) { last = s; live.textContent = 'Loaded ' + bar.textContent.replace(/\s+/g, ' ').trim().slice(0, 140); } }).observe(bar, { childList: true, subtree: true }); }
+})();
+</script>
+<script>
+// Fill these two to switch on the email sign-up and the Follow on X link. Empty = hidden.
+// bdUser: Buttondown username (form posts to buttondown.com/api/emails/embed-subscribe/<bdUser>).
+// xHandle: X username without the @.
+const REACH = { bdUser: 'FryTradesX', xHandle: 'FryTradesX' };
+(function () {
+  const ok = (v) => /^[A-Za-z0-9_-]{1,40}$/.test(v);
+  document.querySelectorAll('.reach').forEach((box) => {
+    const form = box.querySelector('[data-reach-form]'), x = box.querySelector('[data-reach-x]');
+    const hasMail = ok(REACH.bdUser), hasX = ok(REACH.xHandle);
+    if (hasMail) form.action = 'https://buttondown.com/api/emails/embed-subscribe/' + REACH.bdUser; else form.hidden = true;
+    if (hasX) x.href = 'https://x.com/' + REACH.xHandle; else x.hidden = true;
+    box.querySelector('.reach-note').hidden = !hasMail;
+    box.hidden = !(hasMail || hasX);
+  });
 })();
 </script>
 </body>
