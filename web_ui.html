@@ -1360,10 +1360,9 @@ footer a { display: inline-block; padding: 12px 6px; }
 
       <div class="stocks-toolbar">
         <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
-          <button type="button" class="filter-pill active" data-f="SETUPS" aria-pressed="true">Below usual</button>
           <button type="button" class="filter-pill" data-f="DEEP" aria-pressed="false">Deep discount only</button>
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
-          <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All 1,526</button>
+          <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">All 1,526</button>
         </div>
         <div class="list-find">
         <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
@@ -1513,7 +1512,7 @@ let watchlistTickers = [];
 
 let activeTab = 'stocks';
 let stocksMode = 'table';
-let activeFilter = 'SETUPS';
+let activeFilter = 'ALL';
 let showTraps = false;
 let sortKey = 'discount';
 let sortDir = -1;
@@ -1534,7 +1533,6 @@ let lastAppliedHash = '';
 let bearBannerDismissed = false;
 
 const FILTER_DEFS = {
-  SETUPS: '<strong>Below usual:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap · deepest discount first',
   ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
   DEEP: '<strong>Deep discount only:</strong> Companies in the deepest price zone, across the tracked universe',
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
@@ -2440,20 +2438,19 @@ function syncFilterPills() {
 }
 
 const LIST_HEAD = {
-  SETUPS: ['Stocks', 'Companies below their usual price for the past year.', 'Stocks'],
   DEEP: ['Deep discount', 'The furthest below their own usual price.', 'Deep discount'],
   WL: ['Your watchlist', 'The companies you follow and where each price sits today.', 'Your watchlist'],
   ALL: ['All companies', 'Everything SmartMoney tracks, warnings included.', 'All companies'],
 };
 function updateFilterDefBar() {
   const bar = document.getElementById('filterDefBar');
-  const h = LIST_HEAD[activeFilter] || LIST_HEAD.SETUPS;
+  const h = LIST_HEAD[activeFilter] || LIST_HEAD.ALL;
   const t = document.getElementById('listTitle'), sb = document.getElementById('listSub'), bl = document.getElementById('backLabel');
   if (t) t.textContent = h[0];
   if (sb) sb.textContent = h[1];
   if (bl) bl.textContent = h[2];
   if (!bar) return;
-  const def = FILTER_DEFS[activeFilter] || FILTER_DEFS.SETUPS;
+  const def = FILTER_DEFS[activeFilter] || FILTER_DEFS.ALL;
   const secEl = document.getElementById('sectorSel');
   const sec = secEl ? secEl.value : 'ALL';
   const secBit = (sec && sec !== 'ALL') ? ` · <strong>Sector: ${escHtml(sec)}</strong>` : '';
@@ -2505,7 +2502,7 @@ function syncNav() {
 }
 function goNav(k) {
   if (k === 'sale' || k === 'watch') {
-    activeFilter = k === 'watch' ? 'WL' : 'SETUPS';
+    activeFilter = k === 'watch' ? 'WL' : 'ALL';
     syncFilterPills(); applyStocksFilter();
     listScrollY = 0;
     setStocksMode('table'); switchTab('stocks');
@@ -2525,7 +2522,6 @@ function applyStocksFilter() {
   const matchesCore = (u, ignoreTrap) => {
     const isTrap = Boolean(u.cyclical_trap || u.value_trap);
     if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL') return false;
-    if (activeFilter === 'SETUPS' && !u.qualified_setup) return false;
     if (sortKey === 'volatile' && u.vol_lbl !== 'v') return false;  // "Volatile only" lives in the sort dropdown (18 Dec)
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
@@ -2618,8 +2614,7 @@ function renderStocksTable() {
   const note = document.getElementById('listNote');
   if (!box) return;
   if (note) {
-    note.textContent = (activeFilter === 'SETUPS' && !showTraps && lastTrapCount)
-      ? `${lastTrapCount} companies with a trap flag are not shown here. Pick All to see them.` : '';
+    note.textContent = '';
   }
   if (!filteredStocks.length) {
     const wl = activeFilter === 'WL';
