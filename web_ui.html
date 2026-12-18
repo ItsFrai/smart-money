@@ -1362,7 +1362,6 @@ footer a { display: inline-block; padding: 12px 6px; }
         <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
           <button type="button" class="filter-pill active" data-f="SETUPS" aria-pressed="true">Below usual</button>
           <button type="button" class="filter-pill" data-f="DEEP" aria-pressed="false">Deep discount only</button>
-          <button type="button" class="filter-pill" data-f="VOL" aria-pressed="false">Volatile only</button>
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
           <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All 1,526</button>
         </div>
@@ -1370,6 +1369,7 @@ footer a { display: inline-block; padding: 12px 6px; }
         <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
         <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
           <option value="discount">Deepest discount</option>
+          <option value="volatile">Volatile only</option>
           <option value="vs_self_val">Cheapest on earnings</option>
           <option value="dca_mult">Zone (depth)</option>
           <option value="dd52">Deepest off 1Y high</option>
@@ -1537,7 +1537,6 @@ const FILTER_DEFS = {
   SETUPS: '<strong>Below usual:</strong> Down ≥15% from 1Y high · Profitable · Growing · No Trap · deepest discount first',
   ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
   DEEP: '<strong>Deep discount only:</strong> Companies in the deepest price zone, across the tracked universe',
-  VOL: '<strong>Volatile only:</strong> The Below usual list, kept to the most volatile third of stocks (biggest price swings)',
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
 };
 const RAIL_LIMIT = 180;
@@ -2443,7 +2442,6 @@ function syncFilterPills() {
 const LIST_HEAD = {
   SETUPS: ['Stocks', 'Companies below their usual price for the past year.', 'Stocks'],
   DEEP: ['Deep discount', 'The furthest below their own usual price.', 'Deep discount'],
-  VOL: ['Volatile stocks', 'Below usual and in the most volatile third.', 'Volatile stocks'],
   WL: ['Your watchlist', 'The companies you follow and where each price sits today.', 'Your watchlist'],
   ALL: ['All companies', 'Everything SmartMoney tracks, warnings included.', 'All companies'],
 };
@@ -2527,8 +2525,8 @@ function applyStocksFilter() {
   const matchesCore = (u, ignoreTrap) => {
     const isTrap = Boolean(u.cyclical_trap || u.value_trap);
     if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL') return false;
-    if ((activeFilter === 'SETUPS' || activeFilter === 'VOL') && !u.qualified_setup) return false;
-    if (activeFilter === 'VOL' && u.vol_lbl !== 'v') return false;
+    if (activeFilter === 'SETUPS' && !u.qualified_setup) return false;
+    if (sortKey === 'volatile' && u.vol_lbl !== 'v') return false;  // "Volatile only" lives in the sort dropdown (18 Dec)
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
@@ -2542,7 +2540,7 @@ function applyStocksFilter() {
   filteredStocks = UNIVERSE.filter(u => matchesCore(u, false));
 
   filteredStocks.sort((a, b) => {
-    if (sortKey === 'discount') return discountCmp(a, b) * (sortDir === -1 ? 1 : -1);
+    if (sortKey === 'discount' || sortKey === 'volatile') return discountCmp(a, b) * (sortDir === -1 ? 1 : -1);
     const getV = (r, k) => (k === 'fwd_rev_g_y1' ? (r.fwd_rev_g_y1 ?? r.rev_gr ?? null) : r[k]);
     const va = getV(a, sortKey), vb = getV(b, sortKey);
     if (va === null || va === undefined) return 1;
@@ -2620,7 +2618,7 @@ function renderStocksTable() {
   const note = document.getElementById('listNote');
   if (!box) return;
   if (note) {
-    note.textContent = ((activeFilter === 'SETUPS' || activeFilter === 'VOL') && !showTraps && lastTrapCount)
+    note.textContent = (activeFilter === 'SETUPS' && !showTraps && lastTrapCount)
       ? `${lastTrapCount} companies with a trap flag are not shown here. Pick All to see them.` : '';
   }
   if (!filteredStocks.length) {
@@ -2634,7 +2632,7 @@ function renderStocksTable() {
   const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
   if (tablePage >= pages) tablePage = pages - 1;
   const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
-  box.innerHTML = saleGroupsHtml(shown, sortKey === 'discount', new Set(watchlistTickers));
+  box.innerHTML = saleGroupsHtml(shown, sortKey === 'discount' || sortKey === 'volatile', new Set(watchlistTickers));
   if (trunc) {
     if (pages > 1) {
       const from = tablePage * TABLE_PAGE + 1, to = tablePage * TABLE_PAGE + shown.length;

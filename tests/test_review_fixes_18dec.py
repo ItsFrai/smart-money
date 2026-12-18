@@ -75,7 +75,9 @@ def _market(p):
     return json.loads(out.stdout)
 
 
-def test_volatile_only_filter_keeps_below_usual_stocks_in_the_volatile_third():
-    assert 'data-f="VOL"' in HTML and ">Volatile only<" in HTML
-    assert "activeFilter === 'VOL' && u.vol_lbl !== 'v'" in HTML
-    assert "(activeFilter === 'SETUPS' || activeFilter === 'VOL') && !u.qualified_setup" in HTML
+def test_volatile_only_is_a_choice_in_the_sort_dropdown_not_a_pill():
+    sel = HTML[HTML.index('id="sortSel"'): HTML.index("</select>", HTML.index('id="sortSel"'))]
+    assert '<option value="volatile">Volatile only</option>' in sel
+    assert 'data-f="VOL"' not in HTML
+    assert "sortKey === 'volatile' && u.vol_lbl !== 'v'" in HTML
+    assert "sortKey === 'discount' || sortKey === 'volatile'" in HTML
