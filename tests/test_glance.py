@@ -150,8 +150,10 @@ def test_no_peer_text_in_price_card_or_valuation_table():
     assert "similar companies" not in blob and "peer" not in blob
     for gone in ("PEG", "Price/Book", "EV/EBITDA"):
         assert gone not in out["val"]
-    assert "Trailing P/E" in out["val"] and "Forward P/E" in out["val"] and "Price/Sales" in out["val"]
+    assert "P/E (yearly)" in out["val"] and "Trailing P/E" not in out["val"] and "Forward P/E" in out["val"] and "Price/Sales" in out["val"]
     assert out["val"].count("<th scope=\"col\">") == 3
+    # Like with like (18 Dec): "Now" is the band's own yearly P/E (30), never the 12-month trail_pe (31).
+    assert '<td class="now">30×</td>' in out["val"] and "31×" not in out["val"]
     assert "Versus its own 4-year usual" not in out["price"]
 
 

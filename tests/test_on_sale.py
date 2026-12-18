@@ -35,16 +35,18 @@ def row(t, zone="3X DCA", vs=-20.0, dd=-30.0, **kw):
     return d
 
 
-def test_sorted_by_zone_then_vs_own_then_off_high_not_conviction():
+def test_sorted_by_zone_then_off_one_year_high_not_earnings_or_conviction():
+    # 18 Dec (Fraidoon OK): inside a zone the deepest drop from the 1-year high comes first.
     rows = [
-        row("C3", zone="3X DCA", vs=-50, conviction=99),
-        row("B4", zone="4X DCA", vs=-10, conviction=10),
-        row("A4", zone="4X DCA", vs=-30, conviction=10),
-        row("D4", zone="4X DCA", vs=-30, dd=-45, conviction=10),   # same vs_self_val: deeper off-high first
-        row("E3", zone="3X DCA", vs=None, dd=-20),                 # missing vs_self_val sorts after those that have it
+        row("C3", zone="3X DCA", vs=-50, dd=-20, conviction=99),
+        row("B4", zone="4X DCA", vs=-10, dd=-35, conviction=10),
+        row("A4", zone="4X DCA", vs=-30, dd=-40, conviction=10),
+        row("D4", zone="4X DCA", vs=-5, dd=-60, conviction=10),   # barely below its own usual, but the deepest drop
+        row("E3", zone="3X DCA", vs=None, dd=-45),                # missing vs_self_val no longer matters
+        row("F3", zone="3X DCA", vs=-1, dd=-45),                  # tie on drop: ticker order
     ]
     out = _run("console.log(JSON.stringify(onSaleRows(input, 10).map(r => r.ticker)))", rows)
-    assert out == ["D4", "A4", "B4", "C3", "E3"]
+    assert out == ["D4", "A4", "B4", "E3", "F3", "C3"]
 
 
 def test_excludes_traps_crypto_and_unqualified_and_caps_at_n():
