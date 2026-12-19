@@ -114,4 +114,17 @@ def test_card_is_weekly_only_and_uses_tokens():
 
 def test_live_conviction_point_is_left_out_of_the_gap():
     card = HTML[HTML.index("function renderScoreChart("):HTML.index("/* ==================== AT A GLANCE")]
-    assert "p.fund_mode === 'live'" in card and 'id="svGapAsOf"' in HTML
+    assert "buyGapSeries(gapConvs(full)" in card and 'id="svGapAsOf"' in HTML
+
+
+@needs_node
+def test_finished_week_uses_its_history_conviction():
+    js = _fn("gapConvs") + (
+        "const h={conv:40,fund_mode:'pit'};"
+        "console.log(JSON.stringify([gapConvs([h,{conv:90,fund_mode:'live'}]),"
+        " gapConvs([h,{conv:90,conv_hist:55,fund_mode:'live'}]), gapConvs([h,{conv:90,fund_mode:'pit'}])]));"
+    )
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    # live week, unfinished: left out; finished week: its history value; never the live 90
+    assert json.loads(r.stdout) == [[40, None], [40, 55], [40, 90]]
