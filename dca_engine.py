@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from data_store import FUNDAMENTALS_PATH, HISTORY_METRICS_PATH, read_table
+from market_calendar import is_trading_day
 import yfinance as yf
 
 
@@ -2267,6 +2268,17 @@ def detect_new_trigger_5d(
     return False, None
 
 
+def weekly_bar_complete(last_daily, week_label) -> bool:
+    """True when no trading day falls after the last daily bar up to the weekly bar's label (its Friday),
+    i.e. the week is finished. A Monday-to-Thursday build leaves the current week unfinished."""
+    d = last_daily + pd.Timedelta(days=1)
+    while d <= week_label:
+        if is_trading_day(d):
+            return False
+        d += pd.Timedelta(days=1)
+    return True
+
+
 def build_dca_chart_payload(
     ohlcv_daily: pd.DataFrame,
     ticker: str,
@@ -2445,21 +2457,25 @@ def build_dca_chart_payload(
                     if base_rs > 0.0:
                         rs_spy_list[i] = round(float((r_i / base_rs) * 100.0), 1)
 
+    def _live_score_point(d_str: str, rs_spy) -> dict:
+        return {
+            "d": d_str,
+            "loc": int(scores["location"]),
+            "exh": int(scores["exhaustion"]),
+            "tech": int(scores["technical"]),
+            "fund": int(scores["fundamental"]) if scores["fundamental"] is not None else None,
+            "conv": int(scores["conviction"]) if scores["conviction"] is not None else None,
+            "rs_spy": rs_spy,
+            "fund_mode": "tech_only" if is_crypto_or_etf else "live",
+            "aplus": is_full_aplus(live_qualified, is_trap, scores["conviction"], scores["exhaustion"]),
+        }
+
+    last_week_done = (tf_clean == "W" and not is_crypto and n_view > 0
+                      and weekly_bar_complete(d_idx[-1].date(), view_df.index[-1].date()))
     for i in range(n_view):
         d_str = view_dates_str[i]
-        if i == n_view - 1:
-            f_mode = "tech_only" if is_crypto_or_etf else "live"
-            score_series.append({
-                "d": d_str,
-                "loc": int(scores["location"]),
-                "exh": int(scores["exhaustion"]),
-                "tech": int(scores["technical"]),
-                "fund": int(scores["fundamental"]) if scores["fundamental"] is not None else None,
-                "conv": int(scores["conviction"]) if scores["conviction"] is not None else None,
-                "rs_spy": rs_spy_list[i],
-                "fund_mode": f_mode,
-                "aplus": is_full_aplus(live_qualified, is_trap, scores["conviction"], scores["exhaustion"]),
-            })
+        if i == n_view - 1 and not last_week_done:
+            score_series.append(_live_score_point(d_str, rs_spy_list[i]))
             continue
 
         dt_ns = view_ns[i]
@@ -2516,6 +2532,13 @@ def build_dca_chart_payload(
             fund_score=f_val, is_trap=tr_val, is_crypto_or_etf=is_crypto_or_etf,
             w_tension=wt_i, m_tension=mt_i,
         )
+        if i == n_view - 1:
+            # Finished week: keep the live point, but also carry the history-mode Conviction so the Buy gap
+            # (built from history scores) can use this week on Friday night instead of waiting a week.
+            pt = _live_score_point(d_str, rs_spy_list[i])
+            pt["conv_hist"] = int(sc_i["conviction"]) if sc_i["conviction"] is not None else None
+            score_series.append(pt)
+            continue
         score_series.append({
             "d": d_str,
             "loc": int(sc_i["location"]),

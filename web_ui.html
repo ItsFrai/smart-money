@@ -3260,6 +3260,13 @@ function fmtScorePrice(v) {
 // For weekly bar t (needs 26+ earlier bars): rank = share of the previous up to 51 bars that sit below bar t.
 // gap = round(50 + 50 * (convRank - priceRank)), 0 to 100. Past bars only, so it never changes when the chart range changes.
 const BUY_GAP_LINE = 75, BUY_GAP_LOW = 25;
+// Conviction values for the Buy gap. The newest weekly point carries the LIVE Conviction (other weeks are history),
+// which jumps and fakes crossings: use its history-mode value (conv_hist, sent only once the week is finished on
+// Friday night), else leave it out so the line ends at the last history week.
+function gapConvs(full) {
+  return full.map((p, i) => (i === full.length - 1 && p.fund_mode === 'live') ? (p.conv_hist ?? null) : p.conv);
+}
+
 function buyGapSeries(conv, close) {
   const out = new Array(conv.length).fill(null);
   const fin = v => v !== null && v !== undefined && v !== '' && isFinite(Number(v));
@@ -3303,9 +3310,7 @@ function renderScoreChart(d) {
   const src = gapSource(d);
   const full = src ? (src.score_series || []) : [];
   const fullPx = src ? scorePrices(full, src.candles || [], false) : [];
-  // The newest weekly point carries the LIVE Conviction (other weeks are history), which jumps and fakes crossings.
-  // Leave it out: the line ends at the last history week.
-  const gapAll = buyGapSeries(full.map((p, i) => (i === full.length - 1 && p.fund_mode === 'live') ? null : p.conv), fullPx);
+  const gapAll = buyGapSeries(gapConvs(full), fullPx);
   const crossAll = buyGapCrossings(gapAll);
   // Show the same number of years as the price chart, but the numbers were computed on the full weekly history.
   const n = Math.min(full.length, Math.max(12, Math.round(chartYears * 52)));
