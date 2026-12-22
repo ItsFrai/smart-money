@@ -1371,20 +1371,12 @@ footer a { display: inline-block; padding: 12px 6px; }
       <div class="stocks-toolbar">
         <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
           <button type="button" class="filter-pill" data-f="DEEP" aria-pressed="false">Deep discount only</button>
+          <button type="button" class="filter-pill" data-f="CROSS" aria-pressed="false">Crossed 75, past 4 weeks</button>
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
           <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">All 1,526</button>
         </div>
         <div class="list-find">
         <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-        <label class="sel-lbl"><span class="sr-only">Sort</span><select id="sortSel" class="ctrl-select">
-          <option value="discount">Deepest discount</option>
-          <option value="volatile">Volatile only</option>
-          <option value="vs_self_val">Cheapest on earnings</option>
-          <option value="dca_mult">Zone (depth)</option>
-          <option value="dd52">Deepest off 1Y high</option>
-          <option value="ticker">Ticker A–Z</option>
-          <option value="conviction">Conviction score</option>
-        </select></label>
         <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
       </div>
       </div>
@@ -1522,8 +1514,6 @@ let watchlistTickers = [];
 let activeTab = 'stocks';
 let stocksMode = 'table';
 let activeFilter = 'ALL';
-let sortKey = 'discount';
-let sortDir = -1;
 let sectorReturnMode = '1m';
 let filteredStocks = [];
 
@@ -1543,6 +1533,7 @@ let bearBannerDismissed = false;
 const FILTER_DEFS = {
   ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
   DEEP: '<strong>Deep discount only:</strong> Companies in the deepest price zone, across the tracked universe',
+  CROSS: 'Buy gap crossed 75 in the last 4 finished weeks, in any price zone.',
   WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
 };
 const RAIL_LIMIT = 180;
@@ -1899,7 +1890,6 @@ async function bootstrap() {
 
   const defaultPick = (filteredStocks[0] && filteredStocks[0].ticker) || (UNIVERSE[0] && UNIVERSE[0].ticker) || 'NVDA';
   selectedTicker = defaultPick;
-  syncSortUI();
   applyHashRoute(true);
 }
 
@@ -2298,7 +2288,7 @@ function renderLedgerPill() {
 const ZONE_DEPTH = { '4X DCA': 4, '3X DCA': 3, '2X DCA': 2, '1X DCA': 1, 'Light Trim': 0, 'Strong Trim': -1 };
 function zoneDepth(z) { return ZONE_DEPTH[z] ?? -2; }
 // Deepest zone first, then furthest below its 1-year high (research: the best buy input), then ticker.
-// The earnings-based 4-year number is only a sort choice ("Cheapest on earnings"), never the default order.
+// The earnings-based 4-year number never orders the list.
 function discountCmp(a, b) {
   const dz = zoneDepth(b.dca_zone) - zoneDepth(a.dca_zone);
   if (dz) return dz;
@@ -2455,12 +2445,11 @@ function saleTableHtml(rows, watchSet) {
       <th scope="col">Company</th><th scope="col" class="num">Price</th><th scope="col">Versus its usual price</th><th scope="col">What could be wrong</th><th scope="col"><span class="sr-only">Watch</span></th>
     </tr></thead><tbody>${rows.map(r => saleRowHtml(r, watchSet.has(r.ticker))).join('')}</tbody></table></div>`;
 }
-// Rows arrive already sorted. grouped = one table per zone, deepest first; otherwise a single table.
+// Rows arrive already sorted: one table per zone, deepest first.
 // `rows` is the page being shown; headings count `all`, the whole filtered list.
-function saleGroupsHtml(rows, grouped, watchSet, all = rows) {
+function saleGroupsHtml(rows, watchSet, all = rows) {
   const zoneOf = r => (ZONE_SLUG[r.dca_zone] ? r.dca_zone : null);
   const count = n => `<span class="zone-count">${n.toLocaleString()} ${n === 1 ? 'company' : 'companies'}</span>`;
-  if (!grouped) return `<section class="zone-group"><h2 class="zone-h">Matches ${count(all.length)}</h2>${saleTableHtml(rows, watchSet)}</section>`;
   const order = [...ZONE_KEYS, null];
   return order.map(k => {
     const part = rows.filter(r => zoneOf(r) === k);
@@ -2481,6 +2470,7 @@ function syncFilterPills() {
 
 const LIST_HEAD = {
   DEEP: ['Deep discount', 'The furthest below their own usual price.', 'Deep discount'],
+  CROSS: ['Crossed 75, past 4 weeks', 'Buy gap crossed 75 in the last 4 finished weeks, in any price zone.', 'Crossed 75'],
   WL: ['Your watchlist', 'The companies you follow and where each price sits today.', 'Your watchlist'],
   ALL: ['All companies', 'Everything SmartMoney tracks, warnings included.', 'All companies'],
 };
@@ -2499,16 +2489,6 @@ function updateFilterDefBar() {
   bar.innerHTML = '';
   const pill = document.querySelector(`#filterPills .filter-pill[data-f="${activeFilter}"]`);
   if (pill) pill.title = String(def + secBit).replace(/<[^>]+>/g, '');
-}
-
-function syncSortUI() {
-  const sel = document.getElementById('sortSel');
-  if (sel && sel.value !== sortKey) sel.value = sortKey;
-  document.querySelectorAll('#stocksTableView thead th[data-k]').forEach(th => {
-    const isSorted = th.dataset.k === sortKey;
-    th.classList.toggle('sorted', isSorted);
-    th.setAttribute('aria-sort', isSorted ? (sortDir > 0 ? 'ascending' : 'descending') : 'none');
-  });
 }
 
 function setStocksMode(mode, skipLoad = false) {
@@ -2562,8 +2542,8 @@ function applyStocksFilter() {
   updateFilterDefBar();
 
   const matchesCore = u => {
-    if (sortKey === 'volatile' && u.vol_lbl !== 'v') return false;  // "Volatile only" lives in the sort dropdown (18 Dec)
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
+    if (activeFilter === 'CROSS' && !isNum(u.gap_x)) return false;  // weeks since the Buy gap crossed 75 (0-3), any zone
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
     if (q && !`${u.ticker} ${u.short_name} ${u.sector} ${u.industry}`.toLowerCase().includes(q)) return false;
@@ -2574,19 +2554,9 @@ function applyStocksFilter() {
 
   filteredStocks = UNIVERSE.filter(matchesCore);
 
-  filteredStocks.sort((a, b) => {
-    if (sortKey === 'discount' || sortKey === 'volatile') return discountCmp(a, b) * (sortDir === -1 ? 1 : -1);
-    const getV = (r, k) => (k === 'fwd_rev_g_y1' ? (r.fwd_rev_g_y1 ?? r.rev_gr ?? null) : r[k]);
-    const va = getV(a, sortKey), vb = getV(b, sortKey);
-    if (va === null || va === undefined) return 1;
-    if (vb === null || vb === undefined) return -1;
-    if (typeof va === 'string') return va.localeCompare(vb) * sortDir;
-    const diff = (va - vb) * sortDir;
-    return diff !== 0 ? diff : ((b.conviction ?? -1) - (a.conviction ?? -1));
-  });
+  filteredStocks.sort(discountCmp);
 
   document.getElementById('stocksCount').textContent = `${filteredStocks.length.toLocaleString()} shown`;
-  syncSortUI();
   renderRailList();
   renderStocksTable();
 }
@@ -2656,7 +2626,8 @@ function renderStocksTable() {
   }
   if (!filteredStocks.length) {
     const wl = activeFilter === 'WL';
-    box.innerHTML = `<div class="empty-box"><h2>${wl ? 'Your watchlist is empty' : 'No companies match'}</h2><p>${wl
+    const none = activeFilter === 'CROSS' ? 'No crosses in the past 4 weeks' : 'No companies match';
+    box.innerHTML = `<div class="empty-box"><h2>${wl ? 'Your watchlist is empty' : none}</h2><p>${wl
       ? 'Add the companies you would like to own: open any company and press Watch. They will show here, with their price zone.'
       : 'Try another filter, or clear the search box.'}</p></div>`;
     if (trunc) trunc.style.display = 'none';
@@ -2665,7 +2636,7 @@ function renderStocksTable() {
   const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
   if (tablePage >= pages) tablePage = pages - 1;
   const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
-  box.innerHTML = saleGroupsHtml(shown, sortKey === 'discount' || sortKey === 'volatile', new Set(watchlistTickers), filteredStocks);
+  box.innerHTML = saleGroupsHtml(shown, new Set(watchlistTickers), filteredStocks);
   if (trunc) {
     if (pages > 1) {
       const from = tablePage * TABLE_PAGE + 1, to = tablePage * TABLE_PAGE + shown.length;
@@ -3770,12 +3741,6 @@ document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventLi
   activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter(); followFilterSelection();
 }));
 document.getElementById('sectorSel').addEventListener('change', () => { applyStocksFilter(); followFilterSelection(); });
-document.getElementById('sortSel').addEventListener('change', e => {
-  sortKey = e.target.value;
-  sortDir = ['ticker', 'fwd_pe', 'dd52', 'vs_self_val'].includes(sortKey) ? 1 : -1;
-  syncSortUI();
-  applyStocksFilter();
-});
 document.getElementById('railSearch').addEventListener('input', e => {
   const ts = document.getElementById('tableSearch');
   if (ts && ts.value !== e.target.value) ts.value = e.target.value;
@@ -3785,14 +3750,6 @@ document.getElementById('btnDismissBear').addEventListener('click', () => {
   bearBannerDismissed = true;
   document.getElementById('macroBearBanner').style.display = 'none';
 });
-
-document.querySelectorAll('#stocksTableView thead th[data-k]').forEach(th => th.addEventListener('click', () => {
-  const k = th.dataset.k;
-  if (sortKey === k) sortDir *= -1;
-  else { sortKey = k; sortDir = ['ticker', 'dd52', 'vs_self_val'].includes(k) ? 1 : -1; }
-  syncSortUI();
-  applyStocksFilter();
-}));
 
 function syncLogDefault() {
   const autoLog = effectiveTf() === 'M' || chartYears >= 5;

@@ -20,7 +20,7 @@ import shutil
 import sys
 import time
 
-from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds
+from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds, weeks_since_gap_cross
 from news_engine import load_or_fetch_earnings_map
 from market_calendar import holiday_list
 from signal_ledger import summarize_ledger
@@ -238,6 +238,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     vol_lbl = compute_vol_labels(state)
     strong = set()  # tickers with the "Strong setup" tag, filled in the DCA loop below
     warns = {}  # ticker -> row_warning_fields, filled in the DCA loop below
+    gap_x = {}  # ticker -> weeks since the Buy gap crossed 75, filled in the DCA loop below
     # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)
     b_c = state.benchmarks.get("close") if isinstance(state.benchmarks, dict) else None
     spy_d = b_c["SPY"].dropna() if (b_c is not None and "SPY" in b_c.columns) else None
@@ -284,6 +285,9 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         if _is_plain_stock(meta.get("sector")):
             warns[tkr] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
         _ss = w_pay.get("score_series") or []
+        weeks = weeks_since_gap_cross(_ss, w_pay.get("candles") or [])
+        if weeks is not None:
+            gap_x[tkr] = weeks
         if _ss and _ss[-1].get("fund_mode") != "tech_only" and _is_plain_stock(meta.get("sector")):
             _cd = w_pay.get("candles") or []
             if len(_cd) == len(_ss) and strong_setup_flag(
@@ -295,6 +299,9 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             print(f"  Exported DCA bundles: {built_dca}/{len(all_tickers)}")
 
     # 4. The bootstrap is written last, because the Strong setup tags come from the weekly DCA series above.
+    for d in state.directory:
+        if d["ticker"] in gap_x:
+            d["gap_x"] = gap_x[d["ticker"]]
     boot = _build_boot(state, qualified_stocks, vol_lbl, strong, warns)
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 

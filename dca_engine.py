@@ -2279,6 +2279,42 @@ def weekly_bar_complete(last_daily, week_label) -> bool:
     return True
 
 
+BUY_GAP_LINE = 75
+
+
+def buy_gap_series(conv: list, close: list) -> list:
+    """Port of `buyGapSeries` in web_ui.html; keep them equal (tests/test_cross_filter.py).
+    Per weekly bar: how far Conviction's rank in its past year is ahead of price's rank, 0-100."""
+    fin = lambda v: v is not None and math.isfinite(v)
+    out = [None] * len(conv)
+    for t in range(len(conv)):
+        if not (fin(conv[t]) and fin(close[t])):
+            continue
+        past_c = [v for v in conv[max(0, t - 51):t] if fin(v)]
+        past_p = [v for v in close[max(0, t - 51):t] if fin(v)]
+        if len(past_c) < 26 or len(past_p) < 26:
+            continue
+        rank_c = sum(v < conv[t] for v in past_c) / len(past_c)
+        rank_p = sum(v < close[t] for v in past_p) / len(past_p)
+        out[t] = math.floor(50 + 50 * (rank_c - rank_p) + 0.5)  # JavaScript Math.round
+    return out
+
+
+def weeks_since_gap_cross(score_series: list, candles: list, window: int = 4) -> int | None:
+    """Weeks (0 to window-1) since the Buy gap last crossed up through 75, counted back from the newest week
+    with a gap value; None if no cross in the window. Same inputs as the stock page's dot (`gapConvs`)."""
+    last_i = len(score_series) - 1
+    conv = [p.get("conv_hist") if i == last_i and p.get("fund_mode") == "live" else p.get("conv")
+            for i, p in enumerate(score_series)]
+    px = {c["d"]: c.get("c") for c in candles}
+    gap = buy_gap_series(conv, [px.get(p["d"]) for p in score_series])
+    newest = next((i for i in range(last_i, -1, -1) if gap[i] is not None), 0)
+    for i in range(newest, max(newest - window, 0), -1):
+        if gap[i - 1] is not None and gap[i] is not None and gap[i - 1] < BUY_GAP_LINE <= gap[i]:
+            return newest - i
+    return None
+
+
 def build_dca_chart_payload(
     ohlcv_daily: pd.DataFrame,
     ticker: str,
