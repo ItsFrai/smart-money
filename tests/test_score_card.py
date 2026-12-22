@@ -24,10 +24,11 @@ def test_score_card_sits_under_the_price_chart():
 
 
 def test_tiles_and_tokens_exist():
-    for tid in ("svPrice", "svGap"):
+    assert 'id="svPrice"' not in HTML  # the second price was removed (22 Dec)
+    for tid in ("svGap",):
         assert f'id="{tid}"' in HTML
     assert 'id="svConv"' not in HTML  # no Conviction tile (Fraidoon, 17 Dec)
-    assert HTML.count("--series-price:") == 1 and HTML.count("--series-gap:") == 1
+    assert "--series-price" not in HTML and HTML.count("--series-gap:") == 1
     assert 'id="scoreHeading">Conviction vs price<' in HTML
     assert "Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price." in HTML
     assert "History scores only approximate today's live score." in HTML

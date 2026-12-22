@@ -50,7 +50,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
-  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-price: #6E7D92; --series-gap: #EAF0F7;
+  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-gap: #EAF0F7;
   /* Scale */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --fs-13: 13px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-44: 44px;
@@ -1125,6 +1125,7 @@ footer a { display: inline-block; padding: 12px 6px; }
   .biz-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
   .biz-kv { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
   .val-section .tbl-wrap { max-width: none; }
+  .biz-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .val-tbl th, .val-tbl td, .val-tbl tbody th { padding: 10px 12px; }
 }
 .val-section { gap: 8px; }
@@ -1271,7 +1272,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 .mk-cell:first-child .mk-line b { font-size: 18px; }
 .mk-cell:first-child .mk-line:last-child { border-bottom: 0; }
 .score-sub { margin: 0 0 10px; font-size: var(--fs-13); color: var(--ink-2); }
-#scoreCard .sp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#scoreCard .sp-stats { grid-template-columns: minmax(0, 1fr); }
 /* ---- 18 Dec (Fraidoon): smaller top cards, one-line banners, 5-box scales. Last block, wins by order. ---- */
 .mk-cell { gap: 4px; padding: 10px 16px; }
 .mk-v { font-size: 22px; }
@@ -1305,6 +1306,14 @@ footer a { display: inline-block; padding: 12px 6px; }
 .disc-banner-actions .btn-quiet { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
 @media (max-width: 800px) { .disc-banner-txt .intro-line { display: none; } .disc-banner { flex-direction: row; gap: 8px; padding: 6px 12px; } .disc-banner-txt { flex: 0 0 auto; } .disc-banner-actions { margin-left: auto; gap: 8px; } .disc-banner-actions .btn-quiet { padding-left: 12px; padding-right: 12px; } }
 @media (max-width: 560px) { .mk-cell { padding: 10px 14px; } }
+/* Phones: the market panel folds into one line, so the first company shows without scrolling. */
+.market-toggle { display: none; }
+@media (max-width: 799px) {
+  .market-toggle:not([hidden]) { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 14px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; text-align: left; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); cursor: pointer; }
+  .market-toggle::after { content: '▾'; color: var(--ink-2); }
+  .market-toggle[aria-expanded="true"]::after { content: '▴'; }
+  .market-strip:not(.is-open) { display: none; }
+}
 </style>
 </head>
 <body>
@@ -1356,6 +1365,7 @@ footer a { display: inline-block; padding: 12px 6px; }
     </div>
 
     <div id="stocksListHead">
+      <button type="button" class="market-toggle" id="marketToggle" aria-expanded="false" aria-controls="marketStrip" hidden></button>
       <div class="market-strip" id="marketStrip" role="group" aria-label="Market today" hidden></div>
 
       <div class="stocks-toolbar">
@@ -1440,7 +1450,6 @@ footer a { display: inline-block; padding: 12px 6px; }
           </div>
           <p class="score-sub">Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price.</p>
           <div class="sp-stats" role="group" aria-label="Today's readings">
-            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-price);"></span>Price</span><span class="sp-val" id="svPrice">—</span></div>
             <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-gap);"></span>Buy gap</span><span class="sp-val" id="svGap">—</span><span class="sp-tag" id="svGapAsOf"></span></div>
           </div>
           <div class="plot-box">
@@ -1513,7 +1522,6 @@ let watchlistTickers = [];
 let activeTab = 'stocks';
 let stocksMode = 'table';
 let activeFilter = 'ALL';
-let showTraps = false;
 let sortKey = 'discount';
 let sortDir = -1;
 let sectorReturnMode = '1m';
@@ -1953,7 +1961,6 @@ function jumpToTicker(ticker, fromHash = false) {
   const row = UNIVERSE_BY_TK.get(tk);
   if (row && !filteredStocks.some(x => x.ticker === tk)) {
     activeFilter = 'ALL';
-    if (row.cyclical_trap || row.value_trap) showTraps = true;
     document.getElementById('sectorSel').value = 'ALL';
     document.getElementById('railSearch').value = '';
     syncFilterPills();
@@ -2002,12 +2009,28 @@ function marketStripHtml(p) {
   if (!cells.length) return '';
   return cells.join('');
 }
+// The phone's one-line version of the panel, e.g. "Bearish · Fear 43 · S&P 500 −6%". Missing parts are left out.
+function marketSummaryText(p) {
+  const tm = (p && p.temperature) || {}, sn = ((p && p.sentiment) || {}).now || {}, spy = ((p && p.index_zones) || {}).SPY || {};
+  const off = isNum(spy.dd52) ? Math.round(Math.abs(Number(spy.dd52))) : null;
+  return [
+    tm.status,
+    isNum(sn.score) ? `${sn.label || 'Fear and greed'} ${Math.round(sn.score)}` : '',
+    off === null ? '' : `S&P 500 ${off >= 1 ? '−' + off + '%' : 'at its high'}`,
+  ].filter(Boolean).join(' · ');
+}
 function renderMarketStrip() {
   const el = document.getElementById('marketStrip');
   if (!el) return;
   const h = marketStripHtml(BOOT && BOOT.pulse);
   el.innerHTML = h;
   el.hidden = !h;
+  const t = document.getElementById('marketToggle');
+  if (t) {
+    t.textContent = marketSummaryText(BOOT && BOOT.pulse) || 'Market today';
+    t.hidden = !h;
+    t.onclick = () => t.setAttribute('aria-expanded', String(el.classList.toggle('is-open')));
+  }
   el.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => jumpToTicker(b.dataset.jump)));
 }
 
@@ -2331,23 +2354,29 @@ function cheapNotEarnings(zone, v) { return (zone === '3X DCA' || zone === '4X D
 // Raw model text for traps ("Negative FCF (-0.6% vs ... med 3.4%)") turned into plain sentences, matched by prefix.
 // Never show the Python text itself. `burning` drops the cash line when the Burning cash warning already shows.
 const TRAP_PLAIN = [
-  ['High leverage', 'Debt is high for its industry'],
-  ['Negative FCF', 'Burning cash'],
-  ['Shrinking forward EPS', 'Analysts expect profits to shrink'],
-  ['Sharp revenue deceleration', 'Sales growth slowed sharply'],
-  ['Slow-growth downtrend', 'Slow growth and a falling price'],
-  ['Anomalous FCF yield', 'Cash flow looks unusual, maybe from a one-off deal'],
-  ['Wide Trailing/Fwd P/E gap', 'Forecasts expect a big profit rebound despite thin margins'],
-  ['Severe estimate slash', "Analysts sharply cut next year's profit forecast"],
-  ['Contracting FY+1 rev', 'Sales expected to shrink next year, and forecasts are falling'],
-  ['Extended price', 'Price and valuation far above their 3-year norm'],
-  ['Peak cyclical/M&A rev spike', 'Sales jumped, maybe from a boom or a merger, and may not last'],
+  ['High leverage', 'Debt is high for its industry', 'High debt'],
+  ['Negative FCF', 'Burning cash', 'Burning cash'],
+  ['Shrinking forward EPS', 'Analysts expect profits to shrink', 'Profits shrinking'],
+  ['Sharp revenue deceleration', 'Sales growth slowed sharply', 'Sales slowing'],
+  ['Slow-growth downtrend', 'Slow growth and a falling price', 'Slow growth'],
+  ['Anomalous FCF yield', 'Cash flow looks unusual, maybe from a one-off deal', 'Odd cash flow'],
+  ['Wide Trailing/Fwd P/E gap', 'Forecasts expect a big profit rebound despite thin margins', 'Big rebound assumed'],
+  ['Severe estimate slash', "Analysts sharply cut next year's profit forecast", 'Forecasts slashed'],
+  ['Contracting FY+1 rev', 'Sales expected to shrink next year, and forecasts are falling', 'Sales shrinking'],
+  ['Extended price', 'Price and valuation far above their 3-year norm', 'Price stretched'],
+  ['Peak cyclical/M&A rev spike', 'Sales jumped, maybe from a boom or a merger, and may not last', 'Sales spike'],
+  // the quality check for stocks outside the screener (dca_engine.evaluate_universal_risk)
+  ['Shrinking revenue', 'Sales are shrinking', 'Sales shrinking'],
+  ['Falling forward EPS', 'Analysts expect profits to shrink', 'Profits shrinking'],
+  ['Thin operating margin', 'Operating margin is thin', 'Thin margin'],
 ];
+const trapParts = str => String(str || '').split(';').map(x => x.trim()).filter(Boolean);
+const trapRule = part => TRAP_PLAIN.find(r => part.startsWith(r[0]));
 function plainTrapReasons(str, opts) {
   const burning = !!(opts && opts.burning);
   const out = [];
-  String(str || '').split(';').map(x => x.trim()).filter(Boolean).forEach(part => {
-    const hit = TRAP_PLAIN.find(r => part.startsWith(r[0]));
+  trapParts(str).forEach(part => {
+    const hit = trapRule(part);
     const s = hit ? hit[1] : 'Weak-business flag';
     if (hit && hit[0] === 'Negative FCF' && burning) return;
     if (!out.includes(s)) out.push(s);
@@ -2355,15 +2384,25 @@ function plainTrapReasons(str, opts) {
   return out;
 }
 function trapPlainText(str, burning) { return plainTrapReasons(str, { burning }).join('. '); }
+// The chip names the first known reason. null when the only reason is the cash one that Burning cash already shows.
+function trapChip(str, burning, fallback) {
+  const parts = trapParts(str).filter(p => !(burning && p.startsWith('Negative FCF')));
+  if (!parts.length && trapParts(str).length) return null;
+  const hit = parts.map(trapRule).find(Boolean);
+  return { t: hit ? hit[2] : fallback, tip: trapPlainText(str, burning) };
+}
 // Up to two plain-words warnings for a row, most serious first.
 function rowWarnChips(s, max = 2) {
   const out = [];
-  if (s.value_trap) out.push({ t: 'Weak-business flag', tip: trapPlainText(s.val_reason, s.fcf_neg_last) });
-  if (s.cyclical_trap) out.push({ t: 'Cyclical peak', tip: trapPlainText(s.cyc_reason, false) });
+  const trap = (str, burning, fallback) => { const c = trapChip(str, burning, fallback); if (c && !out.some(x => x.t === c.t)) out.push(c); };
+  if (s.value_trap) trap(s.val_reason, s.fcf_neg_last, 'Weak-business flag');
+  if (s.cyclical_trap) trap(s.cyc_reason, false, 'Cyclical peak');
+  if (!s.value_trap && !s.cyclical_trap && s.trap_warn) trap(s.trap_warn, s.fcf_neg_last, 'Weak-business flag');
   if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) out.push({ t: CHEAP_NOT_EARN, tip: TIP_CHEAP_NOT_EARN });
   if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
   if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
-  if (s.fcf_neg_last) out.push({ t: 'Burning cash', tip: TIP_BURNING });
+  if (s.fcf_neg_last && !out.some(x => x.t === 'Burning cash')) out.push({ t: 'Burning cash', tip: TIP_BURNING });
+  if (isNum(s.thin_margin) && !out.some(x => x.t === 'Thin margin')) out.push({ t: 'Thin margin', tip: `${Number(s.thin_margin).toFixed(1)}% operating margin` });
   if (isNum(s.eps_rev_down_30d) && isNum(s.eps_rev_up_30d) && Number(s.eps_rev_down_30d) > Number(s.eps_rev_up_30d)) out.push({ t: 'Estimates cut', tip: `${s.eps_rev_down_30d} analyst cuts vs ${s.eps_rev_up_30d} raises in 30 days` });
   if (isLowQuality(s.score)) out.push({ t: 'Low quality score', tip: TIP_LOWQ });
   if (isErSoon(s.earnings)) out.push({ t: 'Earnings soon', tip: `Earnings ${s.earnings.date}` });
@@ -2417,13 +2456,16 @@ function saleTableHtml(rows, watchSet) {
     </tr></thead><tbody>${rows.map(r => saleRowHtml(r, watchSet.has(r.ticker))).join('')}</tbody></table></div>`;
 }
 // Rows arrive already sorted. grouped = one table per zone, deepest first; otherwise a single table.
-function saleGroupsHtml(rows, grouped, watchSet) {
-  if (!grouped) return `<section class="zone-group"><h2 class="zone-h">Matches <span class="zone-count">${rows.length} ${rows.length === 1 ? 'company' : 'companies'}</span></h2>${saleTableHtml(rows, watchSet)}</section>`;
+// `rows` is the page being shown; headings count `all`, the whole filtered list.
+function saleGroupsHtml(rows, grouped, watchSet, all = rows) {
+  const zoneOf = r => (ZONE_SLUG[r.dca_zone] ? r.dca_zone : null);
+  const count = n => `<span class="zone-count">${n.toLocaleString()} ${n === 1 ? 'company' : 'companies'}</span>`;
+  if (!grouped) return `<section class="zone-group"><h2 class="zone-h">Matches ${count(all.length)}</h2>${saleTableHtml(rows, watchSet)}</section>`;
   const order = [...ZONE_KEYS, null];
   return order.map(k => {
-    const part = rows.filter(r => (ZONE_SLUG[r.dca_zone] ? r.dca_zone : null) === k);
+    const part = rows.filter(r => zoneOf(r) === k);
     if (!part.length) return '';
-    return `<section class="zone-group"><h2 class="zone-h ${k ? 'zt-' + ZONE_SLUG[k] : ''}">${escHtml(k ? zoneLabel(k) : 'No zone yet')} <span class="zone-count">${part.length} ${part.length === 1 ? 'company' : 'companies'}</span></h2>${saleTableHtml(part, watchSet)}</section>`;
+    return `<section class="zone-group"><h2 class="zone-h ${k ? 'zt-' + ZONE_SLUG[k] : ''}">${escHtml(k ? zoneLabel(k) : 'No zone yet')} ${count(all.filter(r => zoneOf(r) === k).length)}</h2>${saleTableHtml(part, watchSet)}</section>`;
   }).join('');
 }
 
@@ -2519,9 +2561,7 @@ function applyStocksFilter() {
   const sec = document.getElementById('sectorSel').value;
   updateFilterDefBar();
 
-  const matchesCore = (u, ignoreTrap) => {
-    const isTrap = Boolean(u.cyclical_trap || u.value_trap);
-    if (!ignoreTrap && !showTraps && isTrap && activeFilter !== 'WL' && activeFilter !== 'ALL') return false;
+  const matchesCore = u => {
     if (sortKey === 'volatile' && u.vol_lbl !== 'v') return false;  // "Volatile only" lives in the sort dropdown (18 Dec)
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
@@ -2530,10 +2570,9 @@ function applyStocksFilter() {
     return true;
   };
 
-  lastTrapCount = ['ALL', 'WL'].includes(activeFilter) ? 0 : UNIVERSE.filter(u => (u.cyclical_trap || u.value_trap) && matchesCore(u, true)).length;
   tablePage = 0;
 
-  filteredStocks = UNIVERSE.filter(u => matchesCore(u, false));
+  filteredStocks = UNIVERSE.filter(matchesCore);
 
   filteredStocks.sort((a, b) => {
     if (sortKey === 'discount' || sortKey === 'volatile') return discountCmp(a, b) * (sortDir === -1 ? 1 : -1);
@@ -2607,7 +2646,6 @@ function renderRailList() {
   });
 }
 
-let lastTrapCount = 0;
 function renderStocksTable() {
   const box = document.getElementById('saleGroups');
   const trunc = document.getElementById('tableTrunc');
@@ -2627,7 +2665,7 @@ function renderStocksTable() {
   const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
   if (tablePage >= pages) tablePage = pages - 1;
   const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
-  box.innerHTML = saleGroupsHtml(shown, sortKey === 'discount' || sortKey === 'volatile', new Set(watchlistTickers));
+  box.innerHTML = saleGroupsHtml(shown, sortKey === 'discount' || sortKey === 'volatile', new Set(watchlistTickers), filteredStocks);
   if (trunc) {
     if (pages > 1) {
       const from = tablePage * TABLE_PAGE + 1, to = tablePage * TABLE_PAGE + shown.length;
@@ -3315,11 +3353,11 @@ function renderScoreChart(d) {
   // Show the same number of years as the price chart, but the numbers were computed on the full weekly history.
   const n = Math.min(full.length, Math.max(12, Math.round(chartYears * 52)));
   const off = full.length - n;
-  const series = full.slice(off), gap = gapAll.slice(off), cross = crossAll.slice(off), prices = fullPx.slice(off);
+  const series = full.slice(off), gap = gapAll.slice(off), cross = crossAll.slice(off);
   if (series.length < 2 || !gap.some(g => g !== null)) {
     wrap.innerHTML = '<div style="padding:18px; text-align:center; color:var(--fg-3); font-size:13px;">Not enough Conviction history for this one yet</div>';
     rd.textContent = '—';
-    setV('svPrice', '—'); setV('svGap', '—');
+    setV('svGap', '—');
     window.__syncScoreHover = null;
     return;
   }
@@ -3371,7 +3409,6 @@ function renderScoreChart(d) {
 
   const showScoreIdx = idx => {
     const pt = series[idx];
-    setV('svPrice', isNum(prices[idx]) ? `$${fmtScorePrice(prices[idx])}` : '—');
     setV('svGap', gap[idx] !== null ? String(gap[idx]) : '—');
     setV('svGapAsOf', gap[idx] !== null ? `as of ${displayDate(pt.d)}` : '');
     const note = gap[idx] === null ? 'Needs about 6 months of Conviction history.' : '';
@@ -3564,9 +3601,10 @@ function bizCardHtml(d) {
       kv.push(['Shares, last fiscal year', sg3(m.sh_last_fy), shc.title]);
     } else kv.push(['Share count', shc.head, shc.title]);
   }
-  const charts = finMetricHtml(rows, 'rev', 'Revenue') + finMetricHtml(rows, 'ni', 'Profit') + finMetricHtml(rows, 'fcf', 'Free cash flow');
+  // Cash flow of banks and other financials is not comparable (same rule as the cash warning), so no chart for them.
+  const charts = finMetricHtml(rows, 'rev', 'Revenue') + finMetricHtml(rows, 'ni', 'Profit') + (m.is_fin ? '' : finMetricHtml(rows, 'fcf', 'Free cash flow'));
   return `<article class="card info-card biz-card"><div class="biz-head"><h2>How the business has done</h2><span class="card-meta">Fiscal years, USD</span></div>
-    <div class="biz-grid">${charts}<dl class="kv biz-kv">${kv.map(([k, v, t]) => `<div${t ? ` title="${escHtml(t)}"` : ''}><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div>${m.fundamentals_as_of ? `<p class="biz-asof">Fundamentals as of ${escHtml(m.fundamentals_as_of)}</p>` : ''}</article>`;
+    <div class="biz-grid${m.is_fin ? ' is-two' : ''}">${charts}<dl class="kv biz-kv">${kv.map(([k, v, t]) => `<div${t ? ` title="${escHtml(t)}"` : ''}><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div>${m.fundamentals_as_of ? `<p class="biz-asof">Fundamentals as of ${escHtml(m.fundamentals_as_of)}</p>` : ''}</article>`;
 }
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};

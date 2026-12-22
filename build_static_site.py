@@ -13,13 +13,14 @@ Zero backend required — serves free forever on GitHub Pages with instant CDN l
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
 import sys
 import time
 
-from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, extract_financials_4y, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds
+from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds
 from news_engine import load_or_fetch_earnings_map
 from market_calendar import holiday_list
 from signal_ledger import summarize_ledger
@@ -44,7 +45,7 @@ LEAN_STOCK_KEYS = (
     "dca_zone", "dca_mult",
     "exhaustion_score", "exhaustion_state", "conviction", "earnings",
     "rsi_bull_div", "balance_sheet", "dilution_warning",
-    "loss_years_4y", "fcf_neg_last", "strong_setup", "vol_lbl",
+    "loss_years_4y", "fcf_neg_last", "strong_setup", "vol_lbl", "thin_margin", "trap_warn",
 )
 VAL_BAND_KEYS = ("name", "val", "low", "med", "high", "peer", "basis", "unit", "cheap")
 
@@ -100,19 +101,6 @@ def _lean_dir_item(d: dict) -> dict:
     return out
 
 
-def _with_loss_years(s: dict, state) -> dict:
-    """Copy of a screener row with `loss_years_4y` (years of net loss in the last 4) and `fcf_neg_last` (free cash flow
-    negative in the latest reported year, not for financials). Each is set only when true, to save bytes."""
-    rows = extract_financials_4y(s["ticker"], fund_df=getattr(state, "fund_df", None), val_df=getattr(state, "val_df", None))
-    out = dict(s)
-    n = loss_years_4y(rows)
-    if n > 0:
-        out["loss_years_4y"] = n
-    if fcf_negative_last(rows, bool(s.get("is_fin"))):
-        out["fcf_neg_last"] = 1
-    return out
-
-
 def _is_plain_stock(sector) -> bool:
     return str(sector or "") not in ("Crypto", "Index ETF", "Sector ETF", "")
 
@@ -137,6 +125,35 @@ def _safe_name(ticker: str) -> str:
     return f"_{s}" if s in WIN_RESERVED else s
 
 
+def row_warning_fields(meta: dict, trap_warn: str = "") -> dict:
+    """Warning facts for a list row, read from the weekly payload's `meta` (what the stock page reads), so the
+    list never calls a stock clean while its page warns. Only the fields that apply are returned, to save bytes."""
+    num = lambda v: isinstance(v, (int, float)) and math.isfinite(v)
+    rows = meta.get("financials_4y") or []
+    is_fin = bool(meta.get("is_fin"))
+    out = {}
+    lost = loss_years_4y(rows)
+    if lost > 0:
+        out["loss_years_4y"] = lost
+    if fcf_negative_last(rows, is_fin):
+        out["fcf_neg_last"] = 1
+    margin = rows[-1].get("margin_pct") if rows else None
+    if not is_fin and num(margin) and 0 <= margin < 5:
+        out["thin_margin"] = margin
+    down, up = meta.get("eps_rev_down_30d"), meta.get("eps_rev_up_30d")
+    if num(down) and num(up) and down > up:
+        out["eps_rev_down_30d"], out["eps_rev_up_30d"] = down, up
+    if num(meta.get("sh_yoy")) and meta["sh_yoy"] > 3:
+        out["sh_yoy"] = meta["sh_yoy"]
+    for k in ("val_reason", "cyc_reason"):
+        if meta.get(k):
+            out[k] = meta[k]
+    # Stocks outside the screener have no trap flags; the page warns from the quality check's text instead.
+    if trap_warn and not meta.get("value_trap") and not meta.get("cyclical_trap"):
+        out["trap_warn"] = re.sub(r"^[^:]*: ?", "", trap_warn)
+    return out
+
+
 def _sanitize_json(obj):
     if isinstance(obj, float):
         return obj if (obj == obj and obj != float("inf") and obj != float("-inf")) else None
@@ -152,9 +169,9 @@ def _write_json(path: str, obj: dict) -> None:
         json.dump(_sanitize_json(obj), f, separators=(",", ":"), allow_nan=False)
 
 
-def _tag(item: dict, ticker: str, vol_lbl: dict, strong: set) -> dict:
-    """Copy of a row with the build-time tags: `vol_lbl` (volatility third) and `strong_setup`."""
-    out = dict(item)
+def _tag(item: dict, ticker: str, vol_lbl: dict, strong: set, warns: dict) -> dict:
+    """Copy of a row with the build-time tags: warning facts, `vol_lbl` (volatility third) and `strong_setup`."""
+    out = {**item, **warns.get(ticker, {})}
     if ticker in vol_lbl:
         out["vol_lbl"] = vol_lbl[ticker]
     if ticker in strong:
@@ -162,15 +179,15 @@ def _tag(item: dict, ticker: str, vol_lbl: dict, strong: set) -> dict:
     return out
 
 
-def _build_boot(state, stock_items: list, vol_lbl: dict, strong: set) -> dict:
+def _build_boot(state, stock_items: list, vol_lbl: dict, strong: set, warns: dict) -> dict:
     return {
         "loaded_at": state.loaded_at,
         "macro": state.screener_payload.get("macro", {}),
         "pulse": state.market_pulse,
         "sectors": state.sectors,
         "universe": state.screener_payload.get("universe", {}),
-        "stocks": [_lean_stock_item(_tag(s, s["ticker"], vol_lbl, strong)) for s in stock_items],
-        "directory": [_lean_dir_item(_tag(d, d["ticker"], vol_lbl, strong)) for d in state.directory],
+        "stocks": [_lean_stock_item(_tag(s, s["ticker"], vol_lbl, strong, warns)) for s in stock_items],
+        "directory": [_lean_dir_item(_tag(d, d["ticker"], vol_lbl, strong, warns)) for d in state.directory],
         "ledger": summarize_ledger(prices=(state.s_open, state.s_close, state.benchmarks)),
         "watchlist": state.load_watchlist(),
         "refresh": {"running": False, "message": "Static daily build", "last_finished": state.loaded_at},
@@ -220,9 +237,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     qualified_stocks = [s for s in raw_stocks if s.get("qualified_setup")] if has_qual_flag else raw_stocks
     vol_lbl = compute_vol_labels(state)
     strong = set()  # tickers with the "Strong setup" tag, filled in the DCA loop below
-    stock_items = [_with_loss_years(s, state) for s in qualified_stocks]
-
-
+    warns = {}  # ticker -> row_warning_fields, filled in the DCA loop below
     # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)
     b_c = state.benchmarks.get("close") if isinstance(state.benchmarks, dict) else None
     spy_d = b_c["SPY"].dropna() if (b_c is not None and "SPY" in b_c.columns) else None
@@ -254,6 +269,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         meta = dict(meta)
         meta["earnings"] = earn_map.get(tkr)
         sec_key = str(meta.get("sector") or "")
+        meta["is_fin"] = sec_key == "Financials"  # rows outside the screener don't carry it
         sec_d = sec_d_map.get(sec_key)
         sec_w = sec_w_map.get(sec_key)
         w_pay = build_dca_chart_payload(
@@ -265,6 +281,8 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
         )
         _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
+        if _is_plain_stock(meta.get("sector")):
+            warns[tkr] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
         _ss = w_pay.get("score_series") or []
         if _ss and _ss[-1].get("fund_mode") != "tech_only" and _is_plain_stock(meta.get("sector")):
             _cd = w_pay.get("candles") or []
@@ -277,7 +295,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             print(f"  Exported DCA bundles: {built_dca}/{len(all_tickers)}")
 
     # 4. The bootstrap is written last, because the Strong setup tags come from the weekly DCA series above.
-    boot = _build_boot(state, stock_items, vol_lbl, strong)
+    boot = _build_boot(state, qualified_stocks, vol_lbl, strong, warns)
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 
     elapsed = round(time.time() - t0, 1)
