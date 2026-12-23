@@ -58,7 +58,7 @@ def test_rows_stay_in_discount_order_inside_zone_groups_deepest_zone_first():
 @needs_node
 def test_row_counts_its_warnings_and_names_them_on_hover_and_for_screen_readers():
     clean = _run("console.log(JSON.stringify(saleRowHtml(input)))", row("OK"))
-    assert "warning" not in clean and '<span class="row-warn"></span>' in clean and 'href="#t=OK"' in clean
+    assert '<span class="row-warn"><span class="sr-only">No warning signs found</span></span>' in clean and 'href="#t=OK"' in clean
     bad = _run("console.log(JSON.stringify(saleRowHtml(input)))", row("RSI", dilution_warning=True, share_cagr_3y=15, loss_years_4y=2))
     assert '</svg>2<span class="sr-only"> warnings: Shares diluting, Lost money 2 of 4 yrs</span>' in bad
     assert "Shares diluting" in re.search(r'class="row-warn" title="([^"]+)"', bad).group(1)
