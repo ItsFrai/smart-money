@@ -1,4 +1,4 @@
-"""The Market tab is gone; a three-reading strip sits on the Stocks page (17 Dec). Python sentiment tests stay."""
+"""The Market tab is gone; the market sits beside the list until a company is opened (23 Dec). Python sentiment tests stay."""
 import json, re, shutil, subprocess
 from pathlib import Path
 import pytest
@@ -12,21 +12,23 @@ def _run(expr: str):
     a = html.index("const MK_IDX")
     b = html.index("function renderMarketStrip(")
     pre = "\n".join(re.search(p, html, re.M).group(0) for p in (r"^const isNum = .*$",))
-    pre += "\nconst escHtml = s => String(s); const zoneLabel = z => z; const ZONE_TEXT = {};"
+    pre += "\nconst escHtml = s => String(s); const zoneLabel = z => z; const ZONE_SLUG = {}; const fmtPrice = v => '$' + v;"
     out = subprocess.run(["node", "-e", pre + "\n" + html[a:b] + f"\nconsole.log(JSON.stringify({expr}))"],
                          capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
-def test_market_strip_shows_three_plain_readings():
+def test_market_page_shows_the_index_and_plain_readings():
     p = {"temperature": {"status": "Bearish", "since": "Oct 30, 2026", "indices": {"SPY": {"status": "Bearish"}}},
          "sentiment": {"now": {"score": 19, "label": "Extreme Fear", "vix": 23.8}}, "breadth": {"above_200d_pct": 37.2, "above_50d_pct": 26.0},
-         "index_zones": {"SPY": {"zone": "2X DCA", "dd52": -10.6}, "QQQ": {"zone": "2X DCA", "dd52": -15.0}},
+         "index_zones": {"SPY": {"zone": "2X DCA", "dd52": -10.6, "price": 728.7}, "QQQ": {"zone": "2X DCA", "dd52": -15.0}},
          "sectors": {"all": [{"label": f"S{i}", "ret_1m": i - 4.0} for i in range(8)]}}
     h = _run("marketStripHtml(input)".replace("input", json.dumps(p)))
     assert "Market mood" in h and "since Oct 30<" in h and "Bearish" in h  # the year is dropped
-    assert "19<span class=\"mk-vl\">Extreme Fear" in h and "mk-seg" in h and "−11%" in h and "S&P 500" in h
-    assert "23.8" in h and "VIX" in h and "Breadth" in h and "26%" in h and "Nasdaq-100" in h and "−15%" in h
+    assert "<b>19</b><span>out of 100, extreme fear<" in h and "<b>−11%</b> from its 1-year high" in h and "S&P 500" in h
+    assert "<b>23.8</b><span>uneasy<" in h and "VIX" in h and "<b>26%</b>" in h and "Nasdaq-100" in h and "Small caps" not in h
+    q = _run("marketStripHtml(input, 'QQQ')".replace("input", json.dumps(p)))
+    assert "<b>−15%</b>" in q and "−11%" not in q and 'data-idx="QQQ" aria-pressed="true"' in q
     assert "Leading:" not in h and "Sectors" not in h  # sector lead/lag cell removed on request
 
 
@@ -64,6 +66,3 @@ def test_fear_score_uses_only_vix_breadth_and_highs_vs_washout():
     assert names == ["VIX volatility", "50-day breadth", "Highs vs washout"]
     expect = sum(w * c["score"] for w, c in zip((mp.SENT_W_VIX, mp.SENT_W_BREADTH, mp.SENT_W_HL), now["components"]))
     assert abs(now["score"] - expect) <= 1.0  # components are rounded for display
-
-
-

@@ -59,20 +59,24 @@ def site(tmp_path_factory):
     srv.shutdown()
 
 
-def _dom(url, tmp_path):
+def _dom(url, tmp_path, width=1280):
     r = subprocess.run(
-        [CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={tmp_path}", "--window-size=1280,900",
+        [CHROME, "--headless", "--no-sandbox", "--disable-gpu", f"--user-data-dir={tmp_path}", f"--window-size={width},900",
          "--enable-logging=stderr", "--virtual-time-budget=8000", "--dump-dom", url],
         capture_output=True, text=True, timeout=90)
     assert "Uncaught" not in r.stderr, [line for line in r.stderr.splitlines() if "Uncaught" in line]
     return re.sub(r"<script.*?</script>|<style.*?</style>", "", r.stdout, flags=re.S)
 
 
+def _rows(dom):
+    return dom[dom.index('id="saleGroups"') : dom.index('id="tableTrunc"')]
+
+
 def test_the_list_opens(site, tmp_path):
     url, n, *_ = site
     dom = _dom(url, tmp_path)
     assert dom.count('class="sale-row') == min(n, 20)
-    assert f"{n} shown, prices from" in dom
+    assert f">{n} companies<" in dom and "Prices from" in dom and 'class="zone-bar' in dom and "aria-current" not in _rows(dom)
     assert not re.search(r">[^<]*\b(undefined|NaN)\b", dom)
 
 
@@ -80,6 +84,8 @@ def test_a_stock_page_opens(site, tmp_path):
     url, _, ticker, _ = site
     dom = _dom(f"{url}#t={ticker}", tmp_path)
     assert re.search(r'id="candleSvg".*?<path', dom, re.S) and "What could be wrong" in dom and "$12.0B, large" in dom
+    # Wide screens: the list stays beside the company, with its row lit.
+    assert re.search(rf'<a class="sale-row[^>]*data-t="{ticker}"[^>]*aria-current="page"', _rows(dom))
     assert not re.search(r">[^<]*\b(undefined|NaN)\b", dom)
 
 
@@ -88,13 +94,13 @@ def test_a_wrong_ticker_says_so(site, tmp_path):
     assert "ZZZZ isn't on SmartMoney" in dom and 'id="btnBarStar"' not in dom
 
 
-def _play(site, tmp_path, steps):
+def _play(site, tmp_path, steps, width=1280):
     """The page after a visitor's steps. `at(ms, fn)` runs a step; `out(value)` puts a result in the page."""
     url = site[0]
     out = site[3] / f"{tmp_path.name}.html"
     out.write_text(open(site[3] / "index.html", encoding="utf-8").read() + "<pre id=out></pre><script>const $ = id => document.getElementById(id),"
                    "at = (ms, fn) => setTimeout(fn, ms), out = v => { $('out').textContent += JSON.stringify(v) + '\\n'; };" + steps + "</script>", encoding="utf-8")
-    dom = _dom(url.replace("index.html", out.name), tmp_path)
+    dom = _dom(url.replace("index.html", out.name), tmp_path, width)
     return [json.loads(x.replace("&amp;", "&")) for x in re.search(r'<pre id="out">(.*?)</pre>', dom, re.S).group(1).split("\n") if x]
 
 
@@ -118,3 +124,35 @@ def test_the_share_window_draws_and_closes_on_back(site, tmp_path):
     assert opened and wait == "Drawing the picture…" and width == 2400 and name.startswith(site[2]) and name.endswith(".png")
     assert before == after  # nothing jumps when the picture arrives
     assert closed == [False, "table"]
+
+
+@pytest.mark.parametrize("width", [1000, 1100, 1366, 1440])
+def test_bar_labels_never_touch_and_the_warning_count_is_in_the_first_lines(site, tmp_path, width):
+    got = _play(site, tmp_path, f"""
+      at(1500, () => jumpToTicker('{site[2]}'));
+      at(3500, () => {{
+        const fin = [32, 88, 300, 342].map((n, i) => ({{ year: 2022 + i, rev: n * 1e6, ni: -n * 1e6, fcf: -n * 1e6, margin_pct: -9 }}));
+        lastChartData.meta = {{ ...lastChartData.meta, financials_4y: fin, financials_ttm: {{ rev: 628e6, ni: -628e6, fcf: -628e6, as_of: '2026-09-30' }} }};
+        const d = lastChartData, sheet = document.createElement('div');
+        sheet.className = 'glance-biz'; sheet.innerHTML = bizCardHtml(d);
+        document.querySelector('.glance-biz').replaceWith(sheet);
+        const texts = [...sheet.querySelectorAll('.fin-bars *')].filter(e => !e.children.length && e.textContent.trim()).map(e => {{
+          const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }});
+        out([texts.length, texts.some((a, i) => texts.slice(i + 1).some(b => a.right > b.left && b.right > a.left && a.bottom > b.top + 2 && b.bottom > a.top + 2))]);
+        const n = glanceWarnings(d).length, html = verdictHtml(d, d.meta.dca_zone || '1X DCA');
+        out([n, html.includes(`${{n}} warnings</button>`), glanceHtml(d, d.meta.dca_zone || '1X DCA').includes('id="warnCard"')]);
+      }});""", width)
+    (labels, touching), (n, counted, card) = got
+    assert labels >= 20 and not touching
+    assert n >= 2 and counted and card
+
+
+@pytest.mark.parametrize("width", [1000, 1100, 1440])
+def test_a_first_visit_shows_research_not_advice_whole_and_twice(site, tmp_path, width):
+    got = _play(site, tmp_path, """
+      at(2500, () => {
+        const box = s => document.querySelector(s).getBoundingClientRect(), a = box('.disc-not-advice'), foot = box('.side-foot');
+        out([document.querySelector('.disc-banner').classList.contains('open'), a.width > 100, a.right <= box('.disc-banner-actions').left,
+             a.right <= box('.disc-banner-txt').right + 1, foot.bottom <= innerHeight]);
+      });""", width)
+    assert got == [[True] * 5]

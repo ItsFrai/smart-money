@@ -24,7 +24,8 @@ def _slice(start: str, end: str) -> str:
 def _js(expr: str) -> str:
     parts = [re.search(pat, HTML, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
     parts.append(_slice("// \"34% below\"", "// Up to two plain-words warnings"))
-    parts.append(_slice("// List-row caption.", "// The price ladder"))
+    parts.append(_slice("function cheapNotEarnings(", "\n"))
+    parts.append(_slice("function vsOwnPlain(", "\n}\n") + "\n}")
     parts.append(_slice("function closeDdAt(", "function renderSyncedCharts("))
     parts.append(_slice("function valTableHtml(", "function renderAnalysisGrid("))
     parts.append("const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));")
@@ -46,9 +47,9 @@ def test_valuation_table_first_row_is_the_earnings_number():
     assert "Priced on earnings" not in _run("valTableHtml(input.m, input.b)", {"m": {}, "b": bands})
 
 
-def test_list_and_valuation_table_use_the_same_name_for_the_earnings_number():
+def test_the_earnings_number_has_one_name_and_one_place():
     assert _run("vsOwnPlain(input)", -74) == "74% below usual"
-    assert HTML.count(">Priced on earnings<") == 2  # list column, valuation table row
+    assert HTML.count(">Priced on earnings<") == 1  # the valuation table; the list has no column for it
 
 
 def test_cheap_price_not_cheap_earnings_rule():

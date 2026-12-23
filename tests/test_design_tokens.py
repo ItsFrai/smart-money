@@ -1,4 +1,4 @@
-"""Design A tokens in web_ui.html: every zone has a colour, text pairs meet WCAG AA in light and dark, no old neon or mono font."""
+"""Colour tokens in web_ui.html: every zone has a colour, text pairs meet WCAG AA on the dark page, no old fonts."""
 import re
 from pathlib import Path
 
@@ -34,7 +34,7 @@ def test_every_zone_has_fill_tint_text_colours_in_both_themes():
         for z in ZONES:
             for p in ("--z-", "--zt-", "--on-"):
                 assert p + z in t, (p, z)
-            assert f"--z-{z}-tint" in t
+            assert f"--zl-{z}" in t  # chart and mini-chart line
     keys = re.search(r"const ZONE_KEYS = \[(.*?)\];", HTML).group(1)
     assert keys.count("'") == 12  # six internal zone keys
 
@@ -42,7 +42,8 @@ def test_every_zone_has_fill_tint_text_colours_in_both_themes():
 def test_text_pairs_are_at_least_4_5_to_1_in_both_themes():
     for name, t in (("dark", DARK),):
         pairs = [("--ink", "--paper"), ("--ink", "--card"), ("--ink-2", "--paper"), ("--ink-2", "--card"),
-                 ("--link", "--card"), ("--link", "--link-tint"), ("--warn-text", "--warn-tint"), ("--warn-text", "--card"),
+                 ("--link", "--card"), ("--accent", "--paper"), ("--warn-text", "--warn-tint"), ("--warn-text", "--paper"), ("--warn-text", "--sel"),
+                 ("--ink", "--warn-tint"), ("--ink-2", "--sel"),
                  ("--on-ink", "--ink")]
         pairs += [(f"--on-{z}", f"--z-{z}") for z in ZONES]
         pairs += [(f"--zt-{z}", "--card") for z in ZONES]
@@ -60,7 +61,7 @@ def test_zone_fills_are_distinct_in_lightness_not_just_hue():
 def test_no_neon_old_colours_or_mono_font_left():
     for bad in ("#00FF66", "#FF2E4C", "#00D4FF", "JetBrains", "'Inter'"):
         assert bad.lower() not in HTML.lower(), bad
-    assert "Schibsted+Grotesk" in HTML
+    assert "Hanken+Grotesk" in HTML and "Schibsted" not in HTML
 
 
 def test_dark_is_the_only_theme_and_there_is_no_switch():
@@ -79,8 +80,7 @@ def test_accessibility_polish_rules_present():
     assert ".seg-btn { min-height: 44px; }" in HTML
 
 
-def test_candle_and_overlay_colours_are_visible_on_the_chart_background():
+def test_line_dot_and_overlay_colours_are_visible_on_the_chart_background():
     for name, t in (("dark", DARK),):
-        for k in ("--up", "--down", "--ov-fib", "--ov-shelf", "--rsi-low"):
-            assert ratio(t[k], t["--card"]) >= 3.0, (name, k, round(ratio(t[k], t["--card"]), 2))
-        assert t["--up"] != t["--down"] and t["--down"] != t["--warn"]
+        for k in ["--ov-fib", "--ov-shelf", "--rsi-low", "--series-gap"] + [f"--zl-{z}" for z in ZONES]:
+            assert ratio(t[k], t["--paper"]) >= 3.0, (name, k, round(ratio(t[k], t["--paper"]), 2))

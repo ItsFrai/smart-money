@@ -41,12 +41,6 @@ def test_not_cheap_warning_gives_the_number_not_a_cause():
 
 
 @needs_node
-def test_fear_box_uses_the_labels_own_cut_offs():
-    # macro_pulse: <25 Extreme Fear, <45 Fear, <=55 Neutral, <=75 Greed, else Extreme Greed
-    assert _js("[0, 24, 25, 43, 44, 45, 55, 56, 75, 76, 100].map(fearBox)", "fearBox") == [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4]
-
-
-@needs_node
 def test_earnings_days_count_from_today_not_from_the_build():
     e = '{date: "2027-01-04", days: 5}'
     assert _js(f'["2026-12-28", "2027-01-04", "2027-01-05"].map(t => erDays({e}, t))', "erDays") == [7, 0, -1]
