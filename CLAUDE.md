@@ -1,6 +1,6 @@
 # SmartMoney: notes for Claude
 
-Personal investing dashboard, planned to become a paid product. Scores are research, not advice.
+Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23 Dec: no charging, no paid subscriptions of our own). Do not propose paid data, hosts or tools. Scores are research, not advice.
 
 ## Rules
 - Never push to `main` or merge without the owner's OK: `main` deploys the live site.
