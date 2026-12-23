@@ -181,5 +181,12 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   a night, and `check-fresh` also compares the live page with `web_ui.html`, so a merge whose deploy was replaced in the queue still
   goes out. (9) `tests/test_browser_smoke.py` opens the page in Chrome on made-up data. New visitors start with an empty watchlist.
   Tests: `tests/test_deep_review_23dec.py`.
+- **First-time visitor pass, 23 Dec (newer than the filter notes above).** (1) The list opens on **Large companies** (`LARGE`,
+  over $10B by `mcap_b`), because sorted by discount the "All" list opened on tiny names. Lists: Large companies, All, Deep discount,
+  New signals (`CROSS`, was "Crossed 75, past 4 weeks"), My watchlist. Only Large sets a size; `setFilter` clears it on the way out, so no
+  other list hides small companies. Without `mcap_b` in the data the page opens on All. (2) `CROSS_INTRO` says a signal is a reason to look closer, not
+  to buy: keep that. (3) **Others in <industry>** (`industryPeers`, bottom of the stock page): the 4 largest, price zones only, never
+  peer valuation numbers. (4) A ticker the site doesn't have shows `renderUnknownTicker`. (5) On touch the chart keeps the tapped week until a tap elsewhere.
+  (6) 641-999px screens show two business charts a row; three overlap. Tests: `tests/test_newcomers_23dec.py`.
 - **Known data gap:** a new listing can carry placeholder bars from before it traded (MFP, June 2026: zero volume, $200
   high), which fakes a deep drop from its high. Fixing it changes scoring input, so it needs its own PR.

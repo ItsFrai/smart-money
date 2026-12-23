@@ -915,7 +915,7 @@ footer a { display: inline-block; padding: 12px 6px; }
   .glance-side .price-kv > div:first-child { padding-bottom: 0; }
   .glance-side { grid-row: 3; }
   .chart-main > #valSection { grid-column: 2; grid-row: 4; align-self: start; }
-  .glance-biz { grid-row: 6; }
+  .glance-biz { grid-row: 6; } .chart-main > .peer-section { grid-row: 7; }
   .biz-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
   .biz-kv { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
   .val-section .tbl-wrap { max-width: none; }
@@ -1122,7 +1122,8 @@ footer a { display: inline-block; padding: 12px 6px; }
 .pill-bar { gap: 8px; }
 .filter-pill { padding: 0 14px; }
 .stocks-toolbar .list-find .sel-lbl .ctrl-select { min-width: 0; max-width: 164px; }
-#saleGroups { position: relative; }
+.list-body { position: relative; }
+.list-intro { margin: 0 0 12px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
 .list-note { position: absolute; right: 0; top: 6px; margin: 0; font-size: 14px; color: var(--ink-2); }
 
 /* Stock page header */
@@ -1232,7 +1233,41 @@ footer a { display: inline-block; padding: 12px 6px; }
 }
 @media (min-width: 641px) and (max-width: 760px) { .sale-tbl .c-off, .sale-tbl thead th:nth-child(4) { display: none; } .sale-tbl .co-name { max-width: 130px; } }
 @media (max-width: 1130px) { .stocks-toolbar .list-find { margin-left: 0; width: 100%; } }
-@media (max-width: 1000px) { .disc-banner-txt .intro-line { display: none; } }  /* the disclaimer itself must never be cut off */
+/* Narrow screens: what the site does goes on its own lines above, so the disclaimer is never cut off. */
+@media (max-width: 1000px) {
+  .disc-banner { flex-wrap: wrap; gap: 4px 8px; }
+  .disc-banner-txt { display: contents; white-space: normal; }
+  .disc-banner-txt .intro-line { display: block; flex: 1 0 100%; font-size: 15px; color: var(--ink); }
+}
+@media (max-width: 640px) {
+  .ac-menu { left: auto; right: 0; width: calc(100vw - 28px); }  /* full width, so company names aren't cut */
+}
+.off-lbl { display: none; }
+@media (max-width: 640px) {
+  .off-lbl { display: inline; }
+  .sale-tbl tbody tr.sale-row { grid-template-columns: minmax(0, 1fr) 60px 82px 40px; }
+  .sale-row .c-off { font-size: 13px; }
+  .sale-tbl .spark { width: 60px; }
+}
+.verdict-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.verdict-zone .verdict-vol, .verdict-zone .setup-tag + .verdict-vol { margin-left: 0; padding: 3px 9px; }
+@media (min-width: 1101px) { .stocks-toolbar .list-find .ctrl-select { width: 122px; } .stocks-toolbar .list-find #sectorSel { width: 140px; } }
+/* Tablets: two business charts a row, or the year labels run into each other. */
+@media (min-width: 641px) and (max-width: 999px) {
+  .biz-grid, .biz-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .biz-grid.is-two .biz-kv { grid-column: 1 / -1; }
+  .stock-head .sh-px { align-items: flex-start; text-align: left; }
+}
+/* Others in the same industry */
+.peer-section { order: 10; min-width: 0; grid-column: 1 / -1; padding: 16px 20px; }
+.peer-section[hidden], .chart-card[hidden] { display: none; }
+.peer-section h2 { margin: 0 0 10px; font-size: var(--fs-20); font-weight: 800; }
+.peer-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.peer-list a { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; font-size: 15px; }
+.peer-list a:hover { border-color: var(--rule-strong); background: var(--hover); }
+.peer-list .co-tk { font-weight: 700; } .peer-list .co-name { color: var(--ink-2); }
+.peer-list .spark { margin: 6px 0; }
+@media (max-width: 800px) { .peer-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 @media (max-width: 340px) { #btnDiscMore { display: none; } }
 @media (max-width: 370px) {
   .disc-banner { padding: 6px 10px; gap: 6px; }
@@ -1307,15 +1342,16 @@ footer a { display: inline-block; padding: 12px 6px; }
 
       <div class="stocks-toolbar">
         <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
-          <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">All</button>
-          <button type="button" class="filter-pill" data-f="DEEP" aria-pressed="false">Deep discount only</button>
-          <button type="button" class="filter-pill" data-f="CROSS" aria-pressed="false" title="In the past 4 weeks the stock's score got well ahead of its price, each against its own past year. White dot on the mini chart.">Crossed 75, past 4 weeks</button>
+          <button type="button" class="filter-pill active" data-f="LARGE" aria-pressed="true" title="Companies worth $10 billion or more.">Large companies</button>
+          <button type="button" class="filter-pill" data-f="ALL" aria-pressed="false">All</button>
+          <button type="button" class="filter-pill" data-f="DEEP" aria-pressed="false">Deep discount</button>
+          <button type="button" class="filter-pill" data-f="CROSS" aria-pressed="false" title="In the past 4 weeks the stock's score got well ahead of its price, each against its own past year. White dot on the mini chart.">New signals</button>
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
         </div>
         <div class="list-find">
           <label class="sel-lbl"><span class="sr-only">Price zone</span><select id="zoneSel" class="ctrl-select"><option value="ALL">All zones</option></select></label>
           <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-          <label class="sel-lbl"><span class="sr-only">Company size</span><select id="sizeSel" class="ctrl-select" title="By market value. Below $2 billion, prices swing more and shares are harder to sell."><option value="ALL">All sizes</option><option value="L">Large, $10B+</option><option value="M">Medium, $2–10B</option><option value="S">Small, under $2B</option></select></label>
+          <label class="sel-lbl"><span class="sr-only">Company size</span><select id="sizeSel" class="ctrl-select" title="By market value. Below $2 billion, prices swing more and shares are harder to sell."><option value="ALL">All sizes</option><option value="L">Over $10B</option><option value="M">$2B to $10B</option><option value="S">Under $2B</option></select></label>
           <span class="sr-only" id="stocksCount" role="status" aria-live="polite"></span>
         </div>
       </div>
@@ -1351,8 +1387,8 @@ footer a { display: inline-block; padding: 12px 6px; }
                   <label class="chk-pill checked" id="lblLogScale" title="Logarithmic price axis (on for 5Y, 10Y and Monthly)"><input id="chkLogScale" type="checkbox" checked /><span>Log scale</span></label>
                   <button type="button" class="chip-btn" id="btnCandles" aria-pressed="false">Show candles</button>
                   <div class="opts-sep" role="group" aria-label="Chart overlays">
-                    <label class="chk-pill" id="lblShowVol"><input id="showVol" type="checkbox" /><span>Volume shelf</span></label>
-                    <label class="chk-pill" id="lblShowFib"><input id="showFib" type="checkbox" /><span>Fib pocket</span></label>
+                    <label class="chk-pill" id="lblShowVol" title="The price range where the most shares changed hands."><input id="showVol" type="checkbox" /><span>Volume shelf</span></label>
+                    <label class="chk-pill" id="lblShowFib" title="A price area some traders watch: about 80% of the way back down from a big rise."><input id="showFib" type="checkbox" /><span>Fib pocket</span></label>
                     <label class="chk-pill" id="lblShowAplus" hidden title="Past weeks that met all the checks, rebuilt from history. A few may be setups today's screener would reject."><input id="showAplus" type="checkbox" /><span>All-checks dots</span></label>
                   </div>
                 </div>
@@ -1372,6 +1408,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 
 
         <section id="valSection" class="val-section" hidden aria-labelledby="valHeading"></section>
+        <section id="peerSection" class="card peer-section" hidden aria-labelledby="peerHeading"></section>
 
       </div>
     </div>
@@ -1433,7 +1470,7 @@ let priceDay = '';  // "Tue, Dec 22": the close the prices on the page are from
 
 let activeTab = 'stocks';
 let stocksMode = 'table';
-let activeFilter = 'ALL';
+let activeFilter = 'LARGE';  // the opening list: companies people know. Everything else is one tap away.
 let activeZone = 'ALL';  // the price zone picked in the dropdown; the Deep discount pill is a shortcut to it
 let filteredStocks = [];
 
@@ -1772,6 +1809,10 @@ async function bootstrap() {
   const allPill = document.querySelector('#filterPills [data-f="ALL"]');
   if (allPill) allPill.textContent = `All ${UNIVERSE.length.toLocaleString()}`;
   document.getElementById('zoneSel').innerHTML = '<option value="ALL">All zones</option>' + ZONE_KEYS.filter(k => UNIVERSE.some(u => u.dca_zone === k)).map(k => `<option value="${k}">${escHtml(zoneLabel(k))}</option>`).join('');
+  // Site data from before company sizes were added: no Large list, open on everything.
+  const noSizes = !UNIVERSE.some(u => sizeOf(u.mcap_b) === 'L');
+  document.querySelector('#filterPills [data-f="LARGE"]').hidden = noSizes;
+  if (noSizes && activeFilter === 'LARGE') activeFilter = 'ALL';
 
   renderMarketStrip();
   renderMacroBearBanner();
@@ -1844,7 +1885,7 @@ function jumpToTicker(ticker, fromHash = false) {
   if (stocksMode === 'table') listScrollY = window.scrollY;
   setStocksMode('chart', true);
   switchTab('stocks', true, true);
-  if (!fromHash) syncHash('stocks', tk, true);
+  if (!fromHash) { syncHash('stocks', tk, true); window.scrollTo(0, 0); }  // a new company starts at its top, also from another stock's page
   loadTicker(tk);
 }
 
@@ -2325,7 +2366,7 @@ function saleRowHtml(s, watched) {
       <th scope="row" class="c-company"><a class="co-link" href="#t=${encodeURIComponent(s.ticker)}"><span class="co-tk">${tk}${setupTagHtml(s.strong_setup)}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></a></th>
       <td class="c-spark">${sparkHtml(s.spark, z, s.gap_bar)}</td>
       <td class="c-price">${fmtPrice(s.price)}</td>
-      <td class="c-off">${escHtml(offHighText(s.dd52 ?? s.off_52wh))}</td>
+      <td class="c-off">${escHtml(offHighText(s.dd52 ?? s.off_52wh))}<span class="off-lbl"> off high</span></td>
       <td class="c-earn">${escHtml(vsOwnPlain(s.vs_self_val))}</td>
       <td class="c-warn">${warn}</td>
       <td class="c-watch"><button type="button" class="star-btn${on ? ' on' : ''}" data-star="${tk}" aria-pressed="${on}" aria-label="${on ? 'Stop watching' : 'Watch'} ${tk}">${on ? '★' : '☆'}</button></td>
@@ -2356,14 +2397,16 @@ function syncFilterPills() {
     p.setAttribute('aria-pressed', p.dataset.f === activeFilter ? 'true' : 'false');
   });
   document.getElementById('zoneSel').value = activeFilter === 'DEEP' ? '4X DCA' : activeZone;
+  if (activeFilter === 'LARGE') document.getElementById('sizeSel').value = 'L';
   document.getElementById('backLabel').textContent = LIST_NAME[activeFilter] || LIST_NAME.ALL;
   syncNav();
 }
-const LIST_NAME = { ALL: 'All companies', DEEP: 'Deep discount', CROSS: 'Crossed 75', WL: 'Your watchlist' };
+const LIST_NAME = { LARGE: 'Large companies', ALL: 'All companies', DEEP: 'Deep discount', CROSS: 'New signals', WL: 'Your watchlist' };
 function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; }
 function setFilter(f) {
+  if (activeFilter === 'LARGE' && f !== 'LARGE') document.getElementById('sizeSel').value = 'ALL';  // the size belonged to that list
   activeFilter = f;
-  if (f === 'ALL' || f === 'DEEP') activeZone = 'ALL';
+  if (f === 'LARGE' || f === 'ALL' || f === 'DEEP') activeZone = 'ALL';
   if (f === 'ALL') clearSelects();  // its label counts every company
   applyStocksFilter();
 }
@@ -2371,6 +2414,11 @@ function setFilter(f) {
 function setZone(z) {
   if (activeFilter === 'DEEP') activeFilter = 'ALL';
   activeZone = z;
+  applyStocksFilter();
+}
+// Same for the size dropdown and the Large list.
+function setSize() {
+  if (activeFilter === 'LARGE') activeFilter = 'ALL';
   applyStocksFilter();
 }
 
@@ -2416,7 +2464,7 @@ function goNav(k) {
   if (k === 'sale' || k === 'watch') {
     listScrollY = 0;
     selectedTicker = null;
-    setFilter(k === 'watch' ? 'WL' : 'ALL');
+    setFilter(k === 'watch' ? 'WL' : UNIVERSE.some(u => sizeOf(u.mcap_b) === 'L') ? 'LARGE' : 'ALL');
     setStocksMode('table'); switchTab('stocks');
   } else if (k === 'record') switchTab('record');
 }
@@ -2428,8 +2476,8 @@ function goBackToList() {
 
 // keepPage: a watch or unwatch must not throw the reader back to page 1.
 function applyStocksFilter(keepPage = false) {
-  const sec = document.getElementById('sectorSel').value, size = document.getElementById('sizeSel').value;
   syncFilterPills();
+  const sec = document.getElementById('sectorSel').value, size = document.getElementById('sizeSel').value;
 
   const matchesCore = u => {
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
@@ -2452,6 +2500,7 @@ function applyStocksFilter(keepPage = false) {
   renderStepper();
 }
 
+const CROSS_INTRO = "Stocks whose Buy gap crossed 75 in the past 4 weeks: the score got well ahead of the price. It's a reason to look closer, not a reason to buy.";
 function listNote() { return `${filteredStocks.length.toLocaleString()} shown${priceDay ? `, prices from ${priceDay}` : ''}`; }
 function renderStocksTable() {
   const box = document.getElementById('saleGroups');
@@ -2460,8 +2509,8 @@ function renderStocksTable() {
   if (!filteredStocks.length) {
     const noWatch = activeFilter === 'WL' && !watchlistTickers.length;
     const narrowed = activeZone !== 'ALL' || ['sectorSel', 'sizeSel'].some(id => document.getElementById(id).value !== 'ALL');
-    const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : activeFilter === 'CROSS' ? 'No crosses in the past 4 weeks' : 'No companies match';
-    const p = noWatch ? 'Press the star beside any company to follow it. It will show here, with its price zone.'
+    const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : activeFilter === 'CROSS' ? 'No new signals in the past 4 weeks' : 'No companies match';
+    const p = noWatch ? 'Press the star beside any company to follow it. It will show here, with its price zone. The list is saved in this browser only.'
       : narrowed ? 'The price zone, sector or size you picked leaves nothing in this list.' : 'Try another list.';
     box.innerHTML = `<div class="empty-box"><h2>${h}</h2><p>${p}</p>${noWatch || narrowed ? `<button type="button" class="btn-quiet" id="btnClearList">${noWatch ? 'Show all companies' : 'Clear zone, sector and size'}</button>` : ''}</div>`;
     document.getElementById('btnClearList')?.addEventListener('click', () => {
@@ -2475,7 +2524,8 @@ function renderStocksTable() {
   const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
   if (tablePage >= pages) tablePage = pages - 1;
   const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
-  box.innerHTML = `<p class="list-note" aria-hidden="true">${escHtml(listNote())}</p>` + saleGroupsHtml(shown, new Set(watchlistTickers), filteredStocks);
+  const intro = activeFilter === 'CROSS' ? `<p class="list-intro">${escHtml(CROSS_INTRO)}</p>` : '';
+  box.innerHTML = `${intro}<div class="list-body"><p class="list-note" aria-hidden="true">${escHtml(listNote())}</p>` + saleGroupsHtml(shown, new Set(watchlistTickers), filteredStocks) + '</div>';
   if (trunc) {
     if (pages > 1) {
       const from = tablePage * TABLE_PAGE + 1, to = tablePage * TABLE_PAGE + shown.length;
@@ -2728,6 +2778,8 @@ function computeNicePriceTicks(minV, maxV, useLog, yAt, padT, plotBottom) {
   return ticks.length >= 2 ? ticks : pickLinear().slice(0, 5);
 }
 
+let clearScrub = null;
+document.addEventListener('pointerdown', e => { if (clearScrub && e.pointerType !== 'mouse' && !e.target.closest('#candleSvg')) clearScrub(); });
 function bindSvgScrub(svgEl, onMoveClientX, onLeave) {
   if (!svgEl) return;
   const hasPointer = typeof window !== 'undefined' && 'PointerEvent' in window;
@@ -2739,11 +2791,10 @@ function bindSvgScrub(svgEl, onMoveClientX, onLeave) {
       onMoveClientX(e.clientX);
     });
     svgEl.addEventListener('pointermove', e => onMoveClientX(e.clientX));
-    svgEl.addEventListener('pointerup', e => {
-      if (e.pointerType !== 'mouse') onLeave();
-    });
-    svgEl.addEventListener('pointerleave', onLeave);
+    // A finger lifting off keeps the week it was on readable; the next tap elsewhere clears it.
+    svgEl.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') onLeave(); });
     svgEl.addEventListener('pointercancel', onLeave);
+    clearScrub = onLeave;
   } else {
     svgEl.addEventListener('mousemove', e => onMoveClientX(e.clientX));
     svgEl.addEventListener('mouseleave', onLeave);
@@ -2770,6 +2821,8 @@ function renderStockShell(tk) {
   document.getElementById('valSection').hidden = true;
   document.title = u && u.dca_zone ? `${tk}: ${zoneLabel(u.dca_zone)} | SmartMoney` : `${tk} | SmartMoney`;
   document.querySelector('.chart-card').classList.remove('no-chart');
+  document.querySelector('.chart-card').hidden = false;
+  document.getElementById('peerSection').hidden = true;
   renderStepper();
 }
 async function loadTicker(ticker) {
@@ -2840,12 +2893,21 @@ async function loadTicker(ticker) {
   renderTickerBar(data);
   renderGlance(data);
   renderAnalysisGrid(data);
+  renderPeers(tk);
   renderSyncedCharts(data);  // last: on wide screens the chart is as tall as the cards beside it
 }
 
+/* An address with a ticker the site doesn't have (a typo, an old link): say so and offer a way on. */
+function renderUnknownTicker(tk) {
+  document.getElementById('tickerBar').innerHTML = `<div class="empty-box"><h1 class="sh-name">${escHtml(tk)} isn't on SmartMoney</h1><p>The site covers about ${(Math.round(UNIVERSE.length / 10) * 10).toLocaleString()} US-listed companies and a few index funds. Check the spelling, or search by company name.</p><button type="button" class="btn-quiet" id="btnFindOther">Search for a company</button></div>`;
+  document.getElementById('btnFindOther').addEventListener('click', () => document.getElementById('globalSearch').focus());
+  document.getElementById('glanceCard').innerHTML = '';
+  document.querySelector('.chart-card').hidden = true;
+}
 /* Failed per-ticker load: plain message + Retry, and clear the previous ticker's charts so they can't be mistaken for this one */
 function renderChartLoadError(tk, err) {
   const raw = String((err && err.message) || err || '');
+  if (/not found/i.test(raw) && !UNIVERSE_BY_TK.has(tk)) { renderUnknownTicker(tk); return; }
   let msg;
   if (/not found/i.test(raw)) msg = `There's no chart data for ${tk} yet.`;
   else if (/insufficient|history/i.test(raw)) msg = `${tk} doesn't have enough price history to chart yet.`;
@@ -3359,7 +3421,7 @@ function priceCardHtml(d, fund) {
   const items = [];
   if (isNum(off)) items.push(['From its 1-year high', offHighText(off)]);
   if (fund) {
-    items.push(['Next earnings', m.earnings && m.earnings.date ? `${fmtDay(m.earnings.date)} (expected)` : 'Date not announced']);
+    items.push(m.earnings && m.earnings.date ? ['Next earnings, expected', fmtDay(m.earnings.date)] : ['Next earnings', 'Date not announced']);
     if (isNum(m.mcap_b)) items.push(['Company size', `${fmtDollarShort(m.mcap_b * 1e9)}, ${SIZE_WORD[sizeOf(m.mcap_b)].toLowerCase()}`]);
   }
   const wd = worstDay(d.daily_score_series);
@@ -3421,6 +3483,27 @@ function renderAnalysisGrid(d) {
   if (vs) { vs.innerHTML = html; vs.hidden = !html; }
 }
 
+// The largest companies in the same line of business, so a stock page leads somewhere. Price zones only, no peer numbers.
+function industryPeers(tk, universe, n = 4) {
+  const me = universe.find(u => u.ticker === tk);
+  if (!me || !me.industry || !isNum(me.mcap_b)) return [];
+  return universe.filter(u => u.ticker !== tk && u.industry === me.industry && isNum(u.mcap_b)).sort((a, b) => b.mcap_b - a.mcap_b).slice(0, n);
+}
+function peersHtml(industry, peers) {
+  return `<h2 id="peerHeading">Others in ${escHtml(industry)}</h2><ul class="peer-list">${peers.map(u => `<li><a href="#t=${encodeURIComponent(u.ticker)}" class="lz-${ZONE_SLUG[u.dca_zone] || 'fair'}"><span class="co-tk">${escHtml(u.ticker)}</span><span class="co-name">${escHtml(u.short_name || '')}</span>${sparkHtml(u.spark, u.dca_zone, u.gap_bar)}<span class="zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span></a></li>`).join('')}</ul>`;
+}
+document.getElementById('peerSection').addEventListener('click', e => {
+  const a = e.target.closest('a');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  jumpToTicker(decodeURIComponent(a.hash.slice(3)));
+});
+function renderPeers(tk) {
+  const el = document.getElementById('peerSection'), peers = industryPeers(tk, UNIVERSE);
+  el.hidden = !peers.length;
+  el.innerHTML = peers.length ? peersHtml(UNIVERSE_BY_TK.get(tk).industry, peers) : '';
+}
+
 /* ==================== GLOBAL SEARCH AUTOCOMPLETE ==================== */
 // Letters and digits only, so "brk.b", "coca cola" and "mcdonalds" find BRK-B, Coca-Cola and McDonald's.
 const searchKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -3429,7 +3512,7 @@ const ALSO_KNOWN = { GOOGL: 'Google YouTube', META: 'Facebook Instagram WhatsApp
 function rankGlobalMatches(rawQ) {
   const q = searchKey(rawQ);
   if (!q) {
-    const start = [...new Set([...watchlistTickers, 'NVDA', 'AAPL', 'MSFT', 'NOW', 'ZETA', 'SPY', 'QQQ'])].slice(0, 8);
+    const start = [...new Set([...watchlistTickers, 'AAPL', 'NVDA', 'MSFT', 'AMZN', 'NKE', 'SPY'])].slice(0, 8);
     return start.map(t => UNIVERSE_BY_TK.get(t)).filter(Boolean);
   }
   const scored = [];
@@ -3446,7 +3529,7 @@ function rankGlobalMatches(rawQ) {
     else if (n.includes(q)) r = 5;
     if (r < 99) scored.push({ u, r });
   }
-  scored.sort((a, b) => a.r - b.r || (b.u.conviction ?? -1) - (a.u.conviction ?? -1));
+  scored.sort((a, b) => a.r - b.r || (b.u.mcap_b ?? -1) - (a.u.mcap_b ?? -1));
   return scored.slice(0, 10).map(x => x.u);
 }
 
@@ -3457,7 +3540,7 @@ function renderGlobalSuggest(rawQ) {
   if (!acMatches.length) {
     const q = (rawQ || '').trim();
     if (!q) { menu.classList.remove('open'); syncComboA11y(); return; }
-    menu.innerHTML = `<div class="ac-item" role="option" aria-disabled="true" style="cursor:default; color:var(--fg-3);">No company matches “${escHtml(q)}”</div>`;
+    menu.innerHTML = `<div class="ac-item" role="option" aria-disabled="true" style="cursor:default; color:var(--fg-3);">No match for “${escHtml(q)}”. The site covers US-listed companies and a few index funds.</div>`;
     menu.classList.add('open');
     syncComboA11y();
     return;
@@ -3530,7 +3613,8 @@ document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
   setFilter(p.dataset.f);
 }));
-for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).addEventListener('change', () => applyStocksFilter());
+document.getElementById('sectorSel').addEventListener('change', () => applyStocksFilter());
+document.getElementById('sizeSel').addEventListener('change', setSize);
 document.getElementById('zoneSel').addEventListener('change', e => setZone(e.target.value));
 document.getElementById('btnDismissBear').addEventListener('click', () => {
   bearBannerDismissed = true;
@@ -3673,7 +3757,7 @@ bootstrap();
       else { el.setAttribute("role", "button"); if (el.matches(".rail-row")) { el.setAttribute('aria-label', (el.dataset.t || '') + ' ' + el.textContent.replace(/\s+/g, ' ').trim()); } }
     });
     const ac = document.getElementById('globalSuggest'); if (ac) ac.tabIndex = -1;
-    document.querySelectorAll('.tbl-wrap:not([tabindex])').forEach(w => { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Scrollable table'); });
+    document.querySelectorAll('.tbl-wrap:not([tabindex])').forEach(w => { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', `${(w.parentElement.querySelector('h2')?.firstElementChild || w.parentElement.querySelector('h2'))?.textContent.trim() || 'Scrollable'} table`); });
     document.querySelectorAll('.ac-menu, .rail-list').forEach(e => { if (!e.hasAttribute('data-a11y')) { e.setAttribute('data-a11y', '1'); } });
     const bar = document.getElementById('tickerBar');
     const summary = bar ? bar.textContent.replace(/\s+/g, ' ').trim() : '';

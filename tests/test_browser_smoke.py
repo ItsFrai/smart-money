@@ -81,3 +81,8 @@ def test_a_stock_page_opens(site, tmp_path):
     dom = _dom(f"{url}#t={ticker}", tmp_path)
     assert re.search(r'id="candleSvg".*?<path', dom, re.S) and "What could be wrong" in dom and "$12.0B, large" in dom
     assert not re.search(r">[^<]*\b(undefined|NaN)\b", dom)
+
+
+def test_a_wrong_ticker_says_so(site, tmp_path):
+    dom = _dom(f"{site[0]}#t=ZZZZ", tmp_path)
+    assert "ZZZZ isn't on SmartMoney" in dom and 'id="btnBarStar"' not in dom
