@@ -16,6 +16,10 @@ on:
         description: "Skip when the live site already has the latest completed session (the outside scheduler sets this)"
         type: boolean
         default: false
+      trickle:
+        description: "How many of the oldest stocks to refetch (nightly uses 40; 1600 refetches all)"
+        type: string
+        default: "40"
 
 # Least privilege: nothing by default; each job asks only for what it needs.
 # - build:       runs the whole pipeline (pip packages, Yahoo, Wikipedia) with a read-only token
@@ -194,7 +198,9 @@ jobs:
 
       - name: Incremental post-earnings (1-4d) & rolling trickle metadata refresh
         if: github.event_name != 'push'
-        run: python refresh_incremental.py 40
+        env:
+          TRICKLE: ${{ inputs.trickle || '40' }}
+        run: python refresh_incremental.py "$TRICKLE"
 
       - name: Run Smart Money Screener (live prices + updated metadata)
         if: steps.mode.outputs.page != 'true'

@@ -57,6 +57,9 @@ REQUIRED_COLS = (
 
 SH_NEW_COLS = ("sh_qoq", "sh_yoy", "sh_fytd", "sh_fytd_q", "sh_last_fy", "sh_last_fy_label", "sh_asof")
 
+# Last-12-months numbers for the business bars. Display only, so not in REQUIRED_COLS.
+TTM_COLS = ("ttm_end", "ttm_rev", "ttm_ni", "ttm_fcf")
+
 
 def _clean_shares(s: pd.Series | None) -> pd.Series:
     if s is None or len(s) == 0:
@@ -110,6 +113,36 @@ def share_change_metrics(q_shares: pd.Series | None, a_shares: pd.Series | None)
     return out
 
 
+def ttm_metrics(inc, ttm_inc, ttm_cf, q_inc, q_cf) -> dict:
+    """Yahoo's own last-12-months revenue, profit and free cash flow, in the reporting currency.
+
+    Row names come from the annual table, as for the yearly bars. A number that differs from the
+    sum of the last four quarters by over 5% (split-ups, restatements) is left empty on its own.
+    """
+    out = dict.fromkeys(TTM_COLS, np.nan)
+    if inc is None or ttm_inc is None or inc.empty or ttm_inc.empty:
+        return out
+    end = max(ttm_inc.columns)
+    rows = (("ttm_rev", ("Total Revenue", "Operating Revenue", "Revenue"), ttm_inc, q_inc),
+            ("ttm_ni", ("Net Income", "Net Income Common Stockholders"), ttm_inc, q_inc),
+            ("ttm_fcf", ("Free Cash Flow",), ttm_cf, q_cf))
+    for key, names, tbl, q in rows:
+        name = names[0] if key == "ttm_fcf" else next((n for n in names if n in inc.index), None)
+        if tbl is None or tbl.empty or name not in tbl.index or max(tbl.columns) != end:
+            continue
+        v = _safe_float(tbl.at[name, end])
+        if q is not None and not q.empty and name in q.index:
+            cols = sorted(q.columns, reverse=True)[:4]
+            vals = [_safe_float(q.at[name, c]) for c in cols]
+            if len(cols) == 4 and cols[0] == end and 250 <= (cols[0] - cols[-1]).days <= 290 and all(np.isfinite(vals)):
+                if abs(v - sum(vals)) > 0.05 * max(abs(v), abs(sum(vals))):
+                    continue
+        out[key] = v
+    if any(np.isfinite(out[k]) for k in TTM_COLS[1:]):
+        out["ttm_end"] = pd.Timestamp(end).strftime("%Y-%m-%d")
+    return out
+
+
 def _find_col(df: pd.DataFrame, candidates: tuple[str, ...]) -> str | None:
     if df is None or df.empty:
         return None
@@ -142,6 +175,7 @@ def fetch_one_history(ticker: str) -> dict:
         "fwd_eps_g_y1": np.nan,
         "fwd_margin_delta_y1": np.nan,
         **{c: np.nan for c in SH_NEW_COLS},
+        **{c: np.nan for c in TTM_COLS},
     }
     try:
         tk = yf.Ticker(ticker)
@@ -214,6 +248,13 @@ def fetch_one_history(ticker: str) -> dict:
             q_sh = _pick_row(tk.quarterly_balance_sheet, ("Ordinary Shares Number", "Share Issued"))
             a_sh = _pick_row(bs, ("Ordinary Shares Number", "Share Issued"))
             out.update(share_change_metrics(q_sh, a_sh))
+        except Exception:
+            pass
+
+        # 2c. Last-12-months revenue, profit and free cash flow (display only)
+        try:
+            out.update(ttm_metrics(inc, tk.ttm_income_stmt, tk.ttm_cashflow,
+                                   tk.quarterly_income_stmt, tk.quarterly_cashflow))
         except Exception:
             pass
 

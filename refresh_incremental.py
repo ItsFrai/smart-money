@@ -399,6 +399,17 @@ def _backfill_missing_earnings(
     return added
 
 
+def annual_due(hist_df: pd.DataFrame, fund_df: pd.DataFrame, min_days: int = 340) -> set[str]:
+    """Stocks whose last-12-months figure is a year past their newest stored fiscal year, so the
+    annual report is out (Yahoo often posts it weeks after the earnings-day refresh)."""
+    if "ttm_end" not in hist_df.columns or "fye" not in fund_df.columns:
+        return set()
+    last = pd.to_datetime(fund_df["fye"], errors="coerce").groupby(fund_df["ticker"]).max()
+    end = pd.to_datetime(hist_df.set_index("ticker")["ttm_end"], errors="coerce")
+    gap = (end - last.reindex(end.index)).dt.days
+    return set(gap[gap >= min_days].index)
+
+
 def _refresh_one(
     ticker: str,
     need_fund: bool,
@@ -467,6 +478,7 @@ def main(
     have_fund = set(fund_df["ticker"].unique()) if (not fund_df.empty and "ticker" in fund_df.columns) else set()
     post_set = set(post_earn)
     roll_set = set(roll_earn)
+    due_set = annual_due(hist_df, fund_df)
     batch = list(dict.fromkeys(post_earn + tier2_stale + trickle))
     batch_set = set(batch)
 
@@ -510,7 +522,7 @@ def main(
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         futs = {}
         for tkr in batch:
-            need_f = (tkr in post_set) or (tkr not in have_fund)
+            need_f = (tkr in post_set) or (tkr not in have_fund) or (tkr in due_set)
             need_e = (tkr in roll_set) or (tkr not in earn_tickers)
             futs[ex.submit(_refresh_one, tkr, need_f, need_e)] = tkr
 

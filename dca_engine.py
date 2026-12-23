@@ -1834,6 +1834,18 @@ def volatility_thirds(vols: dict) -> dict:
     return {t: ("s", "n", "v")[min(2, i * 3 // n)] for i, (_, t) in enumerate(items)}
 
 
+def _fx_to_usd(ticker: str, val_df: pd.DataFrame | None) -> float:
+    """Reporting-currency to USD rate from the valuations table (1.0 when unknown)."""
+    if val_df is not None and not val_df.empty and ticker in val_df.index and "fx_to_usd" in val_df.columns:
+        try:
+            fx = float(val_df.loc[ticker, "fx_to_usd"])
+            if math.isfinite(fx) and fx > 0:
+                return fx
+        except Exception:
+            pass
+    return 1.0
+
+
 def extract_financials_4y(
     ticker: str,
     fund_df: pd.DataFrame | None = None,
@@ -1849,15 +1861,7 @@ def extract_financials_4y(
     if g is None or g.empty:
         return []
 
-    fx = 1.0
-    if val_df is not None and not val_df.empty and ticker in val_df.index and "fx_to_usd" in val_df.columns:
-        raw_fx = val_df.loc[ticker, "fx_to_usd"]
-        try:
-            fx_v = float(raw_fx)
-            if math.isfinite(fx_v) and fx_v > 0:
-                fx = fx_v
-        except Exception:
-            fx = 1.0
+    fx = _fx_to_usd(ticker, val_df)
 
     g_clean = g.drop_duplicates(subset=["fye"], keep="last").sort_values("fye")
     rows: list[dict] = []
@@ -1879,6 +1883,31 @@ def extract_financials_4y(
             "margin_pct": round(float(opm) * 100.0, 1) if pd.notna(opm) and math.isfinite(float(opm)) else None,
         })
     return rows[-4:]
+
+
+def extract_financials_ttm(
+    ticker: str,
+    fund_df: pd.DataFrame | None = None,
+    val_df: pd.DataFrame | None = None,
+    ttm_map: dict | None = None,
+) -> dict | None:
+    """Last-12-months numbers in USD, only when they run past the latest fiscal year. Display only:
+    never appended to `extract_financials_4y`, whose last row drives the warnings."""
+    t = (_get_history_ttm() if ttm_map is None else ttm_map).get(ticker)
+    g = _get_grouped_fundamentals(fund_df).get(ticker)
+    if not t or g is None or g.empty:
+        return None
+    has = pd.to_numeric(g.get("revenue"), errors="coerce").notna() | pd.to_numeric(g.get("net_income"), errors="coerce").notna()
+    last_fye = pd.to_datetime(g.loc[has, "fye"], errors="coerce").max()
+    end = pd.to_datetime(t.get("end"), errors="coerce")
+    # Within 45 days of the year end, the fiscal year already is the last 12 months.
+    if pd.isna(last_fye) or pd.isna(end) or (end - last_fye).days <= 45:
+        return None
+    fx = _fx_to_usd(ticker, val_df)
+    out = {k: round(float(t[k]) * fx) if pd.notna(t.get(k)) else None for k in ("rev", "ni", "fcf")}
+    if all(v is None for v in out.values()):
+        return None
+    return {"end": end.strftime("%Y-%m-%d"), **out}
 
 
 def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True, sh_yoy: float | None = None) -> bool:
@@ -2757,6 +2786,9 @@ def build_dca_chart_payload(
         meta["dilution_warning"] = compute_dilution_warning(meta.get("share_cagr_3y"), is_pct=True, sh_yoy=meta.get("sh_yoy"))
     if not is_crypto_or_etf:
         meta["financials_4y"] = extract_financials_4y(ticker, fund_df=fund_df, val_df=val_df)
+        ttm = extract_financials_ttm(ticker, fund_df=fund_df, val_df=val_df)
+        if ttm is not None:
+            meta["financials_ttm"] = ttm
     else:
         meta["financials_4y"] = []
     meta["fundamentals_as_of"] = _resolve_fundamentals_as_of(
@@ -2869,6 +2901,32 @@ def _get_history_fetched_dates() -> dict[str, str]:
                     ts = pd.to_datetime(fd, errors="coerce")
                     if pd.notna(ts):
                         out[str(tk)] = ts.strftime("%Y-%m-%d")
+        _DEFAULT_DATA_CACHE[cache_key] = (mtime, out)
+        return out
+    except Exception:
+        return {}
+
+
+def _get_history_ttm() -> dict[str, dict]:
+    """{ticker: {end, rev, ni, fcf}} from data/history_metrics.parquet (cached by mtime)."""
+    path = HISTORY_METRICS_PATH
+    if not os.path.exists(path):
+        return {}
+    try:
+        mtime = os.path.getmtime(path)
+        cache_key = f"_hist_ttm_{path}"
+        cached = _DEFAULT_DATA_CACHE.get(cache_key)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+        hm = read_table(path)
+        out: dict[str, dict] = {}
+        if isinstance(hm, pd.DataFrame) and not hm.empty and "ttm_end" in hm.columns:
+            if "ticker" not in hm.columns:
+                hm = hm.reset_index()
+            for r in hm.to_dict("records"):
+                if pd.notna(r["ttm_end"]):
+                    out[str(r["ticker"])] = {"end": r["ttm_end"], "rev": r.get("ttm_rev"),
+                                             "ni": r.get("ttm_ni"), "fcf": r.get("ttm_fcf")}
         _DEFAULT_DATA_CACHE[cache_key] = (mtime, out)
         return out
     except Exception:
