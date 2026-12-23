@@ -23,7 +23,6 @@ def _slice(start: str, end: str) -> str:
 
 def _js(expr: str) -> str:
     parts = [re.search(pat, HTML, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
-    parts.append(_slice("const ZONE_SENTENCE = {", "function verdictHtml("))
     parts.append(_slice("// \"34% below\"", "// Up to two plain-words warnings"))
     parts.append(_slice("// List-row caption.", "// The price ladder"))
     parts.append(_slice("function closeDdAt(", "function renderSyncedCharts("))
@@ -39,18 +38,6 @@ def _run(expr: str, data) -> object:
     return json.loads(r.stdout)
 
 
-def test_deep_zone_line_is_about_the_past_year_never_the_four_year_number():
-    # ICHR-like: Deep discount while the earnings-based number says +1495% above its usual.
-    line = _run("verdictLine(input.m, input.z)", {"m": {"off_52wh": -49.1, "vs_self_val": 1495}, "z": "4X DCA"})
-    assert "49% under its 1-year high" in line and "Far below its usual range for the past year." in line
-    assert "above its own usual" not in line and "1495" not in line
-
-
-def test_every_zone_has_a_sentence():
-    for z in ("4X DCA", "3X DCA", "2X DCA", "1X DCA", "Light Trim", "Strong Trim"):
-        assert _run("verdictLine({}, input)", z).endswith(".")
-
-
 def test_valuation_table_first_row_is_the_earnings_number():
     bands = [{"name": "Forward P/E", "val": 20, "unit": "x"}]
     html = _run("valTableHtml(input.m, input.b)", {"m": {"vs_self_val": -34.2}, "b": bands})
@@ -61,7 +48,7 @@ def test_valuation_table_first_row_is_the_earnings_number():
 
 def test_list_and_valuation_table_use_the_same_name_for_the_earnings_number():
     assert _run("vsOwnPlain(input)", -74) == "74% below usual"
-    assert HTML.count("Priced on earnings</th>") == 2  # list column, valuation table row
+    assert HTML.count(">Priced on earnings<") == 2  # list column, valuation table row
 
 
 def test_cheap_price_not_cheap_earnings_rule():

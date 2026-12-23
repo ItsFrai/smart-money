@@ -24,7 +24,7 @@ def _run(expr, data, *names):
         r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$",
         r"^const SPARK_CHARS = .*$", r"^function sparkPoints.*$")]
     parts += [_fn(n) for n in names]
-    js = "\n".join(parts) + f"\nconst input = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify({expr}));"
+    js = "\n".join(parts) + f"\nconst UNIVERSE_BY_TK = new Map(); const input = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify({expr}));"
     r = subprocess.run(["node", "-e", js], input=json.dumps(data), capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)

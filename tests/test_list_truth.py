@@ -50,6 +50,7 @@ def test_row_warning_fields_thresholds():
     f = lambda **m: row_warning_fields({"financials_4y": _fin(), **m})
     assert f() == {}
     assert f(financials_4y=_fin((-1, 5, -2, 3)))["loss_years_4y"] == 2
+    assert f(financials_4y=_fin((-1, 5, 6))) == {"loss_years_4y": 1, "loss_years_n": 3}
     assert f(financials_4y=_fin(fcf=-1))["fcf_neg_last"] == 1
     assert f(financials_4y=_fin(margin=4.9))["thin_margin"] == 4.9
     assert f(financials_4y=_fin(margin=0.0))["thin_margin"] == 0.0
@@ -72,6 +73,7 @@ def test_row_warning_fields_thresholds():
 CASES = {
     "clean": ({}, ""),
     "losses": ({"financials_4y": _fin((-1, 5, 6, 7))}, ""),
+    "losses_3_years": ({"financials_4y": _fin((-1, 5, 6))}, ""),
     "cash": ({"financials_4y": _fin(fcf=-5)}, ""),
     "losing_now": ({"financials_ttm": {"ni": -5}}, ""),
     "cash_now": ({"financials_ttm": {"fcf": -5}}, ""),
@@ -97,14 +99,14 @@ def test_list_and_stock_page_agree_on_whether_there_is_a_warning(name):
            **row_warning_fields(meta, trap_warn)}
     out = _node("[rowWarnChips(input.row, 99), glanceWarnings({ticker: 'X', scores: {}, meta: input.meta, trap_warn: input.tw})]",
                 {"row": row, "meta": meta, "tw": trap_warn})
-    assert bool(out[0]) == bool(out[1]), out
+    assert out[0] == out[1]  # word for word, in the same order
     assert bool(out[0]) == (name not in ("clean", "bank", "cash_fixed", "cash_fixed_outside_screener")), out
 
 
 @needs_node
 def test_chip_names_the_problem():
     chips = lambda s: [c["t"] for c in _node("rowWarnChips(input, 99)", s)]
-    assert chips({"value_trap": True, "val_reason": "Sharp revenue deceleration (x); High leverage (y)"}) == ["Sales slowing"]
+    assert chips({"value_trap": True, "val_reason": "Sharp revenue deceleration (x); High leverage (y)"}) == ["Sales slowing", "High debt"]
     assert chips({"value_trap": True, "val_reason": "Brand new text (1x)"}) == ["Weak-business flag"]
     assert chips({"value_trap": True}) == ["Weak-business flag"]
     assert chips({"value_trap": True, "val_reason": "Negative FCF (x)", "fcf_neg_last": 1}) == ["Burning cash"]

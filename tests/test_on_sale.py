@@ -68,7 +68,6 @@ def test_warning_chips_are_plain_words_capped_at_two_and_ordered_by_seriousness(
 def test_clean_row_has_no_chips_and_equal_estimate_moves_do_not_warn():
     s = row("INTU", eps_rev_down_30d=2, eps_rev_up_30d=2, loss_years_4y=0)
     assert _run("console.log(JSON.stringify(rowWarnChips(input)))", s) == []
-    assert "—" in _run("console.log(JSON.stringify(warnChipsHtml(input)))", s)
 
 
 def test_vs_own_wording():
@@ -80,7 +79,7 @@ def test_row_chip_fires_on_the_12_month_share_change_alone():
     s = row("RKLB", sh_yoy=25.4, share_cagr_3y=1)
     out = _run("console.log(JSON.stringify(rowWarnChips(input)))", s)
     assert [c["t"] for c in out] == ["Shares diluting"]
-    assert out[0]["tip"] == "Share count up 25% in the last 12 months"
+    assert out[0]["tip"] == "up 25% in 12 months"
     # 3-year number alone still works, with the old wording
     out = _run("console.log(JSON.stringify(rowWarnChips(input)))", row("OLD", share_cagr_3y=9))
-    assert out[0]["tip"] == "Share count up 9% a year"
+    assert out[0]["tip"] == "up 9% a year"

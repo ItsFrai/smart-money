@@ -60,11 +60,11 @@ def test_burning_cash_rule_matches_python():
 
 def test_burning_cash_chip_on_row_and_stock_page():
     row = _run("console.log(JSON.stringify(rowWarnChips(input, 9)))", {"ticker": "A", "fcf_neg_last": 1})
-    assert row == [{"t": "Burning cash", "tip": "Free cash flow was negative over the latest 12 months on file"}]
+    assert row == [{"t": "Burning cash", "tip": "after all spending"}]
     assert _run("console.log(JSON.stringify(rowWarnChips(input, 9)))", {"ticker": "A"}) == []
     w = _run("console.log(JSON.stringify(glanceWarnings(input)))", _stock(financials_4y=_fin(-3)))
-    assert any(x.startswith("Burning cash") for x in w)
-    assert not any("Burning" in x for x in _run("console.log(JSON.stringify(glanceWarnings(input)))", _stock(financials_4y=_fin(3))))
+    assert w == row  # the same words in both places
+    assert not any("Burning" in x["t"] for x in _run("console.log(JSON.stringify(glanceWarnings(input)))", _stock(financials_4y=_fin(3))))
 
 
 # ---- Off 1Y high on every list row --------------------------------------------------------------------------
@@ -91,10 +91,10 @@ def test_low_quality_chip_only_in_the_bottom_fifth_and_no_score_outside_advanced
     call = ("LOWQ_CUT = 40; UNIVERSE_BY_TK = new Map([['TST', {score: input.q}]]);"
             "console.log(JSON.stringify({w: glanceWarnings(input.d), h: glanceHtml(input.d, '3X DCA')}))")
     low = _run(call, {"q": 20, "d": _stock()})
-    assert any(x.startswith("Low quality score") for x in low["w"])
+    assert any(x["t"] == "Low quality score" for x in low["w"])
     for q in (60, 95):
         ok = _run(call, {"q": q, "d": _stock()})
-        assert not any("Low quality" in x for x in ok["w"])
+        assert not any("Low quality" in x["t"] for x in ok["w"])
         assert "/99" not in ok["h"] and "Quality" not in ok["h"]
     assert "/99" not in low["h"]
 
