@@ -238,7 +238,9 @@ def _twelve_month_series(cal_idx: pd.DatetimeIndex, fye: pd.Series, annual: pd.S
     if pts.empty:
         return np.full(len(cal_idx), np.nan)
     days = (cal_idx - pd.Timedelta(days=SELF_BAND_LAG_DAYS) - pts.index[0]).days.values.astype(float)
-    return np.interp(days, (pts.index - pts.index[0]).days.values.astype(float), pts.values.astype(float), left=np.nan)
+    out = np.interp(days, (pts.index - pts.index[0]).days.values.astype(float), pts.values.astype(float), left=np.nan)
+    out[-1] = pts.iloc[-1]  # today: the newest total is already published, so it doesn't wait out the lag
+    return out
 
 
 def compute_historical_self_bands(
@@ -539,7 +541,9 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
 
     # Upgrade 4: True 4-year historical self-valuation bands (P/E, P/S, P/FCF) + 4Y margin trends + ROIC/dilution/revisions
     cand_tickers = [x[1] for x in all_equities]
-    hist_bands = compute_historical_self_bands(s_close, fund_df, val_df, cand_tickers, _get_history_ttm())
+    ttm_map = _get_history_ttm()
+    print(f"Price vs own 4 years: {sum(t in ttm_map for t in cand_tickers)} of {len(cand_tickers)} stocks have a last-12-months total")
+    hist_bands = compute_historical_self_bands(s_close, fund_df, val_df, cand_tickers, ttm_map)
     rev_3y_stats = fund_df.dropna(subset=["revenue"]).groupby("ticker")["revenue"].agg(["mean", "last"])
 
     # 4-year operating & gross margin trends directly from cached annual financials
@@ -617,9 +621,6 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         if np.isfinite(pe_cur_band) and "pe_arr" in hb and np.isfinite(hist_pe_med) and hist_pe_med > 0:
             vs_self_pe = pe_cur_band / hist_pe_med - 1.0
             pe_pctile = float(np.clip((hb["pe_arr"] <= pe_cur_band).mean() * 100.0, 1.0, 99.0))
-        elif np.isfinite(trail_pe) and "pe_arr" in hb and np.isfinite(hist_pe_med) and hist_pe_med > 0:
-            vs_self_pe = trail_pe / hist_pe_med - 1.0
-            pe_pctile = float(np.clip((hb["pe_arr"] <= trail_pe).mean() * 100.0, 1.0, 99.0))
 
         m3y = float(med_3y.iat[i, j])
         vs_3y_price = (px / m3y - 1.0) if (np.isfinite(m3y) and m3y > 0) else np.nan
@@ -657,7 +658,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             })
 
         # 2. Trailing P/E vs Own 4-Year Trailing P/E (exact apples-to-apples!)
-        pe_disp = pe_cur_band if np.isfinite(pe_cur_band) else trail_pe
+        pe_disp = pe_cur_band  # no profit over the last 12 months: no row, never Yahoo's own trailing P/E
         if np.isfinite(pe_disp) and "pe_arr" in hb and np.isfinite(hist_pe_med):
             arr_p, _, _ = _peer_stats("trail_pe", ind, sec)
             peer_tpe = float(np.median(arr_p))
@@ -683,11 +684,8 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 "cheap": peg_val <= min(p_med, 1.5),
             })
 
-        # 4. Price / FCF vs Own 4-Year P/FCF (non-financials with positive current FCF only!)
-        cur_fcf_pos = bool(np.isfinite(fcf_y) and fcf_y > 0.005)
-        pfcf_cur = hb.get("pfcf_cur", np.nan) if (not is_fin and cur_fcf_pos) else np.nan
-        if not is_fin and cur_fcf_pos and not np.isfinite(pfcf_cur):
-            pfcf_cur = 1.0 / fcf_y
+        # 4. Price / FCF vs Own 4-Year P/FCF (non-financials with positive cash flow over the last 12 months only)
+        pfcf_cur = hb.get("pfcf_cur", np.nan) if not is_fin else np.nan
         vs_self_pfcf = np.nan
         pfcf_pctile = np.nan
         if not is_fin and np.isfinite(pfcf_cur) and "pfcf_arr" in hb and hb.get("pfcf_med", 0) > 0:

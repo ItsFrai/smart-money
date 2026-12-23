@@ -55,7 +55,7 @@ def site(tmp_path_factory):
     bss._write_json(str(out / "data" / "bootstrap.json"), boot)
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=str(out)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{srv.server_port}/index.html", len(rows), tickers[0]
+    yield f"http://127.0.0.1:{srv.server_port}/index.html", len(rows), tickers[0], out
     srv.shutdown()
 
 
@@ -73,7 +73,7 @@ def _rows(dom):
 
 
 def test_the_list_opens(site, tmp_path):
-    url, n, _ = site
+    url, n, *_ = site
     dom = _dom(url, tmp_path)
     assert dom.count('class="sale-row') == min(n, 20)
     assert f">{n} companies<" in dom and "Prices from" in dom and 'class="zone-bar' in dom and "aria-current" not in _rows(dom)
@@ -81,7 +81,7 @@ def test_the_list_opens(site, tmp_path):
 
 
 def test_a_stock_page_opens(site, tmp_path):
-    url, _, ticker = site
+    url, _, ticker, _ = site
     dom = _dom(f"{url}#t={ticker}", tmp_path)
     assert re.search(r'id="candleSvg".*?<path', dom, re.S) and "What could be wrong" in dom and "$12.0B, large" in dom
     # Wide screens: the list stays beside the company, with its row lit.
@@ -92,3 +92,35 @@ def test_a_stock_page_opens(site, tmp_path):
 def test_a_wrong_ticker_says_so(site, tmp_path):
     dom = _dom(f"{site[0]}#t=ZZZZ", tmp_path)
     assert "ZZZZ isn't on SmartMoney" in dom and 'id="btnBarStar"' not in dom
+
+
+def _play(site, tmp_path, steps):
+    """The page after a visitor's steps. `at(ms, fn)` runs a step; `out(value)` puts a result in the page."""
+    url = site[0]
+    out = site[3] / f"{tmp_path.name}.html"
+    out.write_text(open(site[3] / "index.html", encoding="utf-8").read() + "<pre id=out></pre><script>const $ = id => document.getElementById(id),"
+                   "at = (ms, fn) => setTimeout(fn, ms), out = v => { $('out').textContent += JSON.stringify(v) + '\\n'; };" + steps + "</script>", encoding="utf-8")
+    dom = _dom(url.replace("index.html", out.name), tmp_path)
+    return [json.loads(x.replace("&amp;", "&")) for x in re.search(r'<pre id="out">(.*?)</pre>', dom, re.S).group(1).split("\n") if x]
+
+
+def test_search_opens_the_match_even_right_after_coming_back_to_the_box(site, tmp_path):
+    # Leaving the box closes the menu 140 ms later. Coming back within that time used to open the typed words as a ticker.
+    got = _play(site, tmp_path, """
+      at(2000, () => { $('globalSearch').focus(); $('globalSearch').blur(); $('globalSearch').focus(); $('globalSearch').value = 't00';
+        $('globalSearch').dispatchEvent(new Event('input')); });
+      at(2300, () => $('globalSearch').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
+      at(4000, () => out(location.hash));""")
+    assert re.fullmatch(r"#t=T00\d", got[0])
+
+
+def test_the_share_window_draws_and_closes_on_back(site, tmp_path):
+    got = _play(site, tmp_path, f"""
+      at(1500, () => jumpToTicker('{site[2]}'));
+      at(3000, () => {{ $('btnShare').click(); out([$('shareDialog').open, $('shareWait').textContent, $('shareDialog').offsetHeight]); }});
+      at(6000, () => {{ out([$('shareImg').naturalWidth, $('lnkSavePic').download, $('shareDialog').offsetHeight]); history.back(); }});
+      at(7000, () => out([$('shareDialog').open, stocksMode]));""")
+    (opened, wait, before), (width, name, after), closed = got
+    assert opened and wait == "Drawing the picture…" and width == 2400 and name.startswith(site[2]) and name.endswith(".png")
+    assert before == after  # nothing jumps when the picture arrives
+    assert closed == [False, "table"]

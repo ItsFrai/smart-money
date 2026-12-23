@@ -55,3 +55,11 @@ def test_the_picture_carries_the_disclaimer_and_only_token_colours():
     assert "Research, not advice." in fn and "The bottom line is $0." in fn
     assert "getPropertyValue" in fn and "rgb" not in fn
     assert 'id="shareDialog"' in HTML and "shareCardFacts(d)" in HTML
+
+
+def test_copy_link_copies_on_every_device():
+    assert "navigator.share" not in _fn("copyStockLink") and "clipboard.writeText" in _fn("copyStockLink")
+
+
+def test_large_and_all_open_a_clean_list():  # the logo leads to Large companies: a sector picked earlier must not stay on
+    assert "if (f === 'ALL' || f === 'LARGE') clearSelects();" in _fn("setFilter")

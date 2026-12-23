@@ -251,7 +251,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .chart-opts { position: relative; }
 .chart-opts > summary { list-style: none; }
 .chart-opts > summary::-webkit-details-marker { display: none; }
-.chart-opts-pop { position: absolute; scroll-margin-bottom: 124px; right: 0; top: calc(100% + 6px); z-index: 20; display: flex; flex-direction: column; gap: 8px; min-width: 220px; padding: 12px; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--card); box-shadow: var(--shadow-pop); }
+.chart-opts-pop { position: absolute; right: 0; top: calc(100% + 6px); scroll-margin-bottom: 124px; z-index: 20; display: flex; flex-direction: column; gap: 8px; min-width: 220px; padding: 12px; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--card); box-shadow: var(--shadow-pop); }
 .opts-sep { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .chk-pill { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
 .chk-pill[hidden] { display: none; }
@@ -339,7 +339,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .disc-dialog::backdrop { background: var(--scrim); }
 .disc-dialog h2 { margin-bottom: 12px; color: var(--ink); } .disc-dialog p { margin-bottom: 18px; }
 .share-dialog { max-width: 720px; }
-.share-dialog img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 10px; }
+.share-pic { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink-2); overflow: hidden; }
+.share-pic img { display: block; width: 100%; height: 100%; } .share-pic p:empty { display: none; } .share-acts :disabled, .share-acts [aria-disabled="true"] { opacity: .5; }
 .share-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .tap-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--card); font-size: 15px; box-shadow: var(--shadow-pop); }
 @media (hover: none) { .tt, .verdict-vol, .setup-tag { text-decoration: underline dotted; text-underline-offset: 3px; } }
@@ -611,10 +612,10 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 <!-- Share: a picture of the stock's price and warnings, plus its link -->
 <dialog class="disc-dialog share-dialog" id="shareDialog" aria-labelledby="shareTitle">
   <h2 id="shareTitle">Share</h2>
-  <img id="shareImg" width="1200" height="675" alt="">
+  <div class="share-pic" id="sharePic"><p id="shareWait" role="status"></p><img id="shareImg" width="1200" height="675" alt=""></div>
   <div class="share-acts">
     <button type="button" class="btn-quiet" id="btnSharePic">Share picture</button>
-    <a class="btn-quiet" id="lnkSavePic">Save picture</a>
+    <a class="btn-quiet" id="lnkSavePic" role="link" aria-disabled="true">Save picture</a>
     <button type="button" class="btn-quiet" id="btnShareLink">Copy link</button>
     <button type="button" class="btn-quiet" id="btnShareClose">Close</button>
   </div>
@@ -1582,7 +1583,7 @@ function setFilter(f) {
   if (activeFilter === 'LARGE' && f !== 'LARGE') document.getElementById('sizeSel').value = 'ALL';  // the size belonged to that list
   activeFilter = f;
   if (f === 'LARGE' || f === 'ALL' || f === 'DEEP') activeZone = 'ALL';
-  if (f === 'ALL') clearSelects();  // its label counts every company
+  if (f === 'ALL' || f === 'LARGE') clearSelects();  // a clean list: the logo leads here too
   applyStocksFilter();
 }
 // The zone bar narrows the current list; the same zone again clears it. Deep discount is itself a zone, so picking another leaves it.
@@ -2167,16 +2168,11 @@ function renderTickerBar(d) {
 }
 // The small page at s/TICKER/ (share_pages.py) gives link previews the company's name, then opens the stock here.
 function shareUrl(ticker, here = location.href) { return new URL(`s/${encodeURIComponent(ticker)}/`, here.split('#')[0]).href; }
-async function shareStock(ticker, name, btn) {
-  const url = shareUrl(ticker);
+async function copyStockLink(ticker, btn) {
   try {
-    if (navigator.share && matchMedia('(hover: none)').matches) { await navigator.share({ title: `${name} on SmartMoney`, url }); return; }
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(shareUrl(ticker));
     btn.textContent = 'Link copied';
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;  // the reader closed the share sheet
-    btn.textContent = 'Copy failed';
-  }
+  } catch (_) { btn.textContent = 'Copy failed'; }
   setTimeout(() => { btn.textContent = 'Copy link'; }, 2000);
 }
 // What the picture says. Every number and warning is the page's own, so the two can't disagree.
@@ -2244,7 +2240,7 @@ function drawShareCard(f) {
   text(`Since ${fmtMonthYear(f.since)}. The bottom line is $0.`, x0, 566, 21, 400, '--ink-2');
   g.strokeStyle = col('--rule'); g.beginPath(); g.moveTo(L, 600); g.lineTo(R, 600); g.lineWidth = 1; g.stroke();
   text('SmartMoney', L, 640, 23, 700, '--ink');
-  text('Research, not advice.', 600, 640, 23, 400, '--ink-2', 'center');
+  text('Research, not advice.', 560, 641, 30, 600, '--ink', 'center');
   text((location.host + location.pathname).replace(/\/(index\.html)?$/, ''), R, 640, 23, 400, '--ink-2', 'right');
   return cv;
 }
@@ -2252,26 +2248,35 @@ let shareFor = null;  // { ticker, name, file }
 async function openShare(d) {
   const f = shareCardFacts(d), el = id => document.getElementById(id), touch = matchMedia('(hover: none)').matches;
   const name = (d.meta || {}).short_name || d.ticker, mine = shareFor = { ticker: d.ticker, name, file: null };
-  for (const id of ['shareImg', 'btnSharePic', 'lnkSavePic']) el(id).hidden = true;
+  const canSend = touch && navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] });
+  el('sharePic').hidden = el('lnkSavePic').hidden = !f;
+  el('btnSharePic').hidden = !(f && canSend);
+  el('btnSharePic').disabled = el('shareImg').hidden = true;
+  el('lnkSavePic').removeAttribute('href');  // its place is kept, so nothing moves under the finger when the picture arrives
+  el('lnkSavePic').setAttribute('aria-disabled', 'true');
+  el('shareWait').textContent = 'Drawing the picture…';
   el('shareTitle').textContent = `Share ${name}`;
   el('shareDialog').showModal();
   if (!f) return;  // still loading, or too little history: the link still works
-  try { await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 26px 'Hanken Grotesk'`))); } catch (_) { /* the fallback font is fine */ }
+  const fonts = Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 26px 'Hanken Grotesk'`))).catch(() => {});
+  await Promise.race([fonts, new Promise(done => setTimeout(done, 1500))]);  // a slow font isn't worth the wait: the fallback is fine
   const blob = await new Promise(done => drawShareCard(f).toBlob(done, 'image/png'));
-  if (!blob || shareFor !== mine) return;
+  if (shareFor !== mine) return;
+  if (!blob) { el('shareWait').textContent = "The picture couldn't be drawn. The link still works."; return; }
   mine.file = new File([blob], `${f.ticker}-${f.day}.png`, { type: 'image/png' });
   URL.revokeObjectURL(el('shareImg').src);
   const url = URL.createObjectURL(blob);
   el('shareImg').src = url;
   el('shareImg').alt = `${name}: ${f.price}, ${f.big} ${f.sub}. ${f.fund ? '' : f.warns.length ? `What could be wrong: ${f.warns.map(w => w.t).join(', ')}.` : 'No warning signs found.'}`;
   el('lnkSavePic').href = url; el('lnkSavePic').download = mine.file.name;
-  el('shareImg').hidden = el('lnkSavePic').hidden = false;
-  el('btnSharePic').hidden = !(touch && navigator.canShare && navigator.canShare({ files: [mine.file] }));
+  el('lnkSavePic').removeAttribute('aria-disabled');
+  el('shareWait').textContent = '';
+  el('shareImg').hidden = el('btnSharePic').disabled = false;
 }
 document.getElementById('btnShareClose').addEventListener('click', () => document.getElementById('shareDialog').close());
 document.getElementById('shareDialog').addEventListener('close', () => { shareFor = null; });
 document.getElementById('shareDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-document.getElementById('btnShareLink').addEventListener('click', e => shareStock(shareFor.ticker, shareFor.name, e.currentTarget));
+document.getElementById('btnShareLink').addEventListener('click', e => copyStockLink(shareFor.ticker, e.currentTarget));
 document.getElementById('btnSharePic').addEventListener('click', () => {
   navigator.share({ files: [shareFor.file], text: `${shareFor.name} on SmartMoney ${shareUrl(shareFor.ticker)}` }).catch(() => {});  // closing the sheet is not an error
 });
@@ -2957,22 +2962,22 @@ document.getElementById('showAplus').addEventListener('change', e => {
 });
 document.getElementById('btnLedgerStatus')?.addEventListener('click', () => switchTab('record'));
 document.getElementById('chartOpts').addEventListener('toggle', e => { if (e.target.open) e.target.querySelector('.chart-opts-pop').scrollIntoView({ block: 'nearest' }); });
-window.addEventListener('popstate', () => applyHashRoute(false));
-window.addEventListener('hashchange', () => applyHashRoute(false));
+for (const ev of ['popstate', 'hashchange']) window.addEventListener(ev, () => { document.getElementById('shareDialog').close(); applyHashRoute(false); });
 
 const gInp = document.getElementById('globalSearch');
 gInp.addEventListener('focus', () => { gInp.select(); renderGlobalSuggest(gInp.value); });
 gInp.addEventListener('input', () => renderGlobalSuggest(gInp.value));
-gInp.addEventListener('blur', () => setTimeout(() => { closeGlobalSuggest(); gInp.value = ''; document.getElementById('shellRoot').classList.remove('searching'); }, 140));
+// Wait so a click on a match still lands, unless the reader has come back to the box.
+gInp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === gInp) return; closeGlobalSuggest(); gInp.value = ''; document.getElementById('shellRoot').classList.remove('searching'); }, 140));
 gInp.addEventListener('keydown', e => {
   const open = document.getElementById('globalSuggest').classList.contains('open');
   if (e.key === 'ArrowDown' && open && acMatches.length) { e.preventDefault(); acIndex = (acIndex + 1) % acMatches.length; highlightGlobalAc(); }
   else if (e.key === 'ArrowUp' && open && acMatches.length) { e.preventDefault(); acIndex = (acIndex - 1 + acMatches.length) % acMatches.length; highlightGlobalAc(); }
   else if (e.key === 'Enter') {
     e.preventDefault();
-    const pick = (open && acIndex >= 0 && acMatches[acIndex]) ? acMatches[acIndex].ticker : gInp.value.trim().toUpperCase();
+    const pick = (acMatches[acIndex] || acMatches[0] || {}).ticker;  // never the typed words: an exact ticker ranks first anyway
     closeGlobalSuggest();
-    if (pick && (acMatches.length || UNIVERSE_BY_TK.has(pick))) { gInp.blur(); jumpToTicker(pick); }
+    if (pick) { gInp.blur(); jumpToTicker(pick); }
   } else if (e.key === 'Escape') { closeGlobalSuggest(); gInp.blur(); }
 });
 document.addEventListener('mousedown', e => {
