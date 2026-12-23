@@ -138,3 +138,9 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
   `buyGapSeries` / `gapConvs` / `buyGapCrossings` in `web_ui.html`: change both, `tests/test_cross_filter.py` compares
   them. JS rounding is `floor(x + 0.5)`. Weeks count back from the last bar with a gap value. ETFs have no
   `conv_hist` rule, so mid-week their unfinished bar counts, exactly as their chart draws it.
+- **"Last 12 mo" business bar (22 Dec).** `fetch_history_metrics.ttm_metrics` stores Yahoo's own 12-month revenue, profit
+  and free cash flow (`ttm_*`, not in `REQUIRED_COLS`); a number more than 5% off the four-quarter sum is left empty.
+  `extract_financials_ttm` sends `meta.financials_ttm` (stock files only) when it runs over 45 days past the last fiscal
+  year. Display only: never append it to `financials_4y`, whose last row drives the warnings. `refresh_incremental.annual_due`
+  refetches yearly rows once the 12-month figure is a year past them. Merge builds don't fetch company data: a manual
+  workflow run with `trickle` = 1600 (outside market hours) fills everything at once, else about 13 nightly runs.

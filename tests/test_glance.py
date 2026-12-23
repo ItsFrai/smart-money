@@ -234,3 +234,20 @@ def test_every_python_trap_prefix_has_a_plain_sentence():
     assert prefixes
     for p in prefixes:
         assert f"['{p}'," in html, p
+
+
+def test_business_card_last_12_months_bar():
+    base = {"financials_4y": _fin([5, 6, 7, 8]), "share_cagr_3y": -2.0}
+    ttm = {"end": "2026-09-30", "rev": 2000, "ni": 300, "fcf": 100}
+    html = _biz_html({**base, "financials_ttm": ttm})
+    assert html.count(">Last 12 mo<") == 3 and html.count("run to Sep 2026") == 1
+    assert "15.0% in the last 12 months" in html and "is-five" in html
+    html = _biz_html({**base, "financials_ttm": {**ttm, "ni": None}})
+    assert html.count(">Last 12 mo<") == 2 and "in the last 12 months" not in html
+    assert "Last 12" not in _biz_html(base)
+    html = _biz_html({**base, "financials_ttm": ttm, "is_fin": True})
+    assert html.count(">Last 12 mo<") == 2 and "Free cash flow" not in html
+    assert "is-five" not in _biz_html({"financials_4y": _fin([5, 6, 7]), "financials_ttm": ttm})
+    meta = {"sector": "Technology", **base}
+    assert _run({"ticker": "X", "scores": {}, "meta": meta})["warnings"] == _run(
+        {"ticker": "X", "scores": {}, "meta": {**meta, "financials_ttm": {**ttm, "ni": -5, "fcf": -5}}})["warnings"]
