@@ -142,7 +142,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **"Last 12 mo" business bar (22 Dec).** `fetch_history_metrics.ttm_metrics` stores Yahoo's own 12-month revenue, profit
   and free cash flow (`ttm_*`, not in `REQUIRED_COLS`); a number more than 5% off the four-quarter sum is left empty.
   `extract_financials_ttm` sends `meta.financials_ttm` (stock files only) when it runs over 45 days past the last fiscal
-  year. Never scored, and never append it to `financials_4y`. Burning cash reads its `fcf` first (last fiscal year when missing; never financials), and `ni` < 0 gives "Losing money now" (`lose_now`; the list shows it instead of the "Lost money N of 4" chip). The scoring's "Negative FCF" reason still reads the fiscal year, so the page never shows it. `refresh_incremental.annual_due`
+  year. Never append it to `financials_4y`. (`financials_ttm` is display only, but the same `ttm_*` totals feed the Value score since 23 Dec, see
+  "Price vs its own 4 years".) Burning cash reads its `fcf` first (last fiscal year when missing; never financials), and `ni` < 0 gives "Losing money now" (`lose_now`; the list shows it instead of the "Lost money N of 4" chip). The scoring's "Negative FCF" reason still reads the fiscal year, so the page never shows it. `refresh_incremental.annual_due`
   refetches yearly rows once the 12-month figure is a year past them. Merge builds don't fetch company data: a manual
   workflow run with `trickle` = 1600 (outside market hours) fills everything at once, else about 13 nightly runs.
 - **List and stock page, 23 Dec.** (1) **Mini chart per row:** `build_static_site.spark_text` puts the past year's 53
@@ -191,9 +192,10 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **Price vs its own 4 years reads the last 12 months (23 Dec, `RULE_VERSION` aplus-v2).** `compute_historical_self_bands` builds a 12-month
   series per stock (`_twelve_month_series`): fiscal years plus Yahoo's latest 12-month total (`ttm_*`), joined by straight lines, each
   counting from 45 days after its period ends. "Now" and the 4-year usual must stay on the same basis: 12-month profit against fiscal-year
-  history makes every grower look cheap. It feeds `vs_self_val`, the Value score, and the cyclical trap. Checked against SEC filings (random
+  history makes every grower look cheap. The last day takes the newest total without the wait. A loss or cash burn over the 12 months means no
+  P/E or Price / FCF at all: never fall back to Yahoo's `trail_pe` or `fcf_y`, which are on another basis. It feeds `vs_self_val`, the Value score, and the cyclical trap. Checked against SEC filings (random
   191 stocks): same side of the "Not cheap on earnings" line for 92%, was 73%; median gap 4 points, was 14. Files:
-  `/mnt/project-files/research-ttm-valuation/`. The history copy (`compute_pit_fund_for_dates`, `_build_pit_fund_scores`) still uses fiscal
+  `/mnt/project-files/research-ttm-valuation/` (SEC data covered 64% of that sample). The history copy (`compute_pit_fund_for_dates`, `_build_pit_fund_scores`) still uses fiscal
   years, because joining the lines looks ahead; never use these bands in a backtest. Tests: `tests/test_twelve_month_bands.py`.
 - **Share picture (23 Dec).** Share on a stock page opens `#shareDialog`: a 1200x675 picture drawn in the browser (`shareCardFacts`, `drawShareCard`),
   plus Save, Copy link and, on phones, Share picture. Every number and warning comes from the page's own functions (`offHighOf`, `glanceWarnings`), so
