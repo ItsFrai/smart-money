@@ -281,7 +281,7 @@ def test_old_format_ledger_is_converted_once_and_keeps_every_signal(tmp_path):
     assert rec["migrated"] is True
     row = rec["ledger"][0]
     assert (row["signal_date"], row["ticker"], row["signal_close"], row["conviction"]) == ("2026-12-11", "AAA", "12.8", "79")
-    assert row["entry_date"] == "" and row["rule_version"] == lv.RULE_VERSION
+    assert row["entry_date"] == "" and row["rule_version"] == "aplus-v1"  # the rule of that day, whatever the rule is now
     assert rec["days"][0]["n_picks"] == "1" and "migrated" in rec["days"][0]["note"]
     assert lv.verify_chain(rec["ledger"], rec["days"]) == []
     # nothing was written by loading

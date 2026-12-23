@@ -67,7 +67,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **Universe benchmark** = equal-weighted average of the tickers listed in `signal_days.csv` for that signal
   date, same next-open entry. Stopped tickers keep their last price. The 10 signals migrated from the first
   format (11 Dec 2026) have no stored universe, so their universe cells are `n/a`.
-- **Bump `RULE_VERSION`** (in `ledger_verify.py`) whenever the A+ rule or scoring changes. Old rows are never re-scored.
+- **Bump `RULE_VERSION`** (in `ledger_verify.py`) whenever the A+ rule or scoring changes. Old rows are never re-scored. `MIGRATED_RULE_VERSION` stays `aplus-v1` for good: the
+  first-format rows' hashes contain it (only `--history` on a full clone catches a mistake here, so run it after a bump).
 - **`n/a` in a result cell** means settled but not computable (price history gone, no usable open, universe not
   recorded). It is never refilled and is ignored by the stats.
 - **Missed days** (no `signal_days` row for a trading day) are listed, never back-filled.
