@@ -201,12 +201,28 @@ def load_custom_tickers(path: str = CUSTOM_TICKERS_PATH) -> list[tuple[str, str,
     return entries
 
 
+def _checked_sp500(live: pd.DataFrame, saved: pd.DataFrame) -> pd.DataFrame:
+    """The live S&P 500 table if it looks like one (500-510 plain tickers, at most 60 not in the saved list)."""
+    if not {"Symbol", "Security", "GICS Sector"} <= set(live.columns):
+        raise ValueError("columns not found")
+    syms = {_clean_sym(s) for s in live["Symbol"]}
+    new = syms - {_clean_sym(s) for s in saved["Symbol"]}
+    if not 500 <= len(syms) <= 510 or not all(map(_is_index_sym, syms)) or len(new) > 60:
+        raise ValueError(f"{len(syms)} tickers, {len(new)} new")
+    return live
+
+
 def build_universe_meta() -> pd.DataFrame:
     ensure_custom_tickers_template()
     rows = {}
 
-    # 1. Existing S&P 500
+    # 1. S&P 500: today's list, or the committed file when Wikipedia is down or the table looks wrong
     sp = pd.read_csv(os.path.join(DATA_DIR, "sp500_meta.csv"))
+    try:
+        live = fetch_wiki_table("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", ("symbol", "ticker"))
+        sp = _checked_sp500(live, sp)
+    except Exception as e:
+        print(f"Warning: S&P 500 scrape failed ({e}); using data/sp500_meta.csv")
     for _, r in sp.iterrows():
         sym = _clean_sym(r["Symbol"])
         if not _is_index_sym(sym):

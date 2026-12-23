@@ -42,7 +42,7 @@ def test_ui_row_fields_survive_the_lean_directory(tmp_path, monkeypatch):
     for d in _directory(tmp_path, monkeypatch):
         lean = bss._lean_dir_item(d)
         lost = {k for k in reads & set(d) if k not in lean and d[k] not in (None, "", [], False)}
-        lost.discard("earnings")  # dropped on purpose unless the report is within 7 days
+        lost.discard("earnings")  # dropped on purpose unless the report is within 12 days
         assert lost == set(), (d["ticker"], lost)
 
 

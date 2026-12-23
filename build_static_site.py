@@ -12,6 +12,7 @@ Zero backend required — serves free forever on GitHub Pages with instant CDN l
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import os
@@ -93,7 +94,8 @@ def _lean_dir_item(d: dict) -> dict:
     for k, v in d.items():
         if k in DIR_OMIT_KEYS:
             continue
-        if k == "earnings" and isinstance(v, dict) and not v.get("soon"):
+        # The page counts the days itself, so a date up to 12 days out covers a long weekend with no new build.
+        if k == "earnings" and isinstance(v, dict) and not 0 <= v.get("days", 99) <= 12:
             continue
         if v is None or v == "" or v == [] or v is False:
             continue
@@ -158,6 +160,15 @@ def row_warning_fields(meta: dict, trap_warn: str = "") -> dict:
     if trap_warn and not meta.get("value_trap") and not meta.get("cyclical_trap"):
         out["trap_warn"] = re.sub(r"^[^:]*: ?", "", trap_warn)
     return out
+
+
+def full_name(yahoo: str, listed: str) -> str:
+    """Yahoo cuts company names at 31 characters ("Capital One Financial Corporati"). For those, use the name in
+    the index list ("Capital One"), without Wikipedia's "(The)" and footnote marks."""
+    yahoo = yahoo or ""
+    listed = re.sub(r"\s*\(The\)$|\[\w+\]", "", listed or "").strip()
+    cut = len(yahoo) >= 30 and not re.search(r"\b(Inc|Incorporated|Corp|Corporation|Company|Ltd|PLC|Trust)\.?$", yahoo)
+    return listed if cut and listed and listed != "nan" else yahoo
 
 
 SPARK_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"  # sparkPoints in web_ui.html reads the same order
@@ -254,6 +265,13 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         s["earnings"] = earn_map.get(s["ticker"])
     for d in state.directory:
         d["earnings"] = earn_map.get(d["ticker"])
+    listed = {}
+    meta_path = os.path.join(DATA_DIR, "universe_meta.csv")
+    if os.path.exists(meta_path):
+        with open(meta_path, encoding="utf-8", newline="") as f:
+            listed = {r["Symbol"]: r["Security"] for r in csv.DictReader(f)}
+    for item in [*state.screener_payload.get("stocks", []), *state.directory]:
+        item["short_name"] = full_name(item.get("short_name"), listed.get(item["ticker"]))
     soon_count = sum(1 for e in earn_map.values() if e.get("soon"))
     print(f"Earnings coverage: {len(earn_map)} upcoming dates loaded ({soon_count} within 7 days)")
 
@@ -266,6 +284,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     gap_x = {}  # ticker -> weeks since the Buy gap crossed 75, filled in the DCA loop below
     gap_bar = {}  # same crosses, as weekly bars back from the newest one: where the mini chart draws its dot
     sparks = {}  # ticker -> spark_text, filled in the DCA loop below
+    sizes = {}  # ticker -> market value in $ billions, for the company size filter
     # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)
     b_c = state.benchmarks.get("close") if isinstance(state.benchmarks, dict) else None
     spy_d = b_c["SPY"].dropna() if (b_c is not None and "SPY" in b_c.columns) else None
@@ -311,6 +330,9 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
         if _is_plain_stock(meta.get("sector")):
             warns[tkr] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
+            cap = (w_pay.get("meta") or {}).get("mcap_b")
+            if isinstance(cap, (int, float)) and cap > 0:
+                sizes[tkr] = float(f"{cap:.3g}")
         _ss = w_pay.get("score_series") or []
         sparks[tkr] = spark_text(w_pay.get("candles") or [])
         weeks = weeks_since_gap_cross(_ss, w_pay.get("candles") or [])
@@ -333,6 +355,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             d["gap_x"] = gap_x[d["ticker"]]
             d["gap_bar"] = gap_bar[d["ticker"]]
         d["spark"] = sparks.get(d["ticker"], "")
+        d["mcap_b"] = sizes.get(d["ticker"])
     boot = _build_boot(state, qualified_stocks, vol_lbl, strong, warns)
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 

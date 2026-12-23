@@ -53,7 +53,8 @@ def test_back_restores_the_readers_place_and_follows_only_previous_and_next():
 
 
 def test_all_companies_really_shows_all():
-    assert "if (f === 'ALL') document.getElementById('sectorSel').value = 'ALL';" in _fn("setFilter")
+    assert "if (f === 'ALL') clearSelects();" in _fn("setFilter")
+    assert "for (const id of ['sectorSel', 'sizeSel'])" in HTML[HTML.index("function clearSelects()") :][:80]
 
 
 def test_there_is_one_copy_of_the_warning_rules():

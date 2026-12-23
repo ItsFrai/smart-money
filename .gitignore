@@ -15,3 +15,6 @@ results/validation_summary.json
 # Large generated static site data (rebuilt by CI before Pages upload)
 docs/data/dca/
 docs/data/bootstrap.json
+
+# One share page per stock (share_pages.py, written by CI before the Pages upload)
+docs/s/

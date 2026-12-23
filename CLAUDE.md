@@ -168,5 +168,18 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
   `#tapTip`, except inside buttons, links and list rows. Put new explanations in a `title` and mark the word with class `tt`.
   (5) "All" also clears the sector. (6) Previous/Next fetches the next file ahead. (7) The page's "From its 1-year high" uses
   the list row's `dd52`, so the two never round differently. Tests: `tests/test_second_review_23dec.py`.
+- **Third review, 23 Dec.** (1) **"Not cheap on earnings" states the number and its basis, never a cause.** It used to say
+  "because profits fell faster", which was false for 67 of 94 stocks. `vs_self_val` reads the LAST FISCAL YEAR, up to a year
+  old (COF: 56% above usual, but about 49% below on 12-month profit). Moving it to 12-month figures feeds the Value score, so it needs
+  its own tested PR and a `RULE_VERSION` bump. (2) `fearBox` in the page copies the label cut-offs in `macro_pulse` (25/45/55/75):
+  change both. (3) **Company size** (`sizeSel`, `sizeOf`: $10B / $2B) reads `mcap_b` on directory rows; "All" clears it.
+  (4) Earnings countdowns use `erDays` (from today); rows carry the date up to 12 days ahead. Yahoo's date is a forecast
+  (52 of 59 matched the company's own), so the page says "expected". (5) `full_name` in the build swaps names Yahoo
+  cut at 31 characters for the index-list name. (6) **S&P 500 members come from Wikipedia each build** like the other
+  indexes; `_checked_sp500` falls back to `data/sp500_meta.csv` if the table looks wrong. (7) **Share pages:** `share_pages.py` writes
+  `docs/s/<TICKER>/` in both deploy modes; never put a price or zone in them (previews are cached for days). (8) **Six cron chances**
+  a night, and `check-fresh` also compares the live page with `web_ui.html`, so a merge whose deploy was replaced in the queue still
+  goes out. (9) `tests/test_browser_smoke.py` opens the page in Chrome on made-up data. New visitors start with an empty watchlist.
+  Tests: `tests/test_deep_review_23dec.py`.
 - **Known data gap:** a new listing can carry placeholder bars from before it traded (MFP, June 2026: zero volume, $200
   high), which fakes a deep drop from its high. Fixing it changes scoring input, so it needs its own PR.

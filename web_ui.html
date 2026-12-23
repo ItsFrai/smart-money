@@ -626,7 +626,6 @@ main#main { display: block; }
 
 .list-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 20px; }
 
-.list-count { font-size: 15px; color: var(--ink-2); margin-left: auto; }
 
 /* ---- Zone groups and tables ---- */
 .zone-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
@@ -676,7 +675,6 @@ main#main { display: block; }
   .warn-more { display: inline; font-size: var(--fs-13); color: var(--ink-2); margin-left: 6px; }
   .co-link { min-height: 0; }
 
-  .list-count { margin-left: 0; }
 
   .pill-bar { gap: 8px; }
   .sel-lbl { flex: 1 1 140px; } .sel-lbl .ctrl-select { flex: 1; min-width: 0; }
@@ -703,10 +701,12 @@ main#main { display: block; }
 .sh-price { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
 
 .watch-btn { height: 48px; padding: 0 20px; border-radius: 10px; font-size: var(--fs-16); font-weight: 700; cursor: pointer; border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); }
+.watch-btn, .share-btn { white-space: nowrap; }
 .watch-btn[aria-pressed="true"] { border-color: var(--link); background: var(--link-tint); color: var(--link); }
 @media (max-width: 640px) {
   .sh-name { font-size: 28px; } .sh-price { font-size: 28px; }
-  .sh-right { width: 100%; justify-content: space-between; align-items: center; }
+  .sh-right { width: 100%; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .sh-px { margin-right: auto; }
   .sh-px { align-items: flex-start; }
   .chart-main { gap: 20px; }
   .back-link { margin-bottom: -8px; }
@@ -851,7 +851,6 @@ table thead th { font-size: var(--fs-13); text-transform: none; letter-spacing: 
 .list-find { gap: 10px 12px; margin-bottom: 28px; }
 
 .list-find .sel-lbl .ctrl-select { min-width: 150px; }
-.list-count { margin-left: 8px; }
 .sale-tbl { border-radius: var(--radius-card); }
 .sale-tbl tbody th, .sale-tbl tbody td { padding: 16px 20px; }
 .sale-tbl thead th { padding: 12px 20px; }
@@ -863,7 +862,6 @@ table thead th { font-size: var(--fs-13); text-transform: none; letter-spacing: 
 @media (max-width: 640px) {
   .list-find .sel-lbl { flex: 1 1 140px; }
   .list-find .sel-lbl .ctrl-select { min-width: 0; width: 100%; }
-  .list-count { margin-left: 0; }
 }
 /* ---- R6: accessibility polish ---- */
 
@@ -1124,7 +1122,8 @@ footer a { display: inline-block; padding: 12px 6px; }
 .pill-bar { gap: 8px; }
 .filter-pill { padding: 0 14px; }
 .stocks-toolbar .list-find .sel-lbl .ctrl-select { min-width: 0; max-width: 164px; }
-.list-count { margin-left: 4px; font-size: 14px; white-space: nowrap; }
+#saleGroups { position: relative; }
+.list-note { position: absolute; right: 0; top: 6px; margin: 0; font-size: 14px; color: var(--ink-2); }
 
 /* Stock page header */
 .stock-nav { order: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; grid-column: 1 / -1; min-width: 0; }
@@ -1206,7 +1205,10 @@ footer a { display: inline-block; padding: 12px 6px; }
   .pill-bar::-webkit-scrollbar { display: none; }
   .filter-pill { flex: none; padding: 0 14px; }
   .stocks-toolbar .list-find .sel-lbl .ctrl-select { max-width: none; }
-  .list-count { display: none; }
+  .list-note { position: static; margin-bottom: 4px; }
+  .stocks-toolbar .list-find { gap: 8px; }
+  .stocks-toolbar .list-find .sel-lbl { flex: 1 1 88px; }
+  .stocks-toolbar .list-find .ctrl-select { padding: 0 4px 0 8px; }
   .zone-h { font-size: 20px; }
   .sale-tbl tbody tr.sale-row { grid-template-columns: minmax(0, 1fr) 72px 68px 44px; grid-template-areas: "co spark px star" "co spark off star" "warn warn warn warn"; gap: 0 10px; padding: 8px 6px 9px 14px; }
   .sale-tbl .c-company { width: auto; min-width: 0; }
@@ -1274,8 +1276,8 @@ footer a { display: inline-block; padding: 12px 6px; }
         </button>
       </div>
     </div>
+    <span class="sr-only" id="headerMeta">Loading market data...</span>
   </header>
-  <span class="sr-only" id="headerMeta">Loading market data...</span>
   <div class="wrap">
   <div class="stale-banner" id="staleBanner" role="status" hidden></div>
 
@@ -1311,9 +1313,10 @@ footer a { display: inline-block; padding: 12px 6px; }
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
         </div>
         <div class="list-find">
-          <label class="sel-lbl"><span class="sr-only">Price zone</span><select id="zoneSel" class="ctrl-select"><option value="ALL">All price zones</option></select></label>
+          <label class="sel-lbl"><span class="sr-only">Price zone</span><select id="zoneSel" class="ctrl-select"><option value="ALL">All zones</option></select></label>
           <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-          <span class="list-count" id="stocksCount" role="status" aria-live="polite"></span>
+          <label class="sel-lbl"><span class="sr-only">Company size</span><select id="sizeSel" class="ctrl-select" title="By market value. Below $2 billion, prices swing more and shares are harder to sell."><option value="ALL">All sizes</option><option value="L">Large, $10B+</option><option value="M">Medium, $2–10B</option><option value="S">Small, under $2B</option></select></label>
+          <span class="sr-only" id="stocksCount" role="status" aria-live="polite"></span>
         </div>
       </div>
     </div>
@@ -1426,6 +1429,7 @@ let UNIVERSE = [];
 let UNIVERSE_BY_TK = new Map();
 let STOCKS_BY_TK = new Map();
 let watchlistTickers = [];
+let priceDay = '';  // "Tue, Dec 22": the close the prices on the page are from
 
 let activeTab = 'stocks';
 let stocksMode = 'table';
@@ -1517,7 +1521,12 @@ function bearColor(st) {
   return 'var(--z4)';
 }
 function isErSoon(e) {
-  return !!(e && e.date && isNum(e.days) && e.days >= 0 && e.days <= 7);
+  const n = erDays(e);
+  return n >= 0 && n <= 7;
+}
+// Counted from today, not from the build: a Friday build read on Monday would still say "in 5 days".
+function erDays(e, today = nyNowParts().iso) {
+  return e && e.date ? Math.round((Date.parse(`${String(e.date).slice(0, 10)}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5) : NaN;
 }
 /* ---------- Data freshness (late-data banner) ----------
    Mirrors market_calendar.last_completed_session: the latest NYSE session whose close
@@ -1669,7 +1678,7 @@ function renderMacroBearBanner() {
   }
   el.classList.toggle('is-bear', st === 'BEAR');
   const txt = st === 'BEAR'
-    ? 'Monthly Bear Market active — favor patience & staggered entries.'
+    ? 'Monthly Bear Market active — major indexes have stayed below their 10-month trend.'
     : 'Monthly Bear Warning active — major indexes are below their 10-month trend.';
   msg.innerHTML = `<span class="pill mono" style="color:${bearColor(st)};">${escHtml(st)}</span><span>${txt}</span>`;
   el.style.display = 'flex';
@@ -1725,8 +1734,8 @@ async function bootstrap() {
   if (STATIC_MODE || (BOOT && BOOT.cloud)) {
     try {
       const saved = JSON.parse(localStorage.getItem('sm_watchlist') || 'null');
-      watchlistTickers = Array.isArray(saved) ? saved : (Array.isArray(BOOT.watchlist) ? [...BOOT.watchlist] : []);
-    } catch (_) { watchlistTickers = Array.isArray(BOOT.watchlist) ? [...BOOT.watchlist] : []; }
+      watchlistTickers = Array.isArray(saved) ? saved : [];  // a new visitor starts empty, not with the owner's list
+    } catch (_) { watchlistTickers = []; }
   } else {
     watchlistTickers = Array.isArray(BOOT.watchlist) ? [...BOOT.watchlist] : [];
   }
@@ -1751,6 +1760,7 @@ async function bootstrap() {
   const pulseAsOf = (BOOT.pulse && BOOT.pulse.as_of) || (BOOT.macro && BOOT.macro.as_of) || '';
   document.getElementById('headerMeta').textContent = `${UNIVERSE.length.toLocaleString()} assets · Prices as of ${fmtSessionDate(pulseAsOf)}${STATIC_MODE ? ' · Static' : ''}`;
   { const fm = document.getElementById('footMeta'); fm.textContent = `Prices as of ${fmtSessionDate(pulseAsOf)}`; if (BOOT.loaded_at) fm.title = `Site built ${BOOT.loaded_at} UTC`; }
+  priceDay = pulseAsOf ? fmtSessionDate(pulseAsOf) : '';
   renderStaleBanner(pulseAsOf, BOOT.market_holidays || []);
 
   const secSel = document.getElementById('sectorSel');
@@ -1761,7 +1771,7 @@ async function bootstrap() {
 
   const allPill = document.querySelector('#filterPills [data-f="ALL"]');
   if (allPill) allPill.textContent = `All ${UNIVERSE.length.toLocaleString()}`;
-  document.getElementById('zoneSel').innerHTML = '<option value="ALL">All price zones</option>' + ZONE_KEYS.filter(k => UNIVERSE.some(u => u.dca_zone === k)).map(k => `<option value="${k}">${escHtml(zoneLabel(k))}</option>`).join('');
+  document.getElementById('zoneSel').innerHTML = '<option value="ALL">All zones</option>' + ZONE_KEYS.filter(k => UNIVERSE.some(u => u.dca_zone === k)).map(k => `<option value="${k}">${escHtml(zoneLabel(k))}</option>`).join('');
 
   renderMarketStrip();
   renderMacroBearBanner();
@@ -1848,6 +1858,8 @@ function segBarHtml(active, redFirst, label) {
   const tok = redFirst ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4];
   return `<span class="mk-seg" role="img" aria-label="${escHtml(label)}">${tok.map((t, i) => `<i${i === active ? ' class="on"' : ''} style="--c:var(--vix-${t})"></i>`).join('')}</span>`;
 }
+// The same cut-offs as the label (macro_pulse.compute_sentiment), so "Fear" never lights the neutral box.
+function fearBox(v) { const x = Number(v); return x < 25 ? 0 : x < 45 ? 1 : x <= 55 ? 2 : x <= 75 ? 3 : 4; }
 function vixBox(v) { const x = Number(v); return x < 15 ? 0 : x < 20 ? 1 : x < 25 ? 2 : x < 30 ? 3 : 4; }
 function marketStripHtml(p) {
   if (!p) return '';
@@ -1863,7 +1875,7 @@ function marketStripHtml(p) {
     const score = Math.round(sn.score);
     const vix = isNum(sn.vix) ? `<span class="mk-mini"><span class="mk-mini-k">VIX <b>${Number(sn.vix).toFixed(1)}</b></span>${segBarHtml(vixBox(sn.vix), false, `VIX ${Number(sn.vix).toFixed(1)}, box ${vixBox(sn.vix) + 1} of 5 from calm to panic`)}<span class="mk-mini-e">Calm to panic</span></span>` : '';
     const meter50 = b50 === null ? '' : `<span class="mk-mini"><span class="mk-mini-k">Breadth <b>${b50}%</b></span>${segBarHtml(Math.min(4, Math.floor(b50 / 20)), true, `${b50}% of stocks above their 50-day average, box ${Math.min(4, Math.floor(b50 / 20)) + 1} of 5`)}<span class="mk-mini-e">above 50-day avg</span></span>`;
-    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${score}<span class="mk-vl">${escHtml(sn.label || '')}</span></span>${segBarHtml(Math.min(4, Math.floor(Math.max(0, score) / 20)), true, `${score} on a scale from 0, extreme fear, to 100, extreme greed`)}<span class="mk-ends"><span>Fear</span><span>Greed</span></span><span class="mk-minis">${vix}${meter50}</span></div>`);
+    cells.push(`<div class="mk-cell" title="From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows."><span class="mk-k">Fear and swings</span><span class="mk-v">${score}<span class="mk-vl">${escHtml(sn.label || '')}</span></span>${segBarHtml(fearBox(score), true, `${score} on a scale from 0, extreme fear, to 100, extreme greed`)}<span class="mk-ends"><span>Fear</span><span>Greed</span></span><span class="mk-minis">${vix}${meter50}</span></div>`);
   }
   const rows = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone).map(([k, nm]) => {
     const z = iz[k], off = Math.round(Math.abs(Number(z.dd52)));
@@ -2200,6 +2212,7 @@ const TIP_SETUP = 'Deep discount, well under its earlier low, with scores rising
 const VOL_WORD = { s: 'Steady', n: 'Normal swings', v: 'Volatile' };
 const TIP_VOL = 'How much this stock usually moves. Volatile stocks fall further and rebound more.';
 const TRIM_NOTE = 'Far above its usual price. If you own it, think about trimming part into an index fund and buying back at a discount.';
+const TIP_USUAL = "Usual means this stock's own past year: its 50-week average, its 1-year high and how much it normally swings.";
 function setupTagHtml(on) { return on ? `<span class="setup-tag" title="${escHtml(TIP_SETUP)}">Strong setup</span>` : ''; }
 function offHighText(v) {
   if (!isNum(v)) return '—';
@@ -2214,6 +2227,9 @@ function vsOwnWord(v) {
   if (Number(v) >= 1) return `${r}% above`;
   return 'in line';
 }
+// Company size by market value in billions: the usual large / mid / small cap lines.
+const SIZE_WORD = { L: 'Large', M: 'Medium', S: 'Small' };
+function sizeOf(b) { return !isNum(b) ? '' : b >= 10 ? 'L' : b >= 2 ? 'M' : 'S'; }
 // Not cheap on earnings: a Discount or Deep zone while the earnings-based number is 10%+ above its usual.
 function cheapNotEarnings(zone, v) { return (zone === '3X DCA' || zone === '4X DCA') && isNum(v) && Number(v) >= 10; }
 // Raw model text for traps ("Negative FCF (-0.6% vs ... med 3.4%)") turned into plain words, matched by prefix:
@@ -2258,7 +2274,7 @@ function rowWarnChips(s, max = 2) {
   if (s.value_trap) trapWarns(s.val_reason, weak).forEach(w => add(w.t, w.tip));
   if (s.cyclical_trap) trapWarns(s.cyc_reason, { t: 'Cyclical peak', tip: 'so profits may be at a high point' }).forEach(w => add(w.t, w.tip));
   if (!s.value_trap && !s.cyclical_trap && s.trap_warn) trapWarns(s.trap_warn, weak).forEach(w => add(w.t, w.tip));
-  if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) add('Not cheap on earnings', 'because profits fell faster');
+  if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) add('Not cheap on earnings', `${vsOwnWord(s.vs_self_val)} its 4-year usual, on the last fiscal year`);
   const yoy = isNum(s.sh_yoy) ? Number(s.sh_yoy) : 0, cagr = isNum(s.share_cagr_3y) ? Number(s.share_cagr_3y) : 0;
   if (yoy > 3) add('Shares diluting', `up ${Math.round(yoy)}% in 12 months`);
   else if (s.dilution_warning || cagr > 3) add('Shares diluting', cagr > 0 ? `up ${Math.round(cagr)}% a year` : 'with a fast-growing share count');
@@ -2270,7 +2286,7 @@ function rowWarnChips(s, max = 2) {
   const down = s.eps_rev_down_30d, up = s.eps_rev_up_30d;
   if (isNum(down) && isNum(up) && Number(down) > Number(up)) add('Estimates cut', `${down} down, ${up} up in 30 days`);
   if (isLowQuality(s.score)) add('Low quality score', 'in the bottom fifth');
-  if (isErSoon(s.earnings)) add('Earnings soon', `${s.earnings.days === 0 ? 'today' : `in ${s.earnings.days} day${Number(s.earnings.days) === 1 ? '' : 's'}`}, big moves are common`);
+  if (isErSoon(s.earnings)) { const n = erDays(s.earnings); add('Earnings soon', `${n === 0 ? 'today' : `in ${n} day${n === 1 ? '' : 's'}`}, big moves are common`); }
   return out.slice(0, max);
 }
 const warnTitle = w => `${w.t}${w.tip ? ' ' + w.tip : ''}`;
@@ -2329,7 +2345,7 @@ function saleGroupsHtml(rows, watchSet, all = rows) {
   return order.map(k => {
     const part = rows.filter(r => zoneOf(r) === k);
     if (!part.length) return '';
-    return `<section class="zone-group"><h2 class="zone-h ${k ? 'zt-' + ZONE_SLUG[k] : ''}">${escHtml(k ? zoneLabel(k) : 'No zone yet')} ${count(all.filter(r => zoneOf(r) === k).length)}</h2>${saleTableHtml(part, watchSet)}</section>`;
+    return `<section class="zone-group"><h2 class="zone-h ${k ? 'zt-' + ZONE_SLUG[k] : ''}">${k ? `<span class="tt" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(k))}</span>` : 'No zone yet'} ${count(all.filter(r => zoneOf(r) === k).length)}</h2>${saleTableHtml(part, watchSet)}</section>`;
   }).join('');
 }
 
@@ -2344,10 +2360,11 @@ function syncFilterPills() {
   syncNav();
 }
 const LIST_NAME = { ALL: 'All companies', DEEP: 'Deep discount', CROSS: 'Crossed 75', WL: 'Your watchlist' };
+function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; }
 function setFilter(f) {
   activeFilter = f;
   if (f === 'ALL' || f === 'DEEP') activeZone = 'ALL';
-  if (f === 'ALL') document.getElementById('sectorSel').value = 'ALL';  // its label counts every company
+  if (f === 'ALL') clearSelects();  // its label counts every company
   applyStocksFilter();
 }
 // The zone dropdown narrows the current list. Deep discount only is itself a zone, so picking another one leaves it.
@@ -2411,7 +2428,7 @@ function goBackToList() {
 
 // keepPage: a watch or unwatch must not throw the reader back to page 1.
 function applyStocksFilter(keepPage = false) {
-  const sec = document.getElementById('sectorSel').value;
+  const sec = document.getElementById('sectorSel').value, size = document.getElementById('sizeSel').value;
   syncFilterPills();
 
   const matchesCore = u => {
@@ -2420,6 +2437,7 @@ function applyStocksFilter(keepPage = false) {
     if (activeZone !== 'ALL' && u.dca_zone !== activeZone) return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
+    if (size !== 'ALL' && sizeOf(u.mcap_b) !== size) return false;
     return true;
   };
 
@@ -2429,24 +2447,25 @@ function applyStocksFilter(keepPage = false) {
 
   filteredStocks.sort(discountCmp);
 
-  document.getElementById('stocksCount').textContent = `${filteredStocks.length.toLocaleString()} shown`;
+  document.getElementById('stocksCount').textContent = listNote();
   renderStocksTable();
   renderStepper();
 }
 
+function listNote() { return `${filteredStocks.length.toLocaleString()} shown${priceDay ? `, prices from ${priceDay}` : ''}`; }
 function renderStocksTable() {
   const box = document.getElementById('saleGroups');
   const trunc = document.getElementById('tableTrunc');
   if (!box) return;
   if (!filteredStocks.length) {
     const noWatch = activeFilter === 'WL' && !watchlistTickers.length;
-    const narrowed = activeZone !== 'ALL' || document.getElementById('sectorSel').value !== 'ALL';
+    const narrowed = activeZone !== 'ALL' || ['sectorSel', 'sizeSel'].some(id => document.getElementById(id).value !== 'ALL');
     const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : activeFilter === 'CROSS' ? 'No crosses in the past 4 weeks' : 'No companies match';
     const p = noWatch ? 'Press the star beside any company to follow it. It will show here, with its price zone.'
-      : narrowed ? 'The price zone or sector you picked leaves nothing in this list.' : 'Try another list.';
-    box.innerHTML = `<div class="empty-box"><h2>${h}</h2><p>${p}</p>${noWatch || narrowed ? `<button type="button" class="btn-quiet" id="btnClearList">${noWatch ? 'Show all companies' : 'Show every zone and sector'}</button>` : ''}</div>`;
+      : narrowed ? 'The price zone, sector or size you picked leaves nothing in this list.' : 'Try another list.';
+    box.innerHTML = `<div class="empty-box"><h2>${h}</h2><p>${p}</p>${noWatch || narrowed ? `<button type="button" class="btn-quiet" id="btnClearList">${noWatch ? 'Show all companies' : 'Clear zone, sector and size'}</button>` : ''}</div>`;
     document.getElementById('btnClearList')?.addEventListener('click', () => {
-      document.getElementById('sectorSel').value = 'ALL';
+      clearSelects();
       activeZone = 'ALL';
       setFilter(noWatch ? 'ALL' : activeFilter);
     });
@@ -2456,7 +2475,7 @@ function renderStocksTable() {
   const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
   if (tablePage >= pages) tablePage = pages - 1;
   const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
-  box.innerHTML = saleGroupsHtml(shown, new Set(watchlistTickers), filteredStocks);
+  box.innerHTML = `<p class="list-note" aria-hidden="true">${escHtml(listNote())}</p>` + saleGroupsHtml(shown, new Set(watchlistTickers), filteredStocks);
   if (trunc) {
     if (pages > 1) {
       const from = tablePage * TABLE_PAGE + 1, to = tablePage * TABLE_PAGE + shown.length;
@@ -2876,9 +2895,25 @@ function renderTickerBar(d) {
     </div>
     <div class="sh-right">
       <div class="sh-px"><span class="sh-price">${isNum(c.price) ? fmtPrice(c.price) : ''}</span><span class="sh-day">${escHtml(dayMoveText(d.daily_score_series)) || '&nbsp;'}</span></div>
+      ${STATIC_MODE ? '<button type="button" class="btn-quiet share-btn" id="btnShare">Share</button>' : ''}
       <button type="button" class="watch-btn" id="btnBarStar" aria-pressed="${inWl}">${inWl ? '★ Watching' : '☆ Watch'}</button>
     </div>`;
   document.getElementById('btnBarStar').addEventListener('click', () => toggleWatchlist(d.ticker));
+  document.getElementById('btnShare')?.addEventListener('click', e => shareStock(d.ticker, m.short_name || d.ticker, e.currentTarget));
+}
+// The small page at s/TICKER/ (share_pages.py) gives link previews the company's name, then opens the stock here.
+function shareUrl(ticker, here = location.href) { return new URL(`s/${encodeURIComponent(ticker)}/`, here.split('#')[0]).href; }
+async function shareStock(ticker, name, btn) {
+  const url = shareUrl(ticker);
+  try {
+    if (navigator.share && matchMedia('(hover: none)').matches) { await navigator.share({ title: `${name} on SmartMoney`, url }); return; }
+    await navigator.clipboard.writeText(url);
+    btn.textContent = 'Link copied';
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;  // the reader closed the share sheet
+    btn.textContent = 'Copy failed';
+  }
+  setTimeout(() => { btn.textContent = 'Share'; }, 2000);
 }
 
 /* ==================== DCA CANDLESTICK + SCORE HISTORY CHARTS ==================== */
@@ -3242,7 +3277,7 @@ function verdictHtml(d, zoneKey) {
   const volWord = ur && VOL_WORD[ur.vol_lbl] ? VOL_WORD[ur.vol_lbl] : '';
   const labels = ZONE_KEYS.map(k => `<span${k === zoneKey ? ' class="on"' : ''}>${escHtml(zoneLabel(k))}</span>`).join('');
   return `<section class="card verdict" aria-label="Price versus its usual">
-    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}">${escHtml(zoneLabel(zoneKey))}${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}</h2>${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
+    <div class="verdict-top"><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}"><span class="tt" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(zoneKey))}</span>${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}</h2>${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
     ${ladderHtml(zoneKey, 'big').replace('lad lad-big', `lad lad-big lz-${ZONE_SLUG[zoneKey]}`)}
     <div class="lad-labels" aria-hidden="true">${labels}</div>
     <div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div>
@@ -3323,9 +3358,24 @@ function priceCardHtml(d, fund) {
   const rg = yearRange(d);
   const items = [];
   if (isNum(off)) items.push(['From its 1-year high', offHighText(off)]);
-  if (fund) items.push(['Next earnings', m.earnings && m.earnings.date ? fmtDay(m.earnings.date) : 'Date not announced']);
+  if (fund) {
+    items.push(['Next earnings', m.earnings && m.earnings.date ? `${fmtDay(m.earnings.date)} (expected)` : 'Date not announced']);
+    if (isNum(m.mcap_b)) items.push(['Company size', `${fmtDollarShort(m.mcap_b * 1e9)}, ${SIZE_WORD[sizeOf(m.mcap_b)].toLowerCase()}`]);
+  }
+  const wd = worstDay(d.daily_score_series);
+  if (wd && wd.v <= -20) items.push(['Worst day, past year', `−${Math.abs(Math.round(wd.v))}% on ${fmtMonthDay(wd.d)}`]);
   const range = rg ? `<div class="yr"><div class="yr-ends"><span>${fmtPrice(rg.lo)}</span><span>1-year range</span><span>${fmtPrice(rg.hi)}</span></div><div class="yr-bar" role="img" aria-label="1-year range ${fmtPrice(rg.lo)} to ${fmtPrice(rg.hi)}, now ${fmtPrice(c.price)}"><i style="left:${(rg.at * 100).toFixed(1)}%"></i></div></div>` : '';
   return `<article class="card info-card"><h2>The price</h2>${range}<dl class="price-kv">${items.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
+}
+// The biggest one-day fall of the past year, from the daily closes the page already has.
+function worstDay(series) {
+  const p = (series || []).slice(-253);
+  let out = null;
+  for (let i = 1; i < p.length; i++) {
+    const v = Number(p[i - 1].c) > 0 && isNum(p[i].c) ? (Number(p[i].c) / Number(p[i - 1].c) - 1) * 100 : 0;
+    if (!out || v < out.v) out = { v, d: p[i].d };
+  }
+  return out;
 }
 function glanceHtml(d, zoneKey) {
   const fund = glanceIsFund(d);
@@ -3480,7 +3530,7 @@ document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
   setFilter(p.dataset.f);
 }));
-document.getElementById('sectorSel').addEventListener('change', () => applyStocksFilter());
+for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).addEventListener('change', () => applyStocksFilter());
 document.getElementById('zoneSel').addEventListener('change', e => setZone(e.target.value));
 document.getElementById('btnDismissBear').addEventListener('click', () => {
   bearBannerDismissed = true;

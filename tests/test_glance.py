@@ -16,7 +16,8 @@ def _js() -> str:
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
     e0 = html.index("function isErSoon(e) {")
-    parts.append(html[e0 : html.index("\n}\n", e0) + 3])
+    parts.append(html[e0 : html.index("/* ---------- Data freshness", e0)])
+    parts.append('const nyNowParts = () => ({ iso: "2026-12-14" });')  # "today" for the earnings countdown
     for pat in (r"^const ZONE_KEYS = .*$", r"^const ZONE_SLUG = .*$"):
         parts.append(re.search(pat, html, re.M).group(0))
     z0 = html.index("const ZONE_LABEL = {")
@@ -120,7 +121,7 @@ def test_card_wording_follows_the_kind_of_fund():
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
-    for name in ("offHighText", "yearRange", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
+    for name in ("offHighText", "yearRange", "worstDay", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
         i = html.index(f"function {name}(")
         parts.append(html[i : html.index("\n}\n", i) + 3])
     parts.append(

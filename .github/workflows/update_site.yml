@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   schedule:
-    # Mon-Fri at 22:37 UTC (5:37 PM EST / 6:37 PM EDT, after US market close). Off the
-    # quarter-hour because GitHub delays (and can drop) scheduled runs at busy times.
-    - cron: "37 22 * * 1-5"
-    # Backup run Tue-Sat 03:37 UTC in case the main run is dropped or fails. A second
-    # run on the same day is harmless: the ledger skips same-day duplicates.
-    - cron: "37 3 * * 2-6"
+    # GitHub starts scheduled runs late (1 to 5 hours in December 2026) or drops them, so several chances
+    # after the US close; the first to arrive builds. The rest stop in seconds: check-fresh sees the live
+    # site is current. A second build on the same day is harmless: the ledger skips same-day duplicates.
+    # Off the quarter-hour because that is when GitHub is busiest. 22:07 UTC = 5:07 PM EST / 6:07 PM EDT.
+    - cron: "7,37 22 * * 1-5"
+    - cron: "22,52 23 * * 1-5"
+    - cron: "37 1,3 * * 2-6"
   workflow_dispatch:
     inputs:
       only_if_stale:
@@ -64,6 +65,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
+      # "Up to date" = last completed session's prices AND the page on main. Without the second part, a merge
+      # whose deploy was replaced in the queue by a scheduled run would wait until the next night.
       - name: Is the live site already up to date?
         id: check
         env:
@@ -73,7 +76,7 @@ jobs:
           fresh=false
           if [ "$EVENT_NAME" = "schedule" ] || [ "$ONLY_IF_STALE" = "true" ]; then
             code=0
-            python3 site_freshness.py || code=$?
+            python3 site_freshness.py && python3 site_freshness.py --same-page web_ui.html || code=$?
             if [ "$code" = "0" ]; then fresh=true; echo "::notice::Live site is already current; skipping this run."; fi
           fi
           echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
@@ -281,6 +284,11 @@ jobs:
             data/signal_outcomes.csv
             data/signal_days.csv
             results/screener_data.json
+
+      - name: Write one share page per stock (link previews)
+        # After the data is in docs/data, in both modes. Never blocks a deploy: the site works without them.
+        if: steps.gate.outputs.waiting != 'true'
+        run: python3 share_pages.py || echo "::warning::No share pages in this deploy; shared stock links will not open."
 
       - name: Upload static site artifact
         if: steps.gate.outputs.waiting != 'true'
