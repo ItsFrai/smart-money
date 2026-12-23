@@ -37,7 +37,7 @@ def _js(expr, *names):
 # ---- the page ----
 def test_not_cheap_warning_gives_the_number_not_a_cause():
     assert "profits fell faster" not in HTML  # false for 67 of 94 stocks on 22 Dec: their 12-month profit had risen
-    assert "its 4-year usual, on the last fiscal year" in _fn("rowWarnChips")
+    assert "its 4-year usual, on the last 12 months" in _fn("rowWarnChips")
 
 
 @needs_node

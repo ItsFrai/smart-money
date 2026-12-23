@@ -121,7 +121,7 @@ def test_card_wording_follows_the_kind_of_fund():
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
-    for name in ("offHighText", "yearRange", "worstDay", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
+    for name in ("offHighText", "yearRange", "worstDay", "offHighOf", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
         i = html.index(f"function {name}(")
         parts.append(html[i : html.index("\n}\n", i) + 3])
     parts.append(
@@ -148,9 +148,9 @@ def test_no_peer_text_in_price_card_or_valuation_table():
     assert "similar companies" not in blob and "peer" not in blob
     for gone in ("PEG", "Price/Book", "EV/EBITDA"):
         assert gone not in out["val"]
-    assert "P/E (yearly)" in out["val"] and "Trailing P/E" not in out["val"] and "Forward P/E" in out["val"] and "Price/Sales" in out["val"]
+    assert ">P/E</th>" in out["val"] and "Trailing P/E" not in out["val"] and "Forward P/E" in out["val"] and "Price/Sales" in out["val"]
     assert out["val"].count("<th scope=\"col\">") == 3
-    # Like with like (18 Dec): "Now" is the band's own yearly P/E (30), never the 12-month trail_pe (31).
+    # Like with like (18 Dec): "Now" is the band's own P/E (30), never Yahoo's trail_pe (31).
     assert '<td class="now">30×</td>' in out["val"] and "31×" not in out["val"]
     assert "Versus its own 4-year usual" not in out["price"]
 

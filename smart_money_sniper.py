@@ -24,7 +24,7 @@ from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table
 import yfinance as yf
 
 from backtest_engine import compute_rsi, compute_sma
-from dca_engine import EXTRA_SECTOR_OVERRIDES, compute_balance_sheet_health, compute_dilution_warning
+from dca_engine import EXTRA_SECTOR_OVERRIDES, _get_history_ttm, compute_balance_sheet_health, compute_dilution_warning
 from fetch_valuations import load_or_fetch_full_valuations
 from sniper_backtest import build_point_in_time_fundamentals
 
@@ -223,18 +223,40 @@ def compute_macro_snapshot(benchmarks: dict, s_close: pd.DataFrame, sma200: pd.D
     }
 
 
+SELF_BAND_LAG_DAYS = 45  # a period's numbers count from 45 days after it ends
+
+
+def _twelve_month_series(cal_idx: pd.DatetimeIndex, fye: pd.Series, annual: pd.Series, ttm_end, ttm_val) -> np.ndarray:
+    """Last-12-months total for every day in `cal_idx`: the fiscal years plus the latest 12-month total, joined by
+    straight lines. Quarterly history isn't stored; against SEC filings this lands about 4 points from the real number."""
+    pts = pd.Series(pd.to_numeric(annual, errors="coerce").values, index=pd.to_datetime(fye.values)).dropna()
+    pts = pts[~pts.index.duplicated(keep="last")].sort_index()
+    end = pd.to_datetime(ttm_end, errors="coerce")
+    val = pd.to_numeric(ttm_val, errors="coerce")
+    if pd.notna(end) and pd.notna(val) and (pts.empty or end > pts.index[-1]):
+        pts.loc[end] = float(val)
+    if pts.empty:
+        return np.full(len(cal_idx), np.nan)
+    days = (cal_idx - pd.Timedelta(days=SELF_BAND_LAG_DAYS) - pts.index[0]).days.values.astype(float)
+    out = np.interp(days, (pts.index - pts.index[0]).days.values.astype(float), pts.values.astype(float), left=np.nan)
+    out[-1] = pts.iloc[-1]  # today: the newest total is already published, so it doesn't wait out the lag
+    return out
+
+
 def compute_historical_self_bands(
     s_close: pd.DataFrame,
     fund_df: pd.DataFrame,
     val_df: pd.DataFrame,
     tickers: list[str],
+    ttm_map: dict[str, dict] | None = None,
 ) -> dict[str, dict]:
-    """Build true 3-4Y daily implied P/E, P/S, and P/FCF distributions per ticker from lagged annual financials."""
+    """Daily P/E, P/S and P/FCF over the past 4 years per ticker, on last-12-months numbers today and in history.
+
+    `ttm_map`: {ticker: {end, rev, ni, fcf}}. Without an entry the last fiscal year stands in for the last 12 months."""
     cal_idx = s_close.index[s_close.index >= (s_close.index[-1] - pd.Timedelta(days=1460))]
-    cal = pd.DataFrame({"date": cal_idx.astype("datetime64[ns]")})
     sub_close = s_close.loc[cal_idx]
 
-    grouped = {t: g.sort_values("available_date").copy() for t, g in fund_df.groupby("ticker")}
+    grouped = {t: g.sort_values("fye") for t, g in fund_df.groupby("ticker")}
     bands: dict[str, dict] = {}
 
     for t in tickers:
@@ -245,22 +267,16 @@ def compute_historical_self_bands(
             continue
         fx = float(val_df.at[t, "fx_to_usd"]) if ("fx_to_usd" in val_df.columns and pd.notna(val_df.at[t, "fx_to_usd"]) and float(val_df.at[t, "fx_to_usd"]) > 0) else 1.0
         g = grouped[t]
-        g["available_date"] = pd.to_datetime(g["available_date"]).astype("datetime64[ns]")
-        m = pd.merge_asof(
-            cal,
-            g[["available_date", "revenue", "net_income", "fcf"]],
-            left_on="date",
-            right_on="available_date",
-            direction="backward",
-        )
+        ttm = (ttm_map or {}).get(t) or {}
         px_s = sub_close[t].values
         mcap_s = px_s * shares
-        ni_s = m["net_income"].values * fx
-        rev_s = m["revenue"].values * fx
-        fcf_s = m["fcf"].values * fx
+        ni_s, rev_s, fcf_s = (
+            _twelve_month_series(cal_idx, g["fye"], g[col], ttm.get("end"), ttm.get(k)) * fx
+            for col, k in (("net_income", "ni"), ("revenue", "rev"), ("fcf", "fcf"))
+        )
 
         out = {}
-        # Historical P/E band (only set pe_cur if latest day actually has positive net income!)
+        # Historical P/E band (only set pe_cur if the last 12 months are profitable)
         valid_pe = np.isfinite(mcap_s) & np.isfinite(ni_s) & (ni_s > 0)
         if valid_pe.sum() >= 120:
             pe_arr = np.clip(mcap_s[valid_pe] / ni_s[valid_pe], 2.0, 150.0)
@@ -282,7 +298,7 @@ def compute_historical_self_bands(
                     out["ps_cur"] = float(ps_arr[-1])
                 out["ps_arr"] = ps_arr
 
-        # Historical P/FCF band (only set pfcf_cur if latest day actually has positive FCF — never stale prior-year FCF!)
+        # Historical P/FCF band (only set pfcf_cur if latest day actually has positive FCF — never an older year's FCF)
         valid_pf = np.isfinite(mcap_s) & np.isfinite(fcf_s) & (fcf_s > 0)
         if valid_pf.sum() >= 120:
             pf_arr = np.clip(mcap_s[valid_pf] / fcf_s[valid_pf], 2.0, 150.0)
@@ -525,7 +541,9 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
 
     # Upgrade 4: True 4-year historical self-valuation bands (P/E, P/S, P/FCF) + 4Y margin trends + ROIC/dilution/revisions
     cand_tickers = [x[1] for x in all_equities]
-    hist_bands = compute_historical_self_bands(s_close, fund_df, val_df, cand_tickers)
+    ttm_map = _get_history_ttm()
+    print(f"Price vs own 4 years: {sum(t in ttm_map for t in cand_tickers)} of {len(cand_tickers)} stocks have a last-12-months total")
+    hist_bands = compute_historical_self_bands(s_close, fund_df, val_df, cand_tickers, ttm_map)
     rev_3y_stats = fund_df.dropna(subset=["revenue"]).groupby("ticker")["revenue"].agg(["mean", "last"])
 
     # 4-year operating & gross margin trends directly from cached annual financials
@@ -591,7 +609,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
 
         vs_peers_pe = (fwd_pe / peer_pe - 1.0) if (np.isfinite(fwd_pe) and peer_pe > 0) else np.nan
 
-        # True Apples-to-Apples 4-Year Self-Valuation (latest annual P/E & P/S on the exact same basis as the 4Y band!)
+        # True Apples-to-Apples 4-Year Self-Valuation (last-12-months P/E & P/S on the exact same basis as the 4Y band!)
         hb = hist_bands.get(ticker, {})
         hist_pe_low = hb.get("pe_low", np.nan)
         hist_pe_med = hb.get("pe_med", np.nan)
@@ -603,9 +621,6 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         if np.isfinite(pe_cur_band) and "pe_arr" in hb and np.isfinite(hist_pe_med) and hist_pe_med > 0:
             vs_self_pe = pe_cur_band / hist_pe_med - 1.0
             pe_pctile = float(np.clip((hb["pe_arr"] <= pe_cur_band).mean() * 100.0, 1.0, 99.0))
-        elif np.isfinite(trail_pe) and "pe_arr" in hb and np.isfinite(hist_pe_med) and hist_pe_med > 0:
-            vs_self_pe = trail_pe / hist_pe_med - 1.0
-            pe_pctile = float(np.clip((hb["pe_arr"] <= trail_pe).mean() * 100.0, 1.0, 99.0))
 
         m3y = float(med_3y.iat[i, j])
         vs_3y_price = (px / m3y - 1.0) if (np.isfinite(m3y) and m3y > 0) else np.nan
@@ -643,7 +658,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             })
 
         # 2. Trailing P/E vs Own 4-Year Trailing P/E (exact apples-to-apples!)
-        pe_disp = pe_cur_band if np.isfinite(pe_cur_band) else trail_pe
+        pe_disp = pe_cur_band  # no profit over the last 12 months: no row, never Yahoo's own trailing P/E
         if np.isfinite(pe_disp) and "pe_arr" in hb and np.isfinite(hist_pe_med):
             arr_p, _, _ = _peer_stats("trail_pe", ind, sec)
             peer_tpe = float(np.median(arr_p))
@@ -669,11 +684,8 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 "cheap": peg_val <= min(p_med, 1.5),
             })
 
-        # 4. Price / FCF vs Own 4-Year P/FCF (non-financials with positive current FCF only!)
-        cur_fcf_pos = bool(np.isfinite(fcf_y) and fcf_y > 0.005)
-        pfcf_cur = hb.get("pfcf_cur", np.nan) if (not is_fin and cur_fcf_pos) else np.nan
-        if not is_fin and cur_fcf_pos and not np.isfinite(pfcf_cur):
-            pfcf_cur = 1.0 / fcf_y
+        # 4. Price / FCF vs Own 4-Year P/FCF (non-financials with positive cash flow over the last 12 months only)
+        pfcf_cur = hb.get("pfcf_cur", np.nan) if not is_fin else np.nan
         vs_self_pfcf = np.nan
         pfcf_pctile = np.nan
         if not is_fin and np.isfinite(pfcf_cur) and "pfcf_arr" in hb and hb.get("pfcf_med", 0) > 0:

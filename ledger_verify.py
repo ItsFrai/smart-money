@@ -29,7 +29,8 @@ import sys
 from datetime import date, timedelta
 from typing import Iterable
 
-RULE_VERSION = "aplus-v1"
+RULE_VERSION = "aplus-v2"  # v2 (23 Dec 2026): price vs own 4 years reads the last 12 months, not the last fiscal year
+MIGRATED_RULE_VERSION = "aplus-v1"  # the rule the first-format rows were logged under; never bump it, their hashes contain it
 GENESIS_HASH = "0" * 64
 NA = "n/a"  # a result cell that was settled but cannot be computed (kept so it is never refilled)
 
@@ -157,7 +158,7 @@ def migrate_v1(header: list[str], rows: list[dict]) -> tuple[list[dict], list[di
             "conviction": r.get("conviction", ""), "fund_score": r.get("fund_score", ""),
             "tech_score": r.get("tech_score", ""), "exh_score": r.get("exh_score", ""),
             "dca_zone": r.get("dca_zone", ""), "bear_state": r.get("bear_state", ""),
-            "spy_signal_close": r.get("spy_entry", ""), "rule_version": RULE_VERSION,
+            "spy_signal_close": r.get("spy_entry", ""), "rule_version": MIGRATED_RULE_VERSION,
             "entry_date": "", "entry_open": "", "spy_entry_open": "",
         }
         row["row_hash"] = compute_row_hash(prev, row)
@@ -174,7 +175,7 @@ def migrate_v1(header: list[str], rows: list[dict]) -> tuple[list[dict], list[di
     for d in sorted({r["signal_date"] for r in ledger}):
         picks = [r for r in ledger if r["signal_date"] == d]
         day = {
-            "signal_date": d, "run_utc": "", "rule_version": RULE_VERSION, "n_universe": "",
+            "signal_date": d, "run_utc": "", "rule_version": MIGRATED_RULE_VERSION, "n_universe": "",
             "n_picks": str(len(picks)), "universe": "",
             "aplus": " ".join(sorted(p["ticker"] for p in picks)),
             "note": "migrated from the first ledger format; the scored universe was not recorded",

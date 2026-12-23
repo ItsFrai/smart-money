@@ -1895,7 +1895,7 @@ def extract_financials_ttm(
     ttm_map: dict | None = None,
 ) -> dict | None:
     """Last-12-months numbers in USD, only when they run past the latest fiscal year. Used by the business
-    bar and the cash and loss warnings (never by scores). Never appended to `extract_financials_4y`."""
+    bar and the cash and loss warnings. Never appended to `extract_financials_4y`."""
     t = (_get_history_ttm() if ttm_map is None else ttm_map).get(ticker)
     g = _get_grouped_fundamentals(fund_df).get(ticker)
     if not t or g is None or g.empty:

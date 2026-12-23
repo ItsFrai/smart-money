@@ -67,7 +67,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **Universe benchmark** = equal-weighted average of the tickers listed in `signal_days.csv` for that signal
   date, same next-open entry. Stopped tickers keep their last price. The 10 signals migrated from the first
   format (11 Dec 2026) have no stored universe, so their universe cells are `n/a`.
-- **Bump `RULE_VERSION`** (in `ledger_verify.py`) whenever the A+ rule or scoring changes. Old rows are never re-scored.
+- **Bump `RULE_VERSION`** (in `ledger_verify.py`) whenever the A+ rule or scoring changes. Old rows are never re-scored. `MIGRATED_RULE_VERSION` stays `aplus-v1` for good: the
+  first-format rows' hashes contain it (only `--history` on a full clone catches a mistake here, so run it after a bump).
 - **`n/a` in a result cell** means settled but not computable (price history gone, no usable open, universe not
   recorded). It is never refilled and is ignored by the stats.
 - **Missed days** (no `signal_days` row for a trading day) are listed, never back-filled.
@@ -119,7 +120,7 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **Email sign-up and Follow on X (17 Dec).** One `.reach` block (footer) in `web_ui.html`, driven by `const REACH = { bdUser, xHandle }` in the last script. Empty value = that part stays hidden. Both are set to FryTradesX (X handle and Buttondown username). The form posts to Buttondown's embed endpoint (`buttondown.com/api/emails/embed-subscribe/<bdUser>`, opens in a new tab, no JS, nothing stored in the page); the X link is a plain link, no widget. `legal/privacy.html` names Buttondown; if the provider changes, change both. Link previews: og/twitter tags in `<head>`; the 1200x630 card is `legal/share.png`, loaded from raw.githubusercontent.com (main), because a file in `legal/` keeps a push page-only (no workflow change, no full build). Crawlers ignore the `#t=` part, so every link shares the same card. Test: `tests/test_reach.py`.
 - **Tests slice `web_ui.html` by marker text** (for example `/* ==================== TAB 2: STOCKS FILTERING` and `// Up to two plain-words warnings`). If you move or delete a marker, update the tests that cut on it; run the whole suite after any `web_ui.html` clean-up and compare screenshots before and after (CSS removal is only safe if they match).
 
-- **18 Dec page fixes (Fraidoon, review doc fixes 1-3 + UI asks).** (1) Stale banner: `staleBannerInfo` gives `note` (grey, `.stale-banner.is-note`) when exactly one session is missing and it is the same evening or before 10:00 AM New York next day (GitHub starts the nightly hours late), `late` (red) after that or at 2+ sessions behind. Both are ONE line (`white-space: nowrap`), details in the `title`. Test: `tests/test_review_fixes_18dec.py` (fixed clocks). `site_freshness.py` was NOT changed (review: low priority; it would force a full build). The Cloudflare Worker is still the owner's step. (2) Valuation table: the "Now" cell for the annual P/E is the band's own yearly value (`P/E (yearly)`), never `trail_pe`, so it matches its 4-year usual. (3) Disclaimer banner is one line on desktop; under 800px only "Research, not advice." + the two buttons show. (4) Fear and swings uses 5-box scales (`segBarHtml`, `--vix-0..4` tokens, active box ringed): fear score, VIX (<15/20/25/30), breadth (20% a box). Top three market cards are compact (last CSS block).
+- **18 Dec page fixes (Fraidoon, review doc fixes 1-3 + UI asks).** (1) Stale banner: `staleBannerInfo` gives `note` (grey, `.stale-banner.is-note`) when exactly one session is missing and it is the same evening or before 10:00 AM New York next day (GitHub starts the nightly hours late), `late` (red) after that or at 2+ sessions behind. Both are ONE line (`white-space: nowrap`), details in the `title`. Test: `tests/test_review_fixes_18dec.py` (fixed clocks). `site_freshness.py` was NOT changed (review: low priority; it would force a full build). The Cloudflare Worker is still the owner's step. (2) Valuation table: the "Now" cell for the P/E is the band's own value, never `trail_pe`, so it matches its 4-year usual. (3) Disclaimer banner is one line on desktop; under 800px only "Research, not advice." + the two buttons show. (4) Fear and swings uses 5-box scales (`segBarHtml`, `--vix-0..4` tokens, active box ringed): fear score, VIX (<15/20/25/30), breadth (20% a box). Top three market cards are compact (last CSS block).
 - **No "Below usual" filter (18 Dec, Fraidoon).** The list opens on All (deepest zone first, warnings included). `activeFilter` is `ALL`, `DEEP`, `CROSS` or `WL`; the old `SETUPS` branch and the hidden-trap note are gone. `qualified_setup` still feeds `onSaleRows` and the data.
 - **List and stock page must agree on warnings (22 Dec).** The page reads the weekly payload's `meta`; list rows never
   had most of it, so 232 "No warning signs found" stocks warned on their page. `build_static_site.row_warning_fields`
@@ -141,7 +142,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **"Last 12 mo" business bar (22 Dec).** `fetch_history_metrics.ttm_metrics` stores Yahoo's own 12-month revenue, profit
   and free cash flow (`ttm_*`, not in `REQUIRED_COLS`); a number more than 5% off the four-quarter sum is left empty.
   `extract_financials_ttm` sends `meta.financials_ttm` (stock files only) when it runs over 45 days past the last fiscal
-  year. Never scored, and never append it to `financials_4y`. Burning cash reads its `fcf` first (last fiscal year when missing; never financials), and `ni` < 0 gives "Losing money now" (`lose_now`; the list shows it instead of the "Lost money N of 4" chip). The scoring's "Negative FCF" reason still reads the fiscal year, so the page never shows it. `refresh_incremental.annual_due`
+  year. Never append it to `financials_4y`. (`financials_ttm` is display only, but the same `ttm_*` totals feed the Value score since 23 Dec, see
+  "Price vs its own 4 years".) Burning cash reads its `fcf` first (last fiscal year when missing; never financials), and `ni` < 0 gives "Losing money now" (`lose_now`; the list shows it instead of the "Lost money N of 4" chip). The scoring's "Negative FCF" reason still reads the fiscal year, so the page never shows it. `refresh_incremental.annual_due`
   refetches yearly rows once the 12-month figure is a year past them. Merge builds don't fetch company data: a manual
   workflow run with `trickle` = 1600 (outside market hours) fills everything at once, else about 13 nightly runs.
 - **List and stock page, 23 Dec.** (1) **Mini chart per row:** `build_static_site.spark_text` puts the past year's 53
@@ -169,9 +171,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   (5) "All" also clears the sector. (6) Previous/Next fetches the next file ahead. (7) The page's "From its 1-year high" uses
   the list row's `dd52`, so the two never round differently. Tests: `tests/test_second_review_23dec.py`.
 - **Third review, 23 Dec.** (1) **"Not cheap on earnings" states the number and its basis, never a cause.** It used to say
-  "because profits fell faster", which was false for 67 of 94 stocks. `vs_self_val` reads the LAST FISCAL YEAR, up to a year
-  old (COF: 56% above usual, but about 49% below on 12-month profit). Moving it to 12-month figures feeds the Value score, so it needs
-  its own tested PR and a `RULE_VERSION` bump. (2) `fearBox` in the page copies the label cut-offs in `macro_pulse` (25/45/55/75):
+  "because profits fell faster", which was false for 67 of 94 stocks. (It read the last fiscal year then; since 23 Dec it reads
+  the last 12 months, see "Price vs its own 4 years" below.) (2) `fearBox` in the page copies the label cut-offs in `macro_pulse` (25/45/55/75):
   change both. (3) **Company size** (`sizeSel`, `sizeOf`: $10B / $2B) reads `mcap_b` on directory rows; "All" clears it.
   (4) Earnings countdowns use `erDays` (from today); rows carry the date up to 12 days ahead. Yahoo's date is a forecast
   (52 of 59 matched the company's own), so the page says "expected". (5) `full_name` in the build swaps names Yahoo
@@ -181,5 +182,23 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   a night, and `check-fresh` also compares the live page with `web_ui.html`, so a merge whose deploy was replaced in the queue still
   goes out. (9) `tests/test_browser_smoke.py` opens the page in Chrome on made-up data. New visitors start with an empty watchlist.
   Tests: `tests/test_deep_review_23dec.py`.
+- **First-time visitor pass, 23 Dec (newer than the filter notes above).** (1) The list opens on **Large companies** (`LARGE`,
+  over $10B by `mcap_b`), because sorted by discount the "All" list opened on tiny names. Lists: Large companies, All, Deep discount,
+  New signals (`CROSS`, was "Crossed 75, past 4 weeks"), My watchlist. Only Large sets a size; `setFilter` clears it on the way out, so no
+  other list hides small companies. Without `mcap_b` in the data the page opens on All and hides the size menu (a page-only deploy can run on site data saved before a new row field existed, so new page code must cope with a missing field). (2) `CROSS_INTRO` says a signal is a reason to look closer, not
+  to buy: keep that. (3) **Others in <industry>** (`industryPeers`, bottom of the stock page): the 4 largest, price zones only, never
+  peer valuation numbers. (4) A ticker the site doesn't have shows `renderUnknownTicker`. (5) On touch the chart keeps the tapped week until a tap elsewhere.
+  (6) 641-999px screens show two business charts a row; three overlap. Tests: `tests/test_newcomers_23dec.py`.
+- **Price vs its own 4 years reads the last 12 months (23 Dec, `RULE_VERSION` aplus-v2).** `compute_historical_self_bands` builds a 12-month
+  series per stock (`_twelve_month_series`): fiscal years plus Yahoo's latest 12-month total (`ttm_*`), joined by straight lines, each
+  counting from 45 days after its period ends. "Now" and the 4-year usual must stay on the same basis: 12-month profit against fiscal-year
+  history makes every grower look cheap. The last day takes the newest total without the wait. A loss or cash burn over the 12 months means no
+  P/E or Price / FCF at all: never fall back to Yahoo's `trail_pe` or `fcf_y`, which are on another basis. It feeds `vs_self_val`, the Value score, and the cyclical trap. Checked against SEC filings (random
+  191 stocks): same side of the "Not cheap on earnings" line for 92%, was 73%; median gap 4 points, was 14. Files:
+  `/mnt/project-files/research-ttm-valuation/` (SEC data covered 64% of that sample). The history copy (`compute_pit_fund_for_dates`, `_build_pit_fund_scores`) still uses fiscal
+  years, because joining the lines looks ahead; never use these bands in a backtest. Tests: `tests/test_twelve_month_bands.py`.
+- **Share picture (23 Dec).** Share on a stock page opens `#shareDialog`: a 1200x675 picture drawn in the browser (`shareCardFacts`, `drawShareCard`),
+  plus Save, Copy link and, on phones, Share picture. Every number and warning comes from the page's own functions (`offHighOf`, `glanceWarnings`), so
+  the two can't disagree; keep "Research, not advice." on it. Funds get no warnings line. Colours are the CSS tokens. Tests: `tests/test_share_picture.py`.
 - **Known data gap:** a new listing can carry placeholder bars from before it traded (MFP, June 2026: zero volume, $200
   high), which fakes a deep drop from its high. Fixing it changes scoring input, so it needs its own PR.
