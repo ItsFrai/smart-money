@@ -50,7 +50,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --hover: var(--link-tint); --scrim: color-mix(in srgb, #000000 62%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   --up: #3DBE82; --down: #F0716A; --ov-fib: #B9A2F5; --ov-shelf: #9DB4FF;
-  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-gap: #EAF0F7;
+  --series-conv: #EAF0F7; --series-fund: #9DB4FF; --series-tech: #8493A8; --series-exh: #F0A56B; --series-rs-up: #B9A2F5; --series-rs-dn: #F0A56B; --series-gap: #EAF0F7; --rsi-low: #35C9BD;
   /* Scale */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
   --fs-13: 13px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-44: 44px;
@@ -99,11 +99,6 @@ body {
 .dot {
   width: 8px; height: 8px; border-radius: 999px;
   display: inline-block; flex-shrink: 0;
-}
-.sma-swatch {
-  width: 18px; height: 0;
-  border-top: 1.5px dashed var(--ink-2);
-  display: inline-block; vertical-align: middle;
 }
 
 /* Badges & Pills */
@@ -194,7 +189,7 @@ body {
   .ac-menu { min-width: 0; left: 0; right: 0; }
   .keycap { display: none; }
   .ctrl-input { padding-right: 12px; }
-  #candleSvg, #scoreSvg { height: auto !important; }
+  #candleSvg { height: auto !important; }
 }
 .ac-menu.open { display: block; animation: riseIn 120ms var(--ease-out); }
 .ac-item {
@@ -458,7 +453,7 @@ tbody tr.row-item.active td { background: var(--raised); }
 
 /* Timing Card */
 
-#candleSvg, #scoreSvg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#candleSvg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 
 .info-note {
   margin-top: 10px; font-size: 13px; line-height: 17px; color: var(--fg-2);
@@ -502,7 +497,6 @@ tbody tr.row-item.active td { background: var(--raised); }
 /* On a phone the list is the landing page: trim the chrome above it so rows show without scrolling. */
 @media (max-width: 640px) { #filterDefBar { display: none; } }
 
-.score-disc { margin-top: 7px; font-size: 13px; color: var(--fg-3); }
 .disc-backdrop {
   position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center;
   padding: 16px; background: var(--scrim); backdrop-filter: blur(3px);
@@ -867,10 +861,8 @@ main#main { display: block; }
 .leg-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .leg-item .sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
 .leg-item.grow-l { margin-left: auto; }
-.sma-swatch { border-top-color: var(--ink-2); }
 .chart-note { margin: 0; font-size: 14px; color: var(--ink-2); }
-#candleSvg, #scoreSvg { max-width: 100%; }
-#zoneStripWrap svg { display: block; width: 100%; height: 14px; margin-top: 6px; border-radius: 3px; }
+#candleSvg { max-width: 100%; }
 .val-section { display: flex; flex-direction: column; gap: 12px; }
 .val-section[hidden] { display: none; }
 .val-section h2 { margin: 0; font-size: var(--fs-20); font-weight: 800; }
@@ -890,7 +882,6 @@ main#main { display: block; }
 .info-note { font-size: 14px; }
 .bar-track { background: var(--rule); }
 
-.score-disc { font-size: var(--fs-13); color: var(--ink-2); margin-top: 8px; }
 
 /* ---- Older cards that stay (Market tab, record): calmer ---- */
 .pill { border-radius: 999px; padding: 3px 10px; font-size: var(--fs-13); background: var(--paper); border: 1px solid currentColor; }
@@ -942,7 +933,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 /* ---- POLISH: stock page = chart beside the verdict, business history full width ---- */
 #glanceCard { display: contents; }
 .chart-main > .back-link { order: 1; } .chart-main > .stock-head { order: 2; } .glance-side { order: 3; }
-.chart-main > .chart-card { order: 4; } .chart-main > .score-card { order: 5; } .glance-biz { order: 6; } .chart-main > #valSection { order: 7; }
+.chart-main > .chart-card { order: 4; } .glance-biz { order: 6; } .chart-main > #valSection { order: 7; }
 .glance-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .glance-side .verdict { padding: 20px 22px; gap: 14px; }
 .glance-side .verdict-top { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -962,8 +953,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 @media (min-width: 1000px) {
   .chart-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
   .chart-main > .back-link, .chart-main > .stock-head, .glance-biz, .chart-main > #valSection { grid-column: 1 / -1; }
-  .chart-main > .chart-card:not(.score-card) { grid-column: 1; grid-row: 3; }
-  .chart-main > .score-card { grid-column: 1; grid-row: 4; }
+  .chart-main > .chart-card { grid-column: 1; grid-row: 3; }
   .glance-side { grid-column: 2; grid-row: 3 / span 2; }
   .chart-main > .back-link { margin-bottom: -16px; }
 }
@@ -1063,46 +1053,14 @@ footer a { display: inline-block; padding: 12px 6px; }
 /* ---- FEEDBACK FIX: Advanced is one flat section, not cards inside a card ---- */
 .zl-sw { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 @media (max-width: 640px) { .chart-opts-pop { left: 0; right: auto; } }
-/* ---- Score history: stat tiles double as the legend and the line toggles ---- */
-.sp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
-.sp-head .sec-h { display: flex; align-items: center; gap: 8px; margin: 0; }
-.sp-range { display: flex; gap: 8px; flex-wrap: wrap; }
-.sp-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-.sp-stat { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 10px; border-radius: var(--radius-sm); border: 1px solid var(--rule); background: var(--card); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s, opacity .15s; }
-.sp-stat input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.sp-stat:not(.checked):not(.is-fixed) { opacity: .55; }
-.sp-stat:not(.checked):not(.is-fixed) .sp-sw { opacity: .35; }
-.sp-stat.checked, .sp-stat.is-fixed { background: var(--paper); }
-.sp-stat.is-fixed { cursor: default; }
-.sp-stat:hover:not(.is-fixed) { border-color: var(--ink-2); }
-.sp-stat:focus-within { outline: 3px solid var(--link); outline-offset: 2px; }
-.sp-stat.is-disabled { opacity: .35; pointer-events: none; }
-.sp-lbl { display: block; font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sp-sw { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--sw); }
-.sp-tag { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); min-height: 1.2em; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
-.sp-tag.is-up { color: var(--ink); }
-.sp-val { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.2; white-space: nowrap; }
-#scoreReadout { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-13); color: var(--ink-2); margin-bottom: 4px; }
-@media (max-width: 640px) {
-  .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sp-val { font-size: 18px; }
-}
 
 /* Chart readout: fixed height so hovering never moves the chart (zone label never wraps). */
-#candleReadout { flex-wrap: nowrap; align-items: flex-start; height: 28px; line-height: 28px; overflow: hidden; }
-#candleReadout > span:first-child { min-width: 0; flex: 1 1 auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
-#candleReadout > span:not(:first-child) { flex: none; white-space: nowrap; }
-@media (max-width: 640px) {
-  #candleReadout { height: 46px; line-height: 23px; }
-  #candleReadout > span:first-child { -webkit-line-clamp: 2; }
-}
-/* Score readout: fixed height too, or hovering the price chart (it syncs this line) shifts everything below. */
-#scoreReadout { flex-wrap: nowrap; align-items: flex-start; height: 28px; line-height: 28px; overflow: hidden; }
-@media (max-width: 640px) { #scoreReadout { height: 56px; line-height: 28px; } }
+#candleReadout { flex-wrap: nowrap; justify-content: flex-start; gap: 0 14px; height: 28px; line-height: 28px; overflow: hidden; white-space: nowrap; }
+#candleReadout > span { flex: none; white-space: nowrap; }
+#candleReadout strong { color: var(--ink); }
+@media (max-width: 640px) { #candleReadout { gap: 0 10px; font-size: 14px; } }
 /* ---- SPACING PASS (16 Dec): no empty gutters on the stock page ---- */
-.sp-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 @media (min-width: 1000px) {
-  .chart-main > .score-card { grid-column: 1 / -1; }
   .glance-side { grid-row: 3; }
 }
 .val-section .tbl-wrap { max-width: 720px; }
@@ -1114,13 +1072,12 @@ footer a { display: inline-block; padding: 12px 6px; }
 .glance-side > .card + .card { border-top: 1px solid var(--rule); }
 .biz-grid { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 20px 24px; }
 @media (min-width: 1000px) {
-  .chart-main > .chart-card:not(.score-card) { grid-row: 3 / span 2; align-self: stretch; }
+  .chart-main > .chart-card { grid-row: 3 / span 2; align-self: stretch; }
   .glance-side .verdict { padding: 16px 20px; gap: 10px; }
   .glance-side .info-card { padding: 14px 20px; gap: 6px; }
   .glance-side .price-kv > div:first-child { padding-bottom: 0; }
   .glance-side { grid-row: 3; }
   .chart-main > #valSection { grid-column: 2; grid-row: 4; align-self: start; }
-  .chart-main > .score-card { grid-row: 5; }
   .glance-biz { grid-row: 6; }
   .biz-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
   .biz-kv { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
@@ -1139,7 +1096,6 @@ footer a { display: inline-block; padding: 12px 6px; }
   .biz-grid { grid-template-columns: 1fr; }
   .biz-kv > div { flex-wrap: wrap; }
 }
-.sp-stat[hidden] { display: none; }
 /* ---- MARKET PANEL (17 Dec): compact, four cells above the list ---- */
 .market-strip { position: relative; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 0; margin: 0 0 12px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
 .market-strip[hidden] { display: none; }
@@ -1197,8 +1153,6 @@ footer a { display: inline-block; padding: 12px 6px; }
 .glance-side .price-kv > div { padding: 6px 0; }
 .glance-side .warn-list { gap: 6px; }
 .verdict-zone { font-size: 24px; }
-.sp-stats { gap: 6px; margin-bottom: 6px; }
-.sp-stat { padding: 8px 10px 7px; }
 .biz-card { gap: 10px; }
 .biz-grid { gap: 18px 28px; }
 .val-section { gap: 6px; }
@@ -1271,8 +1225,6 @@ footer a { display: inline-block; padding: 12px 6px; }
 .mk-cell:first-child .mk-line { font-size: 18px; padding: 8px 0; flex: 1 1 auto; align-items: center; }
 .mk-cell:first-child .mk-line b { font-size: 18px; }
 .mk-cell:first-child .mk-line:last-child { border-bottom: 0; }
-.score-sub { margin: 0 0 10px; font-size: var(--fs-13); color: var(--ink-2); }
-#scoreCard .sp-stats { grid-template-columns: minmax(0, 1fr); }
 /* ---- 18 Dec (Fraidoon): smaller top cards, one-line banners, 5-box scales. Last block, wins by order. ---- */
 .mk-cell { gap: 4px; padding: 10px 16px; }
 .mk-v { font-size: 22px; }
@@ -1314,6 +1266,12 @@ footer a { display: inline-block; padding: 12px 6px; }
   .market-toggle[aria-expanded="true"]::after { content: '▴'; }
   .market-strip:not(.is-open) { display: none; }
 }
+.gap-key { width: 12px; height: 8px; border-radius: 2px; background: var(--series-gap); flex: none; }
+.gap-key.dot { width: 8px; height: 8px; border-radius: 50%; }
+.gap-key.low { background: var(--rsi-low); }
+.gap-key.both { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--rsi-low); background: radial-gradient(var(--series-gap) 0 3px, transparent 3.6px); }
+#gapLegend { flex-wrap: wrap; gap: 4px 14px; white-space: normal; }
+.chart-foot { justify-content: flex-start; gap: 4px 14px; }
 </style>
 </head>
 <body>
@@ -1426,30 +1384,15 @@ footer a { display: inline-block; padding: 12px 6px; }
           </div>
 
           <div class="plot-box">
-            <div class="plot-readout" id="candleReadout" aria-live="off">Loading chart...</div>
+            <div class="plot-readout" id="candleReadout" aria-live="off" title="Buy gap compares where Conviction and price sit within their own past year, 0 to 100. Above 75: Conviction is well ahead of price. History scores only approximate today's live score.">Loading chart...</div>
             <div id="candleSvgWrap"></div>
-            <div id="zoneStripWrap"></div>
           </div>
           <div class="legend-strip chart-foot">
             <span class="chart-note" id="chartSubMeta"></span>
-            <span class="leg-item grow-l"><span class="sma-swatch"></span><span id="smaLegendLbl">50W SMA</span></span>
+            <span class="leg-item" id="gapLegend"></span>
           </div>
         </section>
 
-        <section class="chart-card score-card" id="scoreCard" aria-labelledby="scoreHeading">
-          <div class="sp-head">
-            <h2 class="sec-h" id="scoreHeading">Conviction vs price</h2>
-          </div>
-          <p class="score-sub">Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price.</p>
-          <div class="sp-stats" role="group" aria-label="Today's readings">
-            <div class="sp-stat is-fixed"><span class="sp-lbl"><span class="sp-sw" style="--sw: var(--series-gap);"></span>Buy gap</span><span class="sp-val" id="svGap">—</span><span class="sp-tag" id="svGapAsOf"></span></div>
-          </div>
-          <div class="plot-box">
-            <div class="plot-readout" id="scoreReadout">—</div>
-            <div id="scoreSvgWrap"></div>
-          </div>
-          <div class="score-disc">History scores only approximate today's live score.</div>
-        </section>
 
         <section id="valSection" class="val-section" hidden aria-labelledby="valHeading"></section>
 
@@ -1600,15 +1543,6 @@ function fmtDollarShort(v) {
   if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(0)}K`;
   return `${sign}$${a.toFixed(0)}`;
 }
-function fmtVolShort(v) {
-  if (!isNum(v) || Number(v) <= 0) return '';
-  const a = Math.abs(Number(v));
-  if (a >= 1e9) return `${(a / 1e9).toFixed(a >= 1e10 ? 1 : 2)}B`;
-  if (a >= 1e6) return `${(a / 1e6).toFixed(a >= 1e8 ? 0 : 1)}M`;
-  if (a >= 1e3) return `${(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`;
-  return `${Math.round(a)}`;
-}
-
 // One A+ rule everywhere (A+ filter, badges, ticker bar, signal ledger): qualified setup, trap-free,
 // Conviction >= 70 and gated Selling Exhaustion >= 10.
 function isFullAplus(u) {
@@ -2975,9 +2909,7 @@ function renderChartLoadError(tk, err) {
   }
   document.getElementById('candleReadout').innerHTML = `<div class="chart-err"><span class="c-bad">${escHtml(msg)}</span>${canRetry ? '<button type="button" class="btn-quiet" id="btnChartRetry" style="height:28px; padding:0 12px; font-size:13px;">Retry</button>' : ''}</div>`;
   document.getElementById('candleSvgWrap').innerHTML = '';
-  document.getElementById('scoreSvgWrap').innerHTML = '';
-  document.getElementById('scoreReadout').textContent = '—';
-  ['glanceCard', 'zoneStripWrap', 'valSection'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
+  ['glanceCard', 'gapLegend', 'valSection'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
   const rb = document.getElementById('btnChartRetry');
   if (rb) rb.addEventListener('click', () => { dcaCache.delete(tk); loadTicker(tk); });
 }
@@ -3026,10 +2958,9 @@ function renderTickerBar(d) {
 
 /* ==================== DCA CANDLESTICK + SCORE HISTORY CHARTS ==================== */
 // Price and volume get their own bands, so volume bars can never sit on top of the price.
-function chartBands(H, padT, padB, hasVol) {
+function chartBands(H, padT, padB) {
   const plotH = H - padT - padB;
-  if (!hasVol) return { priceTop: padT, priceBottom: padT + plotH, volTop: null, volBottom: null };
-  return { priceTop: padT, priceBottom: padT + plotH * 0.78, volTop: padT + plotH * 0.80, volBottom: padT + plotH };
+  return { priceTop: padT, priceBottom: padT + plotH * 0.76, rsiTop: padT + plotH * 0.81, rsiBottom: padT + plotH };
 }
 // Weekly and Monthly always mean what they say. Long weekly views draw thin bars instead of switching to monthly.
 function effectiveTf() { return chartTf; }
@@ -3050,8 +2981,8 @@ function zoneLineSvg(cs, xAt, yAt) {
   return out;
 }
 const ZONE_LEGEND = [['4X DCA', 'Deep'], ['3X DCA', 'Discount'], ['2X DCA', 'Mild'], ['1X DCA', 'Fair'], ['Light Trim', 'Above'], ['Strong Trim', 'Far above']];
-function zoneLegendHtml() {
-  return ZONE_LEGEND.map(([z, t]) => `<span class="zl-item"><span class="zl-sw" style="background:${ZONE_COLOR[z]}"></span>${t}</span>`).join('');
+function zoneLegendHtml(shown) {
+  return ZONE_LEGEND.filter(([z]) => shown.has(z)).map(([z, t]) => `<span class="zl-item"><span class="zl-sw" style="background:${ZONE_COLOR[z]}"></span>${t}</span>`).join('');
 }
 // Drop from the highest close of the past 52 weeks of loaded candles, the same rule as the card (closing_high_drawdown_pct).
 // The latest bar uses the card's own number so the two can never differ. Too little history: the candle's own figure.
@@ -3070,10 +3001,8 @@ function closeDdAt(cs, idx, cardOff) {
 function renderSyncedCharts(d) {
   const cs = d.candles || [];
   const ss = d.score_series || [];
-  document.getElementById('chartSubMeta').innerHTML = zoneLegendHtml();
-  const smaLblEl = document.getElementById('smaLegendLbl');
-  if (smaLblEl) smaLblEl.textContent = d.tf === 'M' ? '12M SMA' : '50W SMA';
-  if (cs.length < 2) return;
+  document.getElementById('chartSubMeta').innerHTML = zoneLegendHtml(new Set(cs.map(c => c.z)));
+  if (cs.length < 2) { document.getElementById('gapLegend').innerHTML = ''; return; }
 
   const showVol = document.getElementById('showVol').checked;
   const showFib = document.getElementById('showFib').checked;
@@ -3081,14 +3010,12 @@ function renderSyncedCharts(d) {
   const useLog = document.getElementById('chkLogScale').checked;
   const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 300 : (window.innerWidth >= 1000 ? 480 : 392), padL = 12, padR = 66, padT = 16, padB = 24;
   const highs = cs.map(x => x.h), lows = cs.map(x => x.l);
-  const mas = cs.map(x => x.ma).filter(v => v !== null);
   const sm = d.smart_money_zone, fb = d.fib_zone;
-  let minV = Math.max(1e-6, Math.min(...lows, ...mas) * 0.94);
-  let maxV = Math.max(...highs, ...mas) * 1.06;
+  let minV = Math.max(1e-6, Math.min(...lows) * 0.94);
+  let maxV = Math.max(...highs) * 1.06;
   if (showVol && sm) { minV = Math.max(1e-6, Math.min(minV, sm.low * 0.96)); maxV = Math.max(maxV, sm.high * 1.04); }
   if (showFib && fb) { minV = Math.max(1e-6, Math.min(minV, fb.low * 0.96)); maxV = Math.max(maxV, fb.high * 1.04); }
-  const hasCandleVol = cs.some(c => isNum(c.v) && Number(c.v) > 0);
-  const bands = chartBands(H, padT, padB, hasCandleVol);
+  const bands = chartBands(H, padT, padB);
   const plotW = W - padL - padR, plotH = bands.priceBottom - bands.priceTop;
   const slotW = plotW / cs.length;
   const bodyW = Math.min(13, Math.max(slotW * 0.68, 3, 0));
@@ -3132,34 +3059,35 @@ function renderSyncedCharts(d) {
     fibSvg = `<g>${edgeLines(fb.high, fb.low, 'var(--ov-fib)')}<title>Fib pocket $${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}</title></g>` + gutterTag(yAt(fb.high), 'Fib', 'var(--ov-fib)', 'var(--card)');
   }
 
-  // Volume histogram in its own band under the price, never over it
-  let volHistSvg = '';
-  const volRatios = new Array(cs.length).fill(0);
-  if (hasCandleVol) {
-    const vols = cs.map(c => (isNum(c.v) && Number(c.v) > 0) ? Number(c.v) : 0);
-    const maxVol = Math.max(...vols, 1);
-    const volMaxH = bands.volBottom - bands.volTop;
-    const baseY = bands.volBottom;
-    let runSum = 0;
-    for (let i = 0; i < cs.length; i++) {
-      runSum += vols[i];
-      if (i >= 20) runSum -= vols[i - 20];
-      const avg20 = runSum / Math.min(20, i + 1);
-      if (vols[i] <= 0) continue;
-      const ratio = avg20 > 0 ? (vols[i] / avg20) : 0;
-      volRatios[i] = ratio;
-      const vh = Math.max(1.5, (vols[i] / maxVol) * volMaxH);
-      const fill = ratio >= 1.5 ? 'var(--ink-2)' : 'var(--rule-strong)';
-      volHistSvg += `<rect x="${(xAt(i) - bodyW / 2).toFixed(1)}" y="${(baseY - vh).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${vh.toFixed(1)}" fill="${fill}"/>`;
-    }
-  }
-
-  let maD = '', cdlSvg = '', apSvg = '';
+  const gb = gapOnBars(d);
+  let gapDots = '', tops = '';
+  const dotR = W < 560 ? 3 : 3.5;
+  gb.cross.forEach((x, i) => {
+    if (!x) return;
+    const cy = chartCandles ? Math.min(bands.priceBottom - dotR, yAt(cs[i].l) + dotR + (gb.both[i] ? 8 : 5)) : yAt(cs[i].c);
+    gapDots += `<circle class="gap-dot" cx="${xAt(i).toFixed(1)}" cy="${cy.toFixed(1)}" r="${dotR}" fill="var(--series-gap)" stroke="var(--card)" stroke-width="1.5"/>`;
+    if (gb.both[i]) tops += `<circle class="both-dot" cx="${xAt(i).toFixed(1)}" cy="${cy.toFixed(1)}" r="${dotR + 4}" fill="var(--card)" stroke="var(--rsi-low)" stroke-width="2.5"/><circle cx="${xAt(i).toFixed(1)}" cy="${cy.toFixed(1)}" r="${dotR + 0.5}" fill="var(--series-gap)"/>`;
+  });
+  // Weekly RSI panel under the price
+  const rTop = bands.rsiTop, rBot = bands.rsiBottom, rAt = v => rTop + (1 - (Math.max(10, Math.min(85, v)) - 10) / 75) * (rBot - rTop);
+  const y30 = rAt(RSI_LOW).toFixed(1);
+  let rD = '', rFill = '', rDots = '', pen = false;
+  gb.rsi.forEach((v, i) => {
+    if (v === null) { pen = false; return; }
+    const cx = xAt(i).toFixed(1), y = rAt(v).toFixed(1);
+    rD += `${pen ? 'L' : 'M'}${cx},${y} `; pen = true;
+    if (gb.dip[i]) rDots += `<circle class="rsi-dot" cx="${cx}" cy="${y}" r="${dotR}" fill="var(--rsi-low)" stroke="var(--card)" stroke-width="1.5"/>`;
+  });
+  // Fill only the part of the line that dips under 30
+  rFill = rD.trim().split('M').filter(Boolean).map(seg => { const p = seg.trim().split(/ ?L| /); return `<path d="M${p[0].split(',')[0]},${y30} L${p.join(' L')} L${p[p.length - 1].split(',')[0]},${y30} Z" fill="var(--rsi-low)" opacity="0.55" clip-path="url(#rsiLowClip)"/>`; }).join('');
+  const rsiSvg = `<g><clipPath id="rsiLowClip"><rect x="${padL}" y="${y30}" width="${plotW}" height="${(rBot - Number(y30)).toFixed(1)}"/></clipPath>${rFill}<line x1="${padL}" y1="${y30}" x2="${W - padR}" y2="${y30}" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="5 4"/>` +
+    `<path d="${rD}" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-linejoin="round"/>${rDots}` +
+    `<text x="${W - padR + 7}" y="${(Number(y30) + 4.5).toFixed(1)}" fill="var(--ink-2)" font-size="13">30</text><text x="${W - padR + 7}" y="${(rTop + 11).toFixed(1)}" fill="var(--ink-2)" font-size="13">RSI</text></g>`;
+  let cdlSvg = '', apSvg = '';
   const thinBars = slotW < 4;
   const ringBars = ringBarIndexes(cs, loggedSignalsFor(d.ticker), d.tf);
   for (let i = 0; i < cs.length; i++) {
     const c = cs[i], cx = xAt(i), col = ZONE_LINE[c.z] || 'var(--ink-2)', isUp = c.c >= c.o;
-    if (c.ma !== null) maD += `${maD === '' ? 'M' : 'L'}${cx.toFixed(1)},${yAt(c.ma).toFixed(1)} `;
     const yH = yAt(c.h), yL = yAt(c.l), yO = yAt(c.o), yC = yAt(c.c);
     if (chartCandles) {
       // Candle colour = price zone (same as the line, strip and legend). Direction: hollow = closed up, filled = closed down.
@@ -3189,42 +3117,40 @@ function renderSyncedCharts(d) {
 
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
-      ${gridSvg}${volHistSvg}${smSvg}${fibSvg}
-      ${maD ? `<path d="${maD}" fill="none" stroke="var(--ink-2)" stroke-dasharray="4 3" stroke-width="1.25"/>` : ''}
-      ${chartCandles ? cdlSvg : zoneLineSvg(cs, xAt, yAt)}${apSvg}
+      ${gridSvg}${rsiSvg}${smSvg}${fibSvg}
+      ${chartCandles ? cdlSvg : zoneLineSvg(cs, xAt, yAt)}${apSvg}${gapDots}${tops}
       ${priceTagSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="var(--rule-strong)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
       ${xTicks}
     </svg>`;
 
-  const stripW = Math.max(1, slotW);
-  document.getElementById('zoneStripWrap').innerHTML = `<svg viewBox="0 0 ${W} 14" preserveAspectRatio="none" role="img" aria-label="Price zone each ${d.tf === 'M' ? 'month' : 'week'}, in the colours of the price scale">${
-    cs.map((c, i) => `<rect x="${(padL + i * slotW).toFixed(2)}" y="0" width="${(stripW + 0.4).toFixed(2)}" height="14" fill="${ZONE_COLOR[c.z] || 'var(--rule)'}"/>`).join('')}</svg>`;
+  // One legend row: only the zones and marks that are on this chart
+  const late = gb.first && Date.parse(gb.first) - Date.parse(cs[0].d) > 2 * 365 * 864e5 ? ` (from ${gb.first.slice(0, 4)})` : '';
+  const key = (cls, t) => `<span class="leg-item"><span class="gap-key ${cls}"></span>${t}</span>`;
+  document.getElementById('gapLegend').innerHTML = (gb.cross.some(Boolean) ? key('dot', `Buy gap crossed 75${late}`) : '') + (gb.dip.some(Boolean) ? key('dot low', 'RSI under 30') : '') + (gb.both.some(Boolean) ? key('both', 'Both') : '');
   const hd = document.getElementById('chartHeading');
   if (hd) hd.textContent = `Price over ${chartYears} year${chartYears === 1 ? '' : 's'}`;
-
-  renderScoreChart(d);
 
   const cSvg = document.getElementById('candleSvg');
   const gx = document.getElementById('cGuideX'), gy = document.getElementById('cGuideY');
   const cRd = document.getElementById('candleReadout');
 
+  // One line. At rest: the last finished week's signals (today's price and zone are already on the page).
+  // While moving along the chart: that bar's date, price, zone and signals.
+  const sig = (g, v) => `<span>Buy gap <strong>${g ?? '—'}</strong></span><span>RSI <strong>${v === null ? '—' : Math.floor(v)}</strong></span>`;
   const showCandleIdx = idx => {
-    const c = cs[idx], col = ZONE_COLOR[c.z] || 'var(--ink-2)';
-    const vTxt = fmtVolShort(c.v);
-    const vRatio = volRatios[idx] || 0;
-    const volBit = vTxt
-      ? (vRatio >= 1.5
-        ? ` · <span style="color:var(--z3); font-weight:600;">Vol ${vTxt} (${vRatio.toFixed(1)}×)</span>`
-        : ` · Vol ${vTxt}`)
-      : '';
-    const zl = `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}; font-weight:700;">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(cs, idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))} from high)</span>`;
-    cRd.innerHTML = chartCandles
-      ? `<span>${displayDate(c.d)} · O $${c.o.toFixed(2)} · H $${c.h.toFixed(2)} · L $${c.l.toFixed(2)} · C <strong style="color:var(--ink);">$${c.c.toFixed(2)}</strong>${volBit}${useLog ? ' · Log' : ''}</span>${zl}`
-      : `<span>${displayDate(c.d)} · <strong style="color:var(--ink);">$${c.c.toFixed(2)}</strong>${volBit}</span>${zl}`;
+    if (idx === null) {
+      const at = gb.last || gb.lastRsi;
+      cRd.innerHTML = sig(gb.last && gb.last.v, gb.lastRsi && gb.lastRsi.v) + (at ? `<span>week of ${displayDate(at.d)}</span>` : '');
+      return;
+    }
+    const c = cs[idx], small = W < 560;
+    const px = chartCandles && !small ? `O ${c.o.toFixed(2)} H ${c.h.toFixed(2)} L ${c.l.toFixed(2)} C <strong>${c.c.toFixed(2)}</strong>` : `<strong>$${c.c.toFixed(2)}</strong>`;
+    const zone = small ? '' : `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(cs, idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))})</span>`;
+    cRd.innerHTML = `<span>${displayDate(c.d)}</span><span>${px}</span>${zone}${sig(gb.gap[idx], gb.rsi[idx])}`;
   };
-  showCandleIdx(cs.length - 1);
+  showCandleIdx(null);
 
   bindSvgScrub(cSvg, clientX => {
     const r = cSvg.getBoundingClientRect();
@@ -3234,24 +3160,11 @@ function renderSyncedCharts(d) {
     gx.setAttribute('x1', cx); gx.setAttribute('x2', cx); gx.setAttribute('opacity', '1');
     gy.setAttribute('y1', cy); gy.setAttribute('y2', cy); gy.setAttribute('opacity', '1');
     showCandleIdx(idx);
-    if (window.__syncScoreHover) window.__syncScoreHover(idx);
   }, () => {
     gx.setAttribute('opacity', '0'); gy.setAttribute('opacity', '0');
-    showCandleIdx(cs.length - 1);
-    if (window.__syncScoreHover) window.__syncScoreHover(-1);
+    showCandleIdx(null);
   });
 
-  window.__syncCandleHover = idx => {
-    if (idx < 0 || idx >= cs.length) {
-      gx.setAttribute('opacity', '0'); gy.setAttribute('opacity', '0');
-      showCandleIdx(cs.length - 1);
-      return;
-    }
-    const cx = xAt(idx).toFixed(1), cy = yAt(cs[idx].c).toFixed(1);
-    gx.setAttribute('x1', cx); gx.setAttribute('x2', cx); gx.setAttribute('opacity', '1');
-    gy.setAttribute('y1', cy); gy.setAttribute('y2', cy); gy.setAttribute('opacity', '1');
-    showCandleIdx(idx);
-  };
 }
 
 // Close price for each score point: daily points carry it; weekly/monthly points share dates with the candles.
@@ -3261,14 +3174,10 @@ function scorePrices(series, candles, isDaily) {
   for (const c of candles) if (c && isNum(c.c)) byDate.set(c.d, Number(c.c));
   return series.map(pt => byDate.has(pt.d) ? byDate.get(pt.d) : null);
 }
-function fmtScorePrice(v) {
-  const n = Number(v);
-  return n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n.toFixed(2);
-}
 // Buy gap: how far Conviction's place in its own past year is ahead of the price's place in its own past year.
 // For weekly bar t (needs 26+ earlier bars): rank = share of the previous up to 51 bars that sit below bar t.
 // gap = round(50 + 50 * (convRank - priceRank)), 0 to 100. Past bars only, so it never changes when the chart range changes.
-const BUY_GAP_LINE = 75, BUY_GAP_LOW = 25;
+const BUY_GAP_LINE = 75;
 // Conviction values for the Buy gap. The newest weekly point carries the LIVE Conviction (other weeks are history),
 // which jumps and fakes crossings: use its history-mode value (conv_hist, sent only once the week is finished on
 // Friday night), else leave it out so the line ends at the last history week.
@@ -3302,124 +3211,50 @@ function gapSource(d) {
   if (d && d.tf === 'W') return d;
   return null;
 }
-function lastIdxOnOrBefore(dates, day) {
-  let lo = 0, hi = dates.length - 1, ans = -1;
-  while (lo <= hi) { const m = (lo + hi) >> 1; if (dates[m] <= day) { ans = m; lo = m + 1; } else hi = m - 1; }
-  return ans;
-}
 function firstIdxOnOrAfter(dates, day) {
   let lo = 0, hi = dates.length - 1, ans = -1;
   while (lo <= hi) { const m = (lo + hi) >> 1; if (dates[m] >= day) { ans = m; hi = m - 1; } else lo = m + 1; }
   return ans;
 }
-function renderScoreChart(d) {
-  const wrap = document.getElementById('scoreSvgWrap');
-  const rd = document.getElementById('scoreReadout');
-  const setV = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-  const src = gapSource(d);
-  const full = src ? (src.score_series || []) : [];
-  const fullPx = src ? scorePrices(full, src.candles || [], false) : [];
-  const gapAll = buyGapSeries(gapConvs(full), fullPx);
-  const crossAll = buyGapCrossings(gapAll);
-  // Show the same number of years as the price chart, but the numbers were computed on the full weekly history.
-  const n = Math.min(full.length, Math.max(12, Math.round(chartYears * 52)));
-  const off = full.length - n;
-  const series = full.slice(off), gap = gapAll.slice(off), cross = crossAll.slice(off);
-  if (series.length < 2 || !gap.some(g => g !== null)) {
-    wrap.innerHTML = '<div style="padding:18px; text-align:center; color:var(--fg-3); font-size:13px;">Not enough Conviction history for this one yet</div>';
-    rd.textContent = '—';
-    setV('svGap', '—');
-    window.__syncScoreHover = null;
-    return;
-  }
-
-  const W = chartDrawWidth('scoreSvgWrap'), H = 190, padL = 12, padR = 40, padT = 14, padB = 24;
-  const plotW = W - padL - padR, plotH = H - padT - padB;
-  const slotW = plotW / series.length;
-  const xAt = i => padL + (i + 0.5) * slotW;
-  const yAt = v => padT + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH;
-
-  const yLines = [
-    { v: 100, col: 'var(--grid-line)', dash: '' },
-    { v: BUY_GAP_LINE, col: 'var(--ink-2)', dash: '5 4' },
-    { v: 50, col: 'var(--grid-line)', dash: '' },
-    { v: BUY_GAP_LOW, col: 'var(--rule-strong)', dash: '3 4' },
-    { v: 0, col: 'var(--grid-line)', dash: '' },
-  ].map(l => {
-    const y = yAt(l.v).toFixed(1);
-    return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${l.col}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} stroke-width="1"/>
-            <text x="${W - padR + 7}" y="${(Number(y) + 4.5).toFixed(1)}" fill="${l.v === BUY_GAP_LINE ? 'var(--ink-2)' : 'var(--fg-3)'}" font-size="13">${l.v}</text>`;
-  }).join('');
-
-  let path = '', pen = false, dots = '';
-  for (let i = 0; i < gap.length; i++) {
-    if (gap[i] === null) { pen = false; continue; }
-    path += `${pen ? 'L' : 'M'}${xAt(i).toFixed(1)},${yAt(gap[i]).toFixed(1)} `;
-    pen = true;
-    if (cross[i]) dots += `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(gap[i]).toFixed(1)}" r="4" fill="var(--z-deep)" stroke="var(--card)" stroke-width="1.2"><title>${escHtml(displayDate(series[i].d))}: first week at or above ${BUY_GAP_LINE}</title></circle>`;
-  }
-
-  const tickPos = W < 560 ? [0, Math.floor(series.length * 0.5), series.length - 1] : [0, Math.floor(series.length * 0.25), Math.floor(series.length * 0.5), Math.floor(series.length * 0.75), series.length - 1];
-  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13">${displayDate(series[idx].d).slice(0, 7)}</text>`).join('');
-
-  wrap.innerHTML = `
-    <svg id="scoreSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:240px; display:block; cursor:crosshair;" role="img" aria-label="Buy gap by week, 0 to 100, with a line at ${BUY_GAP_LINE}">
-      ${yLines}
-      ${path ? `<path d="${path}" fill="none" stroke="var(--series-gap)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-      ${dots}
-      <line id="sGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
-      <circle id="sDot" cx="0" cy="0" r="4.0" fill="var(--series-gap)" stroke="var(--card)" stroke-width="1.2" opacity="0"/>
-      ${xTicks}
-    </svg>`;
-
-  const sSvg = document.getElementById('scoreSvg');
-  const sGx = document.getElementById('sGuideX');
-  const sDot = document.getElementById('sDot');
-  const dates = series.map(p => p.d);
-  const lastGap = (() => { for (let i = gap.length - 1; i >= 0; i--) if (gap[i] !== null) return i; return gap.length - 1; })();
-
-  const showScoreIdx = idx => {
-    const pt = series[idx];
-    setV('svGap', gap[idx] !== null ? String(gap[idx]) : '—');
-    setV('svGapAsOf', gap[idx] !== null ? `as of ${displayDate(pt.d)}` : '');
-    const note = gap[idx] === null ? 'Needs about 6 months of Conviction history.' : '';
-    rd.innerHTML = `<span>${displayDate(pt.d)}</span>${note ? `<span class="muted">${note}</span>` : ''}`;
-  };
-  showScoreIdx(lastGap);
-
-  const highlightIdx = idx => {
-    if (idx < 0 || idx >= series.length) {
-      sGx.setAttribute('opacity', '0'); sDot.setAttribute('opacity', '0');
-      showScoreIdx(lastGap);
-      return;
-    }
-    const cx = xAt(idx).toFixed(1);
-    sGx.setAttribute('x1', cx); sGx.setAttribute('x2', cx); sGx.setAttribute('opacity', '1');
-    if (gap[idx] !== null) {
-      sDot.setAttribute('cx', cx); sDot.setAttribute('cy', yAt(gap[idx]).toFixed(1)); sDot.setAttribute('opacity', '1');
-    } else {
-      sDot.setAttribute('opacity', '0');
-    }
-    showScoreIdx(idx);
-  };
-  // Called by the price chart with ITS bar index: find the matching week by date.
-  window.__syncScoreHover = ci => {
-    const cs = d.candles || [];
-    if (ci < 0 || ci >= cs.length) { highlightIdx(-1); return; }
-    highlightIdx(lastIdxOnOrBefore(dates, cs[ci].d));
-  };
-
-  bindSvgScrub(sSvg, clientX => {
-    const r = sSvg.getBoundingClientRect();
-    const relX = ((clientX - r.left) / Math.max(1, r.width)) * W;
-    const idx = Math.max(0, Math.min(series.length - 1, Math.floor((relX - padL) / slotW)));
-    highlightIdx(idx);
-    const cs = d.candles || [];
-    if (window.__syncCandleHover && cs.length) window.__syncCandleHover(firstIdxOnOrAfter(cs.map(c => c.d), series[idx].d));
-  }, () => {
-    highlightIdx(-1);
-    if (window.__syncCandleHover) window.__syncCandleHover(-1);
+// Weekly RSI (Wilder, 14 weeks) from the full weekly closes, unrounded. The candles' own `rsi` is rounded to 0.1,
+// which turns 29.97 into 30.0 and would hide a week that really was under 30.
+const RSI_LOW = 30, RSI_QUIET = 4;
+function weeklyRsi(close) {
+  let g = null, l = null, prev = null, n = 0;
+  return close.map(c => {
+    if (c === null) return null;
+    if (prev === null) { prev = c; return null; }
+    const ch = c - prev, up = Math.max(ch, 0), dn = Math.max(-ch, 0);
+    prev = c; n++;
+    g = g === null ? up : g + (up - g) / 14;
+    l = l === null ? dn : l + (dn - l) / 14;
+    return n < 14 ? null : l > 0 ? 100 - 100 / (1 + g / l) : g > 0 ? 100 : 50;
   });
+}
+// Buy gap per price bar: always computed on the full weekly history, then placed on the bar that holds each week.
+function gapOnBars(d) {
+  const cs = d.candles || [], out = { gap: cs.map(() => null), cross: cs.map(() => false), rsi: cs.map(() => null), dip: cs.map(() => false), both: cs.map(() => false), last: null, lastRsi: null, first: null };
+  const src = gapSource(d);
+  const full = (src && src.score_series) || [];
+  if (!full.length || !cs.length) return out;
+  const px = scorePrices(full, src.candles || [], false), convs = gapConvs(full), end = full.length - 1;
+  const gap = buyGapSeries(convs, px), rsi = weeklyRsi(px);
+  if (full[end].fund_mode === 'live' && convs[end] === null) rsi[end] = null;  // this week is not finished
+  const under = rsi.map(v => v !== null && v < RSI_LOW);
+  const cross = buyGapCrossings(gap), dates = cs.map(c => c.d);
+  const firstDay = d.tf === 'M' ? dates[0].slice(0, 7) : dates[0];  // a month bar also holds the weeks before its own date
+  full.forEach((p, i) => {
+    if (rsi[i] !== null) out.lastRsi = { d: p.d, v: rsi[i] };
+    if (gap[i] !== null) { if (!out.first) out.first = p.d; out.last = { d: p.d, v: gap[i] }; }
+    if (p.d < firstDay) return;
+    const k = firstIdxOnOrAfter(dates, p.d), at = k < 0 ? cs.length - 1 : k;
+    if (gap[i] !== null) out.gap[at] = gap[i];
+    if (rsi[i] !== null) out.rsi[at] = out.rsi[at] === null ? rsi[i] : Math.min(out.rsi[at], rsi[i]);  // a month shows its lowest week
+    if (under[i] && !under.slice(Math.max(0, i - RSI_QUIET), i).some(Boolean)) out.dip[at] = true;
+    if (cross[i]) out.cross[at] = true;
+    if (cross[i] && under[i]) out.both[at] = true;
+  });
+  return out;
 }
 
 /* ==================== AT A GLANCE (stock page) ==================== */
@@ -3886,7 +3721,7 @@ bootstrap();
     document.querySelectorAll('.ac-menu, .rail-list').forEach(e => { if (!e.hasAttribute('data-a11y')) { e.setAttribute('data-a11y', '1'); } });
     const bar = document.getElementById('tickerBar');
     const summary = bar ? bar.textContent.replace(/\s+/g, ' ').trim() : '';
-    [['candleSvg', 'Price chart'], ['scoreSvg', 'Score history chart']].forEach(([id, kind]) => {
+    [['candleSvg', 'Price chart']].forEach(([id, kind]) => {
       const svg = document.getElementById(id);
       if (svg && summary) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', kind + '. ' + summary); }
     });

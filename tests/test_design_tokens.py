@@ -81,6 +81,6 @@ def test_accessibility_polish_rules_present():
 
 def test_candle_and_overlay_colours_are_visible_on_the_chart_background():
     for name, t in (("dark", DARK),):
-        for k in ("--up", "--down", "--ov-fib", "--ov-shelf"):
+        for k in ("--up", "--down", "--ov-fib", "--ov-shelf", "--rsi-low"):
             assert ratio(t[k], t["--card"]) >= 3.0, (name, k, round(ratio(t[k], t["--card"]), 2))
         assert t["--up"] != t["--down"] and t["--down"] != t["--warn"]

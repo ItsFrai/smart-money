@@ -1,4 +1,4 @@
-"""Conviction vs price card: sits right under the price chart (not inside Advanced), weekly only, draws the Buy gap line."""
+"""Buy gap and weekly RSI on the price chart: formulas and where each week lands on the bars."""
 import json
 import os
 import shutil
@@ -16,21 +16,11 @@ def _fn(name):
     return HTML[i : HTML.index("\n}\n", i) + 3]
 
 
-def test_score_card_sits_under_the_price_chart():
-    chart = HTML.index('aria-labelledby="chartHeading"')
-    card = HTML.index('id="scoreCard"')
-    assert chart < card and "advDetails" not in HTML
-    assert ".chart-main > .score-card { order: 5; }" in HTML
-
-
-def test_tiles_and_tokens_exist():
-    assert 'id="svPrice"' not in HTML  # the second price was removed (22 Dec)
-    for tid in ("svGap",):
-        assert f'id="{tid}"' in HTML
-    assert 'id="svConv"' not in HTML  # no Conviction tile (Fraidoon, 17 Dec)
+def test_old_card_is_gone_and_explanation_moved_to_the_readout():
+    for gone in ("scoreCard", "scoreSvg", "scoreReadout", "zoneStripWrap", "sma-swatch", "fmtVolShort"):
+        assert gone not in HTML, gone
     assert "--series-price" not in HTML and HTML.count("--series-gap:") == 1
-    assert 'id="scoreHeading">Conviction vs price<' in HTML
-    assert "Compares where Conviction and price sit within their own past year. Above 75: Conviction is well ahead of price." in HTML
+    assert 'id="candleReadout" aria-live="off" title="Buy gap compares' in HTML
     assert "History scores only approximate today's live score." in HTML
 
 
@@ -107,17 +97,6 @@ def test_crossings_only_on_first_week_up_through_75():
     assert _node(f"buyGapCrossings({json.dumps(gap)})") == [False, False, False, True, False, False, True, False, False, False, True]
 
 
-def test_card_is_weekly_only_and_uses_tokens():
-    card = HTML[HTML.index("function renderScoreChart("):HTML.index("/* ==================== AT A GLANCE")]
-    assert "daily_score_series" not in card and "isDaily" not in card
-    assert not __import__("re").search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", card)
-
-
-def test_live_conviction_point_is_left_out_of_the_gap():
-    card = HTML[HTML.index("function renderScoreChart("):HTML.index("/* ==================== AT A GLANCE")]
-    assert "buyGapSeries(gapConvs(full)" in card and 'id="svGapAsOf"' in HTML
-
-
 @needs_node
 def test_finished_week_uses_its_history_conviction():
     js = _fn("gapConvs") + (
@@ -129,3 +108,75 @@ def test_finished_week_uses_its_history_conviction():
     assert r.returncode == 0, r.stderr
     # live week, unfinished: left out; finished week: its history value; never the live 90
     assert json.loads(r.stdout) == [[40, None], [40, 55], [40, 90]]
+
+
+# ---- Weekly RSI and placing weeks on price bars ----
+def _run(js):
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@needs_node
+def test_weekly_rsi_by_hand_and_unrounded():
+    js = _fn("weeklyRsi") + (
+        "const up=Array.from({length:20},(_, i)=>100+i);"
+        "const zig=[10]; for(let i=1;i<16;i++) zig.push(zig[i-1]+(i%2?2:-1));"
+        "console.log(JSON.stringify([weeklyRsi(up), weeklyRsi(zig)]));"
+    )
+    up, zig = _run(js)
+    assert up[:14] == [None] * 14 and up[14] == 100  # needs 14 changes; no down weeks = 100
+    g = l = None
+    px = [10]
+    for i in range(1, 16):
+        px.append(px[-1] + (2 if i % 2 else -1))
+    for a, b in zip(px, px[1:]):
+        u, d = max(b - a, 0), max(a - b, 0)
+        g = u if g is None else g + (u - g) / 14
+        l = d if l is None else l + (d - l) / 14
+    assert zig[-1] == pytest.approx(100 - 100 / (1 + g / l))
+    assert "v < RSI_LOW" in HTML and "rsi: cs.map" in HTML  # compared unrounded: 29.97 is under 30
+
+
+def _gap_on_bars(bars, tf, rsi, gap, live_last=False):
+    """gapOnBars with the two formulas stubbed, so the test controls which week crosses and dips."""
+    weeks = [f"2026-{m:02d}-{d:02d}" for m in (1, 2, 3) for d in (5, 12, 19, 26)][: len(rsi)]
+    series = [{"d": w, "conv": 50, "c": 1} for w in weeks]
+    if live_last:
+        series[-1]["fund_mode"] = "live"
+    js = (
+        "const BUY_GAP_LINE=75, RSI_LOW=30, RSI_QUIET=4;"
+        + _fn("gapConvs") + _fn("buyGapCrossings") + _fn("firstIdxOnOrAfter") + _fn("gapOnBars")
+        + f"const gapSource=d=>d.gap_weekly; const scorePrices=()=>[]; const buyGapSeries=()=>{json.dumps(gap)};"
+        + f"const weeklyRsi=()=>{json.dumps(rsi)};"
+        + f"const d={{tf:'{tf}', candles:{json.dumps([{'d': b} for b in bars])}, gap_weekly:{{score_series:{json.dumps(series)}}}}};"
+        + "console.log(JSON.stringify(gapOnBars(d)));"
+    )
+    return _run(js), weeks
+
+
+@needs_node
+def test_one_rsi_dot_per_dip_and_ring_only_for_the_same_week():
+    rsi = [40, 29.97, 31, 28, 40, 40, 40, 40, 40, 25, 40, 40]
+    gap = [50, 80, 50, 50, 50, 50, 50, 50, 80, 50, 50, 50]
+    weeks = [f"2026-{m:02d}-{d:02d}" for m in (1, 2, 3) for d in (5, 12, 19, 26)]
+    out, _ = _gap_on_bars(weeks, "W", rsi, gap)
+    assert [i for i, v in enumerate(out["dip"]) if v] == [1, 9]  # week 3 is the same dip as week 1
+    assert [i for i, v in enumerate(out["cross"]) if v] == [1, 8]
+    assert [i for i, v in enumerate(out["both"]) if v] == [1]
+    # Monthly: the March bar holds the cross (week 8) and the dip (week 9), different weeks: no ring
+    month, _ = _gap_on_bars(["2026-01-31", "2026-02-28", "2026-03-31"], "M", rsi, gap)
+    assert month["cross"] == [True, False, True] and month["dip"] == [True, False, True]
+    assert month["both"] == [True, False, False] and month["rsi"] == [28, 40, 25]
+    # a shorter range shows the same week the same way
+    short, _ = _gap_on_bars(weeks[8:], "W", rsi, gap)
+    assert short["cross"] == [True, False, False, False] and short["gap"][0] == 80
+
+
+@needs_node
+def test_unfinished_week_and_empty_history_are_left_out():
+    bars = ["2026-01-05", "2026-01-12"]
+    out, _ = _gap_on_bars(bars, "W", [40, 20], [50, None], live_last=True)
+    assert out["rsi"] == [40, None] and out["dip"] == [False, False]
+    empty, _ = _gap_on_bars(bars, "W", [], [])
+    assert empty["last"] is None and not any(empty["cross"])

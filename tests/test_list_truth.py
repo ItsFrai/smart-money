@@ -33,7 +33,7 @@ def _node(expr, payload):
     js.append(block("function isErSoon(e) {", "/* ---------- Data freshness"))
     js.append(block("const ZONE_KEYS = ", "const fmtPct = "))
     js.append(HTML[HTML.index("const fmtPct = ") :].split("\n", 1)[0])
-    js.append(block("function fmtDollarShort(v) {", "function fmtVolShort"))
+    js.append(block("function fmtDollarShort(v) {", "// One A+ rule everywhere"))
     js.append(block("function shareCountInfo(m) {", "function glanceFin"))
     js.append("const fmtPrice = v => `$${v}`;")
     js.append(block("const ZONE_DEPTH = ", "/* ==================== TAB 2: STOCKS FILTERING"))
