@@ -22,7 +22,9 @@
 <meta name="twitter:title" content="SmartMoney: is the stock below its usual price?" />
 <meta name="twitter:description" content="You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it." />
 <meta name="twitter:image" content="https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/share.png" />
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#162133" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='16' width='6' height='10' rx='1.5' fill='%233A62DC'/%3E%3Crect x='11' y='10' width='6' height='16' rx='1.5' fill='%237C9AF0'/%3E%3Crect x='20' y='4' width='6' height='22' rx='1.5' fill='%23AFC0F3'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/icon.png">
 <script>
 /* GitHub Pages is always static (no /api): skip the 404 probe and start the data download while the page parses. */
 window.ON_STATIC_HOST = /\.github\.io$/.test(location.hostname);
@@ -32,7 +34,6 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 /* =====================================================================
    SMARTMONEY: "calm price check" design system.
    Colour means price. Red means a warning. Everything else is ink on paper.
-   Two token sets (light, dark) with the same names, so no part needs its own dark rules.
    ===================================================================== */
 :root {
   color-scheme: dark;
@@ -110,28 +111,6 @@ body {
   background: var(--hover);
   white-space: nowrap;
 }
-
-.div-badge {
-  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
-  font-size: 13px; font-weight: 600; line-height: 15px;
-  color: var(--fund); border: 1px solid var(--border-accent); background: var(--link-tint);
-  white-space: nowrap;
-}
-
-.er-badge {
-  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
-  font-size: 13px; font-weight: 600; line-height: 15px;
-  color: var(--zlt); border: 1px solid var(--z-above); background: var(--z-above-tint);
-  white-space: nowrap;
-}
-
-.note-tag {
-  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px;
-  font-size: 13px; font-weight: 500; color: var(--fg-2);
-  background: var(--raised); border: 1px solid var(--border); white-space: nowrap;
-}
-
-.star-mark { color: var(--zlt); font-size: 13px; }
 
 /* Page Shell */
 
@@ -215,15 +194,6 @@ body {
 }
 .btn-link:hover { color: var(--z3); }
 
-.q-help {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 17px; height: 17px; border-radius: 999px;
-  border: 1px solid var(--border-strong); background: var(--surface);
-  color: var(--fg-3); font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
-  transition: border-color 140ms, color 140ms, background 140ms;
-}
-.q-help:hover { border-color: var(--z3); color: var(--z3); background: var(--link-tint); }
-
 .view { display: none; margin-top: 16px; }
 .view.active { display: block; animation: riseIn 160ms var(--ease-out); }
 
@@ -292,15 +262,6 @@ tbody td {
   height: 46px; padding: 0 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
 }
 tbody tr:last-child td { border-bottom: none; }
-tbody tr.row-item { cursor: pointer; transition: background 110ms; }
-tbody tr.row-item:hover td { background: var(--link-tint); }
-tbody tr.row-item.active td { background: var(--raised); }
-
-.tkr-cell { display: flex; flex-direction: column; gap: 2px; }
-.tkr-sym { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; color: var(--fg); }
-.tkr-sub { font-size: 13px; color: var(--fg-3); max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
-.px-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
-.px-sub { font-size: 13px; color: var(--fg-3); }
 
 /* =====================================================================
    TAB 2: STOCKS LAB
@@ -345,26 +306,6 @@ tbody tr.row-item.active td { background: var(--raised); }
 .ctrl-select:hover, .ctrl-select:focus { border-color: var(--border-accent); outline: none; }
 .ctrl-select option { background: var(--card); color: var(--fg); }
 
-.filter-def-bar {
-  font-size: 13px; color: var(--fg-3); margin: -2px 0 12px 2px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-}
-
-.stock-rail {
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
-  overflow: hidden; display: flex; flex-direction: column;
-}
-
-.rail-list { max-height: 820px; overflow-y: auto; }
-@media (max-width: 980px) { .rail-list { max-height: 220px; } }
-.rail-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
-  transition: background 110ms;
-}
-.rail-row:last-child { border-bottom: none; }
-.rail-row:hover { background: var(--link-tint); }
-.rail-row.active { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
 .trunc-notice {
   padding: 8px 12px; border-top: 1px solid var(--border);
   background: var(--surface); color: var(--fg-3); font-size: 13px; text-align: center;
@@ -383,10 +324,9 @@ tbody tr.row-item.active td { background: var(--raised); }
   color: var(--fg-2); background: var(--surface); border: 1px solid var(--border);
   white-space: nowrap;
 }
-.sig-chip.is-good { color: var(--fund); border-color: var(--border-accent); background: var(--link-tint); }
-.sig-chip.is-info { color: var(--z3); border-color: var(--border-accent); background: var(--link-tint); }
+
 .sig-chip.is-warn { color: var(--zlt); border-color: var(--z-above); background: var(--z-above-tint); }
-.sig-chip.is-bad  { color: var(--zst); border-color: var(--warn-rule); background: var(--warn-tint); }
+
 .star-btn {
   height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border);
   background: var(--surface); color: var(--fg-2); font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer;
@@ -411,23 +351,6 @@ tbody tr.row-item.active td { background: var(--raised); }
 }
 .chk-pill input { accent-color: var(--accent); margin: 0; }
 .chk-pill.checked { border-color: var(--border-accent); color: var(--fg); background: var(--raised); }
-.chk-pill.fund-toggle.checked {
-  border-color: var(--border-accent);
-  color: var(--fund);
-  background: var(--link-tint);
-}
-.chk-pill.fund-toggle input { accent-color: var(--fund); }
-.chk-pill.rs-toggle.checked {
-  border-color: var(--border-accent);
-  color: var(--rs-up);
-  background: var(--link-tint);
-}
-.chk-pill.rs-toggle input { accent-color: var(--rs-up); }
-.chk-pill.tech-toggle.checked { border-color: var(--border-accent); color: var(--tech); background: var(--link-tint); }
-.chk-pill.tech-toggle input { accent-color: var(--tech); }
-.chk-pill.exh-toggle.checked { border-color: var(--border-accent); color: var(--exh); background: var(--link-tint); }
-.chk-pill.exh-toggle input { accent-color: var(--exh); }
-.chk-pill.is-disabled { opacity: 0.42; pointer-events: none; }
 
 .plot-box {
   background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
@@ -495,13 +418,7 @@ tbody tr.row-item.active td { background: var(--raised); }
 .disc-banner-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 640px) { .disc-banner { flex-direction: column; } .disc-banner-actions { justify-content: flex-start; } }
 /* On a phone the list is the landing page: trim the chrome above it so rows show without scrolling. */
-@media (max-width: 640px) { #filterDefBar { display: none; } }
 
-.disc-backdrop {
-  position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center;
-  padding: 16px; background: var(--scrim); backdrop-filter: blur(3px);
-}
-.disc-backdrop.open { display: flex; }
 .disc-dialog {
   width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; background: var(--card);
   border: 1px solid var(--border-strong); border-radius: 14px; padding: 20px 22px;
@@ -559,14 +476,13 @@ tbody tr.row-item.active td { background: var(--raised); }
   .rec-tbl td[data-label]::before { content: attr(data-label); display: block; font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); margin-bottom: 2px; }
 }
 
-}
 /* ---- Accessibility (WCAG 2.1 AA) ---- */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ctrl-input:focus-visible, .ctrl-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.rail-row:focus-visible, tr.row-item:focus-visible, [data-jump]:focus-visible, th[data-k]:focus-visible { outline-offset: -2px; }
+[data-jump]:focus-visible, th[data-k]:focus-visible { outline-offset: -2px; }
 .chk-pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chk-pill, .q-help { position: relative; }
-.chk-pill::after, .q-help::after { content: ""; position: absolute; inset: -4px; }
+.chk-pill{ position: relative; }
+.chk-pill::after{ content: ""; position: absolute; inset: -4px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -584,13 +500,12 @@ button { font-family: inherit; }
 .skip-link { position: absolute; left: 12px; top: -60px; z-index: 300; background: var(--ink); color: var(--on-ink); padding: 10px 14px; border-radius: 8px; font-weight: 700; text-decoration: none; }
 .skip-link:focus { top: 8px; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.zf-deep { background: var(--z-deep); } .zf-disc { background: var(--z-disc); } .zf-mild { background: var(--z-mild); }
-.zf-fair { background: var(--z-fair); } .zf-above { background: var(--z-above); } .zf-far { background: var(--z-far); }
+
 .zt-deep { color: var(--zt-deep); } .zt-disc { color: var(--zt-disc); } .zt-mild { color: var(--zt-mild); }
 .zt-fair { color: var(--zt-fair); } .zt-above { color: var(--zt-above); } .zt-far { color: var(--zt-far); }
 .c-good { color: var(--zt-deep); } .c-bad, .c-warn { color: var(--warn-text); }
-.c-z4 { color: var(--zt-deep); } .c-z3 { color: var(--zt-disc); }  
-.c-lt { color: var(--zt-above); }  
+.c-z4 { color: var(--zt-deep); } .c-z3 { color: var(--zt-disc); }
+.c-lt { color: var(--zt-above); }
 
 /* ---- Shell ---- */
 #shellRoot { max-width: none; padding: 0; margin: 0; }
@@ -600,11 +515,6 @@ button { font-family: inherit; }
 .brand:hover { color: var(--ink); }
 .brand-mark { width: 28px; height: 28px; border: 0; background: none; border-radius: 0; flex: none; }
 .brand-title { font-size: var(--fs-20); font-weight: 800; letter-spacing: -0.02em; margin: 0; color: var(--ink); line-height: 1; }
-.main-nav { display: flex; gap: 4px; flex-wrap: wrap; }
-.nav-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 15px; font-weight: 500; cursor: pointer; }
-.nav-link[hidden] { display: none; }
-.nav-link:hover { color: var(--ink); background: var(--hover); }
-.nav-link.active { background: var(--link-tint); color: var(--link); font-weight: 700; }
 
 .top-right { flex: 1 1 260px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .global-search-wrap { position: relative; flex: 1; max-width: 320px; min-width: 150px; }
@@ -623,8 +533,7 @@ button { font-family: inherit; }
 .btn-quiet:hover { background: var(--link-tint); color: var(--link); border-color: var(--link); }
 .btn-link { color: var(--link); font-size: 15px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .btn-link:hover { color: var(--ink); }
-.q-help { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--rule-strong); background: var(--card); color: var(--ink-2); }
-.q-help:hover { border-color: var(--link); color: var(--link); background: var(--link-tint); }
+
 .stale-banner { margin: 12px 0 0; padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--warn-rule); background: var(--warn-tint); color: var(--ink); font-size: 14px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stale-banner.is-note { border-color: var(--rule); background: var(--card); color: var(--ink-2); }
 .stale-banner strong { color: var(--warn-text); }
@@ -661,28 +570,17 @@ main#main { display: block; }
 /* ---- Phone tab bar ---- */
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
-  .main-nav { display: none; }
+
   .topbar-in { gap: 8px 12px; padding-top: 8px; padding-bottom: 8px; }
   .top-right { flex: 1 1 0; }
   .keycap { display: none; }
   .ctrl-input { padding-right: 12px; }
   .brand-title { font-size: 18px; }
   .view { margin-top: 20px; }
-  .foot-keys { display: none; }
+
 }
 
 /* ---- Page titles, list head ---- */
-.page-title { margin: 0; font-size: var(--fs-44); line-height: 1.05; font-weight: 800; letter-spacing: -0.025em; }
-.page-sub { margin: 10px 0 0; font-size: 17px; line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
-.list-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 24px 48px; align-items: end; margin-bottom: 24px; }
-@media (max-width: 640px) { .page-title { font-size: 32px; } .page-sub { font-size: 16px; } }
-.ladder-key { display: flex; flex-direction: column; gap: 8px; }
-.lk-bar { display: flex; gap: 2px; height: 34px; }
-.lk-bar span { flex: 1; }
-.lk-bar span:first-child { border-radius: 6px 0 0 6px; } .lk-bar span:last-child { border-radius: 0 6px 6px 0; }
-.lk-labels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; font-size: var(--fs-13); line-height: 1.25; color: var(--ink-2); }
-.lk-labels .on { font-weight: 700; color: var(--ink); }
-@media (max-width: 640px) { .ladder-key { display: none; } }
 
 /* ---- Price ladder ---- */
 .lz-deep { --lc: var(--z-deep); --lc-tint: var(--z-deep-tint); } .lz-disc { --lc: var(--z-disc); --lc-tint: var(--z-disc-tint); }
@@ -725,10 +623,9 @@ main#main { display: block; }
 .chip-btn { height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); font-size: 15px; cursor: pointer; }
 .chip-btn:hover { color: var(--ink); border-color: var(--ink-2); }
 .chip-btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); font-weight: 700; }
-.filter-def-bar { font-size: 14px; color: var(--ink-2); margin: 4px 0 20px; display: block; }
-.filter-def-bar strong { color: var(--ink); }
+
 .list-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 20px; }
-.find-lbl { flex: 1 1 280px; max-width: 420px; }
+
 .list-count { font-size: 15px; color: var(--ink-2); margin-left: auto; }
 
 /* ---- Zone groups and tables ---- */
@@ -749,20 +646,18 @@ main#main { display: block; }
 .co-name { font-size: 14px; color: var(--ink-2); font-weight: 400; }
 .c-price { text-align: right !important; }
 .c-price .px { display: block; font-size: var(--fs-16); font-weight: 600; }
-.c-price .px-sub { display: block; font-size: var(--fs-13); color: var(--ink-2); }
-.c-vs .vs-txt { display: block; margin-top: 6px; font-size: 14px; color: var(--ink); }
-.c-vs .zone-text { display: none; }
+
 .c-watch { text-align: right !important; width: 1%; }
 .warn-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .warn-more { display: none; }
 .no-warn { font-size: var(--fs-13); color: var(--ink-2); }
 .sig-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; font-size: var(--fs-13); font-weight: 600; line-height: 1.2; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); white-space: nowrap; }
-.sig-chip.is-warn, .sig-chip.is-bad { color: var(--warn-text); background: var(--warn-tint); border-color: transparent; }
-.sig-chip.is-good, .sig-chip.is-info { color: var(--link); background: var(--link-tint); border-color: transparent; }
+.sig-chip.is-warn{ color: var(--warn-text); background: var(--warn-tint); border-color: transparent; }
+
 .star-btn { width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); font-size: 20px; cursor: pointer; display: inline-grid; place-items: center; }
 .star-btn:hover { border-color: var(--link); color: var(--link); }
 .star-btn.on { border-color: var(--link); background: var(--link-tint); color: var(--link); }
-.list-note { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); }
+
 .empty-box { background: var(--card); border: 1px dashed var(--rule-strong); border-radius: var(--radius-sm); padding: 32px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .empty-box h2 { margin: 0; font-size: var(--fs-20); font-weight: 700; }
 .empty-box p { margin: 0; font-size: var(--fs-16); color: var(--ink-2); max-width: 60ch; }
@@ -775,16 +670,14 @@ main#main { display: block; }
   .sale-tbl tbody { display: flex; flex-direction: column; gap: 8px; }
   .sale-tbl tbody tr.sale-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "co px" "vs px" "warn star"; gap: 4px 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-sm); align-items: center; }
   .sale-tbl tbody tr.sale-row th, .sale-tbl tbody tr.sale-row td { padding: 0; border: 0; display: block; background: none !important; }
-  .sale-row .c-company { grid-area: co; } .sale-row .c-price { grid-area: px; align-self: start; } .sale-row .c-vs { grid-area: vs; } .sale-row .c-warn { grid-area: warn; } .sale-row .c-watch { grid-area: star; width: auto; }
-  .c-vs .lad, .c-vs .vs-txt { display: none; }
-  .c-vs .zone-text { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
-  .zone-text .zdot { width: 10px; height: 10px; border-radius: 50%; background: var(--lc); flex: none; }
+  .sale-row .c-company { grid-area: co; } .sale-row .c-price { grid-area: px; align-self: start; }  .sale-row .c-warn { grid-area: warn; } .sale-row .c-watch { grid-area: star; width: auto; }
+
   .warn-chips .sig-chip:nth-child(n+2) { display: none; }
   .warn-more { display: inline; font-size: var(--fs-13); color: var(--ink-2); margin-left: 6px; }
   .co-link { min-height: 0; }
-  .find-lbl { flex: 1 1 100%; max-width: none; }
+
   .list-count { margin-left: 0; }
-  #filterDefBar { display: none; }
+
   .pill-bar { gap: 8px; }
   .sel-lbl { flex: 1 1 140px; } .sel-lbl .ctrl-select { flex: 1; min-width: 0; }
 }
@@ -797,7 +690,7 @@ main#main { display: block; }
 
 /* ---- Stock page ---- */
 .stock-page { display: block; }
-.stock-rail { display: none !important; }
+
 .chart-main { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
 .back-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none; margin-bottom: -12px; }
 .stock-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; background: none; border: 0; padding: 0; border-radius: 0; }
@@ -821,7 +714,7 @@ main#main { display: block; }
 .verdict { display: flex; flex-direction: column; gap: 16px; padding: 24px 28px; }
 .verdict-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 .verdict-zone { margin: 0; font-size: var(--fs-28); font-weight: 800; letter-spacing: -0.015em; }
-.verdict-line { margin: 0; font-size: 17px; }
+
 .verdict-vol { margin: 0; font-size: var(--fs-13); color: var(--ink-2); }
 .verdict-trim { margin: 4px 0 0; font-size: 15px; color: var(--ink); }
 .setup-tag { display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--zt-deep); background: var(--card); color: var(--zt-deep); font-size: var(--fs-13); font-weight: 600; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
@@ -853,14 +746,13 @@ main#main { display: block; }
 .seg-btn:hover { color: var(--ink); }
 .seg-btn.active { background: var(--ink); color: var(--on-ink); font-weight: 700; }
 .chk-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; height: auto; padding: 0 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--rule); font-size: 15px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
-.chk-pill.checked, .chk-pill.fund-toggle.checked, .chk-pill.rs-toggle.checked, .chk-pill.tech-toggle.checked, .chk-pill.exh-toggle.checked { border-color: var(--link); color: var(--ink); background: var(--link-tint); }
+.chk-pill.checked{ border-color: var(--link); color: var(--ink); background: var(--link-tint); }
 .chk-pill input { width: 18px; height: 18px; accent-color: var(--link); }
 .plot-box { background: var(--card); border: 0; border-radius: 0; padding: 0; }
 .plot-readout { font-size: 15px; color: var(--ink-2); min-height: 24px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
 .legend-strip { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: var(--fs-13); color: var(--ink-2); }
 .leg-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.leg-item .sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
-.leg-item.grow-l { margin-left: auto; }
+
 .chart-note { margin: 0; font-size: 14px; color: var(--ink-2); }
 #candleSvg { max-width: 100%; }
 .val-section { display: flex; flex-direction: column; gap: 12px; }
@@ -882,54 +774,19 @@ main#main { display: block; }
 .info-note { font-size: 14px; }
 .bar-track { background: var(--rule); }
 
-
 /* ---- Older cards that stay (Market tab, record): calmer ---- */
 .pill { border-radius: 999px; padding: 3px 10px; font-size: var(--fs-13); background: var(--paper); border: 1px solid currentColor; }
 
-.div-badge, .er-badge, .note-tag { font-size: var(--fs-13); border-radius: 999px; padding: 2px 10px; background: var(--link-tint); color: var(--link); border: 0; }
-.er-badge { background: var(--warn-tint); color: var(--warn-text); }
 table thead th { font-size: var(--fs-13); text-transform: none; letter-spacing: 0; color: var(--ink-2); }
-.star-mark { color: var(--link); font-size: var(--fs-13); }
-
-tbody tr.row-item:hover td { background: var(--hover); }
 
 /* ---- Wiki, disclaimer dialog ---- */
-.disc-backdrop { background: var(--scrim); backdrop-filter: none; }
+
 .disc-dialog { background: var(--card); border: 1px solid var(--rule); box-shadow: var(--shadow-pop); }
 .disc-dialog { font-size: 15px; line-height: 1.55; }
 /* ---- POLISH: How to use it page ---- */
-.how-page { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; padding: 8px 0 24px; }
-.eyebrow { margin: 0 0 12px; font-size: var(--fs-13); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); }
-.how-hero .page-title { max-width: 18ch; }
-.how-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
-.how-steps li { counter-increment: step; background: var(--card); padding: 24px; display: flex; flex-direction: column; gap: 6px; }
-.how-steps li::before { content: counter(step, decimal-leading-zero); font-size: var(--fs-13); font-weight: 700; color: var(--ink-2); font-variant-numeric: normal; margin-bottom: 6px; }
-.how-steps h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-.how-steps p { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.5; }
-.how-sec { display: flex; flex-direction: column; gap: 8px; }
-.how-h { margin: 0; font-size: var(--fs-28); font-weight: 800; letter-spacing: -0.02em; }
-.how-lead { margin: 0 0 12px; font-size: var(--fs-16); color: var(--ink-2); max-width: 60ch; }
-.how-scale, .how-warn { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
-.how-scale > div, .how-warn > div { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 4px 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
-.how-scale dt { display: flex; align-items: center; gap: 12px; font-weight: 700; }
-.how-scale .hsw { width: 28px; height: 14px; border-radius: 3px; flex: none; }
-.how-scale dd, .how-warn dd { margin: 0; color: var(--ink-2); }
-.how-cards { columns: 2 340px; column-gap: 16px; }
-.how-card { break-inside: avoid; margin: 0 0 16px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); padding: 22px 24px; display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 84px; transition: border-color .6s; }
-.how-card h3 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-.how-card > p { margin: 0 0 6px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
-.how-card dl { margin: 0; display: flex; flex-direction: column; }
-.how-card dl > div { padding: 10px 0; border-top: 1px solid var(--rule-soft); display: flex; flex-direction: column; gap: 2px; }
-.how-card dt { font-size: 15px; font-weight: 700; color: var(--ink); }
-.how-card dd { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
-.how-card.flash { border-color: var(--link); box-shadow: 0 0 0 2px var(--link-tint); }
-@media (max-width: 640px) {
-  .how-page { gap: 40px; }
-  .how-scale > div, .how-warn > div { grid-template-columns: 1fr; }
-}
 
 /* ---- POLISH: disclaimer pop-up, calmer ---- */
-.disc-backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
+
 /* ---- POLISH: stock page = chart beside the verdict, business history full width ---- */
 #glanceCard { display: contents; }
 .chart-main > .back-link { order: 1; } .chart-main > .stock-head { order: 2; } .glance-side { order: 3; }
@@ -937,7 +794,7 @@ tbody tr.row-item:hover td { background: var(--hover); }
 .glance-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .glance-side .verdict { padding: 20px 22px; gap: 14px; }
 .glance-side .verdict-top { flex-direction: column; align-items: flex-start; gap: 4px; }
-.glance-side .verdict-line { font-size: 15px; color: var(--ink-2); }
+
 .glance-side .lad-labels { display: none; }
 .glance-side .lad-ends { display: flex; }
 .glance-side .lad-big .lc { height: 10px; } .glance-side .lad-big .lc.on { height: 28px; }
@@ -986,29 +843,13 @@ tbody tr.row-item:hover td { background: var(--hover); }
   .fin-bars .fv { font-size: var(--fs-13); letter-spacing: -0.01em; }
 }
 
-.how-ex { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); padding: 28px; scroll-margin-top: 84px; }
-.how-ex .eyebrow { margin: 0; }
-
-@media (max-width: 640px) { .how-ex { padding: 20px 16px; }  }
-.how-gloss { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
-.how-gloss > div { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
-.how-gloss dt { font-weight: 700; }
-.how-gloss dd { margin: 0; color: var(--ink-2); line-height: 1.5; }
-@media (max-width: 640px) { .how-gloss > div { grid-template-columns: 1fr; } }
-.how-keys { margin: 16px 0 0; font-size: var(--fs-13); color: var(--ink-2); }
-@media (max-width: 640px) { .how-keys { display: none; } }
 /* ---- POLISH: Market page ---- */
 
 /* ---- POLISH: On sale list ---- */
-.list-hero { margin-bottom: 28px; }
-.lk-bar { height: 12px; gap: 3px; }
-.lk-bar span:first-child { border-radius: 6px 0 0 6px; } .lk-bar span:last-child { border-radius: 0 6px 6px 0; }
-.lk-labels { font-size: var(--fs-13); }
-.lk-labels.lk-3 { display: flex; justify-content: space-between; }
-.lk-labels span { white-space: nowrap; }
+
 .stocks-toolbar { margin-bottom: 16px; }
 .list-find { gap: 10px 12px; margin-bottom: 28px; }
-.list-find .find-lbl { flex: 1 1 260px; max-width: none; }
+
 .list-find .sel-lbl .ctrl-select { min-width: 150px; }
 .list-count { margin-left: 8px; }
 .sale-tbl { border-radius: var(--radius-card); }
@@ -1026,8 +867,6 @@ tbody tr.row-item:hover td { background: var(--hover); }
 }
 /* ---- R6: accessibility polish ---- */
 
-.q-help { position: relative; }
-.q-help::after { content: ''; position: absolute; inset: -10px; }
 .seg-btn { min-height: 44px; }
 footer a { display: inline-block; padding: 12px 6px; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
@@ -1049,9 +888,6 @@ footer a { display: inline-block; padding: 12px 6px; }
 .card-head { flex-wrap: wrap; row-gap: 4px; }
 .card-title { white-space: nowrap; }
 
-@media (max-width: 820px) {
-  /* Market "On sale today": same card shape as the On sale list, so the zone pill never runs into the next column */
-}
 .foot-disc a { display: inline; padding: 0; }
 /* ---- FEEDBACK FIX: Advanced is one flat section, not cards inside a card ---- */
 .zl-sw { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
@@ -1090,7 +926,6 @@ footer a { display: inline-block; padding: 12px 6px; }
 }
 .val-section { gap: 8px; }
 .glance-notes { margin: 10px 0 0; display: grid; gap: 4px; color: var(--ink-2); font-size: 14px; }
-.biz-asof { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
 
 /* ---- LIVE REVIEW FIXES (16 Dec) ---- */
 .chk-pill[hidden] { display: none; }
@@ -1106,10 +941,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 .mk-cell:first-child { border-left: 0; }
 .mk-k { font-size: var(--fs-13); color: var(--ink-2); }
 .mk-v { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.25; }
-.mk-sub { font-size: var(--fs-13); color: var(--ink-2); line-height: 1.35; }
-.mk-sub b { color: var(--ink); font-weight: 600; }
-.mk-pills { display: flex; flex-wrap: wrap; gap: 4px; }
-.mk-pill { font-size: var(--fs-13); padding: 1px 8px; border-radius: 999px; background: var(--paper); color: var(--ink-2); }
+
 .mk-row { all: unset; box-sizing: border-box; display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; font-size: 14px; padding: 2px 0; cursor: pointer; }
 .mk-row:hover .mk-nm, .mk-row:focus-visible .mk-nm { text-decoration: underline; }
 .mk-row:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 4px; }
@@ -1117,7 +949,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 .mk-off { white-space: nowrap; }
 .mk-off { color: var(--ink-2); font-size: var(--fs-13); }
 .mkp-zone { font-weight: 600; font-size: var(--fs-13); text-align: right; white-space: nowrap; }
-.mk-help { position: absolute; top: 8px; right: 10px; }
+
 @media (max-width: 1000px) { .market-strip { grid-template-columns: 1fr 1fr; } .mk-cell:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule-soft); } }
 @media (max-width: 560px) { .market-strip { grid-template-columns: 1fr; } .mk-cell { border-left: 0; border-top: 1px solid var(--rule-soft); } .mk-cell:first-child { border-top: 0; }  }
 /* ---- SIMPLER FOOTER (17 Dec): disclaimer, one sign-up row, one small bottom line ---- */
@@ -1134,9 +966,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 /* ---- COMPACT PASS (17 Dec, Fraidoon): tighter space on every page. Late block, wins by order. ---- */
 .wrap { padding: 0 24px; }
 .view { margin-top: 18px; }
-.page-title { font-size: 32px; }
-.page-sub { margin-top: 4px; font-size: 15px; }
-.list-hero { margin-bottom: 10px; gap: 10px 32px; }
+
 .stocks-toolbar { margin-bottom: 8px; }
 .zone-group { gap: 8px; margin-bottom: 18px; }
 .sale-tbl tbody th, .sale-tbl tbody td { padding: 9px 14px; }
@@ -1160,44 +990,30 @@ footer a { display: inline-block; padding: 12px 6px; }
 .biz-grid { gap: 18px 28px; }
 .val-section { gap: 6px; }
 .val-tbl th, .val-tbl td, .val-tbl tbody th { padding-top: 7px; padding-bottom: 7px; }
-.how-page { gap: 20px; padding: 0 0 8px; }
-.how-steps li { padding: 14px 16px; gap: 4px; }
-.how-h { font-size: 22px; }
-.how-sec { gap: 6px; }
-.how-scale > div, .how-warn > div { padding: 8px 0; }
-.how-ex { padding: 16px 20px; }
-.how-card { padding: 14px 18px; margin-bottom: 10px; }
-.how-cards { column-gap: 10px; }
-.how-gloss > div { padding: 8px 0; }
+
 .foot { margin-top: 24px; }
 .foot-in { gap: 10px; padding-top: 16px; padding-bottom: 16px; }
 @media (max-width: 640px) {
   .wrap { padding: 0 14px; }
-  .page-title { font-size: 28px; }
+
   .sh-name { font-size: 28px; }
   .card, .chart-card { padding: 12px 14px; }
 }
-@media (min-width: 900px) { .how-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 /* MARKET PANEL, bigger (17 Dec) */
 .market-strip { grid-template-columns: 1fr 1fr 1.15fr; margin-bottom: 16px; box-shadow: 0 1px 0 var(--rule-soft); }
 .mk-cell { gap: 8px; padding: 18px 24px; }
 .mk-k { font-size: var(--fs-13); font-weight: 600; letter-spacing: .02em; color: var(--ink-2); }
 .mk-v { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
 .mk-vl { margin-left: 10px; font-size: 16px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
-.mk-pill { font-size: 14px; font-weight: 600; padding: 3px 11px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
-.mk-sub { font-size: 14px; }
+
 .mk-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
 .mk-line { display: flex; justify-content: space-between; font-size: 15px; color: var(--ink-2); padding: 3px 0; border-bottom: 1px solid var(--rule-soft); }
 .mk-line b { color: var(--ink); font-weight: 600; }
-.mk-meter { display: block; height: 8px; margin-top: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; }
-.mk-meter i { display: block; height: 100%; border-radius: 999px; background: var(--z-disc); }
-.mk-sub b { color: var(--ink); }
-.mk-gauge { position: relative; display: block; height: 8px; margin-top: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--z-deep), var(--z-mild) 30%, var(--z-fair) 50%, var(--z-above) 75%, var(--z-far)); }
-.mk-vix { background: linear-gradient(90deg, var(--vix-lo), var(--vix-mid) 50%, var(--vix-hi)); }
-.mk-gauge i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--rule-strong); }
+
 .mk-ends { display: flex; justify-content: space-between; font-size: var(--fs-13); color: var(--ink-2); }
 .mk-row { font-size: 15px; padding: 4px 0; }
-.mk-help { display: none; }
+
 @media (max-width: 1000px) { .market-strip { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .market-strip { grid-template-columns: 1fr; } .mk-cell { padding: 14px 18px; } .mk-v { font-size: 24px; } }
 .trunc-notice { align-items: center; justify-content: center; gap: 16px; padding: 16px 0 8px; }
@@ -1217,10 +1033,7 @@ footer a { display: inline-block; padding: 12px 6px; }
 .verdict-zone .setup-tag + .verdict-vol { margin-left: 8px; }
 .mk-v-mood { font-size: 20px; }
 .mk-v-mood .mk-vl { font-size: 15px; font-weight: 500; }
-.mk-note { font-size: var(--fs-13); line-height: 1.4; }
-.mk-v2 { font-size: 20px; }
-.mk-v2 .mk-vl { font-size: 16px; font-weight: 600; }
-.mk-sep { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
+
 .mk-cell:first-child { justify-content: space-between; }
 .mk-v-mood { font-size: 30px; }
 .mk-v-mood .mk-vl { font-size: 17px; }
@@ -1275,6 +1088,155 @@ footer a { display: inline-block; padding: 12px 6px; }
 .gap-key.both { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--rsi-low); background: radial-gradient(var(--series-gap) 0 3px, transparent 3.6px); }
 #gapLegend { flex-wrap: wrap; gap: 4px 14px; white-space: normal; }
 .chart-foot { justify-content: flex-start; gap: 4px 14px; }
+
+/* ==================== 23 Dec: list columns, stock header, price range, business bars ==================== */
+.topbar-in { padding-top: 8px; padding-bottom: 8px; }
+.sel-lbl .ctrl-select { cursor: pointer; }
+
+/* List: one line per company, a mini chart in the zone colour */
+.lz-deep { --ln: var(--zl-deep); } .lz-disc { --ln: var(--zl-disc); } .lz-mild { --ln: var(--zl-mild); }
+.lz-fair { --ln: var(--zl-fair); } .lz-above { --ln: var(--zl-above); } .lz-far { --ln: var(--zl-far); }
+.sale-tbl tbody th, .sale-tbl tbody td { padding: 5px 14px; }
+.sale-tbl thead th { padding: 7px 14px; }
+.co-link { min-height: 44px; gap: 0; }
+.co-tk { font-size: 16px; line-height: 1.3; }
+.co-name { line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spark { display: block; width: 112px; height: 32px; overflow: visible; }
+.spark-line { fill: none; stroke: var(--ln); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.spark-area { fill: var(--ln); opacity: .13; }
+.spark circle { fill: var(--series-gap); stroke: var(--card); stroke-width: 1.5; }
+.sale-row:hover .spark circle { stroke: var(--hover); }
+.sale-tbl .c-price { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.sale-tbl .c-off { text-align: right; white-space: nowrap; }
+.sale-tbl .c-earn { white-space: nowrap; color: var(--ink-2); }
+.warn-chips { align-items: center; }
+.warn-more { display: inline; font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; }
+.warn-more.more-1 { display: none; }
+.sig-chip { padding: 4px 9px; }
+@media (min-width: 1101px) {
+  .sale-tbl { table-layout: fixed; }
+  .sale-tbl tbody th, .sale-tbl tbody td, .sale-tbl thead th { padding-left: 10px; padding-right: 10px; }
+  .sale-tbl th:first-child { padding-left: 16px; }
+  .sale-tbl thead th:nth-child(2) { width: 134px; } .sale-tbl thead th:nth-child(3) { width: 92px; } .sale-tbl thead th:nth-child(4) { width: 118px; }
+  .sale-tbl thead th:nth-child(5) { width: 158px; } .sale-tbl thead th:nth-child(6) { width: 30.5%; } .sale-tbl thead th:nth-child(7) { width: 64px; }
+  .sale-tbl .c-earn, .sale-tbl thead th:nth-child(5) { padding-left: 18px; }
+}
+.pill-bar { gap: 8px; }
+.filter-pill { padding: 0 14px; }
+.stocks-toolbar .list-find .sel-lbl .ctrl-select { min-width: 0; max-width: 164px; }
+.list-count { margin-left: 4px; font-size: 14px; white-space: nowrap; }
+
+/* Stock page header */
+.stock-nav { order: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; grid-column: 1 / -1; min-width: 0; }
+.stock-nav .back-link { margin: 0; min-height: 44px; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper[hidden] { display: none; }
+.step-txt { font-size: 14px; color: var(--ink-2); margin-right: 8px; white-space: nowrap; }
+.step-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; }
+.step-btn:hover:not(:disabled) { border-color: var(--link); color: var(--link); }
+.step-btn:disabled { opacity: .35; cursor: default; }
+.sh-day { font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.sh-price { min-height: 1.1em; }
+.lad-big .lc.on::after { content: none; }
+#candleSvgWrap { min-height: 300px; }
+@media (min-width: 640px) { #candleSvgWrap { min-height: 392px; } }
+@media (min-width: 1000px) { #candleSvgWrap { min-height: 440px; } }
+
+/* Where today's price sits in the past year */
+.yr { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 8px; }
+.yr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--ink); }
+.yr-ends span:nth-child(2) { color: var(--ink-2); }
+.yr-bar { position: relative; height: 6px; margin: 4px 7px; border-radius: 3px; background: var(--rule-strong); }
+.yr-bar i { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--card); }
+.glance-side .price-kv > div:first-child { border-top: 1px solid var(--rule-soft); padding: 6px 0; }
+.glance-side .price-kv > div:last-child { padding-bottom: 0; }
+
+/* Valuation: a card like its neighbours */
+.val-section { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-card); padding: 12px 0 4px; }
+.val-section h2 { font-size: 17px; padding: 0 18px; }
+.val-section .val-tbl { border: 0; border-radius: 0; background: none; }
+.val-section .val-tbl th:first-child, .val-section .val-tbl td:first-child { padding-left: 18px; }
+.val-section .val-tbl th:last-child, .val-section .val-tbl td:last-child { padding-right: 18px; }
+.val-tbl td, .val-section .val-tbl tbody th { white-space: nowrap; }
+
+/* Business bars: profit above the zero line, losses under it */
+.fin-bars { height: auto; align-items: stretch; }
+.fin-bars .fb { justify-content: flex-start; gap: 0; height: auto; }
+.fin-bars .fu, .fin-bars .fd { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.fin-bars .fu { height: calc(var(--up) * 80px + 24px); justify-content: flex-end; gap: 4px; }
+.fin-bars .fd { height: calc(var(--dn) * 80px); border-top: 1px solid var(--rule-strong); box-sizing: content-box; }
+.fin-bars .fd i { border-radius: 0 0 4px 4px; }
+.fin-bars .neg .fu { padding-bottom: 4px; }
+.fin-bars .fy { border-top: 0; padding-top: 6px; }
+.fin-m h3 { margin-bottom: 4px; }
+.biz-grid { align-items: start; }
+
+/* Search menu */
+.ac-item { gap: 16px; }
+.ac-tkr { font-weight: 700; }
+.ac-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0; font-size: 13px; white-space: nowrap; }
+.ac-px { font-size: 15px; font-weight: 600; color: var(--ink); }
+
+/* Disclaimer: native dialog */
+.disc-dialog { margin: auto; color: var(--ink); max-width: 560px; width: calc(100% - 32px); border-radius: var(--radius-card); padding: 20px 24px; }
+.disc-dialog::backdrop { background: var(--scrim); }
+
+/* Shown until the first data arrives */
+.skel { display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; }
+.skel i { height: 54px; background: var(--card); }
+
+.foot-base { align-items: center; }
+
+@media (min-width: 1000px) {
+  .chart-main { grid-template-rows: auto auto auto 1fr; }  /* spare height goes under the side cards, not into the chart card */
+  .biz-kv { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border-top: 1px solid var(--rule-soft); padding-top: 12px; }
+  .biz-kv > div { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 0 16px; border-top: 0; border-left: 1px solid var(--rule-soft); }
+  .biz-kv > div:first-child { padding-left: 0; border-left: 0; }
+  .val-section .val-tbl th, .val-section .val-tbl td { padding-left: 8px; }
+  .biz-kv dt { font-size: 14px; }
+  .biz-kv dd { text-align: left; font-size: 16px; }
+}
+@media (max-width: 1100px) {
+  .sale-tbl .c-earn, .sale-tbl thead th:nth-child(5) { display: none; }
+  .sale-tbl .co-name { max-width: 180px; }
+  .sale-tbl tbody th, .sale-tbl tbody td, .sale-tbl thead th { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 640px) {
+  .pill-bar { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 3px 14px; scrollbar-width: none; }
+  .pill-bar::-webkit-scrollbar { display: none; }
+  .filter-pill { flex: none; padding: 0 14px; }
+  .stocks-toolbar .list-find .sel-lbl .ctrl-select { max-width: none; }
+  .list-count { display: none; }
+  .zone-h { font-size: 20px; }
+  .sale-tbl tbody tr.sale-row { grid-template-columns: minmax(0, 1fr) 72px 68px 44px; grid-template-areas: "co spark px star" "co spark off star" "warn warn warn warn"; gap: 0 10px; padding: 8px 6px 9px 14px; }
+  .sale-tbl .c-company { width: auto; min-width: 0; }
+  .sale-tbl .co-name { max-width: none; }
+  .sale-row .c-spark { grid-area: spark; } .sale-row .c-off { grid-area: off; font-size: 14px; color: var(--ink-2); align-self: start; }
+  .sale-row .c-price { align-self: end; } .sale-row .c-warn { margin-top: 5px; }
+  .spark { width: 72px; height: 30px; }
+  .sale-tbl .c-earn { display: none !important; }
+  .warn-more.more-1 { display: inline; margin-left: 0; } .warn-more.more-2 { display: none; }
+  .co-link { min-height: 40px; }
+  .fin-bars { max-width: 420px; }
+  .chart-opts { position: static; }
+  .chart-ctrl-grp { position: relative; width: 100%; }
+  .chart-opts-pop { right: 0; }
+  .val-section { padding-top: 12px; }
+}
+@media (max-width: 860px) {
+  .warn-chips .sig-chip:nth-child(n+2), .warn-more.more-2 { display: none; }
+  .warn-more.more-1 { display: inline; }
+  .sale-tbl .spark { width: 72px; }
+}
+@media (min-width: 641px) and (max-width: 760px) { .sale-tbl .c-off, .sale-tbl thead th:nth-child(4) { display: none; } .sale-tbl .co-name { max-width: 130px; } }
+@media (max-width: 1130px) { .stocks-toolbar .list-find { margin-left: 0; width: 100%; } }
+@media (max-width: 1000px) { .disc-banner-txt .intro-line { display: none; } }  /* the disclaimer itself must never be cut off */
+@media (max-width: 340px) { #btnDiscMore { display: none; } }
+@media (max-width: 370px) {
+  .disc-banner { padding: 6px 10px; gap: 6px; }
+  .disc-banner-actions .btn-quiet { padding-left: 8px; padding-right: 8px; }
+  .val-section .val-tbl th, .val-section .val-tbl td { padding-left: 4px; font-size: 13px; }
+}
 </style>
 </head>
 <body>
@@ -1292,7 +1254,7 @@ footer a { display: inline-block; padding: 12px 6px; }
           <span class="search-icon" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           </span>
-          <input id="globalSearch" class="ctrl-input" type="text" role="combobox" aria-label="Find a company or ticker" aria-autocomplete="list" aria-expanded="false" aria-controls="globalSuggest" placeholder="Find a company or ticker" autocomplete="off" spellcheck="false" />
+          <input id="globalSearch" class="ctrl-input" type="text" role="combobox" aria-label="Find a company or ticker" aria-autocomplete="list" aria-expanded="false" aria-controls="globalSuggest" placeholder="Company or ticker" autocomplete="off" spellcheck="false" />
           <span class="keycap mono" aria-hidden="true">Ctrl K</span>
           <div id="globalSuggest" class="ac-menu" role="listbox" aria-label="Matching companies"></div>
         </div>
@@ -1309,7 +1271,7 @@ footer a { display: inline-block; padding: 12px 6px; }
   <div class="disc-banner" id="discBanner" role="region" aria-label="Research disclaimer">
     <div class="disc-banner-txt" title="Automated scores from data that can be late or wrong."><strong class="intro-line">You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it.</strong> <strong class="disc-not-advice">Research, not advice.</strong></div>
     <div class="disc-banner-actions">
-      <button type="button" class="btn-link" id="btnDiscMore">Read full disclaimer</button>
+      <button type="button" class="btn-link" id="btnDiscMore">Full disclaimer</button>
       <button type="button" class="btn-quiet" id="btnDiscOk">Got it</button>
     </div>
   </div>
@@ -1318,7 +1280,7 @@ footer a { display: inline-block; padding: 12px 6px; }
   <div class="load-status mono" id="loadStatus" role="status">Loading market data…</div>
 
   <!-- ======================== ON SALE: LIST PAGE + STOCK PAGE ======================== -->
-  <section class="view active" id="view-stocks" role="tabpanel">
+  <section class="view active" id="view-stocks">
     <div class="alert-bar" id="wlAlert" role="status" hidden></div>
     <div id="macroBearBanner" class="macro-bear-banner" role="status">
       <div class="macro-bear-msg" id="macroBearMsg"></div>
@@ -1326,34 +1288,32 @@ footer a { display: inline-block; padding: 12px 6px; }
     </div>
 
     <div id="stocksListHead">
+      <h1 class="sr-only">Stocks by price zone</h1>
       <button type="button" class="market-toggle" id="marketToggle" aria-expanded="false" aria-controls="marketStrip" hidden></button>
       <div class="market-strip" id="marketStrip" role="group" aria-label="Market today" hidden></div>
 
       <div class="stocks-toolbar">
         <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
+          <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">All</button>
           <button type="button" class="filter-pill" data-f="DEEP" aria-pressed="false">Deep discount only</button>
           <button type="button" class="filter-pill" data-f="CROSS" aria-pressed="false">Crossed 75, past 4 weeks</button>
           <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">My watchlist</button>
-          <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">All 1,526</button>
         </div>
         <div class="list-find">
-        <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
-        <span class="list-count" id="stocksCount" role="status" aria-live="polite">0 shown</span>
+          <label class="sel-lbl"><span class="sr-only">Price zone</span><select id="zoneSel" class="ctrl-select"><option value="ALL">All price zones</option></select></label>
+          <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
+          <span class="list-count" id="stocksCount" role="status" aria-live="polite"></span>
+        </div>
       </div>
-      </div>
-      <div class="filter-def-bar" id="filterDefBar"></div>
     </div>
 
     <!-- Stock page (full width; the list above is a separate page) -->
     <div id="stocksChartView" class="stock-page" style="display:none;">
-      <aside class="stock-rail" aria-hidden="true" hidden>
-        <input id="railSearch" aria-label="Filter ticker list" class="ctrl-input plain" tabindex="-1" autocomplete="off" spellcheck="false" />
-        <div class="rail-list" id="railList"></div>
-        <div class="trunc-notice mono" id="railTrunc" style="display:none;"></div>
-      </aside>
-
       <div class="chart-main">
-        <a class="back-link" id="btnBackList" href="#stocks"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="backLabel">On sale today</span></a>
+        <div class="stock-nav">
+          <a class="back-link" id="btnBackList" href="#stocks"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="backLabel">All companies</span></a>
+          <div class="stepper" id="stepper" role="group" aria-label="Other companies in this list" hidden></div>
+        </div>
         <div class="stock-head" id="tickerBar"></div>
         <div id="glanceCard"></div>
 
@@ -1404,14 +1364,13 @@ footer a { display: inline-block; padding: 12px 6px; }
 
     <!-- List page -->
     <div id="stocksTableView" style="display:block;">
-      <div id="saleGroups"></div>
-      <p class="list-note" id="listNote"></p>
+      <div id="saleGroups"><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="trunc-notice" id="tableTrunc" style="display:none;"></div>
     </div>
   </section>
 
   <!-- ======================== TAB 3: A+ SIGNAL RECORD ======================== -->
-  <section class="view" id="view-record" role="tabpanel" aria-labelledby="recordHeading">
+  <section class="view" id="view-record" aria-labelledby="recordHeading">
     <div id="recordRoot"><div class="load-status mono" role="status">Loading the A+ Signal Record…</div></div>
   </section>
 
@@ -1438,13 +1397,11 @@ footer a { display: inline-block; padding: 12px 6px; }
 </div>
 
 <!-- Full research disclaimer -->
-<div class="disc-backdrop" id="discOverlay" role="dialog" aria-modal="true" aria-labelledby="discTitle">
-  <div class="disc-dialog">
-    <h2 id="discTitle">Research, not advice</h2>
-    <p>SmartMoney is a research and education tool, not investment advice. Scores, zones and rankings are produced by an automated model from third-party data that may be delayed, incomplete or wrong. They are the same for every user and don't consider your goals, finances or risk tolerance. SmartMoney is not a registered investment adviser, broker-dealer or financial planner, and nothing here is a recommendation or an offer to buy or sell any security. Historical and backtested results are hypothetical, exclude trading costs and taxes, and do not guarantee future results. Investing involves risk, including loss of principal.</p>
-    <button type="button" class="btn-quiet" id="btnDiscClose">Close</button>
-  </div>
-</div>
+<dialog class="disc-dialog" id="discOverlay" aria-labelledby="discTitle">
+  <h2 id="discTitle">Research, not advice</h2>
+  <p>SmartMoney is a research and education tool, not investment advice. Scores, zones and rankings are produced by an automated model from third-party data that may be delayed, incomplete or wrong. They are the same for every user and don't consider your goals, finances or risk tolerance. SmartMoney is not a registered investment adviser, broker-dealer or financial planner, and nothing here is a recommendation or an offer to buy or sell any security. Historical and backtested results are hypothetical, exclude trading costs and taxes, and do not guarantee future results. Investing involves risk, including loss of principal.</p>
+  <button type="button" class="btn-quiet" id="btnDiscClose">Close</button>
+</dialog>
 
 <script>
 /* ==================== STATE ==================== */
@@ -1460,7 +1417,7 @@ let watchlistTickers = [];
 let activeTab = 'stocks';
 let stocksMode = 'table';
 let activeFilter = 'ALL';
-let sectorReturnMode = '1m';
+let activeZone = 'ALL';  // the price zone picked in the dropdown; the Deep discount pill is a shortcut to it
 let filteredStocks = [];
 
 let selectedTicker = null;
@@ -1475,14 +1432,9 @@ let loadSeq = 0;
 let loadAbortCtrl = null;
 let lastAppliedHash = '';
 let bearBannerDismissed = false;
+let barData = null;  // what the stock page header shows now (the list row until the full file arrives)
+const PAGE_TITLE = document.title;
 
-const FILTER_DEFS = {
-  ALL: '<strong>All:</strong> Full tracked universe (equities and ETFs) including traps and non-dips',
-  DEEP: '<strong>Deep discount only:</strong> Companies in the deepest price zone, across the tracked universe',
-  CROSS: 'Buy gap crossed 75 in the last 4 finished weeks, in any price zone.',
-  WL: '<strong>★ Watchlist:</strong> Saved tickers (includes traps and non-dips for full monitoring)',
-};
-const RAIL_LIMIT = 180;
 const TABLE_PAGE = 20; // 20 stocks a page, Next / Previous for the rest (17 Dec)
 let tablePage = 0;
 
@@ -1494,12 +1446,10 @@ let acIndex = -1;
 const ZONE_KEYS = ['4X DCA', '3X DCA', '2X DCA', '1X DCA', 'Light Trim', 'Strong Trim'];
 const ZONE_SLUG = { '4X DCA': 'deep', '3X DCA': 'disc', '2X DCA': 'mild', '1X DCA': 'fair', 'Light Trim': 'above', 'Strong Trim': 'far' };
 const ZONE_COLOR = {};   // fill
-const ZONE_BG = {};      // soft tint
 const ZONE_TEXT = {};    // text-safe colour
 const ZONE_LINE = {};    // chart price line
 ZONE_KEYS.forEach(k => {
   ZONE_COLOR[k] = `var(--z-${ZONE_SLUG[k]})`;
-  ZONE_BG[k] = `var(--z-${ZONE_SLUG[k]}-tint)`;
   ZONE_TEXT[k] = `var(--zt-${ZONE_SLUG[k]})`;
   ZONE_LINE[k] = `var(--zl-${ZONE_SLUG[k]})`;
 });
@@ -1516,14 +1466,6 @@ const ZONE_SHORT = {
 };
 const zoneLabel = z => ZONE_LABEL[z] || z || '—';
 const zoneShort = z => ZONE_SHORT[z] || (z ? String(z).split(' ')[0] : '—');
-function zoneDotHtml(z, extraStyle = '') {
-  const c = ZONE_COLOR[z] || 'var(--ink-2)';
-  return `<span class="dot" style="background:${c}; ${extraStyle}"></span>`;
-}
-function zonePillHtml(z) {
-  const c = ZONE_TEXT[z] || 'var(--ink-2)';
-  return `<span class="pill" style="color:${c}; border-color:${ZONE_COLOR[z] || 'var(--rule)'}; background:var(--card);">${zoneDotHtml(z)}${escHtml(zoneLabel(z))}</span>`;
-}
 
 const WIN_RESERVED = new Set(['CON','PRN','AUX','NUL','COM1','COM2','COM3','COM4','COM5','COM6','COM7','COM8','COM9','LPT1','LPT2','LPT3','LPT4','LPT5','LPT6','LPT7','LPT8','LPT9']);
 const safeTickerFile = t => {
@@ -1552,22 +1494,6 @@ function isFullAplus(u) {
   return Boolean(u) && u.qualified_setup === true && !(u.cyclical_trap || u.value_trap)
     && isNum(u.conviction) && Number(u.conviction) >= 70
     && isNum(u.exhaustion_score) && Number(u.exhaustion_score) >= 10;
-}
-// `row` is the Universe entry (needs qualified_setup / exhaustion_score). A 70+ score that is not a full
-// A+ setup (not qualified, or Exhaustion < 10) shows as "A" so the badge never contradicts the A+ filter.
-function tierOf(score, isTrap, row) {
-  if (isTrap) return { grade: 'Trap', col: 'var(--danger)' };
-  if (!isNum(score)) return { grade: '—', col: 'var(--fg-3)' };
-  if (score >= 70) return isFullAplus(row) ? { grade: 'A+', col: 'var(--z4)' } : { grade: 'A', col: 'var(--z3)' };
-  if (score >= 60) return { grade: 'A-', col: 'var(--z3)' };
-  if (score >= 50) return { grade: 'B', col: 'var(--z2)' };
-  return { grade: 'Pass', col: 'var(--fg-3)' };
-}
-function exhStyle(state) {
-  if (state === 'Exhausted') return { cls: 'c-z4', short: 'Selling Exhausted', col: 'var(--z4)' };
-  if (state === 'Stabilizing') return { cls: 'c-z3', short: 'Stabilizing', col: 'var(--z3)' };
-  if (state === 'Falling Knife') return { cls: 'c-lt', short: 'Still Falling', col: 'var(--zlt)' };
-  return { cls: 'muted', short: 'Neutral', col: 'var(--fg-3)' };
 }
 function bearColor(st) {
   if (st === 'BEAR') return 'var(--danger)';
@@ -1656,6 +1582,8 @@ function renderStaleBanner(asOf, holidayList) {
     : info.kind === 'note' ? 'The daily update runs after the market closes and can start a few hours late. Prices and scores are still from the previous close.' : '';
   el.hidden = false;
 }
+const fmtDay = iso => iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
+const fmtMonthYear = iso => iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
 function displayDate(dStr) {
   if (!dStr) return '';
   const asOf = (BOOT && BOOT.pulse && BOOT.pulse.as_of) || (BOOT && BOOT.macro && BOOT.macro.as_of) || '';
@@ -1738,8 +1666,8 @@ function initDisclaimerBanner() {
   try { acked = localStorage.getItem(DISC_ACK_KEY) === '1'; } catch (_) {}
   document.getElementById('discBanner').classList.toggle('open', !acked);
 }
-function openDisclaimer() { document.getElementById('discOverlay').classList.add('open'); }
-function closeDisclaimer() { document.getElementById('discOverlay').classList.remove('open'); }
+function openDisclaimer() { document.getElementById('discOverlay').showModal(); }
+function closeDisclaimer() { document.getElementById('discOverlay').close(); }
 
 /* First-load progress and failure messages (bootstrap.json is ~1.3 MB) */
 function showBootError() {
@@ -1817,6 +1745,7 @@ async function bootstrap() {
 
   const allPill = document.querySelector('#filterPills [data-f="ALL"]');
   if (allPill) allPill.textContent = `All ${UNIVERSE.length.toLocaleString()}`;
+  document.getElementById('zoneSel').innerHTML = '<option value="ALL">All price zones</option>' + ZONE_KEYS.filter(k => UNIVERSE.some(u => u.dca_zone === k)).map(k => `<option value="${k}">${escHtml(zoneLabel(k))}</option>`).join('');
 
   renderMarketStrip();
   renderMacroBearBanner();
@@ -1885,16 +1814,6 @@ function jumpToTicker(ticker, fromHash = false) {
   const tk = String(ticker || '').toUpperCase().trim();
   if (!tk) return;
   selectedTicker = tk;
-  const row = UNIVERSE_BY_TK.get(tk);
-  if (row && !filteredStocks.some(x => x.ticker === tk)) {
-    activeFilter = 'ALL';
-    document.getElementById('sectorSel').value = 'ALL';
-    document.getElementById('railSearch').value = '';
-    syncFilterPills();
-    applyStocksFilter();
-  } else {
-    renderRailList();
-  }
   setStocksMode('chart', true);
   switchTab('stocks', true, true);
   if (!fromHash) syncHash('stocks', tk, true);
@@ -2270,11 +2189,12 @@ function setupTagHtml(on) { return on ? `<span class="setup-tag" title="${escHtm
 function offHighText(v) {
   if (!isNum(v)) return '—';
   const n = Math.round(Math.abs(Number(v)));
-  return `${Number(v) <= -0.5 ? '−' : ''}${n}% from 1Y high`;
+  return `${Number(v) <= -0.5 ? '−' : ''}${n}%`;
 }
 // "34% below" / "34% above" / "in line": the earnings-based number alone (valuation table).
 function vsOwnWord(v) {
   const r = Math.round(Math.abs(Number(v)));
+  if (Number(v) > 200) return '200%+ above';  // tiny profits give silly figures (1,690%); the exact number says nothing
   if (Number(v) <= -1) return `${r}% below`;
   if (Number(v) >= 1) return `${r}% above`;
   return 'in line';
@@ -2346,21 +2266,22 @@ function warnChipsHtml(s, max = 2) {
   const c = rowWarnChips(s, max);
   return c.length ? `<span class="warn-chips">${c.map(x => `<span class="sig-chip mono is-warn" title="${escHtml(x.tip)}">${escHtml(x.t)}</span>`).join('')}</span>` : '<span class="muted">—</span>';
 }
-function vsOwnHtml(v) {
-  if (!isNum(v)) return '<span class="muted">—</span>';
-  const r = Math.round(Math.abs(Number(v)));
-  if (Number(v) <= -1) return `<span class="${Number(v) <= -15 ? 'c-good' : 'sec-txt'}">${r}% below</span>`;
-  if (Number(v) >= 1) return `<span class="${Number(v) > 15 ? 'c-bad' : 'sec-txt'}">${r}% above</span>`;
-  return '<span class="sec-txt">in line</span>';
-}
-
-// List-row caption. It starts with "Earnings:" so nobody reads it as the price zone.
+// List-row caption. The "Priced on earnings" cell: the same number and words as the first row of the valuation table.
 function vsOwnPlain(v) {
-  if (!isNum(v)) return 'Earnings: no 4-year history';
-  const r = Math.round(Math.abs(Number(v)));
-  if (Number(v) <= -1) return `Earnings: ${r}% below 4-yr usual`;
-  if (Number(v) >= 1) return `Earnings: ${r}% above 4-yr usual`;
-  return 'Earnings: in line with 4-yr usual';
+  return isNum(v) ? `${vsOwnWord(v)}${Math.abs(Number(v)) < 1 ? ' with' : ''} usual` : '—';
+}
+// The past year's weekly closes, one character each: 0 = $0, 63 = the year's top close (build_static_site.spark_text).
+const SPARK_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+function sparkPoints(txt) { return [...String(txt || '')].map(c => SPARK_CHARS.indexOf(c)); }
+// Mini chart for a list row. The scale starts at $0, so the depth of a fall compares from row to row.
+// The white dot is the week the Buy gap crossed 75 (gapBar = weekly bars back from the newest one).
+function sparkHtml(txt, zoneKey, gapBar) {
+  const p = sparkPoints(txt);
+  if (p.length < 13 || p.some(v => v < 0)) return '';
+  const W = 112, H = 32, x = i => (3 + i / (p.length - 1) * (W - 6)).toFixed(1), y = v => (H - 3 - v / 63 * (H - 6)).toFixed(1);
+  const line = p.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('');
+  const g = isNum(gapBar) ? p.length - 1 - Number(gapBar) : -1;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="spark-area" d="${line}L${x(p.length - 1)},${H}L${x(0)},${H}Z"/><path class="spark-line" d="${line}"/>${g >= 0 ? `<circle cx="${x(g)}" cy="${y(p[g])}" r="3"/>` : ''}</svg>`;
 }
 // The price ladder: six steps, the current one raised and filled. size 'row' (lists) or 'big' (stock page).
 function ladderHtml(zoneKey, size = 'row') {
@@ -2372,21 +2293,23 @@ function saleRowHtml(s, watched) {
   const slug = ZONE_SLUG[z] || 'fair';
   const all = rowWarnChips(s, 99);
   const chips = all.slice(0, 2).map(x => `<span class="sig-chip is-warn" title="${escHtml(x.tip)}">${escHtml(x.t)}</span>`).join('');
-  const more = all.length > 1 ? `<span class="warn-more">+${all.length - 1} more</span>` : '';
-  const warn = all.length ? `<span class="warn-chips">${chips}</span>${more}` : '<span class="no-warn">No warning signs found</span>';
-  const off = escHtml(offHighText(s.dd52 ?? s.off_52wh));
+  // Phones show one chip, wider screens two; each says how many it left out.
+  const rest = n => `<span class="warn-more more-${n}" title="${escHtml(all.slice(n).map(x => x.t).join(', '))}">+${all.length - n} more</span>`;
+  const warn = all.length ? `<span class="warn-chips">${chips}${all.length > 1 ? rest(1) : ''}${all.length > 2 ? rest(2) : ''}</span>` : '<span class="no-warn">No warning signs found</span>';
   const on = Boolean(watched);
-  return `<tr class="sale-row" data-t="${tk}">
+  return `<tr class="sale-row lz-${slug}" data-t="${tk}">
       <th scope="row" class="c-company"><a class="co-link" href="#t=${encodeURIComponent(s.ticker)}"><span class="co-tk">${tk}${setupTagHtml(s.strong_setup)}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></a></th>
-      <td class="c-price"><span class="px">${fmtPrice(s.price)}</span><span class="px-sub">${off}</span></td>
-      <td class="c-vs lz-${slug}">${ladderHtml(z)}<span class="vs-txt">${escHtml(vsOwnPlain(s.vs_self_val))}</span><span class="zone-text"><span class="zdot"></span>${escHtml(zoneLabel(z))}</span></td>
+      <td class="c-spark">${sparkHtml(s.spark, z, s.gap_bar)}</td>
+      <td class="c-price">${fmtPrice(s.price)}</td>
+      <td class="c-off">${escHtml(offHighText(s.dd52 ?? s.off_52wh))}</td>
+      <td class="c-earn">${escHtml(vsOwnPlain(s.vs_self_val))}</td>
       <td class="c-warn">${warn}</td>
       <td class="c-watch"><button type="button" class="star-btn${on ? ' on' : ''}" data-star="${tk}" aria-pressed="${on}" aria-label="${on ? 'Stop watching' : 'Watch'} ${tk}">${on ? '★' : '☆'}</button></td>
     </tr>`;
 }
 function saleTableHtml(rows, watchSet) {
   return `<div class="tbl-wrap"><table class="sale-tbl"><thead><tr>
-      <th scope="col">Company</th><th scope="col" class="num">Price</th><th scope="col">Versus its usual price</th><th scope="col">What could be wrong</th><th scope="col"><span class="sr-only">Watch</span></th>
+      <th scope="col">Company</th><th scope="col">Past year</th><th scope="col" class="num">Price</th><th scope="col" class="num">From 1Y high</th><th scope="col" title="Price against earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone.">Priced on earnings</th><th scope="col">What could be wrong</th><th scope="col"><span class="sr-only">Watch</span></th>
     </tr></thead><tbody>${rows.map(r => saleRowHtml(r, watchSet.has(r.ticker))).join('')}</tbody></table></div>`;
 }
 // Rows arrive already sorted: one table per zone, deepest first.
@@ -2402,37 +2325,27 @@ function saleGroupsHtml(rows, watchSet, all = rows) {
   }).join('');
 }
 
-/* ==================== TAB 2: STOCKS FILTERING, RAIL & TABLE ==================== */
+/* ==================== TAB 2: STOCKS FILTERING & TABLE ==================== */
 function syncFilterPills() {
   document.querySelectorAll('#filterPills .filter-pill').forEach(p => {
     p.classList.toggle('active', p.dataset.f === activeFilter);
     p.setAttribute('aria-pressed', p.dataset.f === activeFilter ? 'true' : 'false');
   });
+  document.getElementById('zoneSel').value = activeFilter === 'DEEP' ? '4X DCA' : activeZone;
+  document.getElementById('backLabel').textContent = LIST_NAME[activeFilter] || LIST_NAME.ALL;
   syncNav();
-  updateFilterDefBar();
 }
-
-const LIST_HEAD = {
-  DEEP: ['Deep discount', 'The furthest below their own usual price.', 'Deep discount'],
-  CROSS: ['Crossed 75, past 4 weeks', 'Buy gap crossed 75 in the last 4 finished weeks, in any price zone.', 'Crossed 75'],
-  WL: ['Your watchlist', 'The companies you follow and where each price sits today.', 'Your watchlist'],
-  ALL: ['All companies', 'Everything SmartMoney tracks, warnings included.', 'All companies'],
-};
-function updateFilterDefBar() {
-  const bar = document.getElementById('filterDefBar');
-  const h = LIST_HEAD[activeFilter] || LIST_HEAD.ALL;
-  const t = document.getElementById('listTitle'), sb = document.getElementById('listSub'), bl = document.getElementById('backLabel');
-  if (t) t.textContent = h[0];
-  if (sb) sb.textContent = h[1];
-  if (bl) bl.textContent = h[2];
-  if (!bar) return;
-  const def = FILTER_DEFS[activeFilter] || FILTER_DEFS.ALL;
-  const secEl = document.getElementById('sectorSel');
-  const sec = secEl ? secEl.value : 'ALL';
-  const secBit = (sec && sec !== 'ALL') ? ` · <strong>Sector: ${escHtml(sec)}</strong>` : '';
-  bar.innerHTML = '';
-  const pill = document.querySelector(`#filterPills .filter-pill[data-f="${activeFilter}"]`);
-  if (pill) pill.title = String(def + secBit).replace(/<[^>]+>/g, '');
+const LIST_NAME = { ALL: 'All companies', DEEP: 'Deep discount', CROSS: 'Crossed 75', WL: 'Your watchlist' };
+function setFilter(f) {
+  activeFilter = f;
+  if (f === 'ALL' || f === 'DEEP') activeZone = 'ALL';
+  applyStocksFilter();
+}
+// The zone dropdown narrows the current list. Deep discount only is itself a zone, so picking another one leaves it.
+function setZone(z) {
+  if (activeFilter === 'DEEP') activeFilter = 'ALL';
+  activeZone = z;
+  applyStocksFilter();
 }
 
 function setStocksMode(mode, skipLoad = false) {
@@ -2444,8 +2357,13 @@ function setStocksMode(mode, skipLoad = false) {
   if (head) head.style.display = mode === 'table' ? '' : 'none';
   if (prev !== mode) {
     if (mode === 'chart') window.scrollTo(0, 0);
-    else { const y = listScrollY; requestAnimationFrame(() => window.scrollTo(0, y)); }
+    else {
+      // Come back to the page of the list that holds the company just viewed.
+      const at = filteredStocks.findIndex(u => u.ticker === selectedTicker);
+      if (at >= 0 && Math.floor(at / TABLE_PAGE) !== tablePage) { tablePage = Math.floor(at / TABLE_PAGE); renderStocksTable(); } const y = listScrollY; requestAnimationFrame(() => window.scrollTo(0, y));
+    }
   }
+  if (mode === 'table') document.title = PAGE_TITLE;
   syncNav();
   if (!skipLoad && mode === 'chart' && activeTab === 'stocks' && selectedTicker && (!lastChartData || lastChartData.ticker !== selectedTicker)) {
     loadTicker(selectedTicker);
@@ -2468,9 +2386,9 @@ function syncNav() {
 }
 function goNav(k) {
   if (k === 'sale' || k === 'watch') {
-    activeFilter = k === 'watch' ? 'WL' : 'ALL';
-    syncFilterPills(); applyStocksFilter();
     listScrollY = 0;
+    selectedTicker = null;
+    setFilter(k === 'watch' ? 'WL' : 'ALL');
     setStocksMode('table'); switchTab('stocks');
   } else if (k === 'record') switchTab('record');
 }
@@ -2480,100 +2398,47 @@ function goBackToList() {
   switchTab('stocks', true, true);
 }
 
-function applyStocksFilter() {
-  const q = (document.getElementById('railSearch').value || '').trim().toLowerCase();
+// keepPage: a watch or unwatch must not throw the reader back to page 1.
+function applyStocksFilter(keepPage = false) {
   const sec = document.getElementById('sectorSel').value;
-  updateFilterDefBar();
+  syncFilterPills();
 
   const matchesCore = u => {
     if (activeFilter === 'DEEP' && u.dca_zone !== '4X DCA') return false;
     if (activeFilter === 'CROSS' && !isNum(u.gap_x)) return false;  // weeks since the Buy gap crossed 75 (0-3), any zone
+    if (activeZone !== 'ALL' && u.dca_zone !== activeZone) return false;
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
-    if (q && !`${u.ticker} ${u.short_name} ${u.sector} ${u.industry}`.toLowerCase().includes(q)) return false;
     return true;
   };
 
-  tablePage = 0;
+  if (!keepPage) tablePage = 0;
 
   filteredStocks = UNIVERSE.filter(matchesCore);
 
   filteredStocks.sort(discountCmp);
 
   document.getElementById('stocksCount').textContent = `${filteredStocks.length.toLocaleString()} shown`;
-  renderRailList();
   renderStocksTable();
-}
-
-/* After a filter change, select the new list's first ticker if the charted one is no longer in it */
-function followFilterSelection() {
-  if (!filteredStocks.length || filteredStocks.some(x => x.ticker === selectedTicker)) return;
-  selectedTicker = filteredStocks[0].ticker;
-  renderRailList();
-  if (activeTab === 'stocks' && stocksMode === 'chart') {
-    syncHash('stocks', selectedTicker, true);
-    loadTicker(selectedTicker);
-  }
-}
-
-function renderRailList() {
-  const el = document.getElementById('railList');
-  const trunc = document.getElementById('railTrunc');
-  if (!el) return;
-  if (!filteredStocks.length) {
-    el.innerHTML = '<div style="padding:22px; text-align:center; color:var(--fg-3); font-size:13px;">No matching tickers</div>';
-    if (trunc) trunc.style.display = 'none';
-    return;
-  }
-  const shown = filteredStocks.slice(0, RAIL_LIMIT);
-  el.innerHTML = shown.map(u => {
-    const ex = exhStyle(u.exhaustion_state);
-    const star = watchlistTickers.includes(u.ticker) ? '<span class="star-mark">★</span>' : '';
-    return `<div class="rail-row ${u.ticker === selectedTicker ? 'active' : ''}" data-t="${escHtml(u.ticker)}">
-      <div style="min-width:0;">
-        <div class="tkr-sym mono" style="font-size:13px;">${star}${zoneDotHtml(u.dca_zone)}<span>${escHtml(u.ticker)}</span></div>
-        <div class="mono ${ex.cls}" style="font-size:13px; margin-top:2px;">${ex.short} · ${fmtPct(u.dd52, false, 0)}</div>
-      </div>
-      <div style="text-align:right; flex-shrink:0;" class="mono">
-        <div style="font-size:13.5px; font-weight:700;">${u.conviction ?? '—'}</div>
-        <div class="muted" style="font-size:13px;">${isNum(u.score) ? `Q${u.score}` : zoneShort(u.dca_zone)}</div>
-      </div>
-    </div>`;
-  }).join('');
-
-  if (trunc) {
-    if (filteredStocks.length > RAIL_LIMIT) {
-      trunc.textContent = `Showing top ${RAIL_LIMIT} of ${filteredStocks.length.toLocaleString()} — use search or filters to narrow`;
-      trunc.style.display = 'block';
-    } else {
-      trunc.style.display = 'none';
-    }
-  }
-
-  el.querySelectorAll('.rail-row').forEach(r => {
-    r.addEventListener('click', () => {
-      selectedTicker = r.dataset.t;
-      el.querySelectorAll('.rail-row').forEach(x => x.classList.toggle('active', x.dataset.t === selectedTicker));
-      syncHash('stocks', selectedTicker, true);
-      loadTicker(selectedTicker);
-    });
-  });
+  renderStepper();
 }
 
 function renderStocksTable() {
   const box = document.getElementById('saleGroups');
   const trunc = document.getElementById('tableTrunc');
-  const note = document.getElementById('listNote');
   if (!box) return;
-  if (note) {
-    note.textContent = '';
-  }
   if (!filteredStocks.length) {
-    const wl = activeFilter === 'WL';
-    const none = activeFilter === 'CROSS' ? 'No crosses in the past 4 weeks' : 'No companies match';
-    box.innerHTML = `<div class="empty-box"><h2>${wl ? 'Your watchlist is empty' : none}</h2><p>${wl
-      ? 'Add the companies you would like to own: open any company and press Watch. They will show here, with their price zone.'
-      : 'Try another filter, or clear the search box.'}</p></div>`;
+    const noWatch = activeFilter === 'WL' && !watchlistTickers.length;
+    const narrowed = activeZone !== 'ALL' || document.getElementById('sectorSel').value !== 'ALL';
+    const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : activeFilter === 'CROSS' ? 'No crosses in the past 4 weeks' : 'No companies match';
+    const p = noWatch ? 'Press the star beside any company to follow it. It will show here, with its price zone.'
+      : narrowed ? 'The price zone or sector you picked leaves nothing in this list.' : 'Try another list.';
+    box.innerHTML = `<div class="empty-box"><h2>${h}</h2><p>${p}</p>${noWatch || narrowed ? `<button type="button" class="btn-quiet" id="btnClearList">${noWatch ? 'Show all companies' : 'Show every zone and sector'}</button>` : ''}</div>`;
+    document.getElementById('btnClearList')?.addEventListener('click', () => {
+      document.getElementById('sectorSel').value = 'ALL';
+      activeZone = 'ALL';
+      setFilter(noWatch ? 'ALL' : activeFilter);
+    });
     if (trunc) trunc.style.display = 'none';
     return;
   }
@@ -2592,6 +2457,35 @@ function renderStocksTable() {
     } else trunc.style.display = 'none';
   }
 }
+/* Previous / next company, in the order of the list the reader came from. */
+function listStep(dir) {
+  const at = filteredStocks.findIndex(u => u.ticker === selectedTicker);
+  return at < 0 ? null : filteredStocks[at + dir] || null;
+}
+function goStep(dir) {
+  const u = listStep(dir);
+  if (!u) return;
+  syncHash('stocks', u.ticker, false);  // replaces the address, so Back still returns to the list in one step
+  loadTicker(u.ticker);
+}
+function renderStepper() {
+  const el = document.getElementById('stepper');
+  const at = filteredStocks.findIndex(u => u.ticker === selectedTicker);
+  el.hidden = at < 0 || filteredStocks.length < 2;
+  if (el.hidden) return;
+  const btn = (dir, label, path) => {
+    const u = listStep(dir);
+    return `<button type="button" class="step-btn" data-step="${dir}"${u ? ` aria-label="${label}: ${escHtml(u.ticker)}" title="${label}: ${escHtml(u.ticker)}"` : ` aria-label="${label}" disabled`}><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  };
+  const had = el.contains(document.activeElement) ? document.activeElement.dataset.step : null;
+  el.innerHTML = `<span class="step-txt">${(at + 1).toLocaleString()} of ${filteredStocks.length.toLocaleString()}</span>${btn(-1, 'Previous', 'M10 3L5 8l5 5')}${btn(1, 'Next', 'M6 3l5 5-5 5')}`;
+  if (had) el.querySelector(`[data-step="${had}"]:not(:disabled)`)?.focus();
+}
+document.getElementById('stepper').addEventListener('click', e => {
+  const b = e.target.closest('[data-step]');
+  if (b) goStep(Number(b.dataset.step));
+});
+
 /* One click handler for the whole list: star toggles watch, anything else on a row opens the stock page. */
 let listScrollY = 0;
 function openStockFromList(tk) { listScrollY = window.scrollY; jumpToTicker(tk); }
@@ -2831,6 +2725,18 @@ function bindSvgScrub(svgEl, onMoveClientX, onLeave) {
 }
 
 /* ==================== LOAD PER-TICKER PAYLOAD ==================== */
+// Name, price and zone are already in the list, so show them at once and clear the previous company's chart and
+// cards: while a file loads, nothing on the page may belong to another stock.
+function renderStockShell(tk) {
+  const u = UNIVERSE_BY_TK.get(tk);
+  lastChartData = null;
+  renderTickerBar({ ticker: tk, current: { price: u && u.price }, meta: u || {} });
+  document.getElementById('glanceCard').innerHTML = u ? `<div class="glance-side">${verdictHtml({ ticker: tk, meta: u }, u.dca_zone)}</div>` : '';
+  ['candleSvgWrap', 'gapLegend', 'chartSubMeta'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  document.getElementById('valSection').hidden = true;
+  document.title = u && u.dca_zone ? `${tk}: ${zoneLabel(u.dca_zone)} | SmartMoney` : `${tk} | SmartMoney`;
+  renderStepper();
+}
 async function loadTicker(ticker) {
   const tk = String(ticker || '').toUpperCase().trim();
   if (!tk) return;
@@ -2839,7 +2745,8 @@ async function loadTicker(ticker) {
   if (loadAbortCtrl) { try { loadAbortCtrl.abort(); } catch (_) {} }
   const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   loadAbortCtrl = ctrl;
-  document.getElementById('candleReadout').textContent = `Loading ${tk}...`;
+  if (!lastChartData || lastChartData.ticker !== tk) renderStockShell(tk);
+  document.getElementById('candleReadout').textContent = 'Loading...';
 
   let data;
   try {
@@ -2896,9 +2803,9 @@ async function loadTicker(ticker) {
   if (seq !== loadSeq) return;
   lastChartData = data;
   renderTickerBar(data);
-  renderSyncedCharts(data);
   renderGlance(data);
   renderAnalysisGrid(data);
+  renderSyncedCharts(data);  // last: on wide screens the chart is as tall as the cards beside it
 }
 
 /* Failed per-ticker load: plain message + Retry, and clear the previous ticker's charts so they can't be mistaken for this one */
@@ -2909,17 +2816,8 @@ function renderChartLoadError(tk, err) {
   else if (/insufficient|history/i.test(raw)) msg = `${tk} doesn't have enough price history to chart yet.`;
   else msg = `Couldn't load ${tk}'s chart. Check your connection and try again.`;
   const canRetry = !/not found|insufficient|history/i.test(raw);
-  lastChartData = null;
-  const u = UNIVERSE_BY_TK.get(tk);
-  const bar = document.getElementById('tickerBar');
-  if (bar) {
-    bar.innerHTML = u
-      ? `<div class="mono" style="display:flex; gap:10px; align-items:baseline; flex-wrap:wrap;"><strong style="font-size:17px;">${escHtml(tk)}</strong><span class="sec-txt" style="font-family:Inter, sans-serif;">${escHtml(u.short_name || '')}</span><strong>${fmtPrice(u.price)}</strong>${zonePillHtml(u.dca_zone)}</div>`
-      : `<div class="mono"><strong style="font-size:17px;">${escHtml(tk)}</strong></div>`;
-  }
-  document.getElementById('candleReadout').innerHTML = `<div class="chart-err"><span class="c-bad">${escHtml(msg)}</span>${canRetry ? '<button type="button" class="btn-quiet" id="btnChartRetry" style="height:28px; padding:0 12px; font-size:13px;">Retry</button>' : ''}</div>`;
-  document.getElementById('candleSvgWrap').innerHTML = '';
-  ['glanceCard', 'gapLegend', 'valSection'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = ''; });
+  renderStockShell(tk);
+  document.getElementById('candleReadout').innerHTML = `<div class="chart-err"><span class="c-bad">${escHtml(msg)}</span>${canRetry ? '<button type="button" class="btn-quiet" id="btnChartRetry">Retry</button>' : ''}</div>`;
   const rb = document.getElementById('btnChartRetry');
   if (rb) rb.addEventListener('click', () => { dcaCache.delete(tk); loadTicker(tk); });
 }
@@ -2940,19 +2838,19 @@ function redrawChartsIfWidthChanged() {
 }
 
 /* ==================== STRUCTURED 2-TIER TICKER BAR ==================== */
+// The last session's move, from the daily closes the page already has: "−4.5% on Tue, Dec 22".
+function dayMoveText(series) {
+  const [a, b] = (series || []).slice(-2);
+  if (!a || !b || !(Number(a.c) > 0) || !isNum(b.c)) return '';
+  const v = (Number(b.c) / Number(a.c) - 1) * 100, r = Math.abs(v).toFixed(1);
+  return `${r === '0.0' ? 'No change' : `${v < 0 ? '−' : '+'}${r}%`} on ${fmtSessionDate(b.d)}`;
+}
 function renderTickerBar(d) {
   const bar = document.getElementById('tickerBar');
   if (!bar) return;
-  const c = d.current || {}, m = d.meta || {}, sc = d.scores || {};
-  const isTrap = Boolean(d.trap_warn || m.cyclical_trap || m.value_trap);
-  const uRow = UNIVERSE_BY_TK.get(d.ticker);
-  const tierRow = uRow ? { ...uRow, conviction: sc.conviction ?? m.conviction, exhaustion_score: sc.exhaustion ?? uRow.exhaustion_score } : null;
-  const tr = tierOf(sc.conviction ?? m.conviction, isTrap, tierRow);
+  barData = d;
+  const c = d.current || {}, m = d.meta || {};
   const inWl = watchlistTickers.includes(d.ticker);
-
-  const rsiDiv = Boolean(d.rsi_bull_div || c.rsi_bull_div);
-
-  const off = m.off_52wh ?? m.dd52 ?? c.dd_1y;
   const where = [m.industry, m.sector].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
   bar.innerHTML = `
     <div class="sh-left">
@@ -2960,7 +2858,7 @@ function renderTickerBar(d) {
       <h1 class="sh-name">${escHtml(m.short_name || d.ticker)}</h1>
     </div>
     <div class="sh-right">
-      <div class="sh-px"><span class="sh-price">${fmtPrice(c.price)}</span></div>
+      <div class="sh-px"><span class="sh-price">${isNum(c.price) ? fmtPrice(c.price) : ''}</span><span class="sh-day">${escHtml(dayMoveText(d.daily_score_series)) || '&nbsp;'}</span></div>
       <button type="button" class="watch-btn" id="btnBarStar" aria-pressed="${inWl}">${inWl ? '★ Watching' : '☆ Watch'}</button>
     </div>`;
   document.getElementById('btnBarStar').addEventListener('click', () => toggleWatchlist(d.ticker));
@@ -3008,6 +2906,11 @@ function closeDdAt(cs, idx, cardOff) {
   if (n < 20 || !(hi > 0) || !isNum(c.c)) return c.dd;
   return Math.round((Number(c.c) / hi - 1) * 1000) / 10;
 }
+// Fill the height of the two cards on the right (150px is the chart card's own heading, readout, legend and padding).
+function sideHeight() {
+  const h = [document.querySelector('.glance-side'), document.getElementById('valSection')].reduce((n, e) => n + (e && !e.hidden ? e.offsetHeight + 12 : 0), -12);
+  return Math.max(440, Math.min(720, h - 150));
+}
 function renderSyncedCharts(d) {
   const cs = d.candles || [];
   const ss = d.score_series || [];
@@ -3018,7 +2921,7 @@ function renderSyncedCharts(d) {
   const showFib = document.getElementById('showFib').checked;
   const showAplus = document.getElementById('showAplus').checked;
   const useLog = document.getElementById('chkLogScale').checked;
-  const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 300 : (window.innerWidth >= 1000 ? 480 : 392), padL = 12, padR = 66, padT = 16, padB = 24;
+  const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 300 : (window.innerWidth >= 1000 ? sideHeight() : 392), padL = 12, padR = 66, padT = 16, padB = 24;
   const highs = cs.map(x => x.h), lows = cs.map(x => x.l);
   const sm = d.smart_money_zone, fb = d.fib_zone;
   let minV = Math.max(1e-6, Math.min(...lows) * 0.94);
@@ -3055,7 +2958,7 @@ function renderSyncedCharts(d) {
     return `<rect x="${W - padR + 2}" y="${(ty - 9).toFixed(1)}" width="${padR - 4}" height="18" rx="3" fill="${bg}"/>` +
       `<text x="${(W - padR + 2 + (padR - 4) / 2).toFixed(1)}" y="${(ty + 4.5).toFixed(1)}" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600" class="mono">${label}</text>`;
   };
-  const priceTagSvg = gutterTag(yAt(lastPx), fmtAxisPrice(lastPx), 'var(--ink)', 'var(--on-ink)');
+  const priceTagSvg = gutterTag(yAt(lastPx), fmtPrice(lastPx), 'var(--ink)', 'var(--on-ink)');
 
   // Overlays are two thin dashed lines (top and bottom edge), never a fill, so they cannot cover candles.
   // Their label is a small tag in the right gutter; the full range is in the tooltip.
@@ -3123,7 +3026,7 @@ function renderSyncedCharts(d) {
     }
   }
   const tickPos = W < 560 ? [0, Math.floor(cs.length * 0.5), cs.length - 1] : [0, Math.floor(cs.length * 0.25), Math.floor(cs.length * 0.5), Math.floor(cs.length * 0.75), cs.length - 1];
-  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13" class="mono">${displayDate(cs[idx].d).slice(0, 7)}</text>`).join('');
+  const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--fg-3)" font-size="13">${fmtMonthYear(displayDate(cs[idx].d))}</text>`).join('');
 
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
@@ -3152,13 +3055,13 @@ function renderSyncedCharts(d) {
   const showCandleIdx = idx => {
     if (idx === null) {
       const at = gb.last || gb.lastRsi;
-      cRd.innerHTML = sig(gb.last && gb.last.v, gb.lastRsi && gb.lastRsi.v) + (at ? `<span>week of ${displayDate(at.d)}</span>` : '');
+      cRd.innerHTML = sig(gb.last && gb.last.v, gb.lastRsi && gb.lastRsi.v) + (at ? `<span>week of ${fmtMonthDay(displayDate(at.d))}</span>` : '');
       return;
     }
     const c = cs[idx], small = W < 560;
     const px = chartCandles && !small ? `O ${c.o.toFixed(2)} H ${c.h.toFixed(2)} L ${c.l.toFixed(2)} C <strong>${c.c.toFixed(2)}</strong>` : `<strong>$${c.c.toFixed(2)}</strong>`;
     const zone = small ? '' : `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(cs, idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))})</span>`;
-    cRd.innerHTML = `<span>${displayDate(c.d)}</span><span>${px}</span>${zone}${sig(gb.gap[idx], gb.rsi[idx])}`;
+    cRd.innerHTML = `<span>${fmtDay(displayDate(c.d))}</span><span>${px}</span>${zone}${sig(gb.gap[idx], gb.rsi[idx])}`;
   };
   showCandleIdx(null);
 
@@ -3289,7 +3192,7 @@ function shareCountInfo(m) {
   if (has('sh_fytd')) parts.push(`This fiscal year so far${isNum(m.sh_fytd_q) ? ` (${m.sh_fytd_q} quarter${Number(m.sh_fytd_q) === 1 ? '' : 's'})` : ''} ${sg(m.sh_fytd)}`);
   if (has('sh_last_fy')) parts.push(`Last full fiscal year${m.sh_last_fy_label ? ` (${m.sh_last_fy_label})` : ''} ${sg(m.sh_last_fy)}`);
   if (has('share_cagr_3y')) parts.push(`Past 3 years ${sg(m.share_cagr_3y)} a year`);
-  const title = parts.join('. ') + (m.sh_asof ? `. Latest quarter ended ${m.sh_asof}.` : '.');
+  const title = parts.join('. ') + (m.sh_asof ? `. Latest quarter ended ${fmtDay(m.sh_asof)}.` : '.');
   return { head, title, yoy: has('sh_yoy') ? Number(m.sh_yoy) : null };
 }
 function glanceFin(m) {
@@ -3335,7 +3238,7 @@ function glanceWarnings(d) {
   }
   const uq = UNIVERSE_BY_TK.get(d.ticker);
   if (isLowQuality(uq ? uq.score : m.score)) out.push('Low quality score: ' + TIP_LOWQ.toLowerCase());
-  if (isErSoon(m.earnings)) out.push(`Earnings ${m.earnings.days === 0 ? 'today' : 'in ' + m.earnings.days + ' days'}: big moves are common`);
+  if (isErSoon(m.earnings)) out.push(`Earnings ${m.earnings.days === 0 ? 'today' : 'in ' + m.earnings.days + (Number(m.earnings.days) === 1 ? ' day' : ' days')}: big moves are common`);
   return out;
 }
 const BS_PLAIN = { 'Net Cash': 'More cash than debt', 'High Debt': 'High debt' };
@@ -3367,13 +3270,12 @@ function verdictHtml(d, zoneKey) {
     <div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div>
   </section>`;
 }
-// Neutral lines (not warnings): heavy-investment phase and an unknown earnings date. Stocks only.
+// Neutral line (not a warning): heavy-investment phase. Stocks only.
 function glanceNotes(d) {
   if (!glanceIsFund(d)) return [];
   const m = d.meta || {};
   const out = [];
   if (m.capex_cycle) out.push('Heavy investment phase: cash flow is negative while profits stay strong.');
-  if (!m.earnings) out.push('Earnings date unknown: check the company before big moves.');
   return out;
 }
 function warnCardHtml(d) {
@@ -3393,12 +3295,15 @@ function finMetricHtml(years, ttm, key, label) {
   const vals = rows.map(r => (isNum(r[key]) ? Number(r[key]) : null));
   if (!vals.some(v => v !== null)) return '';
   const sh = finBarShares(vals);
+  // Losses hang under the zero line. `up` and `dn` split the plot height so both sides share one scale.
+  const side = neg => Math.max(0, ...sh.filter((h, i) => vals[i] !== null && (vals[i] < 0) === neg));
+  const up = side(false), dn = side(true), k = 1 / Math.max(up + dn, 0.01);
   const cols = rows.map((r, i) => {
     const v = vals[i], neg = v !== null && v < 0;
     const txt = v === null ? '—' : (neg ? '−' : '') + fmtDollarShort(Math.abs(v));
-    return `<div class="fb${i === rows.length - 1 ? ' last' : ''}${neg ? ' neg' : ''}"><span class="fv">${escHtml(txt)}</span><i style="--h:${sh[i].toFixed(3)}"></i><span class="fy">${escHtml(String(r.year))}</span></div>`;
+    return `<div class="fb${i === rows.length - 1 ? ' last' : ''}${neg ? ' neg' : ''}"><div class="fu"><span class="fv">${escHtml(txt)}</span>${neg ? '' : `<i style="--h:${(sh[i] * k).toFixed(3)}"></i>`}</div><div class="fd">${neg ? `<i style="--h:${(sh[i] * k).toFixed(3)}"></i>` : ''}</div><span class="fy">${escHtml(String(r.year))}</span></div>`;
   }).join('');
-  return `<div class="fin-m"><h3>${escHtml(label)}</h3><div class="fin-bars${rows.length > 4 ? ' is-five' : ''}" role="img" aria-label="${escHtml(label)} by year: ${escHtml(rows.map((r, i) => `${r.year} ${vals[i] === null ? 'no data' : fmtDollarShort(vals[i])}`).join(', '))}">${cols}</div></div>`;
+  return `<div class="fin-m"><h3>${escHtml(label)}</h3><div class="fin-bars${rows.length > 4 ? ' is-five' : ''}" style="--up:${(up * k).toFixed(3)};--dn:${(dn * k).toFixed(3)}" role="img" aria-label="${escHtml(label)} by year: ${escHtml(rows.map((r, i) => `${r.year} ${vals[i] === null ? 'no data' : fmtDollarShort(vals[i])}`).join(', '))}">${cols}</div></div>`;
 }
 function bizCardHtml(d) {
   const m = d.meta || {};
@@ -3424,22 +3329,26 @@ function bizCardHtml(d) {
   }
   // Cash flow of banks and other financials is not comparable (same rule as the cash warning), so no chart for them.
   const charts = finMetricHtml(rows, ttm, 'rev', 'Revenue') + finMetricHtml(rows, ttm, 'ni', 'Profit') + (m.is_fin ? '' : finMetricHtml(rows, ttm, 'fcf', 'Free cash flow'));
-  return `<article class="card info-card biz-card"><div class="biz-head"><h2>How the business has done</h2><span class="card-meta">Fiscal years, USD${ttm ? `. Last 12 months run to ${escHtml(new Date(ttm.end + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }))}` : ''}</span></div>
-    <div class="biz-grid${m.is_fin ? ' is-two' : ''}">${charts}<dl class="kv biz-kv">${kv.map(([k, v, t]) => `<div${t ? ` title="${escHtml(t)}"` : ''}><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div>${m.fundamentals_as_of ? `<p class="biz-asof">Fundamentals as of ${escHtml(m.fundamentals_as_of)}</p>` : ''}</article>`;
+  return `<article class="card info-card biz-card"><div class="biz-head"><h2>How the business has done</h2><span class="card-meta">Fiscal years, USD${ttm ? `. Last 12 months run to ${escHtml(fmtMonthYear(ttm.end))}` : ''}${m.fundamentals_as_of ? `. Checked ${escHtml(fmtDay(m.fundamentals_as_of))}` : ''}</span></div>
+    <div class="biz-grid${m.is_fin ? ' is-two' : ''}">${charts}<dl class="kv biz-kv">${kv.map(([k, v, t]) => `<div${t ? ` title="${escHtml(t)}"` : ''}><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></div></article>`;
+}
+// Where today's price sits between the lowest and highest close of the past year. Pure so a test can pin it.
+function yearRange(d) {
+  const cl = (d.daily_score_series || []).map(p => Number(p.c)).filter(v => v > 0);
+  const px = Number((d.current || {}).price);
+  if (cl.length < 200 || !(px > 0)) return null;
+  const lo = Math.min(px, ...cl), hi = Math.max(px, ...cl);
+  return hi > lo ? { lo, hi, at: (px - lo) / (hi - lo) } : null;
 }
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};
-  const cmp = (v, lo, hi, tag) => {
-    if (!isNum(v)) return null;
-    const r = Math.round(Math.abs(Number(v)));
-    if (Number(v) <= -1) return [`${r}% ${lo}`, 'good-num'];
-    if (Number(v) >= 1) return [`${r}% ${hi}`, 'pricey-num'];
-    return [tag, ''];
-  };
-  const items = [];
   const off = m.off_52wh ?? m.dd52 ?? c.dd_1y;
-  if (isNum(off)) items.push(['From its 1-year high', `${Number(off) <= 0 ? '−' : '+'}${Math.abs(Math.round(Number(off)))}%`, '']);
-  return `<article class="card info-card"><h2>The price</h2><dl class="price-kv">${items.map(([k, v, cl]) => `<div><dt>${escHtml(k)}</dt><dd class="${cl}">${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
+  const rg = yearRange(d);
+  const items = [];
+  if (isNum(off)) items.push(['From its 1-year high', offHighText(off)]);
+  if (fund) items.push(['Next earnings', m.earnings && m.earnings.date ? fmtDay(m.earnings.date) : 'Date not announced']);
+  const range = rg ? `<div class="yr"><div class="yr-ends"><span>${fmtPrice(rg.lo)}</span><span>1-year range</span><span>${fmtPrice(rg.hi)}</span></div><div class="yr-bar" role="img" aria-label="1-year range ${fmtPrice(rg.lo)} to ${fmtPrice(rg.hi)}, now ${fmtPrice(c.price)}"><i style="left:${(rg.at * 100).toFixed(1)}%"></i></div></div>` : '';
+  return `<article class="card info-card"><h2>The price</h2>${range}<dl class="price-kv">${items.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
 }
 function glanceHtml(d, zoneKey) {
   const fund = glanceIsFund(d);
@@ -3463,7 +3372,7 @@ function renderGlance(d) {
 // Valuation table: only rows with something to compare (a 4-year usual, plus Forward P/E with Now only).
 function valTableHtml(m, bands) {
   const earnRow = isNum(m.vs_self_val)
-    ? `<tr class="val-earn"><th scope="row">Earnings-based price vs its 4-year usual</th><td class="now" colspan="2" title="Price against earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone.">${escHtml(vsOwnWord(m.vs_self_val))}</td></tr>` : '';
+    ? `<tr class="val-earn"><th scope="row">Priced on earnings</th><td class="now" colspan="2" title="Price against earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone.">${escHtml(vsOwnPlain(m.vs_self_val))}</td></tr>` : '';
   const vrows = (bands || []).filter(b => (b.basis || '').includes('4Y') || b.name === 'Forward P/E').map(b => {
     const is4Y = (b.basis || '').includes('4Y');
     const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
@@ -3474,7 +3383,7 @@ function valTableHtml(m, bands) {
     const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history for forecasts">no history</span>';
     return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${usual}</td></tr>`;
   }).join('');
-  return (earnRow || vrows) ? `<h2 id="valHeading">Valuation compared</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">Its 4-year usual</th></tr></thead><tbody>${earnRow}${vrows}</tbody></table></div>` : '';
+  return (earnRow || vrows) ? `<h2 id="valHeading">Valuation</h2><div class="tbl-wrap"><table class="val-tbl"><thead><tr><th scope="col">Measure</th><th scope="col">Now</th><th scope="col">4-year usual</th></tr></thead><tbody>${earnRow}${vrows}</tbody></table></div>` : '';
 }
 
 function renderAnalysisGrid(d) {
@@ -3489,8 +3398,8 @@ function renderAnalysisGrid(d) {
 function rankGlobalMatches(rawQ) {
   const q = (rawQ || '').trim().toUpperCase();
   if (!q) {
-    const pinned = ['NVDA', 'AAPL', 'MSFT', 'NOW', 'ZETA', 'SPY', 'QQQ'];
-    return pinned.map(t => UNIVERSE_BY_TK.get(t)).filter(Boolean);
+    const start = [...new Set([...watchlistTickers, 'NVDA', 'AAPL', 'MSFT', 'NOW', 'ZETA', 'SPY', 'QQQ'])].slice(0, 8);
+    return start.map(t => UNIVERSE_BY_TK.get(t)).filter(Boolean);
   }
   const scored = [];
   for (const u of UNIVERSE) {
@@ -3514,24 +3423,21 @@ function renderGlobalSuggest(rawQ) {
   if (!acMatches.length) {
     const q = (rawQ || '').trim();
     if (!q) { menu.classList.remove('open'); syncComboA11y(); return; }
-    menu.innerHTML = `<div class="ac-item" role="option" aria-disabled="true" style="cursor:default; color:var(--fg-3);">No ticker matches “${escHtml(q)}”</div>`;
+    menu.innerHTML = `<div class="ac-item" role="option" aria-disabled="true" style="cursor:default; color:var(--fg-3);">No company matches “${escHtml(q)}”</div>`;
     menu.classList.add('open');
     syncComboA11y();
     return;
   }
-  menu.innerHTML = acMatches.map((u, i) => {
-    const zc = ZONE_TEXT[u.dca_zone] || 'var(--ink-2)';
-    return `<div class="ac-item ${i === acIndex ? 'active' : ''}" data-t="${escHtml(u.ticker)}" data-idx="${i}">
+  menu.innerHTML = acMatches.map((u, i) => `<div class="ac-item ${i === acIndex ? 'active' : ''}" data-t="${escHtml(u.ticker)}" data-idx="${i}">
       <div class="ac-left">
-        <div class="ac-tkr mono">${escHtml(u.ticker)} ${!u.qualified_setup && u.setup_note ? `<span class="note-tag">${escHtml(u.setup_note)}</span>` : ''}</div>
+        <div class="ac-tkr">${escHtml(u.ticker)}</div>
         <div class="ac-name">${escHtml(u.short_name || '')}</div>
       </div>
-      <div class="ac-right mono">
-        <span style="color:${zc}; font-weight:600;">${escHtml(zoneShort(u.dca_zone))}</span>
-        <strong style="color:var(--fg);">C${u.conviction ?? '—'}</strong>
+      <div class="ac-right">
+        <span class="ac-px">${fmtPrice(u.price)}</span>
+        <span style="color:${ZONE_TEXT[u.dca_zone] || 'var(--ink-2)'}">${escHtml(zoneLabel(u.dca_zone))}</span>
       </div>
-    </div>`;
-  }).join('');
+    </div>`).join('');
   menu.classList.add('open');
   syncComboA11y();
   menu.querySelectorAll('.ac-item').forEach(el => {
@@ -3565,8 +3471,8 @@ async function toggleWatchlist(ticker) {
   } else {
     await fetch('/api/watchlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: watchlistTickers }) });
   }
-  applyStocksFilter();
-  if (lastChartData && lastChartData.ticker === t) renderTickerBar(lastChartData);
+  applyStocksFilter(true);
+  if (barData && barData.ticker === t) renderTickerBar(barData);
 }
 
 async function triggerRefresh() {
@@ -3588,14 +3494,10 @@ document.getElementById('btnRefresh').addEventListener('click', triggerRefresh);
 
 
 document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventListener('click', () => {
-  activeFilter = p.dataset.f; syncFilterPills(); applyStocksFilter(); followFilterSelection();
+  setFilter(p.dataset.f);
 }));
-document.getElementById('sectorSel').addEventListener('change', () => { applyStocksFilter(); followFilterSelection(); });
-document.getElementById('railSearch').addEventListener('input', e => {
-  const ts = document.getElementById('tableSearch');
-  if (ts && ts.value !== e.target.value) ts.value = e.target.value;
-  applyStocksFilter();
-});
+document.getElementById('sectorSel').addEventListener('change', () => applyStocksFilter());
+document.getElementById('zoneSel').addEventListener('change', e => setZone(e.target.value));
 document.getElementById('btnDismissBear').addEventListener('click', () => {
   bearBannerDismissed = true;
   document.getElementById('macroBearBanner').style.display = 'none';
@@ -3668,23 +3570,15 @@ document.addEventListener('keydown', e => {
   const typing = document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
   if (e.key === '/' && !typing) {
     e.preventDefault();
-    if (activeTab === 'stocks') {
-      gInp.focus();
-    } else gInp.focus();
+    gInp.focus();
   } else if (e.key === 'Escape' && typing) {
     document.activeElement.blur();
   } else if (!typing && e.key === '1') {
     switchTab('stocks');
   } else if (!typing && e.key === '3' && SHOW_RECORD) {
     switchTab('record');
-  } else if (!typing && activeTab === 'stocks' && stocksMode === 'chart' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredStocks.length) {
-    e.preventDefault();
-    const idx = filteredStocks.findIndex(r => r.ticker === selectedTicker);
-    const next = e.key === 'ArrowDown' ? Math.min(filteredStocks.length - 1, idx + 1) : Math.max(0, idx - 1);
-    if (next === idx) return;
-    selectedTicker = filteredStocks[next].ticker;
-    renderRailList();
-    if (stocksMode === 'chart') { syncHash('stocks', selectedTicker, true); loadTicker(selectedTicker); }
+  } else if (!typing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && activeTab === 'stocks' && stocksMode === 'chart' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !document.getElementById('discOverlay').open) {
+    goStep(e.key === 'ArrowRight' ? 1 : -1);
   }
 });
 
@@ -3695,13 +3589,6 @@ document.getElementById('btnDiscOk').addEventListener('click', () => {
 document.getElementById('btnDiscMore').addEventListener('click', openDisclaimer);
 document.getElementById('btnDiscClose').addEventListener('click', closeDisclaimer);
 document.getElementById('discOverlay').addEventListener('click', e => { if (e.target.id === 'discOverlay') closeDisclaimer(); });
-document.addEventListener('click', e => {
-  if (e.target.closest && e.target.closest('[data-disc-open]')) openDisclaimer();
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.getElementById('discOverlay').classList.contains('open')) closeDisclaimer();
-});
-
 /* Redraw charts at the new width after a resize or phone rotation */
 let resizeTimer = null;
 window.addEventListener('resize', () => {
@@ -3721,7 +3608,7 @@ bootstrap();
 // Makes click-only elements (rows, tiles, sortable headers) reachable and operable by keyboard,
 // and gives the charts a text alternative. Runs on every DOM change so it covers re-renders.
 (function a11yEnhancer() {
-  const CLICKABLE = '[data-jump], tr.row-item, .rail-row, th[data-k]';
+  const CLICKABLE = '[data-jump], th[data-k]';
   function enhance(root) {
     root.querySelectorAll(CLICKABLE).forEach(el => {
       if (el.hasAttribute('data-a11y')) return;

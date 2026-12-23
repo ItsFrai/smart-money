@@ -71,9 +71,9 @@ def test_burning_cash_chip_on_row_and_stock_page():
 def test_list_row_shows_off_1y_high_and_a_dash_when_missing():
     base = {"ticker": "A", "dca_zone": "3X DCA", "price": 10, "short_name": "A Inc", "vs_self_val": -20}
     out = _run("console.log(JSON.stringify(saleRowHtml(input, false)))", {**base, "dd52": -32.4})
-    assert 'class="px-sub">−32% from 1Y high<' in out
+    assert 'class="c-off">−32%<' in out
     out = _run("console.log(JSON.stringify(saleRowHtml(input, false)))", base)
-    assert 'class="px-sub">—<' in out
+    assert 'class="c-off">—<' in out
 
 
 # ---- Quality as a flag only ---------------------------------------------------------------------------------

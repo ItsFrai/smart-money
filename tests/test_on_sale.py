@@ -72,11 +72,8 @@ def test_clean_row_has_no_chips_and_equal_estimate_moves_do_not_warn():
 
 
 def test_vs_own_wording():
-    out = _run("console.log(JSON.stringify([-41, 20, 0.2, null].map(vsOwnHtml)))", {})
-    assert "41% below" in out[0] and "c-good" in out[0]
-    assert "20% above" in out[1] and "c-bad" in out[1]
-    assert "in line" in out[2]
-    assert "—" in out[3]
+    out = _run("console.log(JSON.stringify([-41, 20, 0.2, 1690, null].map(vsOwnPlain)))", {})
+    assert out == ["41% below usual", "20% above usual", "in line with usual", "200%+ above usual", "—"]
 
 
 def test_row_chip_fires_on_the_12_month_share_change_alone():

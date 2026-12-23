@@ -14,7 +14,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node
 
 def _js() -> str:
     html = open(UI, encoding="utf-8").read()
-    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
     e0 = html.index("function isErSoon(e) {")
     parts.append(html[e0 : html.index("\n}\n", e0) + 3])
     for pat in (r"^const ZONE_KEYS = .*$", r"^const ZONE_SLUG = .*$"):
@@ -119,13 +119,10 @@ def test_card_wording_follows_the_kind_of_fund():
 # ---- peer averages are gone from the stock page ----
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
-    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
-    p0 = html.index("function priceCardHtml(")
-    parts.append(html[p0 : html.index("\n}\n", p0) + 3])
-    w0 = html.index("function vsOwnWord(")
-    parts.append(html[w0 : html.index("\n}\n", w0) + 3])
-    v0 = html.index("function valTableHtml(")
-    parts.append(html[v0 : html.index("\n}\n", v0) + 3])
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
+    for name in ("offHighText", "yearRange", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
+        i = html.index(f"function {name}(")
+        parts.append(html[i : html.index("\n}\n", i) + 3])
     parts.append(
         'const d = JSON.parse(require("fs").readFileSync(0, "utf8"));'
         "console.log(JSON.stringify({ price: priceCardHtml(d, true), val: valTableHtml(d.meta, d.meta.val_bands) }));"
@@ -170,7 +167,7 @@ def test_warning_uses_the_12_month_number_when_present_and_falls_back():
 
 def _biz_html(meta):
     html = open(UI, encoding="utf-8").read()
-    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
     parts.append(html[html.index("const fmtPct = ") :].split("\n", 1)[0])
     parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("// One A+ rule everywhere")])
     for name in ("shareCountInfo", "glanceFin", "finBarShares", "finMetricHtml", "bizCardHtml"):
@@ -189,7 +186,7 @@ def test_business_card_shows_a_share_count_row_with_all_four_numbers_in_the_tool
     html = _biz_html(meta)
     assert "Shares, last 12 months" in html and "+25.4%" in html
     assert "Shares, last fiscal year" in html and "+16.8%" in html
-    for bit in ("Last quarter +6.4%", "Last 12 months +25%", "This fiscal year so far (3 quarters) +15%", "(FY2025) +17%", "Past 3 years +7.4% a year", "2026-09-30"):
+    for bit in ("Last quarter +6.4%", "Last 12 months +25%", "This fiscal year so far (3 quarters) +15%", "(FY2025) +17%", "Past 3 years +7.4% a year", "Sep 30, 2026"):
         assert bit in html, bit
 
 

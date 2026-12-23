@@ -17,10 +17,6 @@ def test_list_pages_in_chunks_instead_of_a_hard_cap():
     assert "TABLE_LIMIT" not in HTML
 
 
-def test_how_cards_are_columns_not_stretched_grid_rows():
-    assert ".how-cards { columns: 2 340px;" in HTML
-
-
 def test_labels_on_market_and_vs_spy():
     assert "(20-week)" not in HTML and "(10-month)" not in HTML  # Market boxes removed 17 Dec
 

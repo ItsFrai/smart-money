@@ -54,15 +54,14 @@ def test_every_zone_has_a_sentence():
 def test_valuation_table_first_row_is_the_earnings_number():
     bands = [{"name": "Forward P/E", "val": 20, "unit": "x"}]
     html = _run("valTableHtml(input.m, input.b)", {"m": {"vs_self_val": -34.2}, "b": bands})
-    assert html.index("Earnings-based price vs its 4-year usual") < html.index("Forward P/E")
-    assert "34% below" in html
-    assert "Earnings-based" not in _run("valTableHtml(input.m, input.b)", {"m": {}, "b": bands})
+    assert html.index("Priced on earnings") < html.index("Forward P/E")
+    assert "34% below usual" in html
+    assert "Priced on earnings" not in _run("valTableHtml(input.m, input.b)", {"m": {}, "b": bands})
 
 
-def test_list_caption_says_earnings():
-    assert _run("vsOwnPlain(input)", -74) == "Earnings: 74% below 4-yr usual"
-    assert _run("vsOwnPlain(input)", 20) == "Earnings: 20% above 4-yr usual"
-    assert _run("vsOwnPlain(input)", None).startswith("Earnings:")
+def test_list_and_valuation_table_use_the_same_name_for_the_earnings_number():
+    assert _run("vsOwnPlain(input)", -74) == "74% below usual"
+    assert HTML.count("Priced on earnings</th>") == 2  # list column, valuation table row
 
 
 def test_cheap_price_not_cheap_earnings_rule():

@@ -157,6 +157,25 @@ def row_warning_fields(meta: dict, trap_warn: str = "") -> dict:
     return out
 
 
+SPARK_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"  # sparkPoints in web_ui.html reads the same order
+
+
+def spark_text(candles: list, weeks: int = 53) -> str:
+    """The past year's weekly closes for the list's mini chart, one character a week: 0 = $0, 63 = the year's top
+    close. About 60 bytes a stock. Empty when there are fewer than 13 weeks or a week has no close."""
+    closes = [c.get("c") for c in candles[-weeks:]]
+    if len(closes) < 13 or not all(isinstance(c, (int, float)) and math.isfinite(c) and c > 0 for c in closes):
+        return ""
+    top = max(closes)
+    return "".join(SPARK_CHARS[round(c / top * 63)] for c in closes)
+
+
+def gap_bars_back(series: list, weeks: int) -> int:
+    """`gap_x` counts finished weeks. A stock's unfinished week is one more bar on the mini chart, with no Buy gap yet."""
+    unfinished = series[-1].get("fund_mode") == "live" and series[-1].get("conv_hist") is None
+    return weeks + (1 if unfinished else 0)
+
+
 def _sanitize_json(obj):
     if isinstance(obj, float):
         return obj if (obj == obj and obj != float("inf") and obj != float("-inf")) else None
@@ -242,6 +261,8 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     strong = set()  # tickers with the "Strong setup" tag, filled in the DCA loop below
     warns = {}  # ticker -> row_warning_fields, filled in the DCA loop below
     gap_x = {}  # ticker -> weeks since the Buy gap crossed 75, filled in the DCA loop below
+    gap_bar = {}  # same crosses, as weekly bars back from the newest one: where the mini chart draws its dot
+    sparks = {}  # ticker -> spark_text, filled in the DCA loop below
     # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)
     b_c = state.benchmarks.get("close") if isinstance(state.benchmarks, dict) else None
     spy_d = b_c["SPY"].dropna() if (b_c is not None and "SPY" in b_c.columns) else None
@@ -288,9 +309,11 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         if _is_plain_stock(meta.get("sector")):
             warns[tkr] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
         _ss = w_pay.get("score_series") or []
+        sparks[tkr] = spark_text(w_pay.get("candles") or [])
         weeks = weeks_since_gap_cross(_ss, w_pay.get("candles") or [])
         if weeks is not None:
             gap_x[tkr] = weeks
+            gap_bar[tkr] = gap_bars_back(_ss, weeks)
         if _ss and _ss[-1].get("fund_mode") != "tech_only" and _is_plain_stock(meta.get("sector")):
             _cd = w_pay.get("candles") or []
             if len(_cd) == len(_ss) and strong_setup_flag(
@@ -305,6 +328,8 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     for d in state.directory:
         if d["ticker"] in gap_x:
             d["gap_x"] = gap_x[d["ticker"]]
+            d["gap_bar"] = gap_bar[d["ticker"]]
+        d["spark"] = sparks.get(d["ticker"], "")
     boot = _build_boot(state, qualified_stocks, vol_lbl, strong, warns)
     _write_json(os.path.join(OUT_DATA, "bootstrap.json"), boot)
 
