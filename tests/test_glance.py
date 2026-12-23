@@ -22,7 +22,7 @@ def _js() -> str:
     z0 = html.index("const ZONE_LABEL = {")
     parts.append(html[z0 : html.index("const zoneShort", z0)])
     parts.append(html[html.index("const fmtPct = ") :].split("\n", 1)[0])
-    parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("function fmtVolShort")])
+    parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("// One A+ rule everywhere")])
     l0 = html.index("function ladderHtml(")
     parts.append(html[l0 : html.index("function saleRowHtml", l0)])
     h0 = html.index("// Quality is shown as a warning flag only")
@@ -172,7 +172,7 @@ def _biz_html(meta):
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
     parts.append(html[html.index("const fmtPct = ") :].split("\n", 1)[0])
-    parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("function fmtVolShort")])
+    parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("// One A+ rule everywhere")])
     for name in ("shareCountInfo", "glanceFin", "finBarShares", "finMetricHtml", "bizCardHtml"):
         i = html.index(f"function {name}(")
         parts.append(html[i : html.index("\n}\n", i) + 3])

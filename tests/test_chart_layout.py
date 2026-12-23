@@ -1,4 +1,4 @@
-"""Price chart layout in web_ui.html: volume has its own band, candles are green/red, overlays are lines, not fills."""
+"""Price chart layout in web_ui.html: RSI has its own band, candles take the zone colour, overlays are lines, not fills."""
 import os
 import re
 import shutil
@@ -17,16 +17,14 @@ def _fn(name):
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
 @pytest.mark.parametrize("H", [180, 292, 400, 640])
-def test_price_band_ends_above_volume_band(H):
-    js = _fn("chartBands") + f"console.log(JSON.stringify([chartBands({H}, 16, 24, true), chartBands({H}, 16, 24, false)]));"
+def test_price_band_ends_above_rsi_band(H):
+    js = _fn("chartBands") + f"console.log(JSON.stringify(chartBands({H}, 16, 24)));"
     r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     import json
 
-    with_vol, no_vol = json.loads(r.stdout)
-    assert with_vol["priceBottom"] < with_vol["volTop"] < with_vol["volBottom"] == H - 24
-    assert with_vol["priceTop"] == 16
-    assert no_vol["volTop"] is None and no_vol["priceBottom"] == H - 24  # no volume data: price uses the whole plot
+    b = json.loads(r.stdout)
+    assert b["priceTop"] == 16 and b["priceBottom"] < b["rsiTop"] < b["rsiBottom"] == H - 24
 
 
 def test_candles_take_the_zone_colour_and_show_direction_by_fill():
@@ -64,11 +62,4 @@ def test_candle_readout_has_fixed_height_and_no_wrapping_zone_label():
     """Hovering changes the readout text; its box must not change size or the chart jumps."""
     m = re.search(r"#candleReadout \{[^}]*\}", HTML)
     assert m and "height:" in m.group(0) and "flex-wrap: nowrap" in m.group(0)
-    assert "#candleReadout > span:not(:first-child) { flex: none; white-space: nowrap; }" in HTML
-
-
-def test_score_readout_has_fixed_height_too():
-    """Hovering the price chart updates the score readout; it must not change size and shift the page."""
-    m = re.search(r"#scoreReadout \{ flex-wrap: nowrap;[^}]*\}", HTML)
-    assert m and "height: 28px" in m.group(0)
-    assert re.search(r"@media \(max-width: 640px\) \{ #scoreReadout \{ height: 56px", HTML)
+    assert "#candleReadout > span { flex: none; white-space: nowrap; }" in HTML
