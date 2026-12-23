@@ -16,7 +16,8 @@ def _js(call: str) -> str:
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
     e0 = html.index("function isErSoon(e) {")
-    parts.append(html[e0 : html.index("\n}\n", e0) + 3])
+    parts.append(html[e0 : html.index("/* ---------- Data freshness", e0)])
+    parts.append('const nyNowParts = () => ({ iso: "2026-12-14" });')  # "today" for the earnings countdown
     a = html.index("const ZONE_DEPTH = ")
     parts.append(html[a : html.index("/* ==================== TAB 2: STOCKS FILTERING", a)])
     parts.append('const input = JSON.parse(require("fs").readFileSync(0, "utf8"));' + call)

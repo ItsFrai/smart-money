@@ -2,15 +2,14 @@
 
 **Live site:** https://itsfrai.github.io/smart-money/
 
-A dark, two-tab dashboard that shows how far each of about 1,500 stocks and ETFs sits below its usual price for the past year, with plain-words warnings. It rebuilds every weekday after the US market closes (GitHub Actions) and is served as a static site from `docs/`.
+A dark dashboard that shows how far each of about 1,500 stocks and ETFs sits below its usual price for the past year, with plain-words warnings. It rebuilds every weekday after the US market closes (GitHub Actions) and is served as a static site from `docs/`.
 
 > **Research, not investment advice.** Scores and price zones describe how far a price has pulled back and how healthy the business looks. A 2015-2026 backtest found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or returns as performance claims.
 
 ## What the site has
 
-- **Stocks tab (the landing page, `web_ui.html`).** A small market panel (market mood, fear and swings, indexes vs usual), then the list grouped by price zone (Deep discount to Far above usual). Filters: Below usual, Deep discount only, My watchlist, All. Each row carries short warning chips (burning cash, losing money, shares growing, low quality score and so on). Crypto is hidden in the list.
-- **Stock page (`#t=TICKER`).** Price chart coloured by zone (line, or candles), a Conviction and Price chart underneath, an "At a glance" card with warnings, a four-year "How the business has done" card and a valuation table.
-- **How to use it tab.** Four steps, the price scale, one made-up example, the warning chips and a short glossary.
+- **The list (the landing page, `web_ui.html`).** A small market panel (market mood, fear and swings, indexes vs usual), then every company grouped by price zone (Deep discount to Far above usual), biggest fall from the 1-year high first. Lists: All, Deep discount only, Crossed 75 in the past 4 weeks, My watchlist. Dropdowns: price zone, sector, company size. Each row has a mini chart of the past year and short warning chips (losing money, burning cash, shares diluting and so on). Crypto is hidden.
+- **Stock page (`#t=TICKER`).** One price chart coloured by zone with RSI under it, the price zone, "What could be wrong", the price facts, "How the business has done" and a valuation table. Share copies a link (`s/TICKER/`, written by `share_pages.py`) whose preview shows the company's name.
 - **Watchlist** lives in the browser (localStorage); zone-change alerts are in-page only.
 
 ## How it is built
@@ -23,6 +22,7 @@ A dark, two-tab dashboard that shows how far each of about 1,500 stocks and ETFs
 | `dca_engine.py` | Price zones, timing, chart series, Conviction and the A+ rule. |
 | `macro_pulse.py` | Market panel data and the monthly bear signal. |
 | `signal_ledger.py`, `ledger_verify.py` | The append-only A+ signal record (page hidden for now). |
+| `share_pages.py` | One tiny page per stock so shared links show the company's name. |
 | `quality_gate.py`, `site_freshness.py`, `market_calendar.py`, `price_repair.py` | Nightly data checks, freshness and the blank-close repair. |
 | `expand_universe.py`, `fetch_history_metrics.py`, `fetch_valuations.py`, `fetch_fundamentals.py`, `refresh_incremental.py` | Price and company data refresh. |
 | `validate_conviction.py`, `validate_bear_signal.py`, `sniper_backtest.py`, `backtest_engine.py` | Backtests and the second copy of the history score (see `CLAUDE.md`). |
@@ -53,7 +53,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The tests use seeded synthetic data (`tests/synthetic.py`), so they need no network and no `data/*.pkl` price files. They run on every pull request (`.github/workflows/tests.yml`). The JS parity tests need Node.js and are skipped without it.
+The tests use seeded synthetic data (`tests/synthetic.py`), so they need no network and no `data/*.pkl` price files. They run on every pull request (`.github/workflows/tests.yml`). The JS parity tests need Node.js, and `test_browser_smoke.py` needs Chrome or Chromium; each is skipped without it.
 
 - Tests marked `xfail(strict=True)` pin known bugs. When a fix lands, that test starts passing and pytest reports it, so remove the marker in the same pull request.
 - `tests/golden/directory.json` is a snapshot of zones and scores. After an intended scoring change, regenerate it with `UPDATE_GOLDEN=1 pytest tests/test_directory_golden.py` and explain the diff in the pull request.

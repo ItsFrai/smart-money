@@ -31,6 +31,7 @@ def _node(expr, payload):
             js.append(line)
     js.append("const UNIVERSE_BY_TK = new Map();")
     js.append(block("function isErSoon(e) {", "/* ---------- Data freshness"))
+    js.append('const nyNowParts = () => ({ iso: "2026-12-14" });')
     js.append(block("const ZONE_KEYS = ", "const fmtPct = "))
     js.append(HTML[HTML.index("const fmtPct = ") :].split("\n", 1)[0])
     js.append(block("function fmtDollarShort(v) {", "// One A+ rule everywhere"))

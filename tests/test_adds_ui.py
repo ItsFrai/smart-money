@@ -19,7 +19,8 @@ def _js(call):
     z0 = HTML.index("const ZONE_LABEL = {")
     parts.append(HTML[z0 : HTML.index("const zoneShort", z0)])
     e0 = HTML.index("function isErSoon(e) {")
-    parts.append(HTML[e0 : HTML.index("\n}\n", e0) + 3])
+    parts.append(HTML[e0 : HTML.index("/* ---------- Data freshness", e0)])
+    parts.append('const nyNowParts = () => ({ iso: "2026-12-14" });')  # "today" for the earnings countdown
     parts.append(HTML[HTML.index("function fmtDollarShort(v) {") : HTML.index("// One A+ rule everywhere")])
     a = HTML.index("const ZONE_DEPTH = ")
     parts.append(HTML[a : HTML.index("/* ==================== TAB 2: STOCKS FILTERING", a)])  # includes the adds helpers, rowWarnChips, saleRowHtml
