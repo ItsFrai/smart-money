@@ -1281,6 +1281,14 @@ footer a { display: inline-block; padding: 12px 6px; }
 .chart-card.no-chart #candleSvgWrap { min-height: 0; } .chart-card.no-chart .chart-ctrl-grp { display: none; }
 .chart-err { font-size: 15px; }
 
+/* Share dialog */
+.share-dialog { max-width: 720px; }
+.share-dialog img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+.share-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.share-acts .btn-quiet { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+@media (max-width: 640px) { .share-dialog { padding: 16px; } .share-acts .btn-quiet { flex: 1 1 40%; } }
+.share-dialog img[hidden], .share-acts .btn-quiet[hidden] { display: none; }
+
 /* Tap for an explanation (touch screens). Dotted words have one. */
 .tap-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.4; box-shadow: 0 8px 24px var(--scrim); }
 .tap-tip[hidden] { display: none; }
@@ -1454,6 +1462,18 @@ footer a { display: inline-block; padding: 12px 6px; }
   <h2 id="discTitle">Research, not advice</h2>
   <p>SmartMoney is a research and education tool, not investment advice. Scores, zones and rankings are produced by an automated model from third-party data that may be delayed, incomplete or wrong. They are the same for every user and don't consider your goals, finances or risk tolerance. SmartMoney is not a registered investment adviser, broker-dealer or financial planner, and nothing here is a recommendation or an offer to buy or sell any security. Historical and backtested results are hypothetical, exclude trading costs and taxes, and do not guarantee future results. Investing involves risk, including loss of principal.</p>
   <button type="button" class="btn-quiet" id="btnDiscClose">Close</button>
+</dialog>
+
+<!-- Share: a picture of the stock's price and warnings, plus its link -->
+<dialog class="disc-dialog share-dialog" id="shareDialog" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">Share</h2>
+  <img id="shareImg" width="1200" height="675" alt="">
+  <div class="share-acts">
+    <button type="button" class="btn-quiet" id="btnSharePic">Share picture</button>
+    <a class="btn-quiet" id="lnkSavePic">Save picture</a>
+    <button type="button" class="btn-quiet" id="btnShareLink">Copy link</button>
+    <button type="button" class="btn-quiet" id="btnShareClose">Close</button>
+  </div>
 </dialog>
 
 <script>
@@ -2316,7 +2336,7 @@ function rowWarnChips(s, max = 2) {
   if (s.value_trap) trapWarns(s.val_reason, weak).forEach(w => add(w.t, w.tip));
   if (s.cyclical_trap) trapWarns(s.cyc_reason, { t: 'Cyclical peak', tip: 'so profits may be at a high point' }).forEach(w => add(w.t, w.tip));
   if (!s.value_trap && !s.cyclical_trap && s.trap_warn) trapWarns(s.trap_warn, weak).forEach(w => add(w.t, w.tip));
-  if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) add('Not cheap on earnings', `${vsOwnWord(s.vs_self_val)} its 4-year usual, on the last fiscal year`);
+  if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) add('Not cheap on earnings', `${vsOwnWord(s.vs_self_val)} its 4-year usual, on the last 12 months`);
   const yoy = isNum(s.sh_yoy) ? Number(s.sh_yoy) : 0, cagr = isNum(s.share_cagr_3y) ? Number(s.share_cagr_3y) : 0;
   if (yoy > 3) add('Shares diluting', `up ${Math.round(yoy)}% in 12 months`);
   else if (s.dilution_warning || cagr > 3) add('Shares diluting', cagr > 0 ? `up ${Math.round(cagr)}% a year` : 'with a fast-growing share count');
@@ -2375,7 +2395,7 @@ function saleRowHtml(s, watched) {
 }
 function saleTableHtml(rows, watchSet) {
   return `<div class="tbl-wrap"><table class="sale-tbl"><thead><tr>
-      <th scope="col">Company</th><th scope="col" title="Weekly closes on a scale that starts at $0. White dot: the week the stock's score got well ahead of its price.">Past year</th><th scope="col" class="num">Price</th><th scope="col" class="num">From 1Y high</th><th scope="col" title="Price against earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone.">Priced on earnings</th><th scope="col">What could be wrong</th><th scope="col"><span class="sr-only">Watch</span></th>
+      <th scope="col">Company</th><th scope="col" title="Weekly closes on a scale that starts at $0. White dot: the week the stock's score got well ahead of its price.">Past year</th><th scope="col" class="num">Price</th><th scope="col" class="num">From 1Y high</th><th scope="col" title="Price against the last 12 months of earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone.">Priced on earnings</th><th scope="col">What could be wrong</th><th scope="col"><span class="sr-only">Watch</span></th>
     </tr></thead><tbody>${rows.map(r => saleRowHtml(r, watchSet.has(r.ticker))).join('')}</tbody></table></div>`;
 }
 // Rows arrive already sorted: one table per zone, deepest first.
@@ -2962,7 +2982,7 @@ function renderTickerBar(d) {
       <button type="button" class="watch-btn" id="btnBarStar" aria-pressed="${inWl}">${inWl ? '★ Watching' : '☆ Watch'}</button>
     </div>`;
   document.getElementById('btnBarStar').addEventListener('click', () => toggleWatchlist(d.ticker));
-  document.getElementById('btnShare')?.addEventListener('click', e => shareStock(d.ticker, m.short_name || d.ticker, e.currentTarget));
+  document.getElementById('btnShare')?.addEventListener('click', () => openShare(d));
 }
 // The small page at s/TICKER/ (share_pages.py) gives link previews the company's name, then opens the stock here.
 function shareUrl(ticker, here = location.href) { return new URL(`s/${encodeURIComponent(ticker)}/`, here.split('#')[0]).href; }
@@ -2976,8 +2996,104 @@ async function shareStock(ticker, name, btn) {
     if (err && err.name === 'AbortError') return;  // the reader closed the share sheet
     btn.textContent = 'Copy failed';
   }
-  setTimeout(() => { btn.textContent = 'Share'; }, 2000);
+  setTimeout(() => { btn.textContent = 'Copy link'; }, 2000);
 }
+// What the picture says. Every number and warning is the page's own, so the two can't disagree.
+function shareCardFacts(d) {
+  const m = d.meta || {}, c = d.current || {}, off = offHighOf(d), days = (d.daily_score_series || []).filter(p => Number(p.c) > 0);
+  if (days.length < 20 || !isNum(c.price) || !isNum(off)) return null;
+  const pct = Math.round(Math.abs(Number(off))), low = Number(off) <= -0.5;
+  return {
+    name: m.short_name || d.ticker, ticker: d.ticker, price: fmtPrice(c.price), day: days[days.length - 1].d,
+    big: low ? `${pct}%` : 'At its high', sub: low ? 'below its 1-year high' : 'of the past year',
+    zone: c.zone || m.dca_zone || '', fund: !glanceIsFund(d), warns: glanceWarnings(d), closes: days.map(p => Number(p.c)), since: days[0].d,
+  };
+}
+// Lines of [text, isBold] words that fit `width`. `measure(word, bold)` gives a word's width with its space.
+function wrapWarn(w, width, measure) {
+  const words = [...w.t.split(' ').map(x => [x, true]), ...String(w.tip || '').split(' ').filter(Boolean).map(x => [x, false])];
+  const lines = [[]];
+  let used = 0;
+  for (const [x, bold] of words) {
+    const n = measure(x, bold);
+    if (used + n > width && lines[lines.length - 1].length) { lines.push([]); used = 0; }
+    lines[lines.length - 1].push([x, bold]);
+    used += n;
+  }
+  return lines;
+}
+// 1200 x 675 (the size X shows whole), drawn at double size. Colours are the page's own tokens.
+function drawShareCard(f) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const col = n => css.getPropertyValue(n).trim(), font = (px, w = 400) => { g.font = `${w} ${px}px ${col('--font')}`; };
+  cv.width = 2400; cv.height = 1350; g.scale(2, 2);
+  const L = 56, R = 1144, text = (t, x, y, px, w, c, align = 'left') => { font(px, w); g.fillStyle = col(c); g.textAlign = align; g.fillText(t, x, y); };
+  g.fillStyle = col('--paper'); g.fillRect(0, 0, 1200, 675);
+  text(f.price, R, 88, 46, 700, '--ink', 'right');
+  const room = R - L - g.measureText(f.price).width - 40;
+  let px = 46; font(px, 700); while (px > 26 && g.measureText(f.name).width > room) font(--px, 700);
+  text(f.name, L, 88, px, 700, '--ink');
+  text('$' + f.ticker, L, 126, 26, 400, '--ink-2');
+  text(`close, ${fmtDay(f.day)}`, R, 126, 24, 400, '--ink-2', 'right');
+  text(f.big, L, 250, 84, 700, `--zt-${ZONE_SLUG[f.zone] || 'fair'}`);
+  text(f.sub, L, 292, 30, 400, '--ink');
+  if (!f.fund) {
+    text(f.warns.length ? 'What could be wrong' : 'No warning signs found', L, 354, 28, 700, f.warns.length ? '--warn-text' : '--ink');
+    const measure = (x, b) => { font(26, b ? 600 : 400); return g.measureText(x + ' ').width; };
+    let y = 396, shown = 0, left = 5;
+    for (const w of f.warns.slice(0, 4)) {
+      const lines = wrapWarn(w, 500, measure);
+      if (lines.length > left) break;
+      g.fillStyle = col('--warn-text'); g.beginPath(); g.arc(L + 6, y - 9, 4.5, 0, 7); g.fill();
+      for (const ln of lines) {
+        let x = L + 24;
+        for (const [t, b] of ln) { text(t, x, y, 26, b ? 600 : 400, b ? '--ink' : '--ink-2'); x += measure(t, b); }
+        y += 35; left--;
+      }
+      shown++;
+    }
+    if (shown < f.warns.length) text(`and ${f.warns.length - shown} more on the site`, L, y + 2, 22, 400, '--ink-2');
+  }
+  // The scale starts at $0, like the list's small charts, so a deep fall looks deep.
+  const x0 = 640, x1 = 1132, y0 = 532, top = Math.max(...f.closes), X = i => x0 + i * (x1 - x0) / (f.closes.length - 1), Y = v => y0 - v / top * 310;
+  g.strokeStyle = col('--rule-strong'); g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + 12, y0); g.stroke();
+  g.strokeStyle = col('--link'); g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
+  f.closes.forEach((v, i) => g.lineTo(X(i), Y(v))); g.stroke();
+  g.fillStyle = col('--ink'); g.beginPath(); g.arc(x1, Y(f.closes[f.closes.length - 1]), 8, 0, 7); g.fill();
+  text(`Since ${fmtMonthYear(f.since)}. The bottom line is $0.`, x0, 566, 21, 400, '--ink-2');
+  g.strokeStyle = col('--rule'); g.beginPath(); g.moveTo(L, 600); g.lineTo(R, 600); g.lineWidth = 1; g.stroke();
+  text('SmartMoney', L, 640, 23, 700, '--ink');
+  text('Research, not advice.', 600, 640, 23, 400, '--ink-2', 'center');
+  text((location.host + location.pathname).replace(/\/(index\.html)?$/, ''), R, 640, 23, 400, '--ink-2', 'right');
+  return cv;
+}
+let shareFor = null;  // { ticker, name, file }
+async function openShare(d) {
+  const f = shareCardFacts(d), el = id => document.getElementById(id), touch = matchMedia('(hover: none)').matches;
+  const name = (d.meta || {}).short_name || d.ticker, mine = shareFor = { ticker: d.ticker, name, file: null };
+  for (const id of ['shareImg', 'btnSharePic', 'lnkSavePic']) el(id).hidden = true;
+  el('shareTitle').textContent = `Share ${name}`;
+  el('shareDialog').showModal();
+  if (!f) return;  // still loading, or too little history: the link still works
+  try { await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 26px 'Schibsted Grotesk'`))); } catch (_) { /* the fallback font is fine */ }
+  const blob = await new Promise(done => drawShareCard(f).toBlob(done, 'image/png'));
+  if (!blob || shareFor !== mine) return;
+  mine.file = new File([blob], `${f.ticker}-${f.day}.png`, { type: 'image/png' });
+  URL.revokeObjectURL(el('shareImg').src);
+  const url = URL.createObjectURL(blob);
+  el('shareImg').src = url;
+  el('shareImg').alt = `${name}: ${f.price}, ${f.big} ${f.sub}. ${f.fund ? '' : f.warns.length ? `What could be wrong: ${f.warns.map(w => w.t).join(', ')}.` : 'No warning signs found.'}`;
+  el('lnkSavePic').href = url; el('lnkSavePic').download = mine.file.name;
+  el('shareImg').hidden = el('lnkSavePic').hidden = false;
+  el('btnSharePic').hidden = !(touch && navigator.canShare && navigator.canShare({ files: [mine.file] }));
+}
+document.getElementById('btnShareClose').addEventListener('click', () => document.getElementById('shareDialog').close());
+document.getElementById('shareDialog').addEventListener('close', () => { shareFor = null; });
+document.getElementById('shareDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+document.getElementById('btnShareLink').addEventListener('click', e => shareStock(shareFor.ticker, shareFor.name, e.currentTarget));
+document.getElementById('btnSharePic').addEventListener('click', () => {
+  navigator.share({ files: [shareFor.file], text: `${shareFor.name} on SmartMoney ${shareUrl(shareFor.ticker)}` }).catch(() => {});  // closing the sheet is not an error
+});
 
 /* ==================== DCA CANDLESTICK + SCORE HISTORY CHARTS ==================== */
 // Price and volume get their own bands, so volume bars can never sit on top of the price.
@@ -3414,10 +3530,11 @@ function yearRange(d) {
   const lo = Math.min(px, ...cl), hi = Math.max(px, ...cl);
   return hi > lo ? { lo, hi, at: (px - lo) / (hi - lo) } : null;
 }
+// The list's own number first: the stock file keeps more decimals, so rounding it again can differ by 1%.
+function offHighOf(d) { return (UNIVERSE_BY_TK.get(d.ticker) || {}).dd52 ?? (d.meta || {}).off_52wh ?? (d.current || {}).dd_1y; }
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};
-  // The list's own number first: the stock file keeps more decimals, so rounding it again can differ by 1%.
-  const off = (UNIVERSE_BY_TK.get(d.ticker) || {}).dd52 ?? m.off_52wh ?? c.dd_1y;
+  const off = offHighOf(d);
   const rg = yearRange(d);
   const items = [];
   if (isNum(off)) items.push(['From its 1-year high', offHighText(off)]);
@@ -3462,13 +3579,13 @@ function renderGlance(d) {
 // Valuation table: only rows with something to compare (a 4-year usual, plus Forward P/E with Now only).
 function valTableHtml(m, bands) {
   const earnRow = isNum(m.vs_self_val)
-    ? `<tr class="val-earn" title="Price against earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone."><th scope="row"><span class="tt">Priced on earnings</span></th><td class="now" colspan="2">${escHtml(vsOwnPlain(m.vs_self_val))}</td></tr>` : '';
+    ? `<tr class="val-earn" title="Price against the last 12 months of earnings, cash flow and sales, compared with the company's own last 4 years. It is a different measure from the price zone."><th scope="row"><span class="tt">Priced on earnings</span></th><td class="now" colspan="2">${escHtml(vsOwnPlain(m.vs_self_val))}</td></tr>` : '';
   const vrows = (bands || []).filter(b => (b.basis || '').includes('4Y') || b.name === 'Forward P/E').map(b => {
     const is4Y = (b.basis || '').includes('4Y');
     const u = (b.unit || 'x') === 'x' ? '×' : escHtml(b.unit);
     const isAnnPe = b.name === 'Annual P/E';
-    // Like with like: "Now" is the band's own yearly P/E, the same basis as its 4-year usual (the 12-month P/E would not be).
-    const lbl = isAnnPe ? 'P/E (yearly)' : b.name;
+    // Like with like: "Now" and the 4-year usual are the band's own, both on last-12-months profit.
+    const lbl = isAnnPe ? 'P/E' : b.name;
     const nowVal = Number(b.val) > 500 ? '500+' : b.val;  // almost no profit gives silly figures (7,340×)
     const usual = is4Y ? `<span title="4-year range ${b.low}–${b.high}${u}">${b.med}${u}</span>` : '<span class="none" title="No 4-year history for forecasts">no history</span>';
     return `<tr><th scope="row">${escHtml(lbl)}</th><td class="now">${nowVal}${u}</td><td>${usual}</td></tr>`;
@@ -3700,7 +3817,7 @@ document.addEventListener('keydown', e => {
     switchTab('stocks');
   } else if (!typing && e.key === '3' && SHOW_RECORD) {
     switchTab('record');
-  } else if (!typing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && activeTab === 'stocks' && stocksMode === 'chart' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !document.getElementById('discOverlay').open) {
+  } else if (!typing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && activeTab === 'stocks' && stocksMode === 'chart' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !document.querySelector('dialog[open]')) {
     goStep(e.key === 'ArrowRight' ? 1 : -1);
   }
 });

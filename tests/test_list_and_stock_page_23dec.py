@@ -72,7 +72,7 @@ def test_day_move_text():
 @needs_node
 def test_year_range_and_next_earnings():
     d = {"current": {"price": 60}, "daily_score_series": [{"c": 50 + i % 51} for i in range(252)], "meta": {"off_52wh": -40.4, "earnings": {"date": "2027-02-24"}}}
-    names = ("offHighText", "yearRange", "worstDay", "fmtMonthDay", "priceCardHtml")
+    names = ("offHighText", "yearRange", "worstDay", "fmtMonthDay", "offHighOf", "priceCardHtml")
     assert _run("yearRange(input)", d, *names) == {"lo": 50, "hi": 100, "at": 0.2}
     html = _run("priceCardHtml(input, true)", d, *names)
     assert "left:20.0%" in html and "Feb 24, 2027" in html and "−40%" in html

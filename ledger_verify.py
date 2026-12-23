@@ -29,7 +29,7 @@ import sys
 from datetime import date, timedelta
 from typing import Iterable
 
-RULE_VERSION = "aplus-v1"
+RULE_VERSION = "aplus-v2"  # v2 (23 Dec 2026): price vs own 4 years reads the last 12 months, not the last fiscal year
 GENESIS_HASH = "0" * 64
 NA = "n/a"  # a result cell that was settled but cannot be computed (kept so it is never refilled)
 
