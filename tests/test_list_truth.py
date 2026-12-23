@@ -109,9 +109,8 @@ def test_chip_names_the_problem():
 @needs_node
 def test_zone_heading_counts_the_whole_zone_not_the_page():
     rows = [{"ticker": f"T{i}", "dca_zone": "4X DCA"} for i in range(45)]
-    html = _node("saleGroupsHtml(input.slice(0, 20), true, new Set(), input)", rows)
+    html = _node("saleGroupsHtml(input.slice(0, 20), new Set(), input)", rows)
     assert "45 companies" in html and "20 companies" not in html
-    assert "45 companies" in _node("saleGroupsHtml(input.slice(0, 20), false, new Set(), input)", rows)
 
 
 def test_deep_discount_filter_no_longer_hides_warned_stocks():

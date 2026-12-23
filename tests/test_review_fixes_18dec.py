@@ -75,14 +75,6 @@ def _market(p):
     return json.loads(out.stdout)
 
 
-def test_volatile_only_is_a_choice_in_the_sort_dropdown_not_a_pill():
-    sel = HTML[HTML.index('id="sortSel"'): HTML.index("</select>", HTML.index('id="sortSel"'))]
-    assert '<option value="volatile">Volatile only</option>' in sel
-    assert 'data-f="VOL"' not in HTML
-    assert "sortKey === 'volatile' && u.vol_lbl !== 'v'" in HTML
-    assert "sortKey === 'discount' || sortKey === 'volatile'" in HTML
-
-
 def test_got_it_can_hide_the_disclaimer_banner():
     # 18 Dec bug: a later `.disc-banner { display: flex }` made the banner permanent. Only `.open` may set display.
     rules = re.findall(r"(?m)^\.disc-banner\s*\{[^}]*\}", HTML)

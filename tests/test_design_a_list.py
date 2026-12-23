@@ -49,7 +49,7 @@ def test_ladder_marks_exactly_one_active_step_per_zone():
 @needs_node
 def test_rows_stay_in_discount_order_inside_zone_groups_deepest_zone_first():
     rows = [row("A", "3X DCA", vs=-50), row("B", "4X DCA", vs=-10, dd=-20), row("C", "4X DCA", vs=-30, dd=-40), row("D", "1X DCA", vs=0)]
-    out = _run("const r = onSaleRows(input, 10); console.log(JSON.stringify(saleGroupsHtml(r, true, new Set())))", rows)
+    out = _run("const r = onSaleRows(input, 10); console.log(JSON.stringify(saleGroupsHtml(r, new Set())))", rows)
     order = re.findall(r'class="co-tk">(\w+)<', out)
     assert order == ["C", "B", "A", "D"]
     assert out.index("Deep discount") < out.index(">Discount") < out.index("Fair price")
