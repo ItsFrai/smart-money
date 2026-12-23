@@ -1812,6 +1812,7 @@ async function bootstrap() {
   // Site data from before company sizes were added: no Large list, open on everything.
   const noSizes = !UNIVERSE.some(u => sizeOf(u.mcap_b) === 'L');
   document.querySelector('#filterPills [data-f="LARGE"]').hidden = noSizes;
+  document.getElementById('sizeSel').hidden = noSizes;  // nothing to choose from in data saved before sizes existed
   if (noSizes && activeFilter === 'LARGE') activeFilter = 'ALL';
 
   renderMarketStrip();

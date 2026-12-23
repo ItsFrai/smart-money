@@ -184,7 +184,7 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **First-time visitor pass, 23 Dec (newer than the filter notes above).** (1) The list opens on **Large companies** (`LARGE`,
   over $10B by `mcap_b`), because sorted by discount the "All" list opened on tiny names. Lists: Large companies, All, Deep discount,
   New signals (`CROSS`, was "Crossed 75, past 4 weeks"), My watchlist. Only Large sets a size; `setFilter` clears it on the way out, so no
-  other list hides small companies. Without `mcap_b` in the data the page opens on All. (2) `CROSS_INTRO` says a signal is a reason to look closer, not
+  other list hides small companies. Without `mcap_b` in the data the page opens on All and hides the size menu (a page-only deploy can run on site data saved before a new row field existed, so new page code must cope with a missing field). (2) `CROSS_INTRO` says a signal is a reason to look closer, not
   to buy: keep that. (3) **Others in <industry>** (`industryPeers`, bottom of the stock page): the 4 largest, price zones only, never
   peer valuation numbers. (4) A ticker the site doesn't have shows `renderUnknownTicker`. (5) On touch the chart keeps the tapped week until a tap elsewhere.
   (6) 641-999px screens show two business charts a row; three overlap. Tests: `tests/test_newcomers_23dec.py`.
