@@ -45,7 +45,7 @@ LEAN_STOCK_KEYS = (
     "dca_zone", "dca_mult",
     "exhaustion_score", "exhaustion_state", "conviction", "earnings",
     "rsi_bull_div", "balance_sheet", "dilution_warning",
-    "loss_years_4y", "fcf_neg_last", "strong_setup", "vol_lbl", "thin_margin", "trap_warn",
+    "loss_years_4y", "lose_now", "fcf_neg_last", "strong_setup", "vol_lbl", "thin_margin", "trap_warn",
 )
 VAL_BAND_KEYS = ("name", "val", "low", "med", "high", "peer", "basis", "unit", "cheap")
 
@@ -135,8 +135,11 @@ def row_warning_fields(meta: dict, trap_warn: str = "") -> dict:
     lost = loss_years_4y(rows)
     if lost > 0:
         out["loss_years_4y"] = lost
-    if fcf_negative_last(rows, is_fin):
+    ttm = meta.get("financials_ttm") or {}
+    if fcf_negative_last(rows, is_fin, ttm):
         out["fcf_neg_last"] = 1
+    if num(ttm.get("ni")) and ttm["ni"] < 0:
+        out["lose_now"] = 1
     margin = rows[-1].get("margin_pct") if rows else None
     if not is_fin and num(margin) and 0 <= margin < 5:
         out["thin_margin"] = margin

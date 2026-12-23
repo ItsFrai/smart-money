@@ -1772,14 +1772,17 @@ def loss_years_4y(rows: list[dict] | None) -> int:
     return n
 
 
-def fcf_negative_last(rows: list[dict] | None, is_fin: bool = False) -> bool:
-    """True when free cash flow was negative in the latest reported year of `extract_financials_4y` rows.
+def fcf_negative_last(rows: list[dict] | None, is_fin: bool = False, ttm: dict | None = None) -> bool:
+    """True when free cash flow was negative over the last 12 months (`ttm`, from `extract_financials_ttm`),
+    or, when that number is missing, in the latest reported year of `extract_financials_4y` rows.
     Banks and insurers (`is_fin`) are skipped: their cash flow is not comparable. Missing data gives False.
-    The stock page repeats this rule in JS (`fcfNegLast` in web_ui.html); tests/test_adds.py keeps them equal."""
-    if is_fin or not rows:
+    The stock page repeats this rule in JS (`fcfNegLast` in web_ui.html); tests/test_adds_ui.py keeps them equal."""
+    if is_fin:
         return False
-    last = rows[-1]
-    fcf = last.get("fcf") if isinstance(last, dict) else None
+    fcf = (ttm or {}).get("fcf")
+    if not (isinstance(fcf, (int, float)) and math.isfinite(fcf)):
+        last = rows[-1] if rows else None
+        fcf = last.get("fcf") if isinstance(last, dict) else None
     return isinstance(fcf, (int, float)) and math.isfinite(fcf) and fcf < 0
 
 
@@ -1891,8 +1894,8 @@ def extract_financials_ttm(
     val_df: pd.DataFrame | None = None,
     ttm_map: dict | None = None,
 ) -> dict | None:
-    """Last-12-months numbers in USD, only when they run past the latest fiscal year. Display only:
-    never appended to `extract_financials_4y`, whose last row drives the warnings."""
+    """Last-12-months numbers in USD, only when they run past the latest fiscal year. Used by the business
+    bar and the cash and loss warnings (never by scores). Never appended to `extract_financials_4y`."""
     t = (_get_history_ttm() if ttm_map is None else ttm_map).get(ticker)
     g = _get_grouped_fundamentals(fund_df).get(ticker)
     if not t or g is None or g.empty:

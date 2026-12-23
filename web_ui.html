@@ -2248,14 +2248,19 @@ function lowQualityCut(scores) {
 }
 let LOWQ_CUT = null;
 function isLowQuality(score) { return LOWQ_CUT !== null && isNum(score) && Number(score) < LOWQ_CUT; }
-// Same rule as dca_engine.fcf_negative_last: free cash flow negative in the latest reported year, not for financials.
+// Same rule as dca_engine.fcf_negative_last: free cash flow negative over the last 12 months (latest reported year
+// when that is missing), not for financials.
 function fcfNegLast(m) {
   if (!m || m.is_fin) return false;
+  const t = m.financials_ttm;
+  if (t && isNum(t.fcf)) return Number(t.fcf) < 0;
   const rows = Array.isArray(m.financials_4y) ? m.financials_4y.filter(Boolean) : [];
   const last = rows[rows.length - 1];
   return Boolean(last) && isNum(last.fcf) && Number(last.fcf) < 0;
 }
-const TIP_BURNING = 'Free cash flow was negative last year';
+const TIP_BURNING = 'Free cash flow was negative over the latest 12 months on file';
+function loseNow(m) { const t = m && m.financials_ttm; return Boolean(t) && isNum(t.ni) && Number(t.ni) < 0; }
+const TIP_LOSING = 'Net loss over the last 12 months';
 const TIP_LOWQ = 'Quality is in the bottom fifth of all stocks';
 const TIP_SETUP = 'Deep discount, well under its earlier low, with scores rising.';
 const VOL_WORD = { s: 'Steady', n: 'Normal swings', v: 'Volatile' };
@@ -2279,7 +2284,8 @@ const CHEAP_NOT_EARN = 'Cheap price, not cheap earnings';
 const TIP_CHEAP_NOT_EARN = 'The price fell, but profits fell faster, so it is not cheap on earnings.';
 function cheapNotEarnings(zone, v) { return (zone === '3X DCA' || zone === '4X DCA') && isNum(v) && Number(v) >= 10; }
 // Raw model text for traps ("Negative FCF (-0.6% vs ... med 3.4%)") turned into plain sentences, matched by prefix.
-// Never show the Python text itself. `burning` drops the cash line when the Burning cash warning already shows.
+// Never show the Python text itself. The model's cash reason reads the last fiscal year, so it is never shown:
+// the Burning cash rule (fcfNegLast) alone decides.
 const TRAP_PLAIN = [
   ['High leverage', 'Debt is high for its industry', 'High debt'],
   ['Negative FCF', 'Burning cash', 'Burning cash'],
@@ -2298,36 +2304,37 @@ const TRAP_PLAIN = [
   ['Thin operating margin', 'Operating margin is thin', 'Thin margin'],
 ];
 const trapParts = str => String(str || '').split(';').map(x => x.trim()).filter(Boolean);
+const shownTrapParts = str => trapParts(str).filter(p => !p.startsWith('Negative FCF'));
 const trapRule = part => TRAP_PLAIN.find(r => part.startsWith(r[0]));
-function plainTrapReasons(str, opts) {
-  const burning = !!(opts && opts.burning);
+function plainTrapReasons(str) {
   const out = [];
-  trapParts(str).forEach(part => {
+  shownTrapParts(str).forEach(part => {
     const hit = trapRule(part);
     const s = hit ? hit[1] : 'Weak-business flag';
-    if (hit && hit[0] === 'Negative FCF' && burning) return;
     if (!out.includes(s)) out.push(s);
   });
   return out;
 }
-function trapPlainText(str, burning) { return plainTrapReasons(str, { burning }).join('. '); }
-// The chip names the first known reason. null when the only reason is the cash one that Burning cash already shows.
-function trapChip(str, burning, fallback) {
-  const parts = trapParts(str).filter(p => !(burning && p.startsWith('Negative FCF')));
+function trapPlainText(str) { return plainTrapReasons(str).join('. '); }
+// The chip names the first known reason. null when the only reason is the cash one.
+function trapChip(str, fallback) {
+  const parts = shownTrapParts(str);
   if (!parts.length && trapParts(str).length) return null;
   const hit = parts.map(trapRule).find(Boolean);
-  return { t: hit ? hit[2] : fallback, tip: trapPlainText(str, burning) };
+  return { t: hit ? hit[2] : fallback, tip: trapPlainText(str) };
 }
 // Up to two plain-words warnings for a row, most serious first.
 function rowWarnChips(s, max = 2) {
   const out = [];
-  const trap = (str, burning, fallback) => { const c = trapChip(str, burning, fallback); if (c && !out.some(x => x.t === c.t)) out.push(c); };
-  if (s.value_trap) trap(s.val_reason, s.fcf_neg_last, 'Weak-business flag');
-  if (s.cyclical_trap) trap(s.cyc_reason, false, 'Cyclical peak');
-  if (!s.value_trap && !s.cyclical_trap && s.trap_warn) trap(s.trap_warn, s.fcf_neg_last, 'Weak-business flag');
+  const trap = (str, fallback) => { const c = trapChip(str, fallback); if (c && !out.some(x => x.t === c.t)) out.push(c); };
+  if (s.value_trap) trap(s.val_reason, 'Weak-business flag');
+  if (s.cyclical_trap) trap(s.cyc_reason, 'Cyclical peak');
+  if (!s.value_trap && !s.cyclical_trap && s.trap_warn) trap(s.trap_warn, 'Weak-business flag');
   if (cheapNotEarnings(s.dca_zone, s.vs_self_val)) out.push({ t: CHEAP_NOT_EARN, tip: TIP_CHEAP_NOT_EARN });
   if (s.dilution_warning || (isNum(s.share_cagr_3y) && Number(s.share_cagr_3y) > 3) || (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3)) out.push({ t: 'Shares diluting', tip: (isNum(s.sh_yoy) && Number(s.sh_yoy) > 3) ? `Share count up ${Math.round(Number(s.sh_yoy))}% in the last 12 months` : (isNum(s.share_cagr_3y) ? `Share count up ${Math.round(Number(s.share_cagr_3y))}% a year` : 'Share count is growing fast') });
-  if (isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0) out.push({ t: `Lost money ${s.loss_years_4y} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
+  const lostYrs = isNum(s.loss_years_4y) && Number(s.loss_years_4y) > 0 ? Number(s.loss_years_4y) : 0;
+  if (s.lose_now) out.push({ t: 'Losing money now', tip: TIP_LOSING + (lostYrs ? `, and in ${lostYrs} of the last 4 reported years` : '') });
+  else if (lostYrs) out.push({ t: `Lost money ${lostYrs} of 4 yrs`, tip: 'Net loss in some of the last 4 reported years' });
   if (s.fcf_neg_last && !out.some(x => x.t === 'Burning cash')) out.push({ t: 'Burning cash', tip: TIP_BURNING });
   if (isNum(s.thin_margin) && !out.some(x => x.t === 'Thin margin')) out.push({ t: 'Thin margin', tip: `${Number(s.thin_margin).toFixed(1)}% operating margin` });
   if (isNum(s.eps_rev_down_30d) && isNum(s.eps_rev_up_30d) && Number(s.eps_rev_down_30d) > Number(s.eps_rev_up_30d)) out.push({ t: 'Estimates cut', tip: `${s.eps_rev_down_30d} analyst cuts vs ${s.eps_rev_up_30d} raises in 30 days` });
@@ -3296,9 +3303,8 @@ function glanceWarnings(d) {
   if (!glanceIsFund(d)) return [];
   const m = d.meta || {};
   const out = [];
-  const burning = fcfNegLast(m);
   if (m.value_trap) {
-    const why = m.val_reason ? plainTrapReasons(m.val_reason, { burning }) : ['fundamentals look weak'];
+    const why = m.val_reason ? plainTrapReasons(m.val_reason) : ['fundamentals look weak'];
     if (why.length) out.push('Business warning: ' + why.join('; '));
   }
   if (m.cyclical_trap) {
@@ -3307,8 +3313,10 @@ function glanceWarnings(d) {
   }
   if (cheapNotEarnings((d.current && d.current.zone) || m.dca_zone || d.zone, m.vs_self_val)) out.push(CHEAP_NOT_EARN + ': ' + TIP_CHEAP_NOT_EARN.charAt(0).toLowerCase() + TIP_CHEAP_NOT_EARN.slice(1));
   if (!m.value_trap && !m.cyclical_trap && d.trap_warn) {
-    const why = plainTrapReasons(String(d.trap_warn).replace(/^[^:]*: ?/, ''), { burning });
-    out.push('Business warning: ' + (why.join('; ') || 'fundamentals look weak'));
+    const str = String(d.trap_warn).replace(/^[^:]*: ?/, '');
+    const why = plainTrapReasons(str);
+    // silent when the only reason was the cash one
+    if (why.length || !trapParts(str).length) out.push('Business warning: ' + (why.join('; ') || 'fundamentals look weak'));
   }
   const cagr = isNum(m.share_cagr_3y) ? Number(m.share_cagr_3y) : null;
   const yoy = isNum(m.sh_yoy) ? Number(m.sh_yoy) : null;
@@ -3318,6 +3326,7 @@ function glanceWarnings(d) {
     out.push(cagr !== null && cagr > 0 ? `Shares up ${Math.round(cagr)}% a year (your slice shrinks)` : 'Share count is growing fast (your slice shrinks)');
   }
   const f = glanceFin(m);
+  if (loseNow(m)) out.push('Losing money now: ' + TIP_LOSING.toLowerCase());
   if (f.lost > 0) out.push(`Lost money ${f.lost} of the last ${f.n} years`);
   if (fcfNegLast(m)) out.push('Burning cash: ' + TIP_BURNING.toLowerCase());
   if (f.margin !== null && f.margin >= 0 && f.margin < 5 && !m.is_fin) out.push(`Thin margin: ${f.margin.toFixed(1)}% operating margin`);

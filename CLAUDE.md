@@ -141,6 +141,6 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
 - **"Last 12 mo" business bar (22 Dec).** `fetch_history_metrics.ttm_metrics` stores Yahoo's own 12-month revenue, profit
   and free cash flow (`ttm_*`, not in `REQUIRED_COLS`); a number more than 5% off the four-quarter sum is left empty.
   `extract_financials_ttm` sends `meta.financials_ttm` (stock files only) when it runs over 45 days past the last fiscal
-  year. Display only: never append it to `financials_4y`, whose last row drives the warnings. `refresh_incremental.annual_due`
+  year. Never scored, and never append it to `financials_4y`. Burning cash reads its `fcf` first (last fiscal year when missing; never financials), and `ni` < 0 gives "Losing money now" (`lose_now`; the list shows it instead of the "Lost money N of 4" chip). The scoring's "Negative FCF" reason still reads the fiscal year, so the page never shows it. `refresh_incremental.annual_due`
   refetches yearly rows once the 12-month figure is a year past them. Merge builds don't fetch company data: a manual
   workflow run with `trickle` = 1600 (outside market hours) fills everything at once, else about 13 nightly runs.

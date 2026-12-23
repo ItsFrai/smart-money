@@ -49,14 +49,18 @@ def _stock(zone="3X DCA", **meta):
 def test_burning_cash_rule_matches_python():
     from dca_engine import fcf_negative_last
     cases = [(_fin(-5), False), (_fin(5), False), (_fin(None), False), (_fin(-5), True), ([], False)]
-    for rows, is_fin in cases:
-        js = _run("console.log(JSON.stringify(fcfNegLast(input)))", {"is_fin": is_fin, "financials_4y": rows})
-        assert js == fcf_negative_last(rows, is_fin), (rows, is_fin)
+    cases = [(r, f, None) for r, f in cases] + [
+        (_fin(5), False, {"fcf": -1}), (_fin(-5), False, {"fcf": 1}), (_fin(-5), False, {"fcf": None}),
+        ([], False, {"fcf": -1}), (_fin(5), True, {"fcf": -1}),
+    ]
+    for rows, is_fin, ttm in cases:
+        js = _run("console.log(JSON.stringify(fcfNegLast(input)))", {"is_fin": is_fin, "financials_4y": rows, "financials_ttm": ttm})
+        assert js == fcf_negative_last(rows, is_fin, ttm), (rows, is_fin, ttm)
 
 
 def test_burning_cash_chip_on_row_and_stock_page():
     row = _run("console.log(JSON.stringify(rowWarnChips(input, 9)))", {"ticker": "A", "fcf_neg_last": 1})
-    assert row == [{"t": "Burning cash", "tip": "Free cash flow was negative last year"}]
+    assert row == [{"t": "Burning cash", "tip": "Free cash flow was negative over the latest 12 months on file"}]
     assert _run("console.log(JSON.stringify(rowWarnChips(input, 9)))", {"ticker": "A"}) == []
     w = _run("console.log(JSON.stringify(glanceWarnings(input)))", _stock(financials_4y=_fin(-3)))
     assert any(x.startswith("Burning cash") for x in w)
