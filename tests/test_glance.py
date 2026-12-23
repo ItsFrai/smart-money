@@ -14,7 +14,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node
 
 def _js() -> str:
     html = open(UI, encoding="utf-8").read()
-    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
     e0 = html.index("function isErSoon(e) {")
     parts.append(html[e0 : html.index("\n}\n", e0) + 3])
     for pat in (r"^const ZONE_KEYS = .*$", r"^const ZONE_SLUG = .*$"):
@@ -26,13 +26,13 @@ def _js() -> str:
     l0 = html.index("function ladderHtml(")
     parts.append(html[l0 : html.index("function saleRowHtml", l0)])
     h0 = html.index("// Quality is shown as a warning flag only")
-    parts.append(html[h0 : html.index("// Up to two plain-words warnings", h0)])
+    parts.append(html[h0 : html.index("// List-row caption.", h0)])
     parts.append("const UNIVERSE_BY_TK = new Map();")
     g0 = html.index("function glanceIsFund(d) {")
     parts.append(html[g0 : html.index("function renderGlance(d) {", g0)])
     parts.append(
         'const input = JSON.parse(require("fs").readFileSync(0, "utf8"));'
-        "console.log(JSON.stringify({ warnings: glanceWarnings(input), html: glanceHtml(input, input.zone || '') }));"
+        "console.log(JSON.stringify({ warnings: glanceWarnings(input).map(w => (w.t + ' ' + w.tip).trim()), html: glanceHtml(input, input.zone || '') }));"
     )
     return "\n".join(parts)
 
@@ -56,7 +56,7 @@ def test_losses_and_dilution_give_two_warnings_even_with_a_strong_grade():
                  "share_cagr_3y": 15.2, "financials_4y": _fin([-5, -3, 4, 6]), "vs_self_val": -41.0},
     }
     out = _run(d)
-    assert out["warnings"] == ["Shares up 15% a year (your slice shrinks)", "Lost money 2 of the last 4 years"]
+    assert out["warnings"] == ["Shares diluting up 15% a year", "Lost money 2 of 4 yrs"]
     assert "Strong" not in out["html"]
     assert "Well below its usual range." not in out["html"] and "own usual" not in out["html"]  # verdict sentence removed 17 Dec; The price card carries the number
     assert "41% cheaper" not in out["html"]  # the verdict already says it; The price card no longer repeats it
@@ -83,11 +83,11 @@ def test_each_warning_source_fires():
         "financials_4y": _fin([1, 1, 1, 1], margin=3.2), "eps_rev_up_30d": 1, "eps_rev_down_30d": 4,
         "earnings": {"date": "2026-12-16", "days": 2, "soon": True}}}
     w = _run(d)["warnings"]
-    assert w[0].startswith("Business warning: Analysts expect profits to shrink")
-    assert w[1].startswith("Cyclical peak: Price and valuation far above")
-    assert any(x.startswith("Thin margin: 3.2%") for x in w)
-    assert any("cutting estimates (4 down, 1 up" in x for x in w)
-    assert any(x == "Earnings in 2 days: big moves are common" for x in w)
+    assert w[0] == "Profits shrinking in analyst forecasts"
+    assert w[1] == "Price stretched far above its 3-year norm"
+    assert "Thin margin 3.2% of sales" in w
+    assert "Estimates cut 4 down, 1 up in 30 days" in w
+    assert "Earnings soon in 2 days, big moves are common" in w
 
 
 def test_equal_estimate_moves_and_far_earnings_do_not_warn():
@@ -119,15 +119,12 @@ def test_card_wording_follows_the_kind_of_fund():
 # ---- peer averages are gone from the stock page ----
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
-    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
-    p0 = html.index("function priceCardHtml(")
-    parts.append(html[p0 : html.index("\n}\n", p0) + 3])
-    w0 = html.index("function vsOwnWord(")
-    parts.append(html[w0 : html.index("\n}\n", w0) + 3])
-    v0 = html.index("function valTableHtml(")
-    parts.append(html[v0 : html.index("\n}\n", v0) + 3])
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
+    for name in ("offHighText", "yearRange", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
+        i = html.index(f"function {name}(")
+        parts.append(html[i : html.index("\n}\n", i) + 3])
     parts.append(
-        'const d = JSON.parse(require("fs").readFileSync(0, "utf8"));'
+        'const d = JSON.parse(require("fs").readFileSync(0, "utf8")), UNIVERSE_BY_TK = new Map();'
         "console.log(JSON.stringify({ price: priceCardHtml(d, true), val: valTableHtml(d.meta, d.meta.val_bands) }));"
     )
     r = subprocess.run(["node", "-e", "\n".join(parts)], input=json.dumps(d), capture_output=True, text=True, timeout=30)
@@ -161,16 +158,16 @@ def test_no_peer_text_in_price_card_or_valuation_table():
 def test_warning_uses_the_12_month_number_when_present_and_falls_back():
     base = {"ticker": "X", "zone": "3X DCA", "scores": {"fundamental": 70}}
     fresh = _run({**base, "meta": {"sector": "Industrials", "dilution_warning": True, "share_cagr_3y": 7.0, "sh_yoy": 25.4}})
-    assert fresh["warnings"] == ["Shares up 25% in the last 12 months (your slice shrinks)"]
+    assert fresh["warnings"] == ["Shares diluting up 25% in 12 months"]
     old = _run({**base, "meta": {"sector": "Industrials", "dilution_warning": True, "share_cagr_3y": 7.0, "sh_yoy": 1.0}})
-    assert old["warnings"] == ["Shares up 7% a year (your slice shrinks)"]
+    assert old["warnings"] == ["Shares diluting up 7% a year"]
     none = _run({**base, "meta": {"sector": "Industrials", "share_cagr_3y": 1.0, "sh_yoy": 1.0}})
     assert none["warnings"] == []
 
 
 def _biz_html(meta):
     html = open(UI, encoding="utf-8").read()
-    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$")]
+    parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
     parts.append(html[html.index("const fmtPct = ") :].split("\n", 1)[0])
     parts.append(html[html.index("function fmtDollarShort(v) {") : html.index("// One A+ rule everywhere")])
     for name in ("shareCountInfo", "glanceFin", "finBarShares", "finMetricHtml", "bizCardHtml"):
@@ -189,7 +186,7 @@ def test_business_card_shows_a_share_count_row_with_all_four_numbers_in_the_tool
     html = _biz_html(meta)
     assert "Shares, last 12 months" in html and "+25.4%" in html
     assert "Shares, last fiscal year" in html and "+16.8%" in html
-    for bit in ("Last quarter +6.4%", "Last 12 months +25%", "This fiscal year so far (3 quarters) +15%", "(FY2025) +17%", "Past 3 years +7.4% a year", "2026-09-30"):
+    for bit in ("Last quarter +6.4%", "Last 12 months +25%", "This fiscal year so far (3 quarters) +15%", "(FY2025) +17%", "Past 3 years +7.4% a year", "Sep 30, 2026"):
         assert bit in html, bit
 
 
@@ -207,15 +204,14 @@ JARGON = ("x vs", " med ", "FCF", "Fwd", "EPS", "Trailing", "YoY", "FY+1", "%)")
 def test_trap_reasons_are_plain_words_and_drop_burning_cash_duplicate():
     base = {"ticker": "ICHR", "scores": {"fundamental": 40},
             "meta": {"sector": "Technology", "value_trap": True, "val_reason": RAW, "financials_4y": _fin([5, 6, 7, 8])}}
-    plain = _run(base)["warnings"][0]
+    plain = "; ".join(_run(base)["warnings"])
     for bad in JARGON:
         assert bad not in plain, plain
-    assert "Debt is high for its industry" in plain and "Analysts expect profits to shrink" in plain
+    assert plain == "Big rebound assumed in profit forecasts; High debt for its industry; Profits shrinking in analyst forecasts"
     assert "Burning cash" not in plain  # the model's cash reason is never shown
     base["meta"]["financials_4y"] = [{"year": 2023, "rev": 1000, "ni": 5, "fcf": -20, "margin_pct": 15.0}]
     out = _run(base)["warnings"]
-    assert "Burning cash" not in out[0]
-    assert any(w.startswith("Burning cash") for w in out)
+    assert sum(w.startswith("Burning cash") for w in out) == 1
     assert _run({**base, "meta": {**base["meta"], "financials_4y": _fin([5, 6, 7, 8])}})["html"].count("x vs") == 0
 
 
@@ -224,7 +220,7 @@ def test_unknown_trap_text_never_leaks():
          "meta": {"sector": "Technology", "cyclical_trap": True, "cyc_reason": "Brand new model text (12.3x vs 4.5x)",
                   "financials_4y": _fin([5, 6, 7, 8])}}
     w = _run(d)["warnings"][0]
-    assert "12.3x" not in w and "Weak-business flag" in w and "Advanced" not in w
+    assert "12.3x" not in w and w.startswith("Cyclical peak")
 
 
 def test_every_python_trap_prefix_has_a_plain_sentence():
@@ -241,17 +237,16 @@ def test_business_card_last_12_months_bar():
     ttm = {"end": "2026-09-30", "rev": 2000, "ni": 300, "fcf": 100}
     html = _biz_html({**base, "financials_ttm": ttm})
     assert html.count(">Last 12 mo<") == 3 and html.count("run to Sep 2026") == 1
-    assert "15.0% in the last 12 months" in html and "is-five" in html
+    assert "<dt>Profit margin, last 12 months</dt><dd>15.0%</dd>" in html and "is-five" in html
     html = _biz_html({**base, "financials_ttm": {**ttm, "ni": None}})
-    assert html.count(">Last 12 mo<") == 2 and "in the last 12 months" not in html
+    assert html.count(">Last 12 mo<") == 2 and "Profit margin, last 12 months" not in html
     assert "Last 12" not in _biz_html(base)
     html = _biz_html({**base, "financials_ttm": ttm, "is_fin": True})
     assert html.count(">Last 12 mo<") == 2 and "Free cash flow" not in html
     assert "is-five" not in _biz_html({"financials_4y": _fin([5, 6, 7]), "financials_ttm": ttm})
 
 
-def test_losing_money_now_sits_above_the_yearly_loss_line():
+def test_losing_money_now_and_the_yearly_losses_are_one_line():
     meta = {"sector": "Technology", "financials_4y": _fin([-1, 6, 7, 8]), "financials_ttm": {"ni": -5}}
     w = _run({"ticker": "X", "scores": {}, "meta": meta})["warnings"]
-    i = w.index("Losing money now: net loss over the last 12 months")
-    assert w[i + 1].startswith("Lost money 1 of")
+    assert w == ["Losing money now and 1 of the last 4 years"]

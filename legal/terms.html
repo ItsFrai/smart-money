@@ -8,22 +8,38 @@
 <!-- Draft written from general research, not by a lawyer. Have a securities/contracts
      lawyer review before taking payments (governing law, arbitration and liability caps
      are deliberately left out until then). -->
+<meta name="theme-color" content="#162133">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='16' width='6' height='10' rx='1.5' fill='%233A62DC'/%3E%3Crect x='11' y='10' width='6' height='16' rx='1.5' fill='%237C9AF0'/%3E%3Crect x='20' y='4' width='6' height='22' rx='1.5' fill='%23AFC0F3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"></noscript>
 <style>
-  :root { --bg:#090C12; --fg:#F1F5F9; --fg-2:#B4C0D3; --fg-3:#6E7E98; --border:rgba(255,255,255,0.08); --accent:#00D4FF; }
+  /* Same colours and font as the app (web_ui.html :root). */
+  :root { color-scheme: dark; --paper:#0E1726; --card:#162133; --ink:#EAF0F7; --ink-2:#A9B6C6; --rule:#2A3A52; --link:#9DB4FF; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg-2); font:15px/1.65 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
-  h1 { color:var(--fg); font-size: 26px; margin: 0 0 4px; }
-  h2 { color:var(--fg); font-size: 18px; margin: 32px 0 8px; }
-  a { color: var(--accent); }
-  .meta { color: var(--fg-3); font-size: 13px; margin-bottom: 24px; }
-  .callout { border:1px solid var(--border); border-left:3px solid var(--accent); padding: 14px 16px; border-radius: 6px; background: rgba(255,255,255,0.02); color: var(--fg); }
-  nav { font-size: 13px; margin-bottom: 24px; }
+  body { margin:0; background:var(--paper); color:var(--ink-2); font:16px/1.6 'Schibsted Grotesk', system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 20px 64px; }
+  h1 { color:var(--ink); font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 6px; }
+  h2 { color:var(--ink); font-size: 18px; margin: 28px 0 6px; }
+  p, ul { margin: 0 0 12px; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  a:hover { color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  strong { color: var(--ink); }
+  .meta { font-size: 14px; margin-bottom: 20px; }
+  .callout { border:1px solid var(--rule); padding: 14px 18px; border-radius: 12px; background: var(--card); color: var(--ink); }
+  nav { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 20px; }
+  nav a { padding: 10px 0; }
+  code { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--ink); }
 </style>
 </head>
 <body>
 <main>
-  <nav><a href="./">← Back to Smart Money</a> · <a href="privacy.html">Privacy Policy</a></nav>
+  <nav><a href="./">Back to SmartMoney</a><a href="privacy.html">Privacy Policy</a></nav>
   <h1>Terms of Use and Disclaimer</h1>
   <p class="meta">Last updated: 22 December 2026</p>
 

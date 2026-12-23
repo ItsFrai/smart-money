@@ -20,8 +20,8 @@ def test_old_card_is_gone_and_explanation_moved_to_the_readout():
     for gone in ("scoreCard", "scoreSvg", "scoreReadout", "zoneStripWrap", "sma-swatch", "fmtVolShort"):
         assert gone not in HTML, gone
     assert "--series-price" not in HTML and HTML.count("--series-gap:") == 1
-    assert 'id="candleReadout" aria-live="off" title="Buy gap compares' in HTML
-    assert "History scores only approximate today's live score." in HTML
+    assert 'id="candleReadout" aria-live="off" title="Buy gap, 0 to 100' in HTML
+    assert "Rebuilt from history, so it only approximates the live score." in HTML
 
 
 @needs_node
