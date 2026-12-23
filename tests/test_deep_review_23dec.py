@@ -98,6 +98,17 @@ def test_sp500_list_is_live_but_a_broken_page_is_refused():
             eu._checked_sp500(bad, saved)
 
 
+def test_a_company_that_leaves_the_sp500_stays_on_the_site(tmp_path, monkeypatch):
+    base = [f"A{i}" for i in range(503)]
+    _sp(base).to_csv(tmp_path / "sp500_meta.csv", index=False)
+    for name, path in (("DATA_DIR", tmp_path), ("UNIVERSE_META_PATH", tmp_path / "u.csv"), ("CUSTOM_TICKERS_PATH", tmp_path / "c.txt")):
+        monkeypatch.setattr(eu, name, str(path))
+    monkeypatch.setattr(eu, "load_custom_tickers", lambda: [])
+    monkeypatch.setattr(eu, "fetch_wiki_table", lambda url, hints: _sp(base[1:] + ["LNG"]) if "500" in url else pd.DataFrame())
+    out = eu.build_universe_meta().set_index("Symbol")["Source"]
+    assert out["LNG"] == "SP500" and out["A0"] == "Former SP500" and out["A1"] == "SP500"
+
+
 # ---- share pages ----
 def test_share_pages(tmp_path):
     boot = tmp_path / "bootstrap.json"

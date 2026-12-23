@@ -217,7 +217,7 @@ def build_universe_meta() -> pd.DataFrame:
     rows = {}
 
     # 1. S&P 500: today's list, or the committed file when Wikipedia is down or the table looks wrong
-    sp = pd.read_csv(os.path.join(DATA_DIR, "sp500_meta.csv"))
+    sp = saved_sp = pd.read_csv(os.path.join(DATA_DIR, "sp500_meta.csv"))
     try:
         live = fetch_wiki_table("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", ("symbol", "ticker"))
         sp = _checked_sp500(live, sp)
@@ -303,6 +303,12 @@ def build_universe_meta() -> pd.DataFrame:
             print(f"S&P 600 SmallCap: added {added_sml} tickers")
     except Exception as e:
         print(f"Warning: S&P 600 scrape failed ({e})")
+
+    # 3c. Companies that left the S&P 500 but still trade stay on the site (ARE and MOS in December 2026)
+    for _, r in saved_sp.iterrows():
+        sym = _clean_sym(r["Symbol"])
+        if sym not in rows and _is_index_sym(sym):
+            rows[sym] = {"Symbol": sym, "Security": str(r["Security"]), "GICS Sector": str(r["GICS Sector"]), "Source": "Former SP500", "AssetType": "equity"}
 
     # 4. Extra high-growth leaders
     for sym, name, sec in EXTRA_GROWTH:

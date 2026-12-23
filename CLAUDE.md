@@ -176,7 +176,7 @@ Personal investing dashboard, planned to become a paid product. Scores are resea
   (4) Earnings countdowns use `erDays` (from today); rows carry the date up to 12 days ahead. Yahoo's date is a forecast
   (52 of 59 matched the company's own), so the page says "expected". (5) `full_name` in the build swaps names Yahoo
   cut at 31 characters for the index-list name. (6) **S&P 500 members come from Wikipedia each build** like the other
-  indexes; `_checked_sp500` falls back to `data/sp500_meta.csv` if the table looks wrong. (7) **Share pages:** `share_pages.py` writes
+  indexes; `_checked_sp500` falls back to `data/sp500_meta.csv` if the table looks wrong, and members that left the index stay on the site. (7) **Share pages:** `share_pages.py` writes
   `docs/s/<TICKER>/` in both deploy modes; never put a price or zone in them (previews are cached for days). (8) **Six cron chances**
   a night, and `check-fresh` also compares the live page with `web_ui.html`, so a merge whose deploy was replaced in the queue still
   goes out. (9) `tests/test_browser_smoke.py` opens the page in Chrome on made-up data. New visitors start with an empty watchlist.
