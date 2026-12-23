@@ -16,6 +16,15 @@ def test_fcf_negative_last_cases():
     assert fcf_negative_last([{"year": 2025, "fcf": -9}], is_fin=True) is False  # banks and insurers are skipped
 
 
+def test_fcf_negative_last_12_months_decides_first():
+    up, down = [{"year": 2025, "fcf": 5}], [{"year": 2025, "fcf": -5}]
+    assert fcf_negative_last(up, ttm={"fcf": -1}) is True
+    assert fcf_negative_last(down, ttm={"fcf": 1}) is False
+    assert fcf_negative_last(down, ttm={"fcf": None}) is True  # missing: the fiscal year decides
+    assert fcf_negative_last([], ttm={"fcf": -1}) is True
+    assert fcf_negative_last(up, is_fin=True, ttm={"fcf": -1}) is False
+
+
 # ---- Strong setup -------------------------------------------------------------------------------------------
 def _series(n=40):
     """Prices flat at 100 for 30 weeks (earlier low 80 at week 20), then a drop to 60; Conviction 40 -> 50."""

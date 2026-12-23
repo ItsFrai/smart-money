@@ -211,10 +211,10 @@ def test_trap_reasons_are_plain_words_and_drop_burning_cash_duplicate():
     for bad in JARGON:
         assert bad not in plain, plain
     assert "Debt is high for its industry" in plain and "Analysts expect profits to shrink" in plain
-    assert "Burning cash" in plain  # no separate Burning cash warning, so the cash line stays
+    assert "Burning cash" not in plain  # the model's cash reason is never shown
     base["meta"]["financials_4y"] = [{"year": 2023, "rev": 1000, "ni": 5, "fcf": -20, "margin_pct": 15.0}]
     out = _run(base)["warnings"]
-    assert "Burning cash" not in out[0]  # the Burning cash warning already shows
+    assert "Burning cash" not in out[0]
     assert any(w.startswith("Burning cash") for w in out)
     assert _run({**base, "meta": {**base["meta"], "financials_4y": _fin([5, 6, 7, 8])}})["html"].count("x vs") == 0
 
@@ -248,6 +248,10 @@ def test_business_card_last_12_months_bar():
     html = _biz_html({**base, "financials_ttm": ttm, "is_fin": True})
     assert html.count(">Last 12 mo<") == 2 and "Free cash flow" not in html
     assert "is-five" not in _biz_html({"financials_4y": _fin([5, 6, 7]), "financials_ttm": ttm})
-    meta = {"sector": "Technology", **base}
-    assert _run({"ticker": "X", "scores": {}, "meta": meta})["warnings"] == _run(
-        {"ticker": "X", "scores": {}, "meta": {**meta, "financials_ttm": {**ttm, "ni": -5, "fcf": -5}}})["warnings"]
+
+
+def test_losing_money_now_sits_above_the_yearly_loss_line():
+    meta = {"sector": "Technology", "financials_4y": _fin([-1, 6, 7, 8]), "financials_ttm": {"ni": -5}}
+    w = _run({"ticker": "X", "scores": {}, "meta": meta})["warnings"]
+    i = w.index("Losing money now: net loss over the last 12 months")
+    assert w[i + 1].startswith("Lost money 1 of")

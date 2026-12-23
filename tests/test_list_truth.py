@@ -56,6 +56,10 @@ def test_row_warning_fields_thresholds():
     assert "thin_margin" not in f(financials_4y=_fin(margin=5.0))
     assert "thin_margin" not in f(financials_4y=_fin(margin=-2.0))  # a loss, not a thin margin
     assert f(financials_4y=_fin(fcf=-1, margin=1.0), is_fin=True) == {}
+    assert f(financials_ttm={"ni": -1})["lose_now"] == 1
+    assert f(financials_ttm={"ni": -1}, is_fin=True) == {"lose_now": 1}
+    for ttm in ({"ni": 0}, {"ni": None}, {}):
+        assert "lose_now" not in f(financials_ttm=ttm)
     assert f(eps_rev_down_30d=3, eps_rev_up_30d=1) == {"eps_rev_down_30d": 3, "eps_rev_up_30d": 1}
     assert f(eps_rev_down_30d=2, eps_rev_up_30d=2) == {}
     assert f(sh_yoy=3.1) == {"sh_yoy": 3.1} and f(sh_yoy=3) == {}
@@ -69,6 +73,10 @@ CASES = {
     "clean": ({}, ""),
     "losses": ({"financials_4y": _fin((-1, 5, 6, 7))}, ""),
     "cash": ({"financials_4y": _fin(fcf=-5)}, ""),
+    "losing_now": ({"financials_ttm": {"ni": -5}}, ""),
+    "cash_now": ({"financials_ttm": {"fcf": -5}}, ""),
+    "cash_fixed": ({"value_trap": True, "val_reason": "Negative FCF (x)", "financials_4y": _fin(fcf=-5), "financials_ttm": {"fcf": 5}}, ""),
+    "cash_fixed_outside_screener": ({"financials_4y": _fin(fcf=-5), "financials_ttm": {"fcf": 5}}, "Failed quality check: Negative FCF (-1%)"),
     "thin": ({"financials_4y": _fin(margin=2.0)}, ""),
     "cuts": ({"eps_rev_down_30d": 15, "eps_rev_up_30d": 1}, ""),
     "diluting": ({"sh_yoy": 9.0}, ""),
@@ -90,7 +98,7 @@ def test_list_and_stock_page_agree_on_whether_there_is_a_warning(name):
     out = _node("[rowWarnChips(input.row, 99), glanceWarnings({ticker: 'X', scores: {}, meta: input.meta, trap_warn: input.tw})]",
                 {"row": row, "meta": meta, "tw": trap_warn})
     assert bool(out[0]) == bool(out[1]), out
-    assert bool(out[0]) == (name not in ("clean", "bank")), out
+    assert bool(out[0]) == (name not in ("clean", "bank", "cash_fixed", "cash_fixed_outside_screener")), out
 
 
 @needs_node
@@ -100,6 +108,9 @@ def test_chip_names_the_problem():
     assert chips({"value_trap": True, "val_reason": "Brand new text (1x)"}) == ["Weak-business flag"]
     assert chips({"value_trap": True}) == ["Weak-business flag"]
     assert chips({"value_trap": True, "val_reason": "Negative FCF (x)", "fcf_neg_last": 1}) == ["Burning cash"]
+    assert chips({"value_trap": True, "val_reason": "Negative FCF (x); High leverage (y)"}) == ["High debt"]
+    assert chips({"trap_warn": "Negative FCF (x); High leverage (y)"}) == ["High debt"]
+    assert chips({"lose_now": 1, "loss_years_4y": 2}) == ["Losing money now"]
     assert chips({"cyclical_trap": True}) == ["Cyclical peak"]
     assert chips({"fcf_neg_last": 1, "thin_margin": 2.0}) == ["Burning cash", "Thin margin"]
     rules = _node("TRAP_PLAIN", None)

@@ -1,11 +1,10 @@
-"""The "Last 12 mo" business bar: display only, never part of the yearly rows or warnings."""
+"""The "Last 12 mo" business bar: never part of the yearly rows or scores."""
 import os
 
 import numpy as np
 import pandas as pd
 
 import dca_engine
-from build_static_site import row_warning_fields
 from fetch_history_metrics import REQUIRED_COLS, TTM_COLS, ttm_metrics
 from refresh_incremental import annual_due
 
@@ -76,12 +75,10 @@ def test_exchange_rate_applied():
     assert dca_engine.extract_financials_ttm("X", fund_df=FUND, val_df=val, ttm_map=MAP)["rev"] == 110
 
 
-def test_yearly_rows_and_warnings_do_not_move(monkeypatch):
+def test_yearly_rows_do_not_move(monkeypatch):
     rows = dca_engine.extract_financials_4y("X", fund_df=FUND)
-    before = row_warning_fields({"financials_4y": rows})
     monkeypatch.setattr(dca_engine, "_get_history_ttm", lambda: MAP)
     assert dca_engine.extract_financials_4y("X", fund_df=FUND) == rows
-    assert row_warning_fields({"financials_4y": rows, "financials_ttm": MAP["X"]}) == before
 
 
 def test_old_file_without_the_columns_is_fine(tmp_path, monkeypatch):
