@@ -73,7 +73,7 @@ def test_page_has_the_filter_and_no_sort_dropdown():
     assert 'data-f="CROSS"' in HTML and ">New signals<" in HTML and "crossed 75 in the past 4 weeks" in HTML
     assert "No new signals in the past 4 weeks" in HTML
     assert not any(x in HTML for x in ("sortSel", "sortKey", "sortDir", "syncSortUI", "Volatile only"))
-    body = HTML[HTML.index("const matchesCore") : HTML.index("filteredStocks = UNIVERSE.filter(matchesCore)")]
+    body = HTML[HTML.index("const inList") : HTML.index("filteredStocks = UNIVERSE.filter(matchesCore)")]
     line = next(x for x in body.splitlines() if "'CROSS'" in x)
     assert "!isNum(u.gap_x)" in line and "dca_zone" not in line  # any zone, warned stocks included
     assert "filteredStocks.sort(discountCmp)" in HTML

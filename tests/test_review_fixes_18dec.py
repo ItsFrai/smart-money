@@ -1,4 +1,4 @@
-"""18 Dec: calm one-line "Data is late" note, one-line disclaimer, 5-box scales (pure builders run in Node)."""
+"""18 Dec: calm one-line "Data is late" note, one-line disclaimer (pure builders run in Node)."""
 import json
 import re
 import shutil
@@ -54,25 +54,6 @@ def test_disclaimer_is_one_line_and_keeps_its_words():
     banner = HTML[HTML.index('id="discBanner"'): HTML.index('id="btnDiscOk"')]
     assert "<br" not in banner and "Research, not advice." in banner
     assert ".disc-banner-txt { white-space: nowrap" in HTML
-
-
-def test_fear_card_uses_five_box_scales_on_tokens_only():
-    h = _market({"sentiment": {"now": {"score": 19, "label": "Extreme Fear", "vix": 23.8}}, "breadth": {"above_50d_pct": 26.0}})
-    assert h.count('class="mk-seg"') == 3 and h.count("<i") == 15 and h.count('<i class="on"') == 3
-    assert "#" not in "".join(re.findall(r'style="[^"]*"', h)) and "rgb" not in h
-    # score 19 -> first box (extreme fear = red); VIX 23.8 -> third box; breadth 26% -> second box
-    boxes = [re.findall(r"<i( class=\"on\")?", seg) for seg in re.findall(r'<span class="mk-seg".*?</span>', h)]
-    assert [b.index(' class="on"') for b in boxes] == [0, 2, 1]
-
-
-def _market(p):
-    a = HTML.index("const MK_IDX")
-    b = HTML.index("function renderMarketStrip(")
-    pre = "\n".join(re.search(pat, HTML, re.M).group(0) for pat in (r"^const isNum = .*$",))
-    pre += "\nconst escHtml = s => String(s); const zoneLabel = z => z; const ZONE_TEXT = {};"
-    out = subprocess.run(["node", "-e", pre + "\n" + HTML[a:b] + f"\nconsole.log(JSON.stringify(marketStripHtml({json.dumps(p)})))"],
-                         capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
 
 
 def test_got_it_can_hide_the_disclaimer_banner():

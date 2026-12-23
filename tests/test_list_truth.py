@@ -36,11 +36,12 @@ def _node(expr, payload):
     js.append(HTML[HTML.index("const fmtPct = ") :].split("\n", 1)[0])
     js.append(block("function fmtDollarShort(v) {", "// One A+ rule everywhere"))
     js.append(block("function shareCountInfo(m) {", "function glanceFin"))
+    js.append(re.search(r"^const ZONE_LEGEND = .*$", HTML, re.M).group(0))
     js.append("const fmtPrice = v => `$${v}`;")
     js.append(block("const ZONE_DEPTH = ", "/* ==================== TAB 2: STOCKS FILTERING"))
     js.append(block("function glanceIsFund(d) {", "const BS_PLAIN"))
     js.append(block("function finBarShares(vals) {", "function priceCardHtml"))
-    js.append(block("function marketSummaryText(p) {", "function renderMarketStrip"))
+    js.append(block("function marketSummaryHtml(p) {", "// The newest signals among"))
     js.append(f'const input = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify({expr}));')
     r = subprocess.run(["node", "-e", "\n".join(js)], input=json.dumps(payload), capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
@@ -121,15 +122,17 @@ def test_chip_names_the_problem():
 
 
 @needs_node
-def test_zone_heading_counts_the_whole_zone_not_the_page():
-    rows = [{"ticker": f"T{i}", "dca_zone": "4X DCA"} for i in range(45)]
-    html = _node("saleGroupsHtml(input.slice(0, 20), new Set(), input)", rows)
-    assert "45 companies" in html and "20 companies" not in html
+def test_zone_bar_counts_whole_zones_and_keeps_the_picked_one():
+    rows = [{"ticker": f"T{i}", "dca_zone": "4X DCA"} for i in range(45)] + [{"ticker": "F", "dca_zone": "1X DCA"}]
+    html = _node("zoneBarHtml(input, '3X DCA')", rows)
+    assert re.findall(r'data-z="([^"]+)" aria-pressed="(\w+)"[^>]*><b>(\d+)<', html) == [
+        ("4X DCA", "false", "45"), ("3X DCA", "true", "0"), ("1X DCA", "false", "1")]  # the empty pick stays, so it can be undone
+    assert "zoneBarHtml(UNIVERSE.filter(inList), zone)" in HTML  # the whole list, not the page
 
 
 def test_deep_discount_filter_no_longer_hides_warned_stocks():
     assert "showTraps" not in HTML and "lastTrapCount" not in HTML and "ignoreTrap" not in HTML
-    body = HTML[HTML.index("const matchesCore") : HTML.index("filteredStocks = UNIVERSE.filter(matchesCore)")]
+    body = HTML[HTML.index("const inList") : HTML.index("filteredStocks = UNIVERSE.filter(matchesCore)")]
     assert "value_trap" not in body and "cyclical_trap" not in body
 
 
@@ -137,9 +140,10 @@ def test_deep_discount_filter_no_longer_hides_warned_stocks():
 def test_phone_market_line_handles_missing_data():
     p = {"temperature": {"status": "Bearish"}, "sentiment": {"now": {"score": 43.2, "label": "Fear"}},
          "index_zones": {"SPY": {"dd52": -6.3}}}
-    assert _node("marketSummaryText(input)", p) == "Bearish · Fear 43 · S&P 500 −6%"
-    assert _node("marketSummaryText(input)", {"index_zones": {"SPY": {"dd52": -0.2}}}) == "S&P 500 at its high"
-    assert _node("marketSummaryText(input)", None) == ""
+    text = lambda x: re.sub(r"<[^>]+>", " ", _node("marketSummaryHtml(input)", x))
+    assert "Bearish" in text(p) and "S&amp;P 500 is 6% off its high" in text(p)
+    assert "S&amp;P 500 is at its high" in text({"index_zones": {"SPY": {"dd52": -0.2}}})
+    assert "S&amp;P" not in text(None) and "Today" in text(None)
     assert 'aria-controls="marketStrip"' in HTML and 'aria-expanded="false"' in HTML
 
 

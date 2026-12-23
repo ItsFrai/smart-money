@@ -53,11 +53,11 @@ def test_the_dot_skips_the_unfinished_week():
 @needs_node
 def test_page_reads_the_same_alphabet_and_puts_the_dot_on_the_right_week():
     assert _run("sparkPoints(input)", SPARK_CHARS) == list(range(64))
-    out = _run("[sparkHtml(input, '4X DCA', 2), sparkHtml(input, '4X DCA'), sparkHtml('', '4X DCA', 1), sparkHtml('!!!!!!!!!!!!!!!!', '4X DCA', 1)]",
+    out = _run("[sparkHtml(input, 2), sparkHtml(input), sparkHtml('', 1), sparkHtml('!!!!!!!!!!!!!!!!', 1)]",
                spark_text([{"c": 100 - i} for i in range(53)]), "sparkHtml")
     x_of = [seg.split(",")[0] for seg in re.search(r'spark-line" d="M([^"]+)"', out[0]).group(1).split("L")]
     assert f'cx="{x_of[-3]}"' in out[0] and "<circle" not in out[1]
-    assert out[2] == "" and out[3] == ""  # no history or an unknown character: an empty cell, never a wrong chart
+    assert out[2] == out[3] == '<span class="spark"></span>'  # nothing to draw, but it keeps its place in the row  # no history or an unknown character: an empty cell, never a wrong chart
 
 
 # ---- stock page header and price card ----
@@ -99,8 +99,10 @@ def test_a_star_keeps_the_page_and_a_search_keeps_the_filter():
     assert "activeFilter" not in _fn("jumpToTicker")
 
 
-def test_price_zone_dropdown_narrows_any_list():
-    assert 'id="zoneSel"' in HTML and "if (activeZone !== 'ALL' && u.dca_zone !== activeZone) return false;" in _fn("applyStocksFilter")
+def test_the_zone_bar_narrows_any_list():
+    fn = _fn("applyStocksFilter")
+    assert 'id="zoneBar"' in HTML and "(zone === 'ALL' || u.dca_zone === zone) && inList(u)" in fn
+    assert "zoneBarHtml(UNIVERSE.filter(inList), zone)" in fn  # its counts ignore the zone that is picked
 
 
 def test_left_and_right_step_and_up_and_down_scroll():

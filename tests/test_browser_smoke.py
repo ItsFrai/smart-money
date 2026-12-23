@@ -68,11 +68,15 @@ def _dom(url, tmp_path):
     return re.sub(r"<script.*?</script>|<style.*?</style>", "", r.stdout, flags=re.S)
 
 
+def _rows(dom):
+    return dom[dom.index('id="saleGroups"') : dom.index('id="tableTrunc"')]
+
+
 def test_the_list_opens(site, tmp_path):
     url, n, _ = site
     dom = _dom(url, tmp_path)
     assert dom.count('class="sale-row') == min(n, 20)
-    assert f"{n} shown, prices from" in dom
+    assert f">{n} companies<" in dom and "Prices from" in dom and 'class="zone-bar' in dom and "aria-current" not in _rows(dom)
     assert not re.search(r">[^<]*\b(undefined|NaN)\b", dom)
 
 
@@ -80,6 +84,8 @@ def test_a_stock_page_opens(site, tmp_path):
     url, _, ticker = site
     dom = _dom(f"{url}#t={ticker}", tmp_path)
     assert re.search(r'id="candleSvg".*?<path', dom, re.S) and "What could be wrong" in dom and "$12.0B, large" in dom
+    # Wide screens: the list stays beside the company, with its row lit.
+    assert re.search(rf'<a class="sale-row[^>]*data-t="{ticker}"[^>]*aria-current="page"', _rows(dom))
     assert not re.search(r">[^<]*\b(undefined|NaN)\b", dom)
 
 
