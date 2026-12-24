@@ -91,7 +91,7 @@ def test_a_stock_page_opens(site, tmp_path):
 
 def test_a_wrong_ticker_says_so(site, tmp_path):
     dom = _dom(f"{site[0]}#t=ZZZZ", tmp_path)
-    assert "ZZZZ isn't on SmartMoney" in dom and 'id="btnBarStar"' not in dom
+    assert "ZZZZ isn't on Stocks on Sale" in dom and 'id="btnBarStar"' not in dom
 
 
 def _play(site, tmp_path, steps, width=1280):

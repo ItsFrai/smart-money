@@ -1,4 +1,4 @@
-# SmartMoney: a calm price check for stocks
+# Stocks on Sale: a calm price check for stocks
 
 **Live site:** https://stocksonsale.pages.dev/
 
