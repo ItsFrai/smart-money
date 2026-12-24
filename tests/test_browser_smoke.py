@@ -121,9 +121,23 @@ def test_the_share_window_draws_and_closes_on_back(site, tmp_path):
       at(6000, () => {{ out([$('shareImg').naturalWidth, $('lnkSavePic').download, $('shareDialog').offsetHeight]); history.back(); }});
       at(7000, () => out([$('shareDialog').open, stocksMode]));""")
     (opened, wait, before), (width, name, after), closed = got
-    assert opened and wait == "Drawing the picture…" and width == 2400 and name.startswith(site[2]) and name.endswith(".png")
+    assert opened and wait == "Drawing the picture…" and width == 2160 and name.startswith(site[2]) and name.endswith(".png")
     assert before == after  # nothing jumps when the picture arrives
     assert closed == [False, "table"]
+
+
+def test_candles_in_the_chart_and_in_the_share_picture(site, tmp_path):
+    got = _play(site, tmp_path, f"""
+      const shot = () => [$('shareImg').src, $('lnkSavePic').href, $('lnkSavePic').download];
+      const boxes = () => document.querySelectorAll('#candleSvg rect[stroke^="var(--zl"]').length;
+      at(1500, () => jumpToTicker('{site[2]}'));
+      at(3000, () => {{ out(boxes()); document.querySelector('#kindSeg [data-k=candle]').click(); out(boxes()); $('btnShare').click(); }});
+      at(5000, () => {{ out([...shot(), document.querySelector('#shareKind .active').dataset.k]); document.querySelector('#shareKind [data-k=line]').click(); }});
+      at(7000, () => {{ out(shot()); $('shareDialog').close(); document.querySelector('#kindSeg [data-k=line]').click(); out(boxes()); }});""")
+    before, candles, first, second, after = got
+    assert before == 0 and candles > 20 and after == 0
+    assert first[3] == "candle" and first[2].endswith("-candles.png") and not second[2].endswith("-candles.png")
+    assert first[0] != second[0] and second[0] == second[1]
 
 
 def test_switching_lists_drops_the_picked_zone_and_sector(site, tmp_path):
