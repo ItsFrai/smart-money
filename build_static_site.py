@@ -127,23 +127,43 @@ def _safe_name(ticker: str) -> str:
     return f"_{s}" if s in WIN_RESERVED else s
 
 
-def business_code(meta: dict) -> str | None:
-    """Did the business fall too? Sales and profit over the last 12 months against the last fiscal year (or the last
-    year against the one before), plus analysts' profit-per-share growth for this year. The page words these codes
-    (`didHtml`) and the list's "Still growing" toggle keeps `grow`. None when a needed number is missing."""
-    num = lambda v: isinstance(v, (int, float)) and math.isfinite(v)
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and math.isfinite(v)
+
+
+def business_basis(meta: dict) -> tuple[dict, dict, bool] | None:
+    """(now, before, by_year): the two periods the business section compares. The last 12 months against the last fiscal
+    year, but a year that ended two quarters ago or less is still most of those 12 months, so a steady grower would read
+    as flat (Cintas +2%, really +8%). Then the last year is compared with the one before (`by_year`), unless either
+    step shows a loss or a fall: then the newest numbers count. Only reported numbers, never an estimate of last year's 12 months."""
     rows, ttm = meta.get("financials_4y") or [], meta.get("financials_ttm")
     if not rows or (not ttm and len(rows) < 2):
         return None
-    now, was = (ttm, rows[-1]) if ttm else (rows[-1], rows[-2])
-    if not all(num(x.get(k)) for x in (now, was) for k in ("rev", "ni")) or now["rev"] <= 0 or was["rev"] <= 0:
+    if not ttm:
+        return rows[-1], rows[-2], True
+    held = lambda a, b: (all(_num(x.get(k)) and x[k] > 0 for x in (a, b) for k in ("rev", "ni"))
+                         and a["rev"] >= 0.97 * b["rev"] and a["ni"] >= 0.9 * b["ni"])
+    if ttm.get("early") and len(rows) > 1 and held(ttm, rows[-1]) and held(rows[-1], rows[-2]):
+        return rows[-1], rows[-2], True
+    return ttm, rows[-1], False
+
+
+def business_code(meta: dict) -> str | None:
+    """Did the business fall too? Sales and profit (`business_basis`) plus analysts' profit-per-share growth for this
+    year. The page words these codes (`didHtml`) and the list's "Still growing" toggle keeps `grow`. None when a needed
+    number is missing."""
+    basis = business_basis(meta)
+    if not basis:
+        return None
+    now, was, _ = basis
+    if not all(_num(x.get(k)) for x in (now, was) for k in ("rev", "ni")) or now["rev"] <= 0 or was["rev"] <= 0:
         return None
     if now["ni"] < 0:
         return "loss"
     if was["ni"] <= 0:
         return "back"
     s, p = (now["rev"] / was["rev"] - 1) * 100, (now["ni"] / was["ni"] - 1) * 100
-    e = meta.get("fwd_eps_g_y0") if num(meta.get("fwd_eps_g_y0")) else None
+    e = meta.get("fwd_eps_g_y0") if _num(meta.get("fwd_eps_g_y0")) else None
     if s > -3 and p > -3 and e is not None and e < -10:
         return "exp"
     if s < -3 or p < -10:
@@ -358,6 +378,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             biz = business_code(w_pay.get("meta") or {})
             if biz:  # before the write: the stock page reads it, and the list row carries the same one
                 warns[tkr]["biz"] = w_pay["meta"]["biz"] = biz
+                w_pay["meta"]["biz_by_year"] = business_basis(w_pay["meta"])[2]
         _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
         if _is_plain_stock(meta.get("sector")):
             cap = (w_pay.get("meta") or {}).get("mcap_b")

@@ -9,7 +9,7 @@ import subprocess
 import pytest
 
 import build_static_site as bss
-from build_static_site import _lean_stock_item, business_code
+from build_static_site import _lean_stock_item, business_basis, business_code
 from tests.test_browser_smoke import _play, site  # noqa: F401 (fixture)
 from tests.test_where_it_stands import HTML, _fn
 
@@ -83,7 +83,10 @@ def _values(html):
     ({"s": -8, "p": -20}, "Yes. Sales and profit are both down.", "Sales and profit are both down."),
     ({"ni": -1}, "The business is losing money.", "The business is losing money."),
     ({"was_ni": -5, "ni": 5}, "The business is back to making a profit.", "The business is back to making a profit."),
-    ({"s": 1}, "Mixed. The numbers don't all point the same way.", "Mixed. The numbers don't all point the same way."),
+    ({"s": 1}, "No. Sales and profit held up.", "Sales and profit held up."),
+    ({"s": 0.5, "p": -5}, "Mixed. Some numbers are up and some are down.", "Mixed. Some numbers are up and some are down."),
+    ({"s": 0.2, "p": -3.4, "e": -42}, "Mixed. Analysts expect profit to fall this year.", "Analysts expect profit to fall this year."),
+    ({"s": -2, "p": -5, "e": -4}, "A little. The numbers slipped.", "The numbers slipped."),
 ])
 def test_the_sentence_and_the_two_headings(kw, fallen, calm):
     meta = _meta(**kw)
@@ -100,6 +103,34 @@ def test_the_four_rows_and_the_words_at_the_limits():
     assert _values(_did(_meta(was_ni=-5, ni=5, e=None))) == ["−40%", "+10%", "Back to a profit"]
     assert "Last 12 months against the last full year" in _did(_meta())
     assert "Last full year against the year before" in _did(_meta(ttm=False))
+
+
+def _early(ttm_rev, ttm_ni):
+    """A year that ended a quarter ago: 8% more sales and 10% more profit than the year before."""
+    return {"financials_4y": [{"rev": 1000, "ni": 100}, {"rev": 1080, "ni": 110}], "fwd_eps_g_y0": 9,
+            "financials_ttm": {"end": "2026-08-31", "rev": ttm_rev, "ni": ttm_ni, "early": True}}
+
+
+@needs_node
+def test_a_year_that_just_ended_is_compared_with_the_year_before():
+    steady = _early(1102, 113)  # the 12 months are only 2% up on a year they mostly repeat
+    assert business_code(steady) == "grow" and business_basis(steady)[2] is True
+    html = _did({**steady, "biz": "grow", "biz_by_year": True})
+    assert _values(html) == ["−40%", "+8%", "+10%", "+9%"] and "Last full year against the year before" in html
+    late = {**steady, "financials_ttm": {**steady["financials_ttm"], "early": False}}
+    assert business_code(late) == "mixed" and business_basis(late)[2] is False
+    # a fall or a loss in the newest numbers is never hidden behind the older year
+    assert business_code(_early(1030, 113)) == "shrink" and business_code(_early(1102, 90)) == "shrink"
+    assert business_code(_early(1102, -1)) == "loss"
+    # a recovery after a bad year isn't called a fall
+    bad = _early(1150, 130)
+    bad["financials_4y"][0]["ni"] = 400
+    assert business_code(bad) == "grow" and business_basis(bad)[2] is False
+
+
+@needs_node
+def test_a_huge_change_from_almost_no_profit_is_capped():
+    assert _values(_did(_meta(p=85624)))[2] == "+500% or more"
 
 
 @needs_node

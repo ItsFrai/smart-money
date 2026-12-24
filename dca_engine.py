@@ -1910,7 +1910,9 @@ def extract_financials_ttm(
     out = {k: round(float(t[k]) * fx) if pd.notna(t.get(k)) else None for k in ("rev", "ni", "fcf")}
     if all(v is None for v in out.values()):
         return None
-    return {"end": end.strftime("%Y-%m-%d"), **out}
+    # Up to two quarters past the year end, most of the 12 months is still that year: see `business_basis`.
+    early = {"early": True} if (end - last_fye).days <= 200 else {}
+    return {"end": end.strftime("%Y-%m-%d"), **out, **early}
 
 
 def compute_dilution_warning(share_cagr_val: float | None, is_pct: bool = True, sh_yoy: float | None = None) -> bool:

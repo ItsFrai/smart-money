@@ -149,9 +149,9 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .zb:hover span { color: var(--ink); }
 .zone-bar.has-pick .zb:not([aria-pressed="true"]) b { background: color-mix(in srgb, var(--lc) 35%, var(--paper)); color: var(--ink); }
 .zb[aria-pressed="true"] span { color: var(--ink); font-weight: 700; }
-.list-find > span { flex: none; }
-.list-find { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: -8px 0; font-size: 14px; color: var(--ink-2); }
-.list-find .sels { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; min-width: 0; margin-left: auto; }
+.list-find { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: -8px 0; font-size: 14px; color: var(--ink-2); }
+#stocksCount { margin-left: auto; align-self: center; font-size: 14px; color: var(--ink-2); }
+.list-find .sels { display: flex; gap: 14px; min-width: 0; margin-left: auto; }
 #growBtn { min-height: 32px; padding: 0 12px; font-size: 14px; }
 .ctrl-select { appearance: none; field-sizing: content; min-height: 40px; max-width: 136px; padding: 0 18px 0 0; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A6ABB1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right center; color: var(--ink-2); font-size: 14px; text-overflow: ellipsis; cursor: pointer; }
 .ctrl-select:hover { color: var(--ink); }
@@ -393,7 +393,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   .tabs button.active { color: var(--ink); }
   .tabs button.has-alert { position: relative; }
   .tabs button.has-alert::after { content: ''; position: absolute; top: 9px; left: calc(50% + 10px); width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-  #filterPills { display: none; }  /* the bottom tabs open the same lists */
+  #filterPills { display: contents; } #filterPills .filter-pill { display: none; }  /* the bottom tabs open the same lists */
+  #stocksCount { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }  /* the zone bar has the counts */
 
   .global-search-wrap { display: none; position: fixed; z-index: 140; inset: 0 0 auto 0; margin: 0; padding: 10px 14px; background: var(--paper); border-bottom: 1px solid var(--rule); }
   .searching .global-search-wrap { display: block; }
@@ -509,12 +510,12 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
       <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
         <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">Companies</button>
         <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">Watchlist</button>
+        <span id="stocksCount" role="status" aria-live="polite"></span>
       </div>
       <div class="zone-bar" id="zoneBar" role="group" aria-label="Price zone"></div>
       <div class="list-find">
-        <span id="stocksCount" role="status" aria-live="polite"></span>
+        <button type="button" class="chip-btn" id="growBtn" aria-pressed="false" title="Sales and profit are up more than 3% and analysts don't expect profit to fall this year." hidden>Still growing</button>
         <div class="sels">
-          <button type="button" class="chip-btn" id="growBtn" aria-pressed="false" title="Sales and profit are up more than 3% and analysts don't expect profit to fall this year." hidden>Still growing</button>
           <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
           <label class="sel-lbl"><span class="sr-only">Company size</span><select id="sizeSel" class="ctrl-select" title="By market value. Below $2 billion, prices swing more and shares are harder to sell." autocomplete="off"><option value="ALL">All sizes</option><option value="L" selected>Over $10B</option><option value="M">$2B to $10B</option><option value="S">Under $2B</option></select></label>
         </div>
@@ -2528,13 +2529,13 @@ function worstDay(series) {
 // "Did the business fall too?": the price fall beside sales and profit. The verdict (`meta.biz`) is made in Python
 // (`business_code`), so the list's "Still growing" and this sentence can't disagree.
 function didHtml(d, zoneKey) {
-  const m = d.meta || {}, f = m.financials_4y || [], t = m.financials_ttm;
+  const m = d.meta || {}, f = m.financials_4y || [], t = m.biz_by_year ? null : m.financials_ttm;  // which two periods: `business_basis` in Python
   const now = t || f[f.length - 1] || {}, was = (t ? f[f.length - 1] : f[f.length - 2]) || {};
   const off = offHighOf(d), down = isNum(off) && Number(off) <= -10;
   const ch = k => (isNum(now[k]) && isNum(was[k]) && was[k] > 0 ? (now[k] / was[k] - 1) * 100 : null);
   const sales = ch('rev'), loss = isNum(now.ni) && now.ni < 0, back = !loss && isNum(now.ni) && isNum(was.ni) && was.ni <= 0;
   const prof = loss || back ? null : ch('ni'), exp = isNum(m.fwd_eps_g_y0) ? Number(m.fwd_eps_g_y0) : null;
-  const pct = v => (Math.abs(v) < 1 ? 'Flat' : `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v))}%`);
+  const pct = v => (Math.abs(v) < 1 ? 'Flat' : v >= 500 ? '+500% or more' : `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v))}%`);
   const basis = t ? 'Last 12 months against the last full year' : 'Last full year against the year before';
   const row = (k, sub, v, txt, me) => `<div class="did-r${me ? ' me' : ''}" style="--c:${ZONE_LINE[zoneKey] || 'var(--ink-2)'}"><span>${k}<small>${sub}</small></span><span class="did-ax">${isNum(v) && Math.abs(v) >= 1 ? `<i class="${v < 0 ? 'dn' : 'up'}" style="width:${(Math.min(100, Math.abs(v)) / 2).toFixed(1)}%"></i>` : ''}</span><b>${txt}</b></div>`;
   const rows = (isNum(sales) ? row('Sales', basis, sales, pct(sales)) : '')
@@ -2542,13 +2543,14 @@ function didHtml(d, zoneKey) {
     + (exp === null ? '' : row('Profit this year', 'What analysts expect, per share', exp, exp <= -60 ? '−60% or worse' : exp >= 150 ? '+150% or more' : pct(exp)));
   if (!rows) return '';
   const fell = [sales < -3 && 'sales', prof !== null && prof < -10 && 'profit'].filter(Boolean);
+  const moves = [sales, prof, exp].filter(v => v !== null), up = moves.some(v => v >= 1), dn = moves.some(v => v <= -1);
   const [lead, text] = {
     grow: ['No.', 'Sales and profit have grown.'],
     exp: ['Not so far.', 'Sales and profit held up, but analysts expect profit to fall this year.'],
     shrink: ['Yes.', fell.length === 2 ? 'Sales and profit are both down.' : fell[0] === 'sales' ? 'Sales are down.' : 'Profit is down.'],
     loss: ['', 'The business is losing money.'],
     back: ['', 'The business is back to making a profit.'],
-    mixed: ['', "Mixed. The numbers don't all point the same way."],
+    mixed: exp !== null && exp < -10 ? ['Mixed.', 'Analysts expect profit to fall this year.'] : dn ? (up ? ['', 'Mixed. Some numbers are up and some are down.'] : ['A little.', 'The numbers slipped.']) : ['No.', 'Sales and profit held up.'],
   }[m.biz] || ['', ''];
   const say = text && `<p class="did-say">${down && lead ? `${lead} ` : ''}${text}</p>`;
   return `<section class="did"><h2>${down ? 'Did the business fall too?' : 'How is the business doing?'}</h2>${say}${isNum(off) ? row('Price', 'From its 1-year high', off, pct(off), true) : ''}${rows}</section>`;

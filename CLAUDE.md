@@ -214,5 +214,7 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **"Did the business fall too?" (23 Dec).** `build_static_site.business_code` is the only copy of the verdict (`loss`, `back`, `exp`, `shrink`, `grow`, `mixed`, or nothing
   when a number is missing). The build puts it on the stock file's `meta.biz` and the directory row's `biz`; `didHtml` in the page words it and draws the numbers. It drives
   the "Still growing" toggle (`growOnly`, cleared by `clearSelects`) and the market cards "Down, but still growing" / "See all N" (`activeZone = 'DOWN'` = both discount
-  zones; old cards when fewer than four). A fact, never a pick: no "best" or "buy". Data without `biz` shows no sentence and no button. Not a scoring input. Tests:
+  zones; old cards when fewer than four). `business_basis` picks the two periods: the last 12 months against the last year, but when that year ended two quarters
+  ago or less (`financials_ttm.early`) it is still most of those 12 months, so last year is compared with the year before, unless either step shows a fall or a
+  loss (then the newest numbers count). The page follows it through `meta.biz_by_year`; never pick the periods in JS. A fact, never a pick: no "best" or "buy". Data without `biz` shows no sentence and no button. Not a scoring input. Tests:
   `tests/test_business_fell.py`.
