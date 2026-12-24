@@ -85,7 +85,7 @@ def test_market_page_shows_the_largest_companies_at_a_discount():
 def test_the_chart_marks_the_1_year_high_the_page_talks_about():
     chart = _fn("renderSyncedCharts")
     assert "const yr = yearRange(d)" in chart and "yr.hi / lastPx >= 1.1" in chart  # same high as the 1-year range bar
-    assert "${zoneLineSvg(cs, xAt, yAt)}${highSvg}" in chart
+    assert "zoneLineSvg(cs, xAt, yAt)}${highSvg}" in chart
 
 
 def test_phone_tabs_fill_the_bar_and_back_is_named():

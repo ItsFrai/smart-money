@@ -256,7 +256,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 #candleReadout strong { color: var(--ink); }
 #candleReadout:has(.chart-err) { height: auto; justify-content: flex-start; }
 .chart-err { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; white-space: normal; font-size: 16px; }
-.chart-card.no-chart #candleSvgWrap { min-height: 0; } .chart-card.no-chart #yearsSeg { display: none; }
+.chart-card.no-chart #candleSvgWrap { min-height: 0; } .chart-card.no-chart .seg-group { display: none; }
 .chart-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 14px; font-size: 15px; color: var(--ink); }
 .chart-note, #rsiLegend { display: contents; }
 .zl-item, .leg-item { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
@@ -358,7 +358,9 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .disc-dialog::backdrop { background: var(--scrim); }
 .disc-dialog h2 { margin-bottom: 12px; color: var(--ink); } .disc-dialog p { margin-bottom: 18px; }
 .share-dialog { max-width: 720px; }
-.share-pic { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink-2); overflow: hidden; }
+.share-dialog .seg-group { margin-bottom: 12px; }
+/* 4:5, short enough that the buttons under it stay on screen; never under 220px (a sideways phone scrolls instead). */
+.share-pic { display: grid; place-items: center; aspect-ratio: 4 / 5; width: min(100%, max(220px, calc((85vh - 270px) * .8))); margin: 0 auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink-2); overflow: hidden; }
 .share-pic img { display: block; width: 100%; height: 100%; } .share-pic p:empty { display: none; } .share-acts :disabled, .share-acts [aria-disabled="true"] { opacity: .5; }
 .share-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .tap-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--card); font-size: 15px; box-shadow: var(--shadow-pop); }
@@ -566,6 +568,10 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
                 <button type="button" class="seg-btn active" data-y="5" aria-pressed="true">5Y</button>
                 <button type="button" class="seg-btn" data-y="10" aria-pressed="false">10Y</button>
               </div>
+              <div class="seg-group" id="kindSeg" role="group" aria-label="Chart type">
+                <button type="button" class="seg-btn active" data-k="line" aria-pressed="true">Line</button>
+                <button type="button" class="seg-btn" data-k="candle" aria-pressed="false">Candles</button>
+              </div>
             <div id="candleReadout" aria-live="off">Loading chart...</div>
           </div>
           <div class="chart-foot">
@@ -627,7 +633,11 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 <!-- Share: a picture of the stock's price and warnings, plus its link -->
 <dialog class="disc-dialog share-dialog" id="shareDialog" aria-labelledby="shareTitle">
   <h2 id="shareTitle">Share</h2>
-  <div class="share-pic" id="sharePic"><p id="shareWait" role="status"></p><img id="shareImg" width="1200" height="675" alt=""></div>
+  <div class="seg-group" id="shareKind" role="group" aria-label="Picture chart type">
+    <button type="button" class="seg-btn active" data-k="line" aria-pressed="true">Line</button>
+    <button type="button" class="seg-btn" data-k="candle" aria-pressed="false">Candles</button>
+  </div>
+  <div class="share-pic" id="sharePic"><p id="shareWait" role="status"></p><img id="shareImg" width="1080" height="1350" alt=""></div>
   <div class="share-acts">
     <button type="button" class="btn-quiet" id="btnSharePic">Share picture</button>
     <a class="btn-quiet" id="lnkSavePic" role="link" aria-disabled="true">Save picture</a>
@@ -657,7 +667,7 @@ let growOnly = false;  // the "Still growing" toggle: only rows whose business c
 let myRule = false;  // the "My rule" toggle: rows that pass `matchesRule`, every company size
 
 let selectedTicker = null;
-let chartYears = 5;
+let chartYears = 5, chartCandles = false;
 let lastChartWrapW = 0;
 let lastChartData = null;
 let dcaCache = new Map();
@@ -2092,67 +2102,94 @@ function shareCardFacts(d) {
   const m = d.meta || {}, c = d.current || {}, off = offHighOf(d), days = (d.daily_score_series || []).filter(p => Number(p.c) > 0);
   if (days.length < 20 || !isNum(c.price) || !isNum(off)) return null;
   const pct = Math.round(Math.abs(Number(off))), low = Number(off) <= -0.5;
+  const closes = days.map(p => Number(p.c)), high = Math.max(...closes);
   return {
     name: m.short_name || d.ticker, ticker: d.ticker, price: fmtPrice(c.price), day: days[days.length - 1].d,
     big: low ? `${pct}%` : 'At its high', sub: low ? 'below its 1-year high' : 'of the past year',
-    zone: c.zone || m.dca_zone || '', fund: !glanceIsFund(d), warns: glanceWarnings(d), closes: days.map(p => Number(p.c)), since: days[0].d,
+    zone: c.zone || m.dca_zone || '', fund: !glanceIsFund(d), warns: glanceWarnings(d), closes, since: days[0].d,
+    high, highDay: days[closes.lastIndexOf(high)].d,
+    weeks: (d.weekly_candles || d.candles || []).slice(-53),  // `candles` alone is cut by the chart's range buttons
   };
 }
-// Lines of [text, isBold] words that fit `width`. `measure(word, bold)` gives a word's width with its space.
-function wrapWarn(w, width, measure) {
-  const words = [...w.t.split(' ').map(x => [x, true]), ...String(w.tip || '').split(' ').filter(Boolean).map(x => [x, false])];
-  const lines = [[]];
-  let used = 0;
-  for (const [x, bold] of words) {
-    const n = measure(x, bold);
-    if (used + n > width && lines[lines.length - 1].length) { lines.push([]); used = 0; }
-    lines[lines.length - 1].push([x, bold]);
-    used += n;
-  }
-  return lines;
-}
-// 1200 x 675 (the size X shows whole), drawn at double size. Colours are the page's own tokens.
-function drawShareCard(f) {
+// 1080 x 1350 (tall), drawn at double size. Colours are the page's own tokens. Everything it shows comes from `f`.
+function drawShareCard(f, kind) {
+  const TW = 1080, TH = 1350;
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
-  const col = n => css.getPropertyValue(n).trim(), font = (px, w = 400) => { g.font = `${w} ${px}px ${col('--font')}`; };
-  cv.width = 2400; cv.height = 1350; g.scale(2, 2);
-  const L = 56, R = 1144, text = (t, x, y, px, w, c, align = 'left') => { font(px, w); g.fillStyle = col(c); g.textAlign = align; g.fillText(t, x, y); };
-  g.fillStyle = col('--paper'); g.fillRect(0, 0, 1200, 675);
-  text(f.price, R, 88, 46, 700, '--ink', 'right');
-  const room = R - L - g.measureText(f.price).width - 40;
-  let px = 46; font(px, 700); while (px > 26 && g.measureText(f.name).width > room) font(--px, 700);
-  text(f.name, L, 88, px, 700, '--ink');
-  text('$' + f.ticker, L, 126, 26, 400, '--ink-2');
-  text(`close, ${fmtDay(f.day)}`, R, 126, 24, 400, '--ink-2', 'right');
-  text(f.big, L, 250, 84, 700, `--zt-${ZONE_SLUG[f.zone] || 'fair'}`);
-  text(f.sub, L, 292, 30, 400, '--ink');
-  if (!f.fund) {
-    text(f.warns.length ? 'What could be wrong' : 'No warning signs found', L, 354, 28, 700, f.warns.length ? '--warn-text' : '--ink');
-    const measure = (x, b) => { font(26, b ? 600 : 400); return g.measureText(x + ' ').width; };
-    let y = 396, shown = 0, left = 5;
-    for (const w of f.warns.slice(0, 4)) {
-      const lines = wrapWarn(w, 500, measure);
-      if (lines.length > left) break;
-      g.fillStyle = col('--warn-text'); g.beginPath(); g.arc(L + 6, y - 9, 4.5, 0, 7); g.fill();
-      for (const ln of lines) {
-        let x = L + 24;
-        for (const [t, b] of ln) { text(t, x, y, 26, b ? 600 : 400, b ? '--ink' : '--ink-2'); x += measure(t, b); }
-        y += 35; left--;
-      }
-      shown++;
+  const col = n => n.startsWith('--') ? css.getPropertyValue(n).trim() : n;
+  const font = (px, w = 400) => { g.font = `${w} ${px}px ${col('--font')}`; g.letterSpacing = px > 90 ? `${-px * .035}px` : '0px'; };
+  // A token laid over another at strength t, for the fill under the 1-year high.
+  const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(col(a)), y = p(col(b)); return '#' + x.map((v, i) => Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, '0')).join(''); };
+  cv.width = TW * 2; cv.height = TH * 2; g.scale(2, 2);
+  const width = (t, px, w) => { font(px, w); return g.measureText(t).width; };
+  const text = (t, x, y, px, w, c, al = 'left') => { font(px, w); g.fillStyle = col(c); g.textAlign = al; g.fillText(t, x, y); return g.measureText(t).width; };
+  const box = (x, y, w, h, r, c) => { g.fillStyle = col(c); g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const seg = (x1, y1, x2, y2, c, w = 2, dash = []) => { g.strokeStyle = col(c); g.lineWidth = w; g.lineCap = 'butt'; g.setLineDash(dash); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); };
+  const fit = (t, px, w, max) => { while (px > 24 && width(t, px, w) > max) px--; return px; };
+  const slug = ZONE_SLUG[f.zone] || 'fair', fair = slug === 'fair';
+  // Fair price is white: its gray looked dull, and white hints at no discount. Its step on the scale stays gray.
+  const ZT = fair ? '--ink' : `--zt-${slug}`, ZL = fair ? '--ink' : `--zl-${slug}`, ZF = fair ? '--ink-2' : `--z-${slug}`, zone = zoneLabel(f.zone);
+  const name = f.name.replace(/,? (Inc\.?|Incorporated|Corporation|Corp\.?|Company \(The\)|plc|Ltd\.?)$/, '');
+  const now = f.closes[f.closes.length - 1], high = f.high, low = f.big !== 'At its high', wk = f.weeks;
+  const since = f.closes.length >= 240 ? 'Past year' : `Since ${fmtMonthYear(f.since)}`;
+  box(0, 0, TW, TH, 0, '--paper');
+  // Gray until the 1-year high, then the zone colour. The filled shape is the drop itself.
+  const chart = (x0, x1, yT, yB, { lx, pad, label, lw }) => {
+    const pk = f.closes.lastIndexOf(high), cn = kind === 'candle', n = cn ? wk.length : f.closes.length;
+    const wi = wk.findIndex(c => c.d >= f.highDay), wp = wi < 0 ? wk.length - 1 : wi;
+    const top = cn ? Math.max(high, ...wk.map(c => c.h)) : high, mn = cn ? Math.min(...wk.map(c => c.l)) : Math.min(...f.closes);
+    const lo = Math.min(mn - (top - mn) * .04, high * .75);  // at least a quarter of the high, so a small drop isn't drawn as a crash
+    const Y = v => yB - (v - lo) / (top - lo) * (yB - yT), X = cn ? i => x0 + (i + .5) * (x1 - pad - x0) / n : i => x0 + i * (x1 - pad - x0) / (n - 1);
+    const p = cn ? wp : pk, V = i => cn ? wk[i].c : f.closes[i], yh = Y(high);
+    if (low) {
+      g.beginPath(); g.moveTo(X(p), yh); for (let i = p; i < n; i++) g.lineTo(X(i), Y(V(i))); g.lineTo(X(n - 1), yh); g.closePath();
+      const gr = g.createLinearGradient(0, yh, 0, Y(cn ? Math.min(...wk.map(c => c.c)) : mn));
+      gr.addColorStop(0, mix(ZF, '--paper', cn ? .1 : .16)); gr.addColorStop(1, mix(ZF, '--paper', cn ? .42 : fair ? .5 : .72)); g.fillStyle = gr; g.fill();
+      seg(x0, yh, x1, yh, '--ink', 2.5, [4, 8]);
+      const hw = text(`${cn ? 'Highest close' : '1-year high'} ${fmtPrice(high)}`, lx, yh - 16, label, 600, '--ink'), t = cn ? `${since}, weekly candles` : since;
+      if (hw + width(t, label * .86, 400) + 40 < x1 - pad - lx) text(t, x1 - pad, yh - 16, label * .86, 400, '--ink-2', 'right');
     }
-    if (shown < f.warns.length) text(`and ${f.warns.length - shown} more on the site`, L, y + 2, 22, 400, '--ink-2');
-  }
-  // The scale starts at $0, like the list's small charts, so a deep fall looks deep.
-  const x0 = 640, x1 = 1132, y0 = 532, top = Math.max(...f.closes), X = i => x0 + i * (x1 - x0) / (f.closes.length - 1), Y = v => y0 - v / top * 310;
-  g.strokeStyle = col('--rule-strong'); g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + 12, y0); g.stroke();
-  g.strokeStyle = col(`--zl-${ZONE_SLUG[f.zone] || 'fair'}`); g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
-  f.closes.forEach((v, i) => g.lineTo(X(i), Y(v))); g.stroke();
-  g.fillStyle = col('--ink'); g.beginPath(); g.arc(x1, Y(f.closes[f.closes.length - 1]), 8, 0, 7); g.fill();
-  text(f.closes.length >= 240 ? 'Past year' : `Since ${fmtMonthYear(f.since)}`, x0, 566, 21, 400, '--ink-2');
-  g.strokeStyle = col('--rule'); g.beginPath(); g.moveTo(L, 600); g.lineTo(R, 600); g.lineWidth = 1; g.stroke();
-  text('Research, not advice.', L, 641, 30, 600, '--ink');
-  text((location.host + location.pathname).replace(/\/(index\.html)?$/, ''), R, 640, 23, 400, '--ink-2', 'right');
+    // Candles: hollow = closed up, solid = closed down. Never green / red: red means a warning.
+    if (cn) wk.forEach((c, i) => {
+      const cc = !low || i > p ? ZL : '--zl-fair', x = X(i), w = Math.max(6, (x1 - x0) / n * .62), a = Y(Math.max(c.o, c.c)), b = Math.max(Y(Math.min(c.o, c.c)), a + 3);
+      seg(x, Y(c.h), x, a, cc, 2.5); seg(x, b, x, Y(c.l), cc, 2.5);
+      if (c.c >= c.o) { g.strokeStyle = col(cc); g.lineWidth = 2.5; g.strokeRect(x - w / 2 + 1, a, w - 2, b - a); } else { g.fillStyle = col(cc); g.fillRect(x - w / 2, a, w, b - a); }
+    });
+    else {
+      const run = (a, b, c) => { g.beginPath(); for (let i = a; i <= b; i++) g.lineTo(X(i), Y(V(i))); g.strokeStyle = col(c); g.lineWidth = lw; g.lineJoin = g.lineCap = 'round'; g.stroke(); };
+      if (low) { run(0, p, '--zl-fair'); run(p, n - 1, ZL); } else run(0, n - 1, ZL);
+      g.fillStyle = col('--ink'); g.beginPath(); g.arc(X(n - 1), Y(now), lw * 1.7, 0, 7); g.fill();
+    }
+  };
+  // Six steps, today's raised and named.
+  const scale = (x, y, w, h, px) => {
+    const cur = width(zone, px, 700) + 40, gap = 5, n = (w - cur - gap * 5) / 5, H = px + 24;
+    let xx = x;
+    ZONE_KEYS.forEach(k => { const on = k === f.zone, cw = on ? cur : n; box(xx, on ? y : y + (H - h) / 2, cw, on ? H : h, on ? 10 : 5, `--z-${ZONE_SLUG[k]}`); if (on) text(zone, xx + 20, y + H / 2 + px * .35, px, 700, `--on-${slug}`); xx += cw + gap; });
+  };
+  // One line: the first warnings that fit and how many are left. A fund gets none: it wasn't checked for any.
+  const warnLine = (x, y, w, px) => {
+    if (f.fund) return;
+    const ws = f.warns.map(v => v.t);
+    if (!ws.length) return text('No warning signs found', x, y, px, 600, '--ink');
+    const s = px * .8;  // the warning triangle
+    g.strokeStyle = col('--warn-text'); g.lineWidth = px * .1; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + s / 2, y - s); g.lineTo(x + s, y); g.lineTo(x, y); g.closePath(); g.stroke();
+    seg(x + s / 2, y - s * .62, x + s / 2, y - s * .32, '--warn-text', px * .1); box(x + s / 2 - px * .05, y - s * .2, px * .1, px * .1, 0, '--warn-text');
+    let k = ws.length, t;
+    do { t = ws.slice(0, k).join(', ') + (k < ws.length ? ` +${ws.length - k} more` : ''); } while (width(t, px, 600) > w - s - 14 && --k > 0);
+    text(t, x + s + 14, y, px, 600, '--warn-text');
+  };
+  const max = 952 - width(f.price, 68, 700) - 36, px = Math.max(44, fit(name, 68, 700, max));
+  let shown = name;
+  while (width(shown, px, 700) > max) shown = shown.replace(/\u2026$/, '').slice(0, -1).trimEnd() + '\u2026';
+  text(shown, 64, 116, px, 700, '--ink'); text('$' + f.ticker, 64, 160, 36, 500, '--ink-2');
+  text(f.price, 1016, 116, 68, 700, '--ink', 'right'); text(`close, ${fmtDay(f.day)}`, 1016, 160, 30, 400, '--ink-2', 'right');
+  text(f.big, low ? 52 : 64, 430, low ? 280 : 140, 700, ZT); text(low ? 'below its 1-year high' : f.sub, 64, 496, 48, 600, '--ink');
+  scale(64, 540, 952, 28, 42);
+  chart(0, TW, 712, f.fund ? 1180 : 1112, { lx: 64, pad: 64, label: 34, lw: 8 });
+  warnLine(64, 1190, 952, 40);
+  box(64, 1226, 952, 1.5, 0, '--rule');
+  text('Research, not advice.', 64, 1290, 36, 600, '--ink');
+  text((location.host + location.pathname).replace(/\/(index\.html)?$/, ''), 1016, 1290, 34, 400, '--ink-2', 'right');
   return cv;
 }
 let shareFor = null;  // { ticker, name, file }
@@ -2167,23 +2204,41 @@ async function openShare(d) {
   el('lnkSavePic').setAttribute('aria-disabled', 'true');
   el('shareWait').textContent = 'Drawing the picture…';
   el('shareTitle').textContent = `Share ${name}`;
+  const weekly = !!f && f.weeks.length >= 13;  // fewer weeks make no chart of candles
+  el('shareKind').hidden = !weekly;
+  mine.f = f; pressShareKind(weekly && chartCandles ? 'candle' : 'line');  // opens on the view the stock chart shows
   el('shareDialog').showModal();
   if (!f) return;  // still loading, or too little history: the link still works
   const fonts = Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 26px 'Hanken Grotesk'`))).catch(() => {});
   await Promise.race([fonts, new Promise(done => setTimeout(done, 1500))]);  // a slow font isn't worth the wait: the fallback is fine
-  const blob = await new Promise(done => drawShareCard(f).toBlob(done, 'image/png'));
-  if (shareFor !== mine) return;
+  if (shareFor === mine) await drawShare(mine);
+}
+function pressShareKind(kind) {
+  shareFor.kind = kind;
+  document.querySelectorAll('#shareKind .seg-btn').forEach(x => { x.classList.toggle('active', x.dataset.k === kind); x.setAttribute('aria-pressed', String(x.dataset.k === kind)); });
+}
+// Draws `mine.kind` and hands it to the picture, the Save link and Share picture. Only the newest drawing lands.
+async function drawShare(mine) {
+  const el = id => document.getElementById(id), f = mine.f, kind = mine.kind, run = mine.run = (mine.run || 0) + 1;
+  // Until the new one is ready, neither button may hand out the other view.
+  el('btnSharePic').disabled = true; el('lnkSavePic').removeAttribute('href'); el('lnkSavePic').setAttribute('aria-disabled', 'true');
+  const blob = await new Promise(done => drawShareCard(f, kind).toBlob(done, 'image/png'));
+  if (shareFor !== mine || mine.run !== run) return;
   if (!blob) { el('shareWait').textContent = "The picture couldn't be drawn. The link still works."; return; }
-  mine.file = new File([blob], `${f.ticker}-${f.day}.png`, { type: 'image/png' });
+  mine.file = new File([blob], `${f.ticker}-${f.day}${kind === 'candle' ? '-candles' : ''}.png`, { type: 'image/png' });
   URL.revokeObjectURL(el('shareImg').src);
   const url = URL.createObjectURL(blob);
   el('shareImg').src = url;
-  el('shareImg').alt = `${name}: ${f.price}, ${f.big} ${f.sub}. ${f.fund ? '' : f.warns.length ? `What could be wrong: ${f.warns.map(w => w.t).join(', ')}.` : 'No warning signs found.'}`;
+  el('shareImg').alt = `${mine.name}: ${f.price}, ${f.big} ${f.sub}. Price zone: ${zoneLabel(f.zone)}. ${f.fund ? '' : f.warns.length ? `What could be wrong: ${f.warns.map(w => w.t).join(', ')}.` : 'No warning signs found.'}`;
   el('lnkSavePic').href = url; el('lnkSavePic').download = mine.file.name;
   el('lnkSavePic').removeAttribute('aria-disabled');
   el('shareWait').textContent = '';
   el('shareImg').hidden = el('btnSharePic').disabled = false;
 }
+document.querySelectorAll('#shareKind .seg-btn').forEach(b => b.addEventListener('click', () => {
+  pressShareKind(b.dataset.k);
+  if (shareFor.run) drawShare(shareFor);  // a drawing has started; before that, openShare picks the new kind up
+}));
 document.getElementById('btnShareClose').addEventListener('click', () => document.getElementById('shareDialog').close());
 document.getElementById('shareDialog').addEventListener('close', () => { shareFor = null; });
 document.getElementById('shareDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
@@ -2213,6 +2268,26 @@ function zoneLineSvg(cs, xAt, yAt) {
     i = j + 1;
   }
   return out;
+}
+// Weeks per candle: a week while a candle gets 5px, else calendar months, else quarters. Never thinner, so bodies stay readable.
+function candleBars(cs, slotW) {
+  const span = slotW >= 5 ? 'week' : slotW * 4.3 >= 5 ? 'month' : 'quarter', out = [];
+  const key = d => span === 'week' ? d : span === 'month' ? d.slice(0, 7) : d.slice(0, 4) + Math.floor((Number(d.slice(5, 7)) - 1) / 3);
+  cs.forEach((c, i) => {
+    const b = out[out.length - 1];
+    if (b && b.key === key(c.d)) { b.h = Math.max(b.h, c.h); b.l = Math.min(b.l, c.l); b.c = c.c; b.z = c.z; b.to = i; }
+    else out.push({ key: key(c.d), o: c.o, h: c.h, l: c.l, c: c.c, z: c.z, from: i, to: i });
+  });
+  return { span, bars: out };
+}
+// Candles in the zone colour: hollow = closed up, solid = closed down. Never green / red: red means a warning here.
+function candlesSvg(bars, xAt, yAt, slotW) {
+  return bars.map(b => {
+    const col = ZONE_LINE[b.z] || 'var(--ink)', x = (xAt(b.from) + xAt(b.to)) / 2, w = Math.min(22, Math.max(3, (b.to - b.from + 1) * slotW * 0.66));
+    const top = yAt(Math.max(b.o, b.c)), bot = Math.max(yAt(Math.min(b.o, b.c)), top + 1.5), X = x.toFixed(1);
+    return `<path d="M${X},${yAt(b.h).toFixed(1)}V${top.toFixed(1)}M${X},${bot.toFixed(1)}V${yAt(b.l).toFixed(1)}" stroke="${col}" stroke-width="1.5"/>` +
+      `<rect x="${(x - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${(bot - top).toFixed(1)}" fill="${b.c >= b.o ? 'none' : col}" stroke="${col}" stroke-width="1.5"/>`;
+  }).join('');
 }
 const ZONE_LEGEND = [['4X DCA', 'Deep'], ['3X DCA', 'Discount'], ['2X DCA', 'Mild'], ['1X DCA', 'Fair'], ['Light Trim', 'Above'], ['Strong Trim', 'Far above']];
 function zoneLegendHtml(shown) {
@@ -2247,6 +2322,8 @@ function renderSyncedCharts(d) {
   const plotW = W - padL - padR, plotH = bands.priceBottom - bands.priceTop;
   const slotW = plotW / cs.length;
   const xAt = i => padL + (i + 0.5) * slotW;
+  const cd = candleBars(cs, slotW);
+  if (chartCandles) document.getElementById('chartSubMeta').innerHTML = zoneLegendHtml(new Set(cd.bars.map(b => b.z)));
   const minT = useLog ? Math.log(Math.max(minV, 1e-6)) : minV;
   const maxT = useLog ? Math.log(Math.max(maxV, 1e-6)) : maxV;
   const spanT = Math.max(1e-6, maxT - minT);
@@ -2308,7 +2385,7 @@ function renderSyncedCharts(d) {
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
       ${gridSvg}${rsiSvg}
-      ${zoneLineSvg(cs, xAt, yAt)}${highSvg}${apSvg}
+      ${chartCandles ? candlesSvg(cd.bars, xAt, yAt, slotW) : zoneLineSvg(cs, xAt, yAt)}${highSvg}${apSvg}
       ${priceTagSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="var(--rule-strong)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
@@ -2316,7 +2393,8 @@ function renderSyncedCharts(d) {
     </svg>`;
 
   // One legend row: only the zones and marks that are on this chart
-  document.getElementById('rsiLegend').innerHTML = rb.dip.some(Boolean) ? '<span class="leg-item"><span class="rsi-key"></span>Heavy selling (RSI under 30)</span>' : '';
+  document.getElementById('rsiLegend').innerHTML = (rb.dip.some(Boolean) ? '<span class="leg-item"><span class="rsi-key"></span>Heavy selling (RSI under 30)</span>' : '') +
+    (chartCandles ? `<span class="leg-item">One candle a ${cd.span}: hollow up, solid down</span>` : '');
   const hd = document.getElementById('chartHeading');
   if (hd) hd.textContent = `Price over ${chartYears} year${chartYears === 1 ? '' : 's'}`;
 
@@ -2791,6 +2869,11 @@ document.querySelectorAll('#yearsSeg .seg-btn').forEach(b => b.addEventListener(
   chartYears = Number(b.dataset.y);
   document.querySelectorAll('#yearsSeg .seg-btn').forEach(x => { x.classList.toggle('active', Number(x.dataset.y) === chartYears); x.setAttribute('aria-pressed', String(Number(x.dataset.y) === chartYears)); });
   if (selectedTicker) loadTicker(selectedTicker);
+}));
+document.querySelectorAll('#kindSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
+  chartCandles = b.dataset.k === 'candle';
+  document.querySelectorAll('#kindSeg .seg-btn').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  if (lastChartData) renderSyncedCharts(lastChartData);
 }));
 document.getElementById('btnLedgerStatus')?.addEventListener('click', () => switchTab('record'));
 for (const ev of ['popstate', 'hashchange']) window.addEventListener(ev, () => { document.getElementById('shareDialog').close(); applyHashRoute(false); });
