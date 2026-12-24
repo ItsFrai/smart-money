@@ -359,8 +359,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .disc-dialog h2 { margin-bottom: 12px; color: var(--ink); } .disc-dialog p { margin-bottom: 18px; }
 .share-dialog { max-width: 720px; }
 .share-dialog .seg-group { margin-bottom: 12px; }
-/* 4:5, and short enough that the buttons under it stay on screen. */
-.share-pic { display: grid; place-items: center; aspect-ratio: 4 / 5; width: min(100%, calc((85vh - 270px) * .8)); margin: 0 auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink-2); overflow: hidden; }
+/* 4:5, short enough that the buttons under it stay on screen; never under 220px (a sideways phone scrolls instead). */
+.share-pic { display: grid; place-items: center; aspect-ratio: 4 / 5; width: min(100%, max(220px, calc((85vh - 270px) * .8))); margin: 0 auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink-2); overflow: hidden; }
 .share-pic img { display: block; width: 100%; height: 100%; } .share-pic p:empty { display: none; } .share-acts :disabled, .share-acts [aria-disabled="true"] { opacity: .5; }
 .share-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .tap-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--card); font-size: 15px; box-shadow: var(--shadow-pop); }
@@ -2237,7 +2237,7 @@ async function drawShare(mine) {
 }
 document.querySelectorAll('#shareKind .seg-btn').forEach(b => b.addEventListener('click', () => {
   pressShareKind(b.dataset.k);
-  if (shareFor.file) drawShare(shareFor);  // before the first drawing lands, openShare picks the new kind up
+  if (shareFor.run) drawShare(shareFor);  // a drawing has started; before that, openShare picks the new kind up
 }));
 document.getElementById('btnShareClose').addEventListener('click', () => document.getElementById('shareDialog').close());
 document.getElementById('shareDialog').addEventListener('close', () => { shareFor = null; });

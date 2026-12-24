@@ -140,6 +140,17 @@ def test_candles_in_the_chart_and_in_the_share_picture(site, tmp_path):
     assert first[0] != second[0] and second[0] == second[1]
 
 
+def test_a_switch_tapped_while_the_first_picture_draws_is_not_lost(site, tmp_path):
+    got = _play(site, tmp_path, f"""
+      const real = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (...a) {{ setTimeout(() => real.apply(this, a), 600); }};  // a slow phone
+      at(1500, () => jumpToTicker('{site[2]}'));
+      at(3000, () => {{ $('btnShare').click();
+        const tap = () => shareFor.run ? document.querySelector('#shareKind [data-k=candle]').click() : setTimeout(tap, 20); tap(); }});
+      at(7000, () => out($('lnkSavePic').download));""")
+    assert got[0].endswith("-candles.png")
+
+
 def test_switching_lists_drops_the_picked_zone_and_sector(site, tmp_path):
     got = _play(site, tmp_path, """
       at(1500, () => { setZone(UNIVERSE[0].dca_zone); $('sectorSel').value = 'Information Technology'; applyStocksFilter();
