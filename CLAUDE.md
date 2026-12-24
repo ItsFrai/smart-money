@@ -218,3 +218,6 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   ago or less (`financials_ttm.early`) it is still most of those 12 months, so last year is compared with the year before, unless either step shows a fall or a
   loss (then the newest numbers count). The page follows it through `meta.biz_by_year`; never pick the periods in JS. A fact, never a pick: no "best" or "buy". Data without `biz` shows no sentence and no button. Not a scoring input. Tests:
   `tests/test_business_fell.py`.
+- **"My rule" toggle (24 Dec, Fraidoon).** `matchesRule`: Deep discount, `dd52` <= -40, `vol_lbl` "v", `biz` "grow". All sizes; the Watchlist can use it too.
+  The fifth part (S&P 500 5%+ off its high) is a met / not met line (`ruleNoteHtml`) and never hides a company. A fixed list filter: no return numbers, no "buy"
+  or "best" wording, and don't tune the limits without a new decision. Not a scoring input. Test: `tests/test_my_rule.py`.
