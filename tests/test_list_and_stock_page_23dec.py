@@ -101,8 +101,8 @@ def test_a_star_keeps_the_page_and_a_search_keeps_the_filter():
 
 def test_the_zone_bar_narrows_any_list():
     fn = _fn("applyStocksFilter")
-    assert 'id="zoneBar"' in HTML and "(zone === 'ALL' || u.dca_zone === zone) && inList(u)" in fn
-    assert "zoneBarHtml(UNIVERSE.filter(inList), zone)" in fn  # its counts ignore the zone that is picked
+    assert 'id="zoneBar"' in HTML and "(activeZone === 'ALL' || u.dca_zone === activeZone) && inList(u)" in fn
+    assert "zoneBarHtml(UNIVERSE.filter(inList), activeZone)" in fn  # its counts ignore the zone that is picked
 
 
 def test_left_and_right_step_and_up_and_down_scroll():

@@ -20,7 +20,7 @@ def test_old_card_is_gone_and_explanation_moved_to_the_readout():
     for gone in ("scoreCard", "scoreSvg", "scoreReadout", "zoneStripWrap", "sma-swatch", "fmtVolShort"):
         assert gone not in HTML, gone
     assert "--series-price" not in HTML and HTML.count("--series-gap:") == 1
-    assert 'id="candleReadout" aria-live="off" title="Buy gap, 0 to 100' in HTML
+    assert 'id="candleReadout" aria-live="off" title="Score gap, 0 to 100' in HTML
     assert "Rebuilt from history, so it only approximates the live score." in HTML
 
 
@@ -138,18 +138,19 @@ def test_weekly_rsi_by_hand_and_unrounded():
     assert "v < RSI_LOW" in HTML and "rsi: cs.map" in HTML  # compared unrounded: 29.97 is under 30
 
 
-def _gap_on_bars(bars, tf, rsi, gap, live_last=False):
+def _gap_on_bars(bars, tf, rsi, gap, live_last=False, deep=None):
     """gapOnBars with the two formulas stubbed, so the test controls which week crosses and dips."""
     weeks = [f"2026-{m:02d}-{d:02d}" for m in (1, 2, 3) for d in (5, 12, 19, 26)][: len(rsi)]
     series = [{"d": w, "conv": 50, "c": 1} for w in weeks]
     if live_last:
         series[-1]["fund_mode"] = "live"
+    zoned = [{"d": w, "z": "4X DCA" if deep is None or i in deep else "2X DCA"} for i, w in enumerate(weeks)]
     js = (
         "const BUY_GAP_LINE=75, RSI_LOW=30, RSI_QUIET=4;"
-        + _fn("gapConvs") + _fn("buyGapCrossings") + _fn("firstIdxOnOrAfter") + _fn("gapOnBars")
+        + _fn("gapConvs") + _fn("buyGapCrossings") + _fn("buyGapSignals") + _fn("firstIdxOnOrAfter") + _fn("gapOnBars")
         + f"const gapSource=d=>d.gap_weekly; const scorePrices=()=>[]; const buyGapSeries=()=>{json.dumps(gap)};"
         + f"const weeklyRsi=()=>{json.dumps(rsi)};"
-        + f"const d={{tf:'{tf}', candles:{json.dumps([{'d': b} for b in bars])}, gap_weekly:{{score_series:{json.dumps(series)}}}}};"
+        + f"const d={{tf:'{tf}', candles:{json.dumps([{'d': b} for b in bars])}, gap_weekly:{{score_series:{json.dumps(series)}, candles:{json.dumps(zoned)}}}}};"
         + "console.log(JSON.stringify(gapOnBars(d)));"
     )
     return _run(js), weeks
@@ -171,6 +172,17 @@ def test_one_rsi_dot_per_dip_and_ring_only_for_the_same_week():
     # a shorter range shows the same week the same way
     short, _ = _gap_on_bars(weeks[8:], "W", rsi, gap)
     assert short["cross"] == [True, False, False, False] and short["gap"][0] == 80
+
+
+@needs_node
+def test_dot_and_ring_sit_on_the_deep_week_not_the_cross():
+    rsi = [40, 40, 40, 29, 40, 40, 40, 40]
+    gap = [50, 80, 80, 80, 80, 80, 80, 80]  # crosses in week 1, Deep from week 3
+    weeks = [f"2026-{m:02d}-{d:02d}" for m in (1, 2) for d in (5, 12, 19, 26)]
+    out, _ = _gap_on_bars(weeks, "W", rsi, gap, deep={3, 4})
+    assert [i for i, v in enumerate(out["cross"]) if v] == [3] == [i for i, v in enumerate(out["both"]) if v]
+    month, _ = _gap_on_bars(["2026-01-31", "2026-02-28"], "M", rsi, gap, deep={4})
+    assert month["cross"] == [False, True] and month["both"] == [False, False]  # dip in January, dot in February
 
 
 @needs_node
