@@ -16,8 +16,8 @@ def test_companies_opens_on_large_and_every_other_list_covers_all_sizes():
     assert "if (f === 'ALL' && !size.hidden) size.value = 'L';" in fn and "clearSelects();" in fn
     # Site data without company sizes must not open an empty page.
     assert "if (noSizes) document.getElementById('sizeSel').value = 'ALL';" in HTML
-    # Three lists only; on phones the bottom tabs are those lists.
-    assert HTML.count('class="filter-pill') == 3 and "#filterPills { display: none; }" in HTML
+    # Two lists only; on phones the bottom tabs are those lists.
+    assert HTML.count('class="filter-pill') == 2 and "#filterPills { display: none; }" in HTML
 
 
 @needs_node
@@ -29,5 +29,4 @@ def test_similar_companies_are_the_largest_others_in_the_same_industry():
 
 
 def test_no_advice_wording_and_the_terms_match_the_site():
-    assert "a reason to look closer, not a reason to buy" in HTML
     assert "cryptocurrenc" not in TERMS and "public log" not in TERMS and "signal ledger" not in TERMS

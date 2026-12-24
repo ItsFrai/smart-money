@@ -80,7 +80,7 @@ def test_accessibility_polish_rules_present():
     assert ".seg-btn { min-height: 44px; }" in HTML
 
 
-def test_line_dot_and_overlay_colours_are_visible_on_the_chart_background():
+def test_line_and_dot_colours_are_visible_on_the_chart_background():
     for name, t in (("dark", DARK),):
-        for k in ["--ov-fib", "--ov-shelf", "--rsi-low", "--series-gap"] + [f"--zl-{z}" for z in ZONES]:
+        for k in ["--rsi-low"] + [f"--zl-{z}" for z in ZONES]:
             assert ratio(t[k], t["--paper"]) >= 3.0, (name, k, round(ratio(t[k], t["--paper"]), 2))

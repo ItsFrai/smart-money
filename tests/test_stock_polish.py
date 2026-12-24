@@ -9,7 +9,7 @@ def test_removed_items_stay_removed():
                  "Buybacks / Dilution", "Conviction cap active", "Profitable, growing companies",
                  "Stocks above 50-day avg", "<dt>All-checks dots</dt>"):
         assert gone not in HTML, gone
-    assert 'id="lblShowAplus" hidden' in HTML
+    assert "showAplus" not in HTML
 
 
 def test_list_pages_in_chunks_instead_of_a_hard_cap():
@@ -30,7 +30,6 @@ def test_no_quality_or_timing_cards_on_the_stock_page():
 
 
 def test_live_review_fixes():
-    assert ".chk-pill[hidden] { display: none; }" in HTML
     assert "Advanced: scores and timing" not in HTML
     assert "view-pulse" not in HTML
     assert "<dt>Vs SPY</dt>" not in HTML

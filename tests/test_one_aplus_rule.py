@@ -45,7 +45,6 @@ class FullAplusRuleTest(unittest.TestCase):
         body = html[start:start + 400]
         self.assertIn(f">= {de.APLUS_MIN_CONVICTION}", body)
         self.assertIn(f">= {de.APLUS_MIN_EXHAUSTION}", body)
-        self.assertIn("ss[i].aplus === true", html)  # chart dots read the server's per-bar A+ flag
 
 
 def _filings(ticker, **over):

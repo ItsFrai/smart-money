@@ -69,7 +69,7 @@ def test_the_disclaimer_is_always_in_sight_and_only_small_screens_have_tabs():
     assert "Research, not advice." in foot and "Full disclaimer" in foot
     assert '<p class="side-foot"><strong>Research, not advice.</strong>' in HTML  # under the list on wide screens, above the tabs on phones
     tabs = HTML[HTML.index('<nav class="tabs"') : HTML.index("</nav>")]
-    assert re.findall(r'data-nav="(\w+)"', tabs) == ["sale", "signals", "watchlist", "search"]  # approved with the new look, 23 Dec
+    assert re.findall(r'data-nav="(\w+)"', tabs) == ["sale", "watchlist", "search"]
     wide = HTML[HTML.index(".tabs {") :].split("}")[0]
     assert "display: none" in wide
 
@@ -77,4 +77,4 @@ def test_the_disclaimer_is_always_in_sight_and_only_small_screens_have_tabs():
 def test_stock_page_has_a_back_link_and_no_advanced_section():
     assert 'id="btnBackList"' in HTML
     assert "advDetails" not in HTML and "Advanced: quality details" not in HTML
-    assert 'id="btnCandles"' in HTML and "let chartCandles = false;" in HTML
+    assert "chartOpts" not in HTML and "btnCandles" not in HTML  # one weekly line, no chart menu

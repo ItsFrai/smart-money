@@ -24,7 +24,7 @@ def _run(expr, data, *names):
         r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$",
         r"^const SPARK_CHARS = .*$", r"^function sparkPoints.*$")]
     parts += [_fn(n) for n in names]
-    js = "\n".join(parts) + f"\nconst UNIVERSE_BY_TK = new Map(); const input = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify({expr}));"
+    js = "\n".join(parts) + f"\nconst UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null; const input = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify({expr}));"
     r = subprocess.run(["node", "-e", js], input=json.dumps(data), capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
@@ -51,13 +51,12 @@ def test_the_dot_skips_the_unfinished_week():
 
 
 @needs_node
-def test_page_reads_the_same_alphabet_and_puts_the_dot_on_the_right_week():
+def test_page_reads_the_same_alphabet_and_draws_no_dot():
     assert _run("sparkPoints(input)", SPARK_CHARS) == list(range(64))
-    out = _run("[sparkHtml(input, 2), sparkHtml(input), sparkHtml('', 1), sparkHtml('!!!!!!!!!!!!!!!!', 1)]",
+    out = _run("[sparkHtml(input), sparkHtml(''), sparkHtml('!!!!!!!!!!!!!!!!')]",
                spark_text([{"c": 100 - i} for i in range(53)]), "sparkHtml")
-    x_of = [seg.split(",")[0] for seg in re.search(r'spark-line" d="M([^"]+)"', out[0]).group(1).split("L")]
-    assert f'cx="{x_of[-3]}"' in out[0] and "<circle" not in out[1]
-    assert out[2] == out[3] == '<span class="spark"></span>'  # nothing to draw, but it keeps its place in the row  # no history or an unknown character: an empty cell, never a wrong chart
+    assert 'class="spark-line"' in out[0] and "<circle" not in out[0]
+    assert out[1] == out[2] == '<span class="spark"></span>'  # nothing to draw, but it keeps its place in the row  # no history or an unknown character: an empty cell, never a wrong chart
 
 
 # ---- stock page header and price card ----
@@ -72,7 +71,7 @@ def test_day_move_text():
 @needs_node
 def test_year_range_and_next_earnings():
     d = {"current": {"price": 60}, "daily_score_series": [{"c": 50 + i % 51} for i in range(252)], "meta": {"off_52wh": -40.4, "earnings": {"date": "2027-02-24"}}}
-    names = ("offHighText", "yearRange", "worstDay", "fmtMonthDay", "offHighOf", "priceCardHtml")
+    names = ("offHighText", "yearRange", "worstDay", "fmtMonthDay", "offHighOf", "whereBars", "whereHtml", "priceCardHtml")
     assert _run("yearRange(input)", d, *names) == {"lo": 50, "hi": 100, "at": 0.2}
     html = _run("priceCardHtml(input, true)", d, *names)
     assert "left:20.0%" in html and "Feb 24, 2027" in html and "−40%" in html

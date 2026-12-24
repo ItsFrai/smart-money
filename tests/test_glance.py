@@ -28,7 +28,7 @@ def _js() -> str:
     parts.append(html[l0 : html.index("function saleRowHtml", l0)])
     h0 = html.index("// Quality is shown as a warning flag only")
     parts.append(html[h0 : html.index("// List-row caption.", h0)])
-    parts.append("const UNIVERSE_BY_TK = new Map();")
+    parts.append("const UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null;")
     g0 = html.index("function glanceIsFund(d) {")
     parts.append(html[g0 : html.index("function renderGlance(d) {", g0)])
     parts.append(
@@ -74,7 +74,7 @@ def test_clean_stock_says_no_warning_signs_found():
     assert out["warnings"] == []
     assert "No warning signs found" in out["html"]
     assert "is-warn" not in out["html"]  # only a card with warnings is tinted
-    assert "4 of the last 4 years" in out["html"]
+    assert "Profitable years" in out["html"] and "4 of 4" in out["html"]
     assert "More cash than debt" in out["html"]
 
 
@@ -101,7 +101,7 @@ def test_etf_shows_no_business_score():
     d = {"ticker": "SPY", "zone": "1X DCA", "scores": {"mode": "technical_only"}, "meta": {"sector": "Index ETF"}}
     out = _run(d)
     assert out["warnings"] == []
-    assert "Index fund: no business score" in out["html"]
+    assert "It holds many companies, so there are no company warnings or valuation here." in out["html"]
     assert "No warning signs" not in out["html"]
 
 
@@ -110,22 +110,22 @@ def test_card_wording_follows_the_kind_of_fund():
         return _run({"ticker": "X", "zone": "1X DCA", "scores": {"mode": "technical_only"}, "meta": {"sector": sector}})["html"]
 
     btc = html("Crypto")
-    assert "About this coin" in btc and "Cryptocurrency: no business score" in btc and "Index fund" not in btc
+    assert "About this coin" in btc and "Cryptocurrency: no business score" in btc and "It holds many" not in btc
     xlk = html("Sector ETF")
-    assert "Sector fund: no business score" in xlk and "Index fund" not in xlk
     spy = html("Index ETF")
-    assert "Index fund: no business score" in spy
+    for fund in (xlk, spy):
+        assert "About this fund" in fund and "It holds many companies, so there are no company warnings or valuation here." in fund
 
 
 # ---- peer averages are gone from the stock page ----
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
-    for name in ("offHighText", "yearRange", "worstDay", "offHighOf", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
+    for name in ("offHighText", "yearRange", "worstDay", "offHighOf", "whereBars", "whereHtml", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
         i = html.index(f"function {name}(")
         parts.append(html[i : html.index("\n}\n", i) + 3])
     parts.append(
-        'const d = JSON.parse(require("fs").readFileSync(0, "utf8")), UNIVERSE_BY_TK = new Map();'
+        'const d = JSON.parse(require("fs").readFileSync(0, "utf8")), UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null;'
         "console.log(JSON.stringify({ price: priceCardHtml(d, true), val: valTableHtml(d.meta, d.meta.val_bands) }));"
     )
     r = subprocess.run(["node", "-e", "\n".join(parts)], input=json.dumps(d), capture_output=True, text=True, timeout=30)
@@ -238,9 +238,9 @@ def test_business_card_last_12_months_bar():
     ttm = {"end": "2026-09-30", "rev": 2000, "ni": 300, "fcf": 100}
     html = _biz_html({**base, "financials_ttm": ttm})
     assert html.count(">Last 12 mo<") == 3 and html.count("run to Sep 2026") == 1
-    assert "<dt>Profit margin, last 12 months</dt><dd>15.0%</dd>" in html and "is-five" in html
+    assert '<div title="Last 12 months."><dt>Profit margin</dt><dd>15.0%</dd>' in html and "is-five" in html
     html = _biz_html({**base, "financials_ttm": {**ttm, "ni": None}})
-    assert html.count(">Last 12 mo<") == 2 and "Profit margin, last 12 months" not in html
+    assert html.count(">Last 12 mo<") == 2 and 'title="Last 12 months."' not in html
     assert "Last 12" not in _biz_html(base)
     html = _biz_html({**base, "financials_ttm": ttm, "is_fin": True})
     assert html.count(">Last 12 mo<") == 2 and "Free cash flow" not in html

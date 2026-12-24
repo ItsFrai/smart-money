@@ -73,6 +73,3 @@ def test_legal_pages_open_their_noscript_tag():
         assert text.count("<noscript>") == text.count("</noscript>") == 1, name
 
 
-def test_chart_options_close_on_an_outside_tap_and_never_cover_their_button():
-    assert "if (!e.target.closest('#chartOpts')) document.getElementById('chartOpts').open = false;" in HTML
-    assert re.search(r"\.chart-opts-pop \{ position: absolute; right: 0; top: calc\(100% \+ 6px\);", HTML)

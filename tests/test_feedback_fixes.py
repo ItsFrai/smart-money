@@ -31,13 +31,6 @@ def test_market_has_no_summary_line_or_vix_box():
     assert 'class="vix-box"' not in HTML and "th pct (1Y)" not in HTML
 
 
-def test_chart_overlays_live_in_chart_options_not_in_advanced():
-    opts = HTML[HTML.index('id="chartOpts"') : HTML.index("</details>", HTML.index('id="chartOpts"'))]
-    for i in ("showVol", "showFib", "showAplus"):
-        assert f'id="{i}"' in opts, i
-    assert "advDetails" not in HTML
-
-
 @needs_node
 def test_price_line_changes_colour_with_the_zone():
     js = (
