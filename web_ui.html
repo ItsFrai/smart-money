@@ -85,8 +85,8 @@ svg { flex: none; }
 .filter-pill, .chip-btn { min-height: 40px; padding: 0 14px; font-size: 15px; }
 .filter-pill.active, .chip-btn[aria-pressed="true"], .btn-quiet.is-main { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .filter-pill.has-alert::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 16px; font-weight: 600; text-decoration: none; }
-.btn-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.btn-link:hover { color: var(--ink-2); }
 
 /* ---- Notices across the top ---- */
 .stale-banner { margin: 0; padding: 8px 24px; border-bottom: 1px solid var(--warn-rule); background: var(--warn-tint); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -167,7 +167,7 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .co-tk { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .co-name { display: block; font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spark { display: block; width: 100%; height: auto; overflow: visible; }
-.spark-line { fill: none; stroke: var(--ln); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.spark-line { fill: none; stroke: var(--ln); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .row-warn { display: flex; align-items: center; gap: 3px; color: var(--warn-text); font-size: 14px; font-weight: 600; }
 .c-off { text-align: right; }
 .c-off b { display: block; min-width: 62px; margin: 0 0 3px auto; width: max-content; padding: 2px 8px; border-radius: 6px; background: var(--lc); color: var(--lo); text-align: center; font-weight: 700; }
@@ -196,7 +196,7 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .mk-card { display: block; min-width: 0; padding-top: 12px; border-top: 2px solid var(--ink); color: var(--ink); text-decoration: none; }
 .mk-card:hover { color: var(--ink); border-color: var(--ln); }
 .mk-card .co-tk { justify-content: space-between; }
-.mk-card .spark { margin: 14px 0 10px; } .mk-card .spark-line { stroke-width: 1.6; }
+.mk-card .spark { margin: 14px 0 10px; } .mk-card .spark-line { stroke-width: 2; }
 .mk-card .mk-z { font-size: 15px; font-weight: 600; }
 .market-toggle { display: none; }
 
@@ -237,6 +237,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .plot-box { --card: var(--paper); margin-right: calc(-1 * var(--gut)); }
 #candleSvg { touch-action: pan-y; user-select: none; -webkit-user-select: none; max-width: 100%; }
 #candleSvgWrap { min-height: 520px; }
+.year-high line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 4; }
+.year-high text { fill: var(--ink); font-size: 13px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 14px; }
 .seg-group { display: inline-flex; gap: 4px; }
 .seg-btn { min-height: 44px; }
@@ -298,6 +300,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 /* By the room they have, not the screen: five dollar labels need about 270px a chart. */
 .biz-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 32px; }
 @container (min-width: 572px) { .biz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 572px) and (max-width: 873px) { .biz-grid > .fin-m:nth-child(3) { grid-column: 1 / -1; } }
 @container (min-width: 874px) { .biz-grid:not(.is-two) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .fin-m h3 { margin-bottom: 6px; font-size: 16px; font-weight: 600; }
 .fin-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -346,6 +349,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 @media (hover: none) { .tt, .verdict-vol, .setup-tag { text-decoration: underline dotted; text-underline-offset: 3px; } }
 
 .tabs { display: none; }
+.tagline { display: none; }
 
 /* ---- Smaller laptops ---- */
 @media (max-width: 1320px) { :root { --side: 380px; --gut: 36px; } .sale-row { grid-template-columns: minmax(0, 1fr) 64px 32px 72px; gap: 10px; } }
@@ -355,28 +359,29 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 }
 @media (min-width: 1000px) and (max-width: 1180px) { .mk-stats { grid-template-columns: 1fr 1fr; } .mk-cards { grid-template-columns: 1fr 1fr; } .peer-list { grid-template-columns: 1fr; } }
 
-/* ---- Phones and tablets: one column. The list or the company, with the four buttons at the bottom. ---- */
+/* ---- Phones and tablets: one column. The list or the company, with three tabs at the bottom. ---- */
 @media (max-width: 999px) {
   :root { --gut: 20px; }
   .shell { display: block; padding-bottom: calc(var(--tabs) + 40px + env(safe-area-inset-bottom)); }
   .side { position: static; height: auto; display: block; border: 0; }
   .side-top { padding: 10px 20px 0; }
+  .tagline { display: block; margin: -4px 0 10px; font-size: 15px; color: var(--ink-2); }
   #stocksListHead { padding: 0 20px 12px; }
   .side-list { overflow: visible; }
   .zone-h, .sale-row, .trunc-notice, .empty-box { padding-left: 20px; padding-right: 20px; }
-  [data-mode="chart"] :is(.brand, #stocksListHead, #stocksTableView, .market-toggle, #marketStrip, .list-h1) { display: none; }
+  [data-mode="chart"] :is(.brand, .tagline, #stocksListHead, #stocksTableView, .market-toggle, #marketStrip, .list-h1) { display: none; }
   main { min-height: 0; }
   .view { padding-top: 0; padding-bottom: 32px; }
   [data-mode="table"] #view-stocks { display: none; }
   .foot { padding-bottom: 24px; }
   .side-foot { position: fixed; z-index: 30; left: 0; right: 0; bottom: calc(var(--tabs) + env(safe-area-inset-bottom)); padding: 9px 20px; }
 
-  .tabs { position: fixed; z-index: 31; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--rule); background: var(--paper); }
+  .tabs { position: fixed; z-index: 31; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--rule); background: var(--paper); }
   .tabs button { height: var(--tabs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; }
-  .tabs button.active { color: var(--accent); }
+  .tabs button.active { color: var(--ink); }
   .tabs button.has-alert { position: relative; }
   .tabs button.has-alert::after { content: ''; position: absolute; top: 9px; left: calc(50% + 10px); width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-  #filterPills { display: none; }  /* the bottom tabs are the same three lists */
+  #filterPills { display: none; }  /* the bottom tabs open the same lists */
 
   .global-search-wrap { display: none; position: fixed; z-index: 140; inset: 0 0 auto 0; margin: 0; padding: 10px 14px; background: var(--paper); border-bottom: 1px solid var(--rule); }
   .searching .global-search-wrap { display: block; }
@@ -385,7 +390,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 
   .market-toggle:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; margin: 6px 0 14px; padding: 0; border: 0; background: none; text-align: left; font-size: 14px; color: var(--ink-2); }
   .market-toggle b { display: block; font-size: 26px; line-height: 1.25; letter-spacing: -.02em; color: var(--ink); }
-  .market-toggle .mt-line { width: 150px; height: 60px; overflow: visible; }
+  .market-toggle .mt-line { width: 150px; height: 60px; overflow: visible; } .market-toggle .mt-line path { stroke-width: 1.75; }
   .market-toggle .more { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   #marketStrip:not(.is-open) { display: none; }
   #marketStrip { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
@@ -407,7 +412,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 @media (max-width: 380px) { .disc-banner { flex-wrap: wrap; } }
 @media (max-width: 640px) {
   .chart-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "head" "line" "chart" "scale" "warn" "price" "val" "biz" "peers"; }
-  .stock-acts .lbl, .step-txt, #backLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stock-acts .lbl, .step-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .stock-acts { gap: 0; }
   .stock-acts .btn-quiet { width: 44px; padding: 0; border: 0; background: none; color: var(--ink); }
   .stepper { gap: 0; }
@@ -423,9 +428,10 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   #candleSvgWrap { min-height: 360px; }
   .seg-btn { min-width: 46px; padding: 0 10px; }
   .share-acts .btn-quiet { flex: 1 1 40%; }
+  .mk-tabs { width: 100%; gap: 6px; } .mk-tabs .chip-btn { flex: 1 1 auto; padding: 0 8px; font-size: 14px; }
   .reach-form input[type="email"] { flex: 1 1 100%; }
 }
-@media (max-width: 359px) { .sale-row { grid-template-columns: minmax(0, 1fr) 50px 32px 70px; gap: 8px; } }
+@media (max-width: 359px) { #backLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .sale-row { grid-template-columns: minmax(0, 1fr) 50px 32px 70px; gap: 8px; } }
 
 /* ---- A+ Record page (hidden, see SHOW_RECORD). Not restyled yet: only what keeps it readable. ---- */
 .rec-wrap { display: flex; flex-direction: column; gap: 24px; }
@@ -462,13 +468,14 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 
   <div class="shell">
   <!-- ======================== LEFT: THE LIST (the whole page on phones) ======================== -->
-  <div class="side">
-    <header class="side-top">
+  <div class="side" role="region" aria-label="Company list">
+    <div class="side-top">
       <h1 class="sr-only list-h1">Stocks by price zone</h1>
       <a class="brand" href="#stocks" id="brandLink" aria-label="SmartMoney, home">
         <svg class="brand-mark" width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="15" width="6" height="10" fill="var(--z-mild)"/><rect x="10" y="9" width="6" height="16" fill="var(--z-disc)"/><rect x="19" y="1" width="6" height="24" fill="var(--z-deep)"/></svg>
         <span class="brand-title">SmartMoney</span>
       </a>
+      <p class="tagline">How far a stock is down, and what could be wrong</p>
       <div class="global-search-wrap" id="globalSearchWrap">
         <span class="search-icon" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -482,7 +489,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
       </button>
       <span class="sr-only" id="headerMeta">Loading market data...</span>
       <button type="button" class="market-toggle" id="marketToggle" aria-expanded="false" aria-controls="marketStrip" hidden></button>
-    </header>
+    </div>
 
     <div id="stocksListHead">
       <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
@@ -567,8 +574,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
           <input type="hidden" name="embed" value="1" />
           <button type="submit" class="btn-quiet">Sign up</button>
         </form>
-        <a class="reach-x" data-reach-x target="_blank" rel="noopener noreferrer">Follow on X</a>
         <p class="reach-note">One email a week. Unsubscribe anytime.</p>
+        <a class="reach-x" data-reach-x target="_blank" rel="noopener noreferrer">Follow on X</a>
       </div>
       <p class="foot-base"><span id="footMeta"></span><span class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span></p>
     </div>
@@ -1049,7 +1056,7 @@ function closesLineSvg(closes, W, H, cls = '') {
   const d = v.map((c, i) => `${i ? 'L' : 'M'}${(i / (v.length - 1) * W).toFixed(1)},${(4 + (1 - (c - lo) / span) * (H - 8)).toFixed(1)}`).join('');
   return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function marketStripHtml(p, pick = 'SPY', deep = [], deepTotal = 0) {
+function marketStripHtml(p, pick = 'SPY', big = []) {
   if (!p) return '';
   const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, iz = p.index_zones || {}, br = p.breadth || {};
   const have = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone);
@@ -1067,9 +1074,9 @@ function marketStripHtml(p, pick = 'SPY', deep = [], deepTotal = 0) {
   if (isNum(sn.score)) add('Fear score', String(Math.round(sn.score)), `out of 100, ${String(sn.label || '').toLowerCase()}`, 'From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows.');
   if (isNum(sn.vix)) add('Swings (VIX)', Number(sn.vix).toFixed(1), vixWord(sn.vix), 'How big a swing traders expect. Under 15 is calm, over 30 is panic.');
   if (isNum(br.above_50d_pct)) add('Above 50-day average', `${Math.round(Number(br.above_50d_pct))}%`, 'of stocks', 'The share of stocks trading above their own 50-day average price.');
-  const cards = deep.map(u => `<a class="mk-card lz-${ZONE_SLUG[u.dca_zone] || 'fair'}" href="#t=${encodeURIComponent(u.ticker)}" data-jump="${escHtml(u.ticker)}"><span class="co-tk">${escHtml(u.ticker)}<span>${escHtml(offHighText(u.dd52 ?? u.off_52wh))}</span></span><span class="co-name">${escHtml(u.short_name || '')}</span>${sparkHtml(u.spark)}<span class="mk-z zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span>${rowWarnHtml(u)}</a>`).join('');
+  const cards = big.map(u => `<a class="mk-card lz-${ZONE_SLUG[u.dca_zone] || 'fair'}" href="#t=${encodeURIComponent(u.ticker)}" data-jump="${escHtml(u.ticker)}"><span class="co-tk">${escHtml(u.ticker)}<span>${escHtml(offHighText(u.dd52 ?? u.off_52wh))}</span></span><span class="co-name">${escHtml(u.short_name || '')}</span>${sparkHtml(u.spark)}<span class="mk-z zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span>${rowWarnHtml(u)}</a>`).join('');
   return head + (st.length ? `<div class="mk-stats">${st.join('')}</div>` : '')
-    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>In Deep discount now</h2><button type="button" class="btn-link" id="btnAllDeep">See all ${deepTotal.toLocaleString()}</button></div><p>The furthest below their 1-year highs. Check the warnings on each.</p><div class="mk-cards">${cards}</div></section>` : '');
+    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>Largest companies at a discount</h2></div><p>The biggest names in Discount or Deep discount today.</p><div class="mk-cards">${cards}</div></section>` : '');
 }
 // The phone's version: the mood, and how far the S&P 500 is from its high. Missing parts are left out.
 function marketSummaryHtml(p) {
@@ -1077,13 +1084,10 @@ function marketSummaryHtml(p) {
   const off = isNum(spy.dd52) ? Math.round(Math.abs(Number(spy.dd52))) : null;
   return `<span>Market mood<b>${escHtml(tm.status || 'Today')}</b>${off === null ? '' : `S&amp;P 500 is ${off >= 1 ? `${off}% off its high` : 'at its high'}. `}<span class="more">More</span></span>`;
 }
-// The four deepest companies in Deep discount, over $10B unless there are fewer than four. `size` and `total` are
-// what "See all" opens, so the button's count is the list's count.
-function deepNow(universe, n = 4) {
-  const deep = universe.filter(u => u.dca_zone === '4X DCA').sort(discountCmp);
-  const big = deep.filter(u => sizeOf(u.mcap_b) === 'L');
-  const list = big.length >= n ? big : deep;
-  return { cards: list.filter(u => !String(u.sector || '').endsWith('ETF')).slice(0, n), size: list === big ? 'L' : 'ALL', total: list.length };
+// The largest companies in Discount or Deep discount: names people know, not the list's own first rows again.
+function bigNames(universe, n = 4) {
+  return universe.filter(u => (u.dca_zone === '4X DCA' || u.dca_zone === '3X DCA') && isNum(u.mcap_b) && !String(u.sector || '').endsWith('ETF'))
+    .sort((a, b) => b.mcap_b - a.mcap_b).slice(0, n);
 }
 function placeMarket() {
   const el = document.getElementById('marketStrip');
@@ -1107,8 +1111,7 @@ async function drawIndexLine(k, box, W, H, cls) {
 }
 function renderMarketStrip() {
   const el = document.getElementById('marketStrip'), p = BOOT && BOOT.pulse;
-  const deep = deepNow(UNIVERSE);
-  el.innerHTML = marketStripHtml(p, marketPick, deep.cards, deep.total);
+  el.innerHTML = marketStripHtml(p, marketPick, bigNames(UNIVERSE));
   el.hidden = !el.innerHTML;
   placeMarket();
   const t = document.getElementById('marketToggle');
@@ -1123,8 +1126,7 @@ function renderMarketStrip() {
 }
 document.getElementById('marketStrip').addEventListener('click', e => {
   const idx = e.target.closest('[data-idx]'), jump = e.target.closest('[data-jump]');
-  if (e.target.closest('#btnAllDeep')) { setFilter('ALL'); document.getElementById('sizeSel').value = deepNow(UNIVERSE).size; setZone('4X DCA'); if (!WIDE.matches) document.getElementById('stocksListHead').scrollIntoView({ block: 'start' }); }
-  else if (idx) { marketPick = idx.dataset.idx; renderMarketStrip(); document.querySelector(`#marketStrip [data-idx="${marketPick}"]`).focus(); }
+  if (idx) { marketPick = idx.dataset.idx; renderMarketStrip(); document.querySelector(`#marketStrip [data-idx="${marketPick}"]`).focus(); }
   else if (jump && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); jumpToTicker(jump.dataset.jump); }
 });
 
@@ -1427,7 +1429,7 @@ function fcfNegLast(m) {
 }
 function loseNow(m) { const t = m && m.financials_ttm; return Boolean(t) && isNum(t.ni) && Number(t.ni) < 0; }
 const TIP_SETUP = 'Deep discount, well under its earlier low, with scores rising.';
-const VOL_WORD = { s: 'Steady', n: 'Normal swings', v: 'Volatile' };
+const VOL_WORD = { s: 'Steady', v: 'Volatile' };
 const TIP_VOL = 'How much this stock usually moves. Volatile stocks fall further and rebound more.';
 const TRIM_NOTE = 'Far above its usual price. If you own it, think about trimming part into an index fund and buying back at a discount.';
 const TIP_USUAL = "Usual means this stock's own past year: its 50-week average, its 1-year high and how much it normally swings.";
@@ -1522,7 +1524,7 @@ function sparkHtml(txt) {
   if (p.length < 13 || p.some(v => v < 0)) return '<span class="spark"></span>';  // keeps its place in the row
   const W = 112, H = 40, lo = Math.min(...p, 32), x = i => (3 + i / (p.length - 1) * (W - 6)).toFixed(1), y = v => (H - 3 - (v - lo) / (63 - lo) * (H - 6)).toFixed(1);
   const line = p.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('');
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="spark-line" d="${line}"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="spark-line" d="${line}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 // The price scale: six steps, the current one raised with `text` on it (how far below its high).
 function ladderHtml(zoneKey, text = '') {
@@ -2191,6 +2193,12 @@ function renderSyncedCharts(d) {
   };
   const priceTagSvg = gutterTag(yAt(lastPx), fmtPrice(lastPx), 'var(--ink)', 'var(--on-ink)');
 
+  // The 1-year high, drawn over its own year: the drop the page talks about, made visible.
+  const yr = yearRange(d), highFrom = Math.max(0, cs.length - 52);
+  const yHigh = yr ? yAt(yr.hi) : 0;
+  const highSvg = yr && yr.hi / lastPx >= 1.1
+    ? `<g class="year-high"><line x1="${xAt(highFrom).toFixed(1)}" y1="${yHigh.toFixed(1)}" x2="${W - padR}" y2="${yHigh.toFixed(1)}"/><text x="${W - padR}" y="${(yHigh - 7).toFixed(1)}" text-anchor="end">${W < 560 ? 'High' : '1-year high'} ${fmtPrice(yr.hi)}</text></g>` : '';
+
   const rb = rsiOnBars(d);
   const dotR = W < 560 ? 4 : 5;
   // Weekly RSI panel under the price
@@ -2222,7 +2230,7 @@ function renderSyncedCharts(d) {
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
       ${gridSvg}${rsiSvg}
-      ${zoneLineSvg(cs, xAt, yAt)}${apSvg}
+      ${zoneLineSvg(cs, xAt, yAt)}${highSvg}${apSvg}
       ${priceTagSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="var(--rule-strong)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
@@ -2402,8 +2410,8 @@ function bizCardHtml(d) {
   const ttm = m.financials_ttm || null;
   const ttmM = ttm && isNum(ttm.ni) && isNum(ttm.rev) && Number(ttm.rev) > 0 ? Number(ttm.ni) / Number(ttm.rev) * 100 : null;
   const lastM = ttmM !== null ? ttmM : (isNum(last.ni) && isNum(last.rev) && Number(last.rev) > 0) ? Number(last.ni) / Number(last.rev) * 100 : (isNum(last.margin_pct) ? Number(last.margin_pct) : null);
-  if (lastM !== null) kv.push([`Profit margin, ${ttmM !== null ? 'last 12 months' : last.year}`, fmtPct(lastM, false, 1).replace('-', '−')]);
-  if (f.n) kv.push(['Profitable', `${f.profitable} of the last ${f.n} years`]);
+  if (lastM !== null) kv.push(['Profit margin', fmtPct(lastM, false, 1).replace('-', '−'), ttmM !== null ? 'Last 12 months.' : `Fiscal year ${last.year}.`]);
+  if (f.n) kv.push(['Profitable years', `${f.profitable} of ${f.n}`]);
   const bs = m.balance_sheet && m.balance_sheet.status && m.balance_sheet.status !== 'N/A' ? m.balance_sheet.status : '';
   if (bs) kv.push(['Balance sheet', BS_PLAIN[bs] || bs]);
   const shc = shareCountInfo(m);
@@ -2411,7 +2419,7 @@ function bizCardHtml(d) {
     const sg3 = x => `${Number(x) < 0 ? '−' : '+'}${Math.abs(Number(x)).toFixed(1)}%`;
     if (isNum(m.sh_yoy) && isNum(m.sh_last_fy)) {
       kv.push(['Shares, last 12 months', sg3(m.sh_yoy), shc.title]);
-      kv.push(['Shares, last fiscal year', sg3(m.sh_last_fy), shc.title]);
+      if (Math.abs(m.sh_yoy - m.sh_last_fy) >= 1) kv.push(['Shares, last fiscal year', sg3(m.sh_last_fy), shc.title]);
     } else kv.push(['Share count', shc.head, shc.title]);
   }
   // Cash flow of banks and other financials is not comparable (same rule as the cash warning), so no chart for them.
@@ -2481,8 +2489,8 @@ function glanceHtml(d, zoneKey) {
   const fund = glanceIsFund(d);
   const sector = ((d && d.meta) || {}).sector;
   const about = sector === 'Crypto' ? ['About this coin', 'Cryptocurrency: no business score']
-    : sector === 'Sector ETF' ? ['About this fund', 'Sector fund: no business score']
-    : ['About this fund', 'Index fund: no business score'];
+    : sector === 'Sector ETF' ? ['About this fund', 'It holds many companies, so there are no company warnings or valuation here.']
+    : ['About this fund', 'It holds many companies, so there are no company warnings or valuation here.'];
   const side = fund
     ? warnCardHtml(glanceWarnings(d), glanceNotes(d)) + priceCardHtml(d, true)
     : `<article class="warn-card"><h2>${about[0]}</h2><p class="all-clear">${about[1]}</p></article>` + priceCardHtml(d, false);

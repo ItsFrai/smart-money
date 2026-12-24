@@ -117,7 +117,7 @@ def test_strong_setup_tag_and_volatility_word():
     assert "How much this stock usually moves." in on
     off = _run(call, {"u": {"vol_lbl": "s"}, "d": _stock("4X DCA")})
     assert "Strong setup" not in off and "Steady" in off
-    assert "Normal swings" in _run(call, {"u": {"vol_lbl": "n"}, "d": _stock("4X DCA")})
+    assert "verdict-vol" not in _run(call, {"u": {"vol_lbl": "n"}, "d": _stock("4X DCA")})
     none = _run(call, {"u": {}, "d": _stock("4X DCA")})
     assert "verdict-vol" not in none and "Strong setup" not in none
     row = _run("console.log(JSON.stringify(saleRowHtml(input, false)))", {"ticker": "A", "dca_zone": "4X DCA", "strong_setup": 1})

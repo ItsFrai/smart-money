@@ -41,7 +41,7 @@ def _node(expr, payload):
     js.append(block("const ZONE_DEPTH = ", "/* ==================== TAB 2: STOCKS FILTERING"))
     js.append(block("function glanceIsFund(d) {", "const BS_PLAIN"))
     js.append(block("function finBarShares(vals) {", "function priceCardHtml"))
-    js.append(block("function marketSummaryHtml(p) {", "// The four deepest companies"))
+    js.append(block("function marketSummaryHtml(p) {", "// The largest companies in Discount"))
     js.append(f'const input = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify({expr}));')
     r = subprocess.run(["node", "-e", "\n".join(js)], input=json.dumps(payload), capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr

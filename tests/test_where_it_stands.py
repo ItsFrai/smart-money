@@ -70,16 +70,27 @@ def test_funds_keep_the_old_row_and_the_s_and_p_number_is_the_market_pages():
 
 
 @needs_node
-def test_in_deep_discount_now_counts_what_see_all_opens():
-    js = "".join(re.search(p, HTML, re.M).group(0) for p in (r"^const isNum = .*$", r"^function sizeOf.*$"))
-    js += "const discountCmp=(a,b)=>a.dd52-b.dd52;" + _fn("deepNow")
-    rows = [{"ticker": f"L{i}", "dca_zone": "4X DCA", "mcap_b": 20, "dd52": -i} for i in range(6)]
-    rows += [{"ticker": "SM", "dca_zone": "4X DCA", "mcap_b": 1, "dd52": -90}, {"ticker": "F", "dca_zone": "1X DCA", "mcap_b": 20, "dd52": -95}]
-    r = subprocess.run(["node", "-e", js + f"const a=deepNow({json.dumps(rows)}), b=deepNow({json.dumps(rows[3:])});"
-                        "console.log(JSON.stringify([a.cards.map(u=>u.ticker),a.size,a.total,b.cards.map(u=>u.ticker),b.size,b.total]));"],
+def test_market_page_shows_the_largest_companies_at_a_discount():
+    js = re.search(r"^const isNum = .*$", HTML, re.M).group(0) + _fn("bigNames")
+    rows = [{"ticker": t, "dca_zone": z, "mcap_b": m, "sector": s} for t, z, m, s in (
+        ("MID", "4X DCA", 50, "Tech"), ("BIG", "3X DCA", 900, "Tech"), ("FAIR", "1X DCA", 3000, "Tech"),
+        ("FUND", "4X DCA", 999, "Index ETF"), ("NOCAP", "4X DCA", None, "Tech"), ("C", "3X DCA", 9, "Tech"),
+        ("D", "3X DCA", 8, "Tech"), ("E", "3X DCA", 7, "Tech"))]
+    r = subprocess.run(["node", "-e", js + f"console.log(JSON.stringify(bigNames({json.dumps(rows)}).map(u=>u.ticker)));"],
                        capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
-    assert json.loads(r.stdout) == [["L5", "L4", "L3", "L2"], "L", 6, ["SM", "L5", "L4", "L3"], "ALL", 4]
+    assert json.loads(r.stdout) == ["BIG", "MID", "C", "D"]
+
+
+def test_the_chart_marks_the_1_year_high_the_page_talks_about():
+    chart = _fn("renderSyncedCharts")
+    assert "const yr = yearRange(d)" in chart and "yr.hi / lastPx >= 1.1" in chart  # same high as the 1-year range bar
+    assert "${zoneLineSvg(cs, xAt, yAt)}${highSvg}" in chart
+
+
+def test_phone_tabs_fill_the_bar_and_back_is_named():
+    assert HTML.count("<button type=\"button\" data-nav=") == 3 and "grid-template-columns: repeat(3, 1fr); padding-bottom: env" in HTML
+    assert ".step-txt, #backLabel" not in HTML
 
 
 def test_no_signal_or_removed_tool_in_visible_text_and_only_two_lists():
