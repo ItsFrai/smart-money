@@ -24,7 +24,7 @@ def _js(call):
     parts.append(HTML[HTML.index("function fmtDollarShort(v) {") : HTML.index("// One A+ rule everywhere")])
     a = HTML.index("const ZONE_DEPTH = ")
     parts.append(HTML[a : HTML.index("/* ==================== TAB 2: STOCKS FILTERING", a)])  # includes the adds helpers, rowWarnChips, saleRowHtml
-    parts.append("let UNIVERSE_BY_TK = new Map();")
+    parts.append("let UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null;")
     g0 = HTML.index("function glanceIsFund(d) {")
     parts.append(HTML[g0 : HTML.index("function renderGlance(d) {", g0)])
     parts.append('const input = JSON.parse(require("fs").readFileSync(0, "utf8"));' + call)

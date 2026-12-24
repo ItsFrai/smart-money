@@ -279,24 +279,6 @@ class FibZoneTest(unittest.TestCase):
         self.assertEqual(z["swing_high"], 125.0)
         self.assertAlmostEqual(z["low"], round(125 - 0.843 * 25, 2))
 
-    @unittest.skipUnless(shutil.which("node"), "node not installed")
-    def test_web_page_copy_matches_python(self):
-        html = open(os.path.join(REPO_ROOT, "web_ui.html"), encoding="utf-8").read()
-        js_fn = re.search(r"function computeFibZoneJS\(.*?(?=\nfunction )", html, re.S).group(0)
-        df = _fib_case()
-        candles = [{"d": str(d.date()), "o": r.open, "h": r.high, "l": r.low, "c": r.close} for d, r in df.iterrows()]
-        script = (
-            "const isNum = v => v !== null && v !== undefined && !Number.isNaN(Number(v)) && Number.isFinite(Number(v));\n"
-            + js_fn
-            + f"\nconst cs = {json.dumps(candles)};\nconsole.log(JSON.stringify(computeFibZoneJS(cs, cs, 'W')));\n"
-        )
-        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
-        js = json.loads(out)
-        py = de.detect_fib_smart_money_zone(df, view_df=df, tf="W")
-        self.assertIsNotNone(js)
-        self.assertAlmostEqual(js["low"], py["low"], places=2)
-        self.assertAlmostEqual(js["high"], py["high"], places=2)
-
 
 # ---------------------------------------------------------------------------
 # Issues 4 and 8: New A+ uses the full A+ rule; New 3X/4X ignores mid-week wobbles

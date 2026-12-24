@@ -51,7 +51,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
   --scrim: color-mix(in srgb, #000000 68%, transparent);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.6);
   /* Chart marks. RSI is pink so it can't be read as a price zone. */
-  --series-gap: #FFFFFF; --rsi-low: #F08BD0; --ov-fib: #B9A2F5; --ov-shelf: #D0D3D6; --grid-line: #232527;
+  --rsi-low: #F08BD0; --grid-line: #232527;
   --side: 432px; --gut: 56px; --tabs: 64px;
   --font: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -79,10 +79,10 @@ svg { flex: none; }
 .c-bad { color: var(--warn-text); }
 
 /* ---- Buttons ---- */
-.btn-quiet, .filter-pill, .chip-btn, .chart-opts > summary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }
-.btn-quiet:hover, .filter-pill:hover, .chip-btn:hover, .chart-opts > summary:hover { border-color: var(--ink-2); color: var(--ink); }
+.btn-quiet, .filter-pill, .chip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.btn-quiet:hover, .filter-pill:hover, .chip-btn:hover { border-color: var(--ink-2); color: var(--ink); }
 .btn-quiet:disabled { opacity: .4; cursor: default; }
-.filter-pill, .chip-btn, .chart-opts > summary { min-height: 40px; padding: 0 14px; font-size: 15px; }
+.filter-pill, .chip-btn { min-height: 40px; padding: 0 14px; font-size: 15px; }
 .filter-pill.active, .chip-btn[aria-pressed="true"], .btn-quiet.is-main { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .filter-pill.has-alert::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .btn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 16px; font-weight: 600; text-decoration: none; }
@@ -168,12 +168,10 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .co-name { display: block; font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spark { display: block; width: 100%; height: auto; overflow: visible; }
 .spark-line { fill: none; stroke: var(--ln); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
-.spark circle { fill: var(--series-gap); stroke: var(--paper); stroke-width: 1.5; }
 .row-warn { display: flex; align-items: center; gap: 3px; color: var(--warn-text); font-size: 14px; font-weight: 600; }
 .c-off { text-align: right; }
 .c-off b { display: block; min-width: 62px; margin: 0 0 3px auto; width: max-content; padding: 2px 8px; border-radius: 6px; background: var(--lc); color: var(--lo); text-align: center; font-weight: 700; }
 .c-off .px { font-size: 14px; color: var(--ink-2); }
-.list-intro { padding: 14px 24px 0; font-size: 15px; color: var(--ink-2); }
 .trunc-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px 20px; }
 .trunc-notice .btn-quiet { min-height: 40px; font-size: 15px; padding: 0 14px; }
 .pager-txt { font-size: 14px; color: var(--ink-2); }
@@ -198,7 +196,7 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .mk-card { display: block; min-width: 0; padding-top: 12px; border-top: 2px solid var(--ink); color: var(--ink); text-decoration: none; }
 .mk-card:hover { color: var(--ink); border-color: var(--ln); }
 .mk-card .co-tk { justify-content: space-between; }
-.mk-card .spark { margin: 14px 0 10px; } .mk-card .spark-line { stroke-width: 1.6; } .mk-card .spark circle { r: 2.8px; stroke-width: 1; }
+.mk-card .spark { margin: 14px 0 10px; } .mk-card .spark-line { stroke-width: 1.6; }
 .mk-card .mk-z { font-size: 15px; font-weight: 600; }
 .market-toggle { display: none; }
 
@@ -251,23 +249,12 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 #candleReadout strong { color: var(--ink); }
 #candleReadout:has(.chart-err) { height: auto; justify-content: flex-start; }
 .chart-err { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; white-space: normal; font-size: 16px; }
-.chart-card.no-chart #candleSvgWrap { min-height: 0; } .chart-card.no-chart :is(#yearsSeg, .chart-opts) { display: none; }
-.chart-opts { position: relative; }
-.chart-opts > summary { list-style: none; }
-.chart-opts > summary::-webkit-details-marker { display: none; }
-.chart-opts-pop { position: absolute; right: 0; top: calc(100% + 6px); scroll-margin-bottom: 124px; z-index: 20; display: flex; flex-direction: column; gap: 8px; min-width: 220px; padding: 12px; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--card); box-shadow: var(--shadow-pop); }
-.opts-sep { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--rule); }
-.chk-pill { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 15px; cursor: pointer; }
-.chk-pill[hidden] { display: none; }
-.chk-pill:hover { background: var(--sel); }
-.chk-pill input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.chart-card.no-chart #candleSvgWrap { min-height: 0; } .chart-card.no-chart #yearsSeg { display: none; }
 .chart-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 14px; font-size: 15px; color: var(--ink); }
-.chart-note, #gapLegend { display: contents; }
+.chart-note, #rsiLegend { display: contents; }
 .zl-item, .leg-item { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .zl-sw { width: 22px; height: 6px; border-radius: 3px; }
-.gap-key.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--series-gap); }
-.gap-key.low { background: var(--rsi-low); }
-.gap-key.both { width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid var(--rsi-low); background: radial-gradient(var(--series-gap) 0 3px, transparent 3.6px); }
+.rsi-key { width: 11px; height: 11px; border-radius: 50%; background: var(--rsi-low); }
 
 /* Warnings: the only red on the page */
 .warn-card { grid-area: warn; margin-top: 24px; scroll-margin-top: 16px; }
@@ -287,6 +274,13 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .yr-ends span:nth-child(2) { color: var(--ink-2); }
 .yr-bar { position: relative; height: 6px; margin: 4px 7px; border-radius: 3px; background: var(--bar); }
 .yr-bar i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink); border: 2px solid var(--paper); }
+.cmp { padding: 6px 0 12px; }
+.cmp h3 { margin-bottom: 6px; font-size: 16px; } .cmp h3 span { font-weight: 400; color: var(--ink-2); }
+.cmp-r { display: grid; grid-template-columns: minmax(0, 1.3fr) 1fr 48px; gap: 12px; align-items: center; padding: 6px 0; color: var(--ink-2); }
+.cmp-r b { color: var(--ink); text-align: right; font-weight: 600; white-space: nowrap; }
+.cmp-r i { display: block; height: 8px; border-radius: 4px; background: var(--rule-strong); }
+.cmp-r.me { color: var(--ink); } .cmp-r.me i { background: var(--c); }
+.cmp-r.at-high { grid-template-columns: minmax(0, 1fr) auto; }
 .price-kv > div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid var(--rule); }
 .price-kv dt { color: var(--ink-2); } .price-kv dd { font-weight: 600; text-align: right; }
 .tbl-wrap { overflow-x: auto; }
@@ -369,7 +363,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   .side-top { padding: 10px 20px 0; }
   #stocksListHead { padding: 0 20px 12px; }
   .side-list { overflow: visible; }
-  .zone-h, .sale-row, .list-intro, .trunc-notice, .empty-box { padding-left: 20px; padding-right: 20px; }
+  .zone-h, .sale-row, .trunc-notice, .empty-box { padding-left: 20px; padding-right: 20px; }
   [data-mode="chart"] :is(.brand, #stocksListHead, #stocksTableView, .market-toggle, #marketStrip, .list-h1) { display: none; }
   main { min-height: 0; }
   .view { padding-top: 0; padding-bottom: 32px; }
@@ -493,7 +487,6 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
     <div id="stocksListHead">
       <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
         <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">Companies</button>
-        <button type="button" class="filter-pill" data-f="CROSS" aria-pressed="false" title="In the past 4 weeks, a Deep discount price and a score well ahead of it came together. White dot on the mini chart.">New signals</button>
         <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">Watchlist</button>
       </div>
       <div class="zone-bar" id="zoneBar" role="group" aria-label="Price zone"></div>
@@ -542,27 +535,11 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
                 <button type="button" class="seg-btn active" data-y="5" aria-pressed="true">5Y</button>
                 <button type="button" class="seg-btn" data-y="10" aria-pressed="false">10Y</button>
               </div>
-            <div id="candleReadout" aria-live="off" title="Score gap, 0 to 100: how far the stock's score is ahead of its price, each against its own past year. Above 75, the score is well ahead. Rebuilt from history, so it only approximates the live score.">Loading chart...</div>
-              <details class="chart-opts" id="chartOpts">
-                <summary>Chart options</summary>
-                <div class="chart-opts-pop">
-                  <div class="seg-group" id="tfSeg" role="group" aria-label="Weekly or monthly bars">
-                    <button type="button" class="seg-btn active" data-tf="W" aria-pressed="true">Weekly</button>
-                    <button type="button" class="seg-btn" data-tf="M" aria-pressed="false">Monthly</button>
-                  </div>
-                  <label class="chk-pill checked" id="lblLogScale" title="Logarithmic price axis (on for 5Y, 10Y and Monthly)"><input id="chkLogScale" type="checkbox" checked /><span>Log scale</span></label>
-                  <button type="button" class="chip-btn" id="btnCandles" aria-pressed="false">Show candles</button>
-                  <div class="opts-sep" role="group" aria-label="Chart overlays">
-                    <label class="chk-pill" id="lblShowVol" title="The price range where the most shares changed hands."><input id="showVol" type="checkbox" /><span>Volume shelf</span></label>
-                    <label class="chk-pill" id="lblShowFib" title="A price area some traders watch: about 80% of the way back down from a big rise."><input id="showFib" type="checkbox" /><span>Fib pocket</span></label>
-                    <label class="chk-pill" id="lblShowAplus" hidden title="Past weeks that met all the checks, rebuilt from history. A few may be setups today's screener would reject."><input id="showAplus" type="checkbox" /><span>All-checks dots</span></label>
-                  </div>
-                </div>
-              </details>
+            <div id="candleReadout" aria-live="off">Loading chart...</div>
           </div>
           <div class="chart-foot">
             <span class="chart-note" id="chartSubMeta"></span>
-            <span class="leg-item" id="gapLegend"></span>
+            <span class="leg-item" id="rsiLegend"></span>
           </div>
         </section>
 
@@ -602,7 +579,6 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   <!-- Phones and tablets only -->
   <nav class="tabs" aria-label="Main">
     <button type="button" data-nav="sale"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Companies</button>
-    <button type="button" data-nav="signals"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6 8 4-4 4 5"/><circle cx="19" cy="17" r="2.4" fill="currentColor"/></svg>Signals</button>
     <button type="button" data-nav="watchlist"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>Watchlist</button>
     <button type="button" data-nav="search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Search</button>
   </nav>
@@ -643,17 +619,14 @@ let priceDay = '';  // "Tue, Dec 22": the close the prices on the page are from
 
 let activeTab = 'stocks';
 let stocksMode = 'table';
-let activeFilter = 'ALL';  // ALL = Companies (opens on size over $10B: companies people know), CROSS, WL.
+let activeFilter = 'ALL';  // ALL = Companies (opens on size over $10B: companies people know), WL.
 let activeZone = 'ALL';  // the price zone picked in the dropdown; the Deep discount pill is a shortcut to it
 let filteredStocks = [];
 
 let selectedTicker = null;
-let chartTf = 'W';
 let chartYears = 5;
-let logScale = true;
 let lastChartWrapW = 0;
 let lastChartData = null;
-let chartCandles = false;
 let dcaCache = new Map();
 let loadSeq = 0;
 let loadAbortCtrl = null;
@@ -1076,7 +1049,7 @@ function closesLineSvg(closes, W, H, cls = '') {
   const d = v.map((c, i) => `${i ? 'L' : 'M'}${(i / (v.length - 1) * W).toFixed(1)},${(4 + (1 - (c - lo) / span) * (H - 8)).toFixed(1)}`).join('');
   return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function marketStripHtml(p, pick = 'SPY', news = [], newsTotal = 0) {
+function marketStripHtml(p, pick = 'SPY', deep = [], deepTotal = 0) {
   if (!p) return '';
   const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, iz = p.index_zones || {}, br = p.breadth || {};
   const have = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone);
@@ -1094,9 +1067,9 @@ function marketStripHtml(p, pick = 'SPY', news = [], newsTotal = 0) {
   if (isNum(sn.score)) add('Fear score', String(Math.round(sn.score)), `out of 100, ${String(sn.label || '').toLowerCase()}`, 'From 0 (extreme fear) to 100 (extreme greed): volatility, breadth and new highs against lows.');
   if (isNum(sn.vix)) add('Swings (VIX)', Number(sn.vix).toFixed(1), vixWord(sn.vix), 'How big a swing traders expect. Under 15 is calm, over 30 is panic.');
   if (isNum(br.above_50d_pct)) add('Above 50-day average', `${Math.round(Number(br.above_50d_pct))}%`, 'of stocks', 'The share of stocks trading above their own 50-day average price.');
-  const cards = news.map(u => `<a class="mk-card lz-${ZONE_SLUG[u.dca_zone] || 'fair'}" href="#t=${encodeURIComponent(u.ticker)}" data-jump="${escHtml(u.ticker)}"><span class="co-tk">${escHtml(u.ticker)}<span>${escHtml(offHighText(u.dd52 ?? u.off_52wh))}</span></span><span class="co-name">${escHtml(u.short_name || '')}</span>${sparkHtml(u.spark, u.gap_bar)}<span class="mk-z zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span>${rowWarnHtml(u)}</a>`).join('');
+  const cards = deep.map(u => `<a class="mk-card lz-${ZONE_SLUG[u.dca_zone] || 'fair'}" href="#t=${encodeURIComponent(u.ticker)}" data-jump="${escHtml(u.ticker)}"><span class="co-tk">${escHtml(u.ticker)}<span>${escHtml(offHighText(u.dd52 ?? u.off_52wh))}</span></span><span class="co-name">${escHtml(u.short_name || '')}</span>${sparkHtml(u.spark)}<span class="mk-z zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span>${rowWarnHtml(u)}</a>`).join('');
   return head + (st.length ? `<div class="mk-stats">${st.join('')}</div>` : '')
-    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>Latest new signals</h2><button type="button" class="btn-link" id="btnAllSignals">See all ${newsTotal.toLocaleString()} from the past 4 weeks</button></div><p>A Deep discount price and a score well ahead of it, each against its own past year. A reason to look closer, not a reason to buy.</p><div class="mk-cards">${cards}</div></section>` : '');
+    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>In Deep discount now</h2><button type="button" class="btn-link" id="btnAllDeep">See all ${deepTotal.toLocaleString()}</button></div><p>The furthest below their 1-year highs. Check the warnings on each.</p><div class="mk-cards">${cards}</div></section>` : '');
 }
 // The phone's version: the mood, and how far the S&P 500 is from its high. Missing parts are left out.
 function marketSummaryHtml(p) {
@@ -1104,11 +1077,13 @@ function marketSummaryHtml(p) {
   const off = isNum(spy.dd52) ? Math.round(Math.abs(Number(spy.dd52))) : null;
   return `<span>Market mood<b>${escHtml(tm.status || 'Today')}</b>${off === null ? '' : `S&amp;P 500 is ${off >= 1 ? `${off}% off its high` : 'at its high'}. `}<span class="more">More</span></span>`;
 }
-// The newest signals among large companies, cheapest zone first.
-function latestSignals(universe, n = 4) {
-  const all = universe.filter(u => isNum(u.gap_x) && !String(u.sector || '').endsWith('ETF'));
-  const big = all.filter(u => sizeOf(u.mcap_b) === 'L');
-  return (big.length >= n ? big : all).sort((a, b) => a.gap_x - b.gap_x || discountCmp(a, b)).slice(0, n);
+// The four deepest companies in Deep discount, over $10B unless there are fewer than four. `size` and `total` are
+// what "See all" opens, so the button's count is the list's count.
+function deepNow(universe, n = 4) {
+  const deep = universe.filter(u => u.dca_zone === '4X DCA').sort(discountCmp);
+  const big = deep.filter(u => sizeOf(u.mcap_b) === 'L');
+  const list = big.length >= n ? big : deep;
+  return { cards: list.filter(u => !String(u.sector || '').endsWith('ETF')).slice(0, n), size: list === big ? 'L' : 'ALL', total: list.length };
 }
 function placeMarket() {
   const el = document.getElementById('marketStrip');
@@ -1132,8 +1107,8 @@ async function drawIndexLine(k, box, W, H, cls) {
 }
 function renderMarketStrip() {
   const el = document.getElementById('marketStrip'), p = BOOT && BOOT.pulse;
-  const news = latestSignals(UNIVERSE);
-  el.innerHTML = marketStripHtml(p, marketPick, news, UNIVERSE.filter(u => isNum(u.gap_x)).length);
+  const deep = deepNow(UNIVERSE);
+  el.innerHTML = marketStripHtml(p, marketPick, deep.cards, deep.total);
   el.hidden = !el.innerHTML;
   placeMarket();
   const t = document.getElementById('marketToggle');
@@ -1148,7 +1123,7 @@ function renderMarketStrip() {
 }
 document.getElementById('marketStrip').addEventListener('click', e => {
   const idx = e.target.closest('[data-idx]'), jump = e.target.closest('[data-jump]');
-  if (e.target.closest('#btnAllSignals')) { setFilter('CROSS'); if (!WIDE.matches) document.getElementById('stocksListHead').scrollIntoView({ block: 'start' }); }
+  if (e.target.closest('#btnAllDeep')) { setFilter('ALL'); document.getElementById('sizeSel').value = deepNow(UNIVERSE).size; setZone('4X DCA'); if (!WIDE.matches) document.getElementById('stocksListHead').scrollIntoView({ block: 'start' }); }
   else if (idx) { marketPick = idx.dataset.idx; renderMarketStrip(); document.querySelector(`#marketStrip [data-idx="${marketPick}"]`).focus(); }
   else if (jump && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); jumpToTicker(jump.dataset.jump); }
 });
@@ -1355,7 +1330,7 @@ function recordTabHtml(lg, sort) {
     <div class="card">
       <div class="card-head"><span class="card-title">Every signal, losers included</span><span class="card-meta mono">${signals.length} logged</span></div>
       ${signals.length ? recSignalsTable(lg, sort || recordSort) : '<p class="rec-sub" style="margin:0;">Nothing logged yet.</p>'}
-      <p class="rec-sub">"Since entry" is the latest close against the entry open, recalculated each night. It is shown for context and never feeds the scorecard. Click a ticker to open its chart; logged signals are marked with a ring when <strong>A+ Dots</strong> is on.</p>
+      <p class="rec-sub">"Since entry" is the latest close against the entry open, recalculated each night. It is shown for context and never feeds the scorecard. Click a ticker to open its chart; logged signals are marked with a ring when the record is shown.</p>
     </div>
     ${recVerifyHtml(lg)}
   </div>`;
@@ -1542,14 +1517,12 @@ const SPARK_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvw
 function sparkPoints(txt) { return [...String(txt || '')].map(c => SPARK_CHARS.indexOf(c)); }
 // Mini chart for a list row. The scale runs from the year's low to its high, but never covers less than half the
 // high: a big fall fills the height and a calm year stays calm.
-// The white dot is the signal week, see buyGapSignals (gapBar = weekly bars back from the newest one).
-function sparkHtml(txt, gapBar) {
+function sparkHtml(txt) {
   const p = sparkPoints(txt);
   if (p.length < 13 || p.some(v => v < 0)) return '<span class="spark"></span>';  // keeps its place in the row
   const W = 112, H = 40, lo = Math.min(...p, 32), x = i => (3 + i / (p.length - 1) * (W - 6)).toFixed(1), y = v => (H - 3 - (v - lo) / (63 - lo) * (H - 6)).toFixed(1);
   const line = p.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('');
-  const g = isNum(gapBar) ? p.length - 1 - Number(gapBar) : -1;
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="spark-line" d="${line}"/>${g >= 0 ? `<circle cx="${x(g)}" cy="${y(p[g])}" r="5"/>` : ''}</svg>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="spark-line" d="${line}"/></svg>`;
 }
 // The price scale: six steps, the current one raised with `text` on it (how far below its high).
 function ladderHtml(zoneKey, text = '') {
@@ -1560,14 +1533,14 @@ function zoneBarHtml(rows, picked) {
   return ZONE_LEGEND.map(([z, t]) => ({ z, t, n: rows.filter(u => u.dca_zone === z).length })).filter(x => x.n || x.z === picked)
     .map(({ z, t, n }) => `<button type="button" class="zb lz-${ZONE_SLUG[z]}" data-z="${z}" aria-pressed="${z === picked}" title="${escHtml(zoneLabel(z))}: ${n.toLocaleString()} ${n === 1 ? 'company' : 'companies'}. ${escHtml(TIP_USUAL)}"><b>${n.toLocaleString()}</b><span>${t}</span></button>`).join('');
 }
-// The warning count of a list row or signal card: names on hover and for screen readers.
+// The warning count of a list row or market card: names on hover and for screen readers.
 function rowWarnHtml(s) {
   const w = rowWarnChips(s, 99);
   return w.length ? `<span class="row-warn" title="${escHtml(w.map(warnTitle).join('\n'))}">${WARN_ICON}${w.length}<span class="sr-only"> warning${w.length === 1 ? '' : 's'}: ${escHtml(w.map(x => x.t).join(', '))}</span></span>` : '<span class="row-warn"><span class="sr-only">No warning signs found</span></span>';
 }
 function saleRowHtml(s) {
   const tk = escHtml(s.ticker);
-  return `<a class="sale-row lz-${ZONE_SLUG[s.dca_zone] || 'fair'}" data-t="${tk}" href="#t=${encodeURIComponent(s.ticker)}"><span class="c-company"><span class="co-tk">${tk}${setupTagHtml(s.strong_setup)}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></span>${sparkHtml(s.spark, s.gap_bar)}${rowWarnHtml(s)}<span class="c-off"><b>${escHtml(offHighText(s.dd52 ?? s.off_52wh))}</b><span class="px">${fmtPrice(s.price)}</span></span></a>`;
+  return `<a class="sale-row lz-${ZONE_SLUG[s.dca_zone] || 'fair'}" data-t="${tk}" href="#t=${encodeURIComponent(s.ticker)}"><span class="c-company"><span class="co-tk">${tk}${setupTagHtml(s.strong_setup)}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></span>${sparkHtml(s.spark)}${rowWarnHtml(s)}<span class="c-off"><b>${escHtml(offHighText(s.dd52 ?? s.off_52wh))}</b><span class="px">${fmtPrice(s.price)}</span></span></a>`;
 }
 // Rows arrive already sorted: one group per zone, deepest first.
 function saleGroupsHtml(rows) {
@@ -1588,7 +1561,7 @@ function syncFilterPills() {
   document.getElementById('backLabel').textContent = WIDE.matches ? 'Market' : LIST_NAME[activeFilter] || LIST_NAME.ALL;
   syncNav();
 }
-const LIST_NAME = { ALL: 'Companies', CROSS: 'New signals', WL: 'Your watchlist' };
+const LIST_NAME = { ALL: 'Companies', WL: 'Your watchlist' };
 function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; }
 function setFilter(f) {
   activeFilter = f;
@@ -1628,10 +1601,10 @@ function setStocksMode(mode, skipLoad = false) {
     redrawChartsIfWidthChanged();
   }
 }
-/* The four buttons at the bottom on phones and tablets, keyed by data-nav. */
+/* The three buttons at the bottom on phones and tablets, keyed by data-nav. */
 function navKeyNow() {
   if (activeTab === 'record') return 'record';
-  return { WL: 'watchlist', CROSS: 'signals' }[activeFilter] || 'sale';
+  return activeFilter === 'WL' ? 'watchlist' : 'sale';
 }
 function syncNav() {
   const k = navKeyNow();
@@ -1650,7 +1623,7 @@ function goNav(k) {
   if (k === 'record') { switchTab('record'); return; }
   listScrollY = 0;
   stepped = false;
-  setFilter(k === 'watchlist' ? 'WL' : k === 'signals' ? 'CROSS' : 'ALL');
+  setFilter(k === 'watchlist' ? 'WL' : 'ALL');
   setStocksMode('table'); switchTab('stocks');
   window.scrollTo(0, 0);
   document.getElementById('stocksTableView').scrollTop = 0;
@@ -1667,7 +1640,6 @@ function applyStocksFilter(keepPage = false) {
   const sec = document.getElementById('sectorSel').value, size = document.getElementById('sizeSel').value;
 
   const inList = u => {
-    if (activeFilter === 'CROSS' && !isNum(u.gap_x)) return false;  // weeks since the Buy gap crossed 75 (0-3), any zone
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
     if (size !== 'ALL' && sizeOf(u.mcap_b) !== size) return false;
@@ -1688,7 +1660,6 @@ function applyStocksFilter(keepPage = false) {
   renderStepper();
 }
 
-const CROSS_INTRO = "In the past 4 weeks, these stocks had both a Deep discount price and a score that pulled well ahead of it. It's a reason to look closer, not a reason to buy.";
 function renderStocksTable() {
   const box = document.getElementById('saleGroups');
   const trunc = document.getElementById('tableTrunc');
@@ -1696,7 +1667,7 @@ function renderStocksTable() {
   if (!filteredStocks.length) {
     const noWatch = activeFilter === 'WL' && !watchlistTickers.length;
     const narrowed = activeZone !== 'ALL' || ['sectorSel', 'sizeSel'].some(id => document.getElementById(id).value !== 'ALL');
-    const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : activeFilter === 'CROSS' ? 'No new signals in the past 4 weeks' : 'No companies match';
+    const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : 'No companies match';
     const p = noWatch ? 'Open a company and press Watch to follow it. It will show here, with its price zone. The list is saved in this browser only.'
       : narrowed ? 'The price zone, sector or size you picked leaves nothing in this list.' : 'Try another list.';
     box.innerHTML = `<div class="empty-box"><h2>${h}</h2><p>${p}</p>${noWatch || narrowed ? `<button type="button" class="btn-quiet" id="btnClearList">${noWatch ? 'Show companies' : 'Clear zone, sector and size'}</button>` : ''}</div>`;
@@ -1712,8 +1683,7 @@ function renderStocksTable() {
   const pages = Math.max(1, Math.ceil(filteredStocks.length / TABLE_PAGE));
   if (tablePage >= pages) tablePage = pages - 1;
   const shown = filteredStocks.slice(tablePage * TABLE_PAGE, (tablePage + 1) * TABLE_PAGE);
-  const intro = activeFilter === 'CROSS' ? `<p class="list-intro">${escHtml(CROSS_INTRO)}</p>` : '';
-  box.innerHTML = intro + saleGroupsHtml(shown);
+  box.innerHTML = saleGroupsHtml(shown);
   markRow();
   if (trunc) {
     if (pages > 1) {
@@ -1790,136 +1760,6 @@ document.getElementById('zoneBar').addEventListener('click', e => {
   setZone(b.dataset.z);
   document.querySelector(`#zoneBar [data-z="${b.dataset.z}"]`)?.focus();  // the bar was drawn again
 });
-
-/* ==================== STATIC PARITY: FIB & VOL DEMAND RECOMPUTE ==================== */
-function computeFibZoneJS(fullCandles, viewCandles, tf) {
-  if (!Array.isArray(fullCandles) || !Array.isArray(viewCandles) || !fullCandles.length || viewCandles.length < 12) return null;
-  const curPx = Number(viewCandles[viewCandles.length - 1].c);
-  if (!isNum(curPx) || curPx <= 0) return null;
-
-  let bestRel = -1, bestHigh = -Infinity;
-  for (let i = 0; i < viewCandles.length; i++) {
-    const h = Number(viewCandles[i].h);
-    if (isNum(h) && h > bestHigh) { bestHigh = h; bestRel = i; }
-  }
-  if (bestRel < 0) return null;
-
-  const offset = fullCandles.length - viewCandles.length;
-  let hiIdx = offset + bestRel;
-  const hiDate = viewCandles[bestRel].d;
-  if (hiIdx < 0 || hiIdx >= fullCandles.length || fullCandles[hiIdx].d !== hiDate) {
-    const found = fullCandles.findIndex(c => c.d === hiDate);
-    hiIdx = found >= 0 ? found : hiIdx;
-  }
-  if (hiIdx < 2) return null;
-
-  const swingHigh = Number(fullCandles[hiIdx].h);
-  if (!isNum(swingHigh) || swingHigh <= 0) return null;
-
-  const isM = String(tf || 'W').toUpperCase() === 'M';
-  const baseLbs = isM ? [9, 15, 24, 36, 48, 60, 84, 120] : [39, 65, 104, 156, 208, 260, 364, 520];
-  const lookbacks = baseLbs.filter(lb => lb < hiIdx).concat([hiIdx]);
-
-  const seenLows = new Set();
-  let chosen = null;
-
-  for (let idxLb = 0; idxLb < lookbacks.length; idxLb++) {
-    const lb = lookbacks[idxLb];
-    const loStart = Math.max(0, hiIdx - lb);
-    if (hiIdx <= loStart) continue;
-    let loRel = -1, swingLow = Infinity;
-    for (let j = loStart; j < hiIdx; j++) {
-      const lv = Number(fullCandles[j].l);
-      if (isNum(lv) && lv < swingLow) { swingLow = lv; loRel = j; }
-    }
-    if (loRel < 0 || !isNum(swingLow) || swingLow <= 0 || swingLow >= swingHigh) continue;
-    const minMove = idxLb === lookbacks.length - 1 ? 0.20 : 0.28;
-    if ((swingHigh / swingLow - 1.0) < minMove) continue;
-    // Dedupe only evaluated lows, so the full-history lookback still gets the relaxed 20% rule (matches dca_engine.py)
-    const loKey = swingLow.toFixed(4);
-    if (seenLows.has(loKey)) continue;
-    seenLows.add(loKey);
-
-    const rng = swingHigh - swingLow;
-    const fibTop = swingHigh - 0.786 * rng;
-    const fibBot = swingHigh - 0.843 * rng;
-    if (fibBot <= curPx) {
-      chosen = { fibBot, fibTop, swingLow, swingHigh, loDate: String(fullCandles[loRel].d), hiDate: String(fullCandles[hiIdx].d) };
-      break;
-    }
-  }
-  if (!chosen) return null;
-
-  const { fibBot, fibTop, swingLow, swingHigh: sHi, loDate, hiDate: hDate } = chosen;
-  const inFib = fibBot <= curPx && curPx <= fibTop;
-  const distPct = inFib ? 0.0 : (curPx > fibTop ? (curPx / fibTop - 1.0) * 100.0 : (curPx / fibBot - 1.0) * 100.0);
-  return {
-    low: Number(fibBot.toFixed(2)),
-    high: Number(fibTop.toFixed(2)),
-    swing_low: Number(swingLow.toFixed(2)),
-    swing_high: Number(sHi.toFixed(2)),
-    low_date: loDate,
-    high_date: hDate,
-    in_zone: inFib,
-    dist_pct: Number(distPct.toFixed(1)),
-  };
-}
-
-function computeVolDemandZoneJS(viewCandles) {
-  if (!Array.isArray(viewCandles) || viewCandles.length < 14) return null;
-  const hasVol = viewCandles.some(c => isNum(c.v) && Number(c.v) > 0);
-  if (!hasVol) return null;
-  const curPx = Number(viewCandles[viewCandles.length - 1].c);
-  if (!isNum(curPx) || curPx <= 0) return null;
-  let loAll = Infinity, hiAll = -Infinity;
-  for (const c of viewCandles) {
-    if (isNum(c.l) && Number(c.l) < loAll) loAll = Number(c.l);
-    if (isNum(c.h) && Number(c.h) > hiAll) hiAll = Number(c.h);
-  }
-  if (!Number.isFinite(loAll) || !Number.isFinite(hiAll) || hiAll <= loAll) return null;
-
-  let searchLo = Math.max(loAll, curPx * 0.55);
-  const searchHi = Math.min(hiAll, curPx * 1.05);
-  if (searchHi <= searchLo) {
-    searchLo = Math.max(loAll, curPx * 0.35);
-    if (searchHi <= searchLo) return null;
-  }
-
-  const nBins = 20;
-  const step = (searchHi - searchLo) / nBins;
-  const weights = new Array(nBins).fill(0);
-  const n = viewCandles.length;
-  for (let i = 0; i < n; i++) {
-    const c = viewCandles[i];
-    const tp = (Number(c.h) + Number(c.l) + Number(c.c)) / 3.0;
-    if (!Number.isFinite(tp) || tp < searchLo || tp > searchHi) continue;
-    const b = Math.min(nBins - 1, Math.floor(((tp - searchLo) / (searchHi - searchLo)) * nBins));
-    const rec = n > 1 ? (0.35 + (1.15 * i) / (n - 1)) : 1.0;
-    const v = isNum(c.v) ? Number(c.v) : 0;
-    let w = (v * tp) * rec;
-    if (c.z === '2X DCA' || c.z === '3X DCA' || c.z === '4X DCA') w *= 1.5;
-    weights[b] += w;
-  }
-  let maxW = 0;
-  for (const w of weights) if (w > maxW) maxW = w;
-  if (maxW <= 0) return null;
-
-  let bestB = 0, bestPair = -1;
-  for (let b = 0; b < nBins - 1; b++) {
-    const ps = weights[b] + weights[b + 1];
-    if (ps > bestPair) { bestPair = ps; bestB = b; }
-  }
-  const zLow = searchLo + bestB * step;
-  const zHigh = searchLo + (bestB + 2) * step;
-  const inZone = zLow <= curPx && curPx <= zHigh;
-  const distPct = inZone ? 0.0 : (curPx > zHigh ? (curPx / zHigh - 1.0) * 100.0 : (curPx / zLow - 1.0) * 100.0);
-  return {
-    low: Number(zLow.toFixed(2)),
-    high: Number(zHigh.toFixed(2)),
-    in_zone: inZone,
-    dist_pct: Number(distPct.toFixed(1)),
-  };
-}
 
 function fmtAxisPrice(v) {
   if (!isNum(v)) return '';
@@ -2025,7 +1865,7 @@ function renderStockShell(tk) {
   lastChartData = null;
   renderTickerBar({ ticker: tk, current: { price: u && u.price }, meta: u || {} });
   document.getElementById('glanceCard').innerHTML = u ? `<div class="glance-side">${verdictHtml({ ticker: tk, meta: u }, u.dca_zone)}${glanceIsFund({ meta: u }) ? warnCardHtml(rowWarnChips(u, 99)) : ''}</div>` : '';
-  ['candleSvgWrap', 'gapLegend', 'chartSubMeta'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  ['candleSvgWrap', 'rsiLegend', 'chartSubMeta'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('valSection').hidden = true;
   document.title = u && u.dca_zone ? `${tk}: ${zoneLabel(u.dca_zone)} | SmartMoney` : `${tk} | SmartMoney`;
   document.querySelector('.chart-card').classList.remove('no-chart');
@@ -2059,33 +1899,21 @@ async function loadTicker(ticker) {
         if (seq !== loadSeq) return;
         dcaCache.set(tk, bundle);
       }
-      const tfNow = effectiveTf();
-      const raw = tfNow === 'M' ? bundle.M : bundle.W;
+      const raw = bundle.W;
       if (!raw || raw.error) throw new Error((raw && raw.error) || 'Insufficient history');
-      const maxBars = Math.max(12, Math.round(chartYears * (tfNow === 'M' ? 12 : 52)));
-      const fullCandles = raw.candles || [];
-      const fullScores = raw.score_series || [];
-      const sliceN = Math.min(maxBars, fullCandles.length);
-      const slicedCandles = fullCandles.slice(-sliceN);
-      const slicedScores = fullScores.slice(-sliceN);
-      const isSliced = sliceN < fullCandles.length;
-      const recomputedFib = isSliced ? computeFibZoneJS(fullCandles, slicedCandles, tfNow) : raw.fib_zone;
-      const recomputedVol = (isSliced && slicedCandles.some(c => isNum(c.v) && Number(c.v) > 0))
-        ? computeVolDemandZoneJS(slicedCandles)
-        : raw.smart_money_zone;
+      const all = raw.candles || [];
+      const n = Math.min(Math.max(12, chartYears * 52), all.length);
       data = Object.assign({}, raw, {
         years: chartYears,
-        candles: slicedCandles,
-        score_series: slicedScores,
-        gap_weekly: bundle.W && !bundle.W.error ? { candles: bundle.W.candles || [], score_series: bundle.W.score_series || [] } : null,
-        fib_zone: recomputedFib,
-        smart_money_zone: recomputedVol,
+        candles: all.slice(-n),
+        score_series: (raw.score_series || []).slice(-n),
+        weekly_candles: all,  // RSI is read from the whole history, so the range never changes it
       });
-      data.total_bars = data.candles.length;
+      data.total_bars = n;
     } else {
       const opts = { cache: 'no-store' };
       if (ctrl) opts.signal = ctrl.signal;
-      const res = await fetch(`/api/dca?ticker=${encodeURIComponent(tk)}&tf=${effectiveTf()}&years=${chartYears}`, opts);
+      const res = await fetch(`/api/dca?ticker=${encodeURIComponent(tk)}&tf=W&years=${chartYears}`, opts);
       if (seq !== loadSeq) return;
       data = await res.json();
       if (seq !== loadSeq) return;
@@ -2290,8 +2118,6 @@ function chartBands(H, padT, padB) {
   const plotH = H - padT - padB;
   return { priceTop: padT, priceBottom: padT + plotH * 0.76, rsiTop: padT + plotH * 0.81, rsiBottom: padT + plotH };
 }
-// Weekly and Monthly always mean what they say. Long weekly views draw thin bars instead of switching to monthly.
-function effectiveTf() { return chartTf; }
 // Price line coloured by zone: one path per run of bars in the same zone, each joined to the previous point.
 function zoneLineSvg(cs, xAt, yAt) {
   let out = '', i = 0;
@@ -2330,23 +2156,16 @@ function renderSyncedCharts(d) {
   const cs = d.candles || [];
   const ss = d.score_series || [];
   document.getElementById('chartSubMeta').innerHTML = zoneLegendHtml(new Set(cs.map(c => c.z)));
-  if (cs.length < 2) { document.getElementById('gapLegend').innerHTML = ''; return; }
+  if (cs.length < 2) { document.getElementById('rsiLegend').innerHTML = ''; return; }
 
-  const showVol = document.getElementById('showVol').checked;
-  const showFib = document.getElementById('showFib').checked;
-  const showAplus = document.getElementById('showAplus').checked;
-  const useLog = document.getElementById('chkLogScale').checked;
+  const useLog = chartYears >= 5;
   const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 360 : WIDE.matches ? 520 : 400, padL = 4, padR = 66, padT = 16, padB = 24;
   const highs = cs.map(x => x.h), lows = cs.map(x => x.l);
-  const sm = d.smart_money_zone, fb = d.fib_zone;
   let minV = Math.max(1e-6, Math.min(...lows) * 0.94);
   let maxV = Math.max(...highs) * 1.06;
-  if (showVol && sm) { minV = Math.max(1e-6, Math.min(minV, sm.low * 0.96)); maxV = Math.max(maxV, sm.high * 1.04); }
-  if (showFib && fb) { minV = Math.max(1e-6, Math.min(minV, fb.low * 0.96)); maxV = Math.max(maxV, fb.high * 1.04); }
   const bands = chartBands(H, padT, padB);
   const plotW = W - padL - padR, plotH = bands.priceBottom - bands.priceTop;
   const slotW = plotW / cs.length;
-  const bodyW = Math.min(13, Math.max(slotW * 0.68, 3, 0));
   const xAt = i => padL + (i + 0.5) * slotW;
   const minT = useLog ? Math.log(Math.max(minV, 1e-6)) : minV;
   const maxT = useLog ? Math.log(Math.max(maxV, 1e-6)) : maxV;
@@ -2356,15 +2175,12 @@ function renderSyncedCharts(d) {
     return bands.priceTop + (1 - (tv - minT) / spanT) * plotH;
   };
 
-  // Tags in the right-hand gutter (current price, overlay edges). Axis numbers skip any row a tag sits on.
+  // The current price sits in the right-hand gutter; axis numbers skip the row it is on.
   const lastPx = cs[cs.length - 1].c;
-  const tagYs = [yAt(lastPx)];
-  if (showVol && sm) tagYs.push(yAt(sm.high));
-  if (showFib && fb) tagYs.push(yAt(fb.high));
   const priceTicks = computeNicePriceTicks(minV, maxV, useLog, yAt, bands.priceTop, bands.priceBottom);
   const gridSvg = priceTicks.map(v => {
     const y = yAt(v), ys = y.toFixed(1);
-    const hidden = tagYs.some(ty => Math.abs(ty - y) < 16);
+    const hidden = Math.abs(yAt(lastPx) - y) < 16;
     return `<line x1="${padL}" y1="${ys}" x2="${W - padR}" y2="${ys}" stroke="var(--grid-line)" stroke-width="1"/>` +
       (hidden ? '' : `<text x="${W - padR + 7}" y="${(y + 4).toFixed(1)}" fill="var(--ink-2)" font-size="13" class="mono">${fmtAxisPrice(v)}</text>`);
   }).join('');
@@ -2375,78 +2191,38 @@ function renderSyncedCharts(d) {
   };
   const priceTagSvg = gutterTag(yAt(lastPx), fmtPrice(lastPx), 'var(--ink)', 'var(--on-ink)');
 
-  // Overlays are two thin dashed lines (top and bottom edge), never a fill, so they cannot cover candles.
-  // Their label is a small tag in the right gutter; the full range is in the tooltip.
-  const edgeLines = (hi, lo, col) => [hi, lo].map(v =>
-    `<line x1="${padL}" y1="${yAt(v).toFixed(1)}" x2="${W - padR}" y2="${yAt(v).toFixed(1)}" stroke="${col}" stroke-dasharray="5 4" stroke-width="1.25"/>`).join('');
-  let smSvg = '', fibSvg = '';
-  if (showVol && sm) {
-    smSvg = `<g>${edgeLines(sm.high, sm.low, 'var(--ov-shelf)')}<title>Volume demand shelf $${sm.low.toFixed(0)}–$${sm.high.toFixed(0)}</title></g>` + gutterTag(yAt(sm.high), 'Shelf', 'var(--ov-shelf)', 'var(--card)');
-  }
-  if (showFib && fb) {
-    fibSvg = `<g>${edgeLines(fb.high, fb.low, 'var(--ov-fib)')}<title>Fib pocket $${fb.low.toFixed(0)}–$${fb.high.toFixed(0)}</title></g>` + gutterTag(yAt(fb.high), 'Fib', 'var(--ov-fib)', 'var(--card)');
-  }
-
-  const gb = gapOnBars(d);
-  let gapDots = '', tops = '';
+  const rb = rsiOnBars(d);
   const dotR = W < 560 ? 4 : 5;
-  gb.cross.forEach((x, i) => {
-    if (!x) return;
-    const cy = chartCandles ? Math.min(bands.priceBottom - dotR, yAt(cs[i].l) + dotR + (gb.both[i] ? 8 : 5)) : yAt(cs[i].c);
-    gapDots += `<circle class="gap-dot" cx="${xAt(i).toFixed(1)}" cy="${cy.toFixed(1)}" r="${dotR}" fill="var(--series-gap)" stroke="var(--card)" stroke-width="1.5"/>`;
-    if (gb.both[i]) tops += `<circle class="both-dot" cx="${xAt(i).toFixed(1)}" cy="${cy.toFixed(1)}" r="${dotR + 4}" fill="var(--card)" stroke="var(--rsi-low)" stroke-width="2.5"/><circle cx="${xAt(i).toFixed(1)}" cy="${cy.toFixed(1)}" r="${dotR + 0.5}" fill="var(--series-gap)"/>`;
-  });
   // Weekly RSI panel under the price
   const rTop = bands.rsiTop, rBot = bands.rsiBottom, rAt = v => rTop + (1 - (Math.max(10, Math.min(85, v)) - 10) / 75) * (rBot - rTop);
   const y30 = rAt(RSI_LOW).toFixed(1);
   let rD = '', rFill = '', rDots = '', pen = false;
-  gb.rsi.forEach((v, i) => {
+  rb.rsi.forEach((v, i) => {
     if (v === null) { pen = false; return; }
     const cx = xAt(i).toFixed(1), y = rAt(v).toFixed(1);
     rD += `${pen ? 'L' : 'M'}${cx},${y} `; pen = true;
-    if (gb.dip[i]) rDots += `<circle class="rsi-dot" cx="${cx}" cy="${y}" r="${dotR}" fill="var(--rsi-low)" stroke="var(--card)" stroke-width="1.5"/>`;
+    if (rb.dip[i]) rDots += `<circle class="rsi-dot" cx="${cx}" cy="${y}" r="${dotR}" fill="var(--rsi-low)" stroke="var(--card)" stroke-width="1.5"/>`;
   });
   // Fill only the part of the line that dips under 30
   rFill = rD.trim().split('M').filter(Boolean).map(seg => { const p = seg.trim().split(/ ?L| /); return `<path d="M${p[0].split(',')[0]},${y30} L${p.join(' L')} L${p[p.length - 1].split(',')[0]},${y30} Z" fill="var(--rsi-low)" opacity="0.55" clip-path="url(#rsiLowClip)"/>`; }).join('');
   const rsiSvg = `<g><clipPath id="rsiLowClip"><rect x="${padL}" y="${y30}" width="${plotW}" height="${(rBot - Number(y30)).toFixed(1)}"/></clipPath>${rFill}<line x1="${padL}" y1="${y30}" x2="${W - padR}" y2="${y30}" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="5 4"/>` +
     `<path d="${rD}" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-linejoin="round"/>${rDots}` +
     `<text x="${W - padR + 7}" y="${(Number(y30) + 4.5).toFixed(1)}" fill="var(--ink-2)" font-size="13">30</text><text x="${W - padR + 7}" y="${(rTop + 11).toFixed(1)}" fill="var(--ink-2)" font-size="13">RSI</text></g>`;
-  let cdlSvg = '', apSvg = '';
-  const thinBars = slotW < 4;
+  // Hollow ring = a signal the hidden A+ Signal Record logged on this bar.
+  let apSvg = '';
   const ringBars = ringBarIndexes(cs, loggedSignalsFor(d.ticker), d.tf);
-  for (let i = 0; i < cs.length; i++) {
-    const c = cs[i], cx = xAt(i), col = ZONE_LINE[c.z] || 'var(--ink-2)', isUp = c.c >= c.o;
-    const yH = yAt(c.h), yL = yAt(c.l), yO = yAt(c.o), yC = yAt(c.c);
-    if (chartCandles) {
-      // Candle colour = price zone (same as the line, strip and legend). Direction: hollow = closed up, filled = closed down.
-      // When a slot is too narrow for a body (long weekly views), each bar is one high-low stroke in the same colour.
-      if (thinBars) {
-        cdlSvg += `<line x1="${cx.toFixed(2)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(2)}" y2="${Math.max(yL, yH + 1).toFixed(1)}" stroke="${col}" stroke-width="${Math.max(0.8, slotW * 0.8).toFixed(2)}"/>`;
-      } else {
-        cdlSvg += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.25"/>`;
-        cdlSvg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${Math.min(yO, yC).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${Math.max(2.0, Math.abs(yC - yO)).toFixed(1)}" rx="1" fill="${isUp ? 'var(--card)' : col}" stroke="${col}" stroke-width="1.25"/>`;
-      }
-    }
-    // Same A+ rule as isFullAplus(): the server computes it per bar (`aplus`) from a point-in-time qualified setup
-    // (forward P/E cap skipped: no historical estimates), the trap flag, Conviction >= 70 and Exhaustion >= 10.
-    if (showAplus && ss[i] && ss[i].aplus === true) {
-      const dotY = Math.min(bands.priceBottom - 4, yL + 6);
-      apSvg += `<circle cx="${cx.toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.2" fill="var(--z-deep)" stroke="var(--card)" stroke-width="1"/>`;
-    }
-    // Hollow ring = a signal the A+ Signal Record actually logged on this bar (the dot is the history-score version).
-    if (SHOW_RECORD && showAplus && ringBars.has(i)) {
-      const ringY = Math.min(bands.priceBottom - 4, yL + 6);
-      const tip = ringBars.get(i).map(sg => `Logged in the A+ Signal Record: ${sg.signal_date}${sg.dca_zone ? ' · ' + zoneLabel(sg.dca_zone) : ''}`).join('\n');
-      apSvg += `<circle class="rec-ring" data-ring-date="${escHtml(ringBars.get(i)[0].signal_date)}" cx="${cx.toFixed(1)}" cy="${ringY.toFixed(1)}" r="7" fill="none" stroke="var(--ink)" stroke-width="1.6"><title>${escHtml(tip)}</title></circle>`;
-    }
-  }
+  if (SHOW_RECORD) ringBars.forEach((sgs, i) => {
+    const ringY = Math.min(bands.priceBottom - 4, yAt(cs[i].l) + 6);
+    const tip = sgs.map(sg => `Logged in the A+ Signal Record: ${sg.signal_date}${sg.dca_zone ? ' · ' + zoneLabel(sg.dca_zone) : ''}`).join('\n');
+    apSvg += `<circle class="rec-ring" data-ring-date="${escHtml(sgs[0].signal_date)}" cx="${xAt(i).toFixed(1)}" cy="${ringY.toFixed(1)}" r="7" fill="none" stroke="var(--ink)" stroke-width="1.6"><title>${escHtml(tip)}</title></circle>`;
+  });
   const tickPos = W < 560 ? [0, Math.floor(cs.length * 0.5), cs.length - 1] : [0, Math.floor(cs.length * 0.25), Math.floor(cs.length * 0.5), Math.floor(cs.length * 0.75), cs.length - 1];
   const xTicks = tickPos.map((idx, k) => `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === tickPos.length - 1 ? 'end' : 'middle')}" fill="var(--ink-2)" font-size="13">${fmtMonthYear(displayDate(cs[idx].d))}</text>`).join('');
 
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
-      ${gridSvg}${rsiSvg}${smSvg}${fibSvg}
-      ${chartCandles ? cdlSvg : zoneLineSvg(cs, xAt, yAt)}${apSvg}${gapDots}${tops}
+      ${gridSvg}${rsiSvg}
+      ${zoneLineSvg(cs, xAt, yAt)}${apSvg}
       ${priceTagSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="var(--rule-strong)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
@@ -2454,9 +2230,7 @@ function renderSyncedCharts(d) {
     </svg>`;
 
   // One legend row: only the zones and marks that are on this chart
-  const late = gb.first && Date.parse(gb.first) - Date.parse(cs[0].d) > 2 * 365 * 864e5 ? ` (from ${gb.first.slice(0, 4)})` : '';
-  const key = (cls, t) => `<span class="leg-item"><span class="gap-key ${cls}"></span>${t}</span>`;
-  document.getElementById('gapLegend').innerHTML = (gb.cross.some(Boolean) ? `<span title="The week the stock was in Deep discount with its score well ahead of its price, each against its own past year.">${key('dot', `<span class="tt">Signal</span>${late}`)}</span>` : '') + (gb.dip.some(Boolean) ? key('dot low', 'RSI under 30') : '') + (gb.both.some(Boolean) ? key('both', 'Both') : '');
+  document.getElementById('rsiLegend').innerHTML = rb.dip.some(Boolean) ? '<span class="leg-item"><span class="rsi-key"></span>Heavy selling (RSI under 30)</span>' : '';
   const hd = document.getElementById('chartHeading');
   if (hd) hd.textContent = `Price over ${chartYears} year${chartYears === 1 ? '' : 's'}`;
 
@@ -2464,19 +2238,17 @@ function renderSyncedCharts(d) {
   const gx = document.getElementById('cGuideX'), gy = document.getElementById('cGuideY');
   const cRd = document.getElementById('candleReadout');
 
-  // One line. At rest: the last finished week's signals (today's price and zone are already on the page).
-  // While moving along the chart: that bar's date, price, zone and signals.
-  const sig = (g, v) => `<span><span class="tt">Score gap</span> <strong>${g ?? '—'}</strong></span><span>RSI <strong>${v === null ? '—' : Math.floor(v)}</strong></span>`;
+  // One line. At rest: the last finished week's RSI (today's price and zone are already on the page).
+  // While moving along the chart: that bar's date, price, zone and RSI.
+  const rsiTxt = v => `<span>RSI <strong>${v === null ? '—' : Math.floor(v)}</strong></span>`;
   const showCandleIdx = idx => {
     if (idx === null) {
-      const at = gb.last || gb.lastRsi;
-      cRd.innerHTML = sig(gb.last && gb.last.v, gb.lastRsi && gb.lastRsi.v) + (at ? `<span>week of ${fmtMonthDay(displayDate(at.d))}</span>` : '');
+      cRd.innerHTML = rsiTxt(rb.last && rb.last.v) + (rb.last ? `<span>week of ${fmtMonthDay(displayDate(rb.last.d))}</span>` : '');
       return;
     }
-    const c = cs[idx], small = W < 560;
-    const px = chartCandles && !small ? `O ${c.o.toFixed(2)} H ${c.h.toFixed(2)} L ${c.l.toFixed(2)} C <strong>${c.c.toFixed(2)}</strong>` : `<strong>$${c.c.toFixed(2)}</strong>`;
-    const zone = small ? '' : `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(cs, idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))})</span>`;
-    cRd.innerHTML = `<span>${fmtDay(displayDate(c.d))}</span><span>${px}</span>${zone}${sig(gb.gap[idx], gb.rsi[idx])}`;
+    const c = cs[idx];
+    const zone = W < 560 ? '' : `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(cs, idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))})</span>`;
+    cRd.innerHTML = `<span>${fmtDay(displayDate(c.d))}</span><span><strong>$${c.c.toFixed(2)}</strong></span>${zone}${rsiTxt(rb.rsi[idx])}`;
   };
   showCandleIdx(null);
 
@@ -2495,68 +2267,6 @@ function renderSyncedCharts(d) {
 
 }
 
-// Close price for each score point: daily points carry it; weekly/monthly points share dates with the candles.
-function scorePrices(series, candles, isDaily) {
-  if (isDaily) return series.map(pt => (isNum(pt.c) && Number(pt.c) > 0) ? Number(pt.c) : null);
-  const byDate = new Map();
-  for (const c of candles) if (c && isNum(c.c)) byDate.set(c.d, Number(c.c));
-  return series.map(pt => byDate.has(pt.d) ? byDate.get(pt.d) : null);
-}
-// Buy gap (shown as "Score gap"): how far Conviction's place in its own past year is ahead of the price's place in its own past year.
-// For weekly bar t (needs 26+ earlier bars): rank = share of the previous up to 51 bars that sit below bar t.
-// gap = round(50 + 50 * (convRank - priceRank)), 0 to 100. Past bars only, so it never changes when the chart range changes.
-const BUY_GAP_LINE = 75;
-// Conviction values for the Buy gap. The newest weekly point carries the LIVE Conviction (other weeks are history),
-// which jumps and fakes crossings: use its history-mode value (conv_hist, sent only once the week is finished on
-// Friday night), else leave it out so the line ends at the last history week.
-function gapConvs(full) {
-  return full.map((p, i) => (i === full.length - 1 && p.fund_mode === 'live') ? (p.conv_hist ?? null) : p.conv);
-}
-
-function buyGapSeries(conv, close) {
-  const out = new Array(conv.length).fill(null);
-  const fin = v => v !== null && v !== undefined && v !== '' && isFinite(Number(v));
-  for (let t = 0; t < conv.length; t++) {
-    if (!fin(conv[t]) || !fin(close[t])) continue;
-    let nC = 0, nP = 0, lowC = 0, lowP = 0;
-    for (let j = Math.max(0, t - 51); j < t; j++) {
-      if (fin(conv[j])) { nC++; if (Number(conv[j]) < Number(conv[t])) lowC++; }
-      if (fin(close[j])) { nP++; if (Number(close[j]) < Number(close[t])) lowP++; }
-    }
-    if (nC < 26 || nP < 26) continue;
-    out[t] = Math.round(50 + 50 * (lowC / nC - lowP / nP));
-  }
-  return out;
-}
-// True on the first week the line crosses up through the line (week before under it, this week at or above it).
-function buyGapCrossings(gap, line) {
-  const L = (line === undefined) ? BUY_GAP_LINE : line;
-  return gap.map((g, i) => g !== null && i > 0 && gap[i - 1] !== null && gap[i - 1] < L && g >= L);
-}
-// Which weeks get the white dot: the gap crosses up through 75 while the week is in Deep discount, or the first Deep
-// discount week in the 4 after a cross, with the gap 75+ all the way there. Two crosses can share one dot.
-// `zones` = each week's candle zone. Same rule as `buy_gap_signals` in dca_engine.py.
-function buyGapSignals(gap, zones) {
-  const out = gap.map(() => false);
-  buyGapCrossings(gap).forEach((crossed, t) => {
-    if (!crossed) return;
-    for (let i = t; i <= t + 4 && i < gap.length && gap[i] !== null && gap[i] >= BUY_GAP_LINE; i++) {
-      if (zones[i] === '4X DCA') { out[i] = true; return; }
-    }
-  });
-  return out;
-}
-// Weekly history for the card: the full weekly payload in the static site, or the loaded one when it is already weekly.
-function gapSource(d) {
-  if (d && d.gap_weekly && (d.gap_weekly.score_series || []).length) return d.gap_weekly;
-  if (d && d.tf === 'W') return d;
-  return null;
-}
-function firstIdxOnOrAfter(dates, day) {
-  let lo = 0, hi = dates.length - 1, ans = -1;
-  while (lo <= hi) { const m = (lo + hi) >> 1; if (dates[m] >= day) { ans = m; hi = m - 1; } else lo = m + 1; }
-  return ans;
-}
 // Weekly RSI (Wilder, 14 weeks) from the full weekly closes, unrounded. The candles' own `rsi` is rounded to 0.1,
 // which turns 29.97 into 30.0 and would hide a week that really was under 30.
 const RSI_LOW = 30, RSI_QUIET = 4;
@@ -2572,31 +2282,20 @@ function weeklyRsi(close) {
     return n < 14 ? null : l > 0 ? 100 - 100 / (1 + g / l) : g > 0 ? 100 : 50;
   });
 }
-// Buy gap per price bar: always computed on the full weekly history, then placed on the bar that holds each week.
-function gapOnBars(d) {
-  const cs = d.candles || [], out = { gap: cs.map(() => null), cross: cs.map(() => false), rsi: cs.map(() => null), dip: cs.map(() => false), both: cs.map(() => false), last: null, lastRsi: null, first: null };
-  const src = gapSource(d);
-  const full = (src && src.score_series) || [];
-  if (!full.length || !cs.length) return out;
-  const px = scorePrices(full, src.candles || [], false), convs = gapConvs(full), end = full.length - 1;
-  const gap = buyGapSeries(convs, px), rsi = weeklyRsi(px);
-  if (full[end].fund_mode === 'live' && convs[end] === null) rsi[end] = null;  // this week is not finished
+// RSI per price bar (bars are weeks), worked out on the whole weekly history. A dot marks the first week under 30
+// after 4 quiet weeks. A week that isn't over (its Friday label is past the last daily close) shows no reading.
+// shortcut: on a Friday market holiday the week shows on Monday, not Thursday night.
+function rsiOnBars(d) {
+  const cs = d.candles || [], full = d.weekly_candles || cs;
+  const rsi = weeklyRsi(full.map(c => (isNum(c.c) && Number(c.c) > 0) ? Number(c.c) : null));
+  const days = d.daily_score_series || [], end = full.length - 1;
+  if (days.length && end >= 0 && full[end].d > days[days.length - 1].d) rsi[end] = null;
   const under = rsi.map(v => v !== null && v < RSI_LOW);
-  const zoneOn = new Map((src.candles || []).map(c => [c.d, c.z]));
-  const cross = buyGapSignals(gap, full.map(p => zoneOn.get(p.d))), dates = cs.map(c => c.d);
-  const firstDay = d.tf === 'M' ? dates[0].slice(0, 7) : dates[0];  // a month bar also holds the weeks before its own date
-  full.forEach((p, i) => {
-    if (rsi[i] !== null) out.lastRsi = { d: p.d, v: rsi[i] };
-    if (gap[i] !== null) { if (!out.first) out.first = p.d; out.last = { d: p.d, v: gap[i] }; }
-    if (p.d < firstDay) return;
-    const k = firstIdxOnOrAfter(dates, p.d), at = k < 0 ? cs.length - 1 : k;
-    if (gap[i] !== null) out.gap[at] = gap[i];
-    if (rsi[i] !== null) out.rsi[at] = out.rsi[at] === null ? rsi[i] : Math.min(out.rsi[at], rsi[i]);  // a month shows its lowest week
-    if (under[i] && !under.slice(Math.max(0, i - RSI_QUIET), i).some(Boolean)) out.dip[at] = true;
-    if (cross[i]) out.cross[at] = true;
-    if (cross[i] && under[i]) out.both[at] = true;
-  });
-  return out;
+  const dip = under.map((u, i) => u && !under.slice(Math.max(0, i - RSI_QUIET), i).some(Boolean));
+  let last = null;
+  rsi.forEach((v, i) => { if (v !== null) last = { d: full[i].d, v }; });
+  const from = full.length - cs.length;
+  return { rsi: rsi.slice(from), dip: dip.slice(from), last };
 }
 
 /* ==================== AT A GLANCE (stock page) ==================== */
@@ -2730,12 +2429,35 @@ function yearRange(d) {
 }
 // The list's own number first: the stock file keeps more decimals, so rounding it again can differ by 1%.
 function offHighOf(d) { return (UNIVERSE_BY_TK.get(d.ticker) || {}).dd52 ?? (d.meta || {}).off_52wh ?? (d.current || {}).dd_1y; }
+// "Is it just this stock?": how far this stock, a typical one like it and the S&P 500 are below their 1-year highs.
+// Price falls only, never peer valuation numbers. Fewer than two bars: no block.
+function whereBars(d) {
+  const me = UNIVERSE_BY_TK.get(d.ticker) || {};
+  const others = key => UNIVERSE.filter(u => u.ticker !== d.ticker && me[key] && u[key] === me[key] && isNum(u.dd52)).map(u => Number(u.dd52)).sort((a, b) => a - b);
+  const median = a => a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null;
+  let key = 'industry', group = others(key);
+  if (group.length < 5) { key = 'sector'; group = others(key); }
+  const spy = (((BOOT && BOOT.pulse) || {}).index_zones || {}).SPY || {};
+  return [{ name: d.ticker, v: offHighOf(d), me: true }, { name: `Typical in ${me[key]}`, v: median(group) }, { name: 'S&P 500', v: spy.dd52 }].filter(x => isNum(x.v));
+}
+function whereHtml(d) {
+  const bars = whereBars(d);
+  if (bars.length < 2) return '';
+  const top = Math.max(...bars.map(x => Math.abs(x.v)), 1);
+  const color = ZONE_LINE[((d.current || {}).zone) || (d.meta || {}).dca_zone] || 'var(--ink-2)';
+  return `<div class="cmp"><h3>Is it just this stock? <span>Below 1-year high</span></h3>${bars.map(x => {
+    const n = Math.round(Math.abs(Number(x.v))), high = Number(x.v) > -1;
+    const bar = high ? '' : `<i style="width:${Math.max(3, Math.abs(x.v) / top * 100).toFixed(0)}%"></i>`;
+    return `<div class="cmp-r${x.me ? ' me' : ''}${high ? ' at-high' : ''}" style="--c:${color}"><span>${escHtml(x.name)}</span>${bar}<b>${high ? 'At its high' : `−${n}%`}</b></div>`;
+  }).join('')}</div>`;
+}
 function priceCardHtml(d, fund) {
   const m = d.meta || {}, c = d.current || {};
   const off = offHighOf(d);
   const rg = yearRange(d);
   const items = [];
-  if (isNum(off)) items.push(['From its 1-year high', offHighText(off)]);
+  const where = fund ? whereHtml(d) : '';
+  if (!where && isNum(off)) items.push(['From its 1-year high', offHighText(off)]);
   if (fund) {
     items.push(m.earnings && m.earnings.date ? ['Next earnings, expected', fmtDay(m.earnings.date)] : ['Next earnings', 'Date not announced']);
     if (isNum(m.mcap_b)) items.push(['Company size', `${fmtDollarShort(m.mcap_b * 1e9)}, ${SIZE_WORD[sizeOf(m.mcap_b)].toLowerCase()}`]);
@@ -2743,7 +2465,7 @@ function priceCardHtml(d, fund) {
   const wd = worstDay(d.daily_score_series);
   if (wd && wd.v <= -20) items.push(['Worst day, past year', `−${Math.abs(Math.round(wd.v))}% on ${fmtMonthDay(wd.d)}`]);
   const range = rg ? `<div class="yr"><div class="yr-ends"><span>${fmtPrice(rg.lo)}</span><span>1-year range</span><span>${fmtPrice(rg.hi)}</span></div><div class="yr-bar" role="img" aria-label="1-year range ${fmtPrice(rg.lo)} to ${fmtPrice(rg.hi)}, now ${fmtPrice(c.price)}"><i style="left:${(rg.at * 100).toFixed(1)}%"></i></div></div>` : '';
-  return `<article class="price-card"><h2>The price</h2>${range}<dl class="price-kv">${items.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
+  return `<article class="price-card"><h2>The price</h2>${range}${where}<dl class="price-kv">${items.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
 }
 // The biggest one-day fall of the past year, from the daily closes the page already has.
 function worstDay(series) {
@@ -2806,7 +2528,7 @@ function industryPeers(tk, universe, n = 4) {
   return universe.filter(u => u.ticker !== tk && u.industry === me.industry && isNum(u.mcap_b)).sort((a, b) => b.mcap_b - a.mcap_b).slice(0, n);
 }
 function peersHtml(industry, peers) {
-  return `<h2 id="peerHeading">Others in ${escHtml(industry)}</h2><ul class="peer-list">${peers.map(u => `<li><a href="#t=${encodeURIComponent(u.ticker)}" class="lz-${ZONE_SLUG[u.dca_zone] || 'fair'}"><span class="c-company"><span class="co-tk">${escHtml(u.ticker)}</span><span class="co-name">${escHtml(u.short_name || '')}</span></span>${sparkHtml(u.spark, u.gap_bar)}<span class="pz zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span></a></li>`).join('')}</ul>`;
+  return `<h2 id="peerHeading">Others in ${escHtml(industry)}</h2><ul class="peer-list">${peers.map(u => `<li><a href="#t=${encodeURIComponent(u.ticker)}" class="lz-${ZONE_SLUG[u.dca_zone] || 'fair'}"><span class="c-company"><span class="co-tk">${escHtml(u.ticker)}</span><span class="co-name">${escHtml(u.short_name || '')}</span></span>${sparkHtml(u.spark)}<span class="pz zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span></a></li>`).join('')}</ul>`;
 }
 document.getElementById('peerSection').addEventListener('click', e => {
   const a = e.target.closest('a');
@@ -2948,49 +2670,12 @@ document.getElementById('btnDismissBear').addEventListener('click', () => {
   document.getElementById('macroBearBanner').style.display = 'none';
 });
 
-function syncLogDefault() {
-  const autoLog = effectiveTf() === 'M' || chartYears >= 5;
-  logScale = autoLog;
-  const cb = document.getElementById('chkLogScale');
-  if (cb) { cb.checked = autoLog; document.getElementById('lblLogScale').classList.toggle('checked', autoLog); }
-}
-document.querySelectorAll('#tfSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
-  chartTf = b.dataset.tf;
-  document.querySelectorAll('#tfSeg .seg-btn').forEach(x => { x.classList.toggle('active', x.dataset.tf === chartTf); x.setAttribute('aria-pressed', String(x.dataset.tf === chartTf)); });
-  syncLogDefault();
-  if (selectedTicker) loadTicker(selectedTicker);
-}));
 document.querySelectorAll('#yearsSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
   chartYears = Number(b.dataset.y);
   document.querySelectorAll('#yearsSeg .seg-btn').forEach(x => { x.classList.toggle('active', Number(x.dataset.y) === chartYears); x.setAttribute('aria-pressed', String(Number(x.dataset.y) === chartYears)); });
-  syncLogDefault();
   if (selectedTicker) loadTicker(selectedTicker);
 }));
-document.getElementById('btnCandles').addEventListener('click', e => {
-  chartCandles = !chartCandles;
-  e.currentTarget.setAttribute('aria-pressed', String(chartCandles));
-  e.currentTarget.textContent = chartCandles ? 'Show line' : 'Show candles';
-  if (lastChartData) renderSyncedCharts(lastChartData);
-});
-document.getElementById('chkLogScale').addEventListener('change', e => {
-  logScale = e.target.checked;
-  document.getElementById('lblLogScale').classList.toggle('checked', e.target.checked);
-  if (lastChartData) renderSyncedCharts(lastChartData);
-});
-document.getElementById('showVol').addEventListener('change', e => {
-  document.getElementById('lblShowVol').classList.toggle('checked', e.target.checked);
-  if (lastChartData) renderSyncedCharts(lastChartData);
-});
-document.getElementById('showFib').addEventListener('change', e => {
-  document.getElementById('lblShowFib').classList.toggle('checked', e.target.checked);
-  if (lastChartData) renderSyncedCharts(lastChartData);
-});
-document.getElementById('showAplus').addEventListener('change', e => {
-  document.getElementById('lblShowAplus').classList.toggle('checked', e.target.checked);
-  if (lastChartData) renderSyncedCharts(lastChartData);
-});
 document.getElementById('btnLedgerStatus')?.addEventListener('click', () => switchTab('record'));
-document.getElementById('chartOpts').addEventListener('toggle', e => { if (e.target.open) e.target.querySelector('.chart-opts-pop').scrollIntoView({ block: 'nearest' }); });
 for (const ev of ['popstate', 'hashchange']) window.addEventListener(ev, () => { document.getElementById('shareDialog').close(); applyHashRoute(false); });
 
 const gInp = document.getElementById('globalSearch');
@@ -3011,13 +2696,12 @@ gInp.addEventListener('keydown', e => {
 });
 document.addEventListener('mousedown', e => {
   if (!e.target.closest('#globalSearchWrap')) closeGlobalSuggest();
-  if (!e.target.closest('#chartOpts')) document.getElementById('chartOpts').open = false;
 });
 
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
   const typing = document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
-  if (e.key === 'Escape') { hideTapTip(); document.getElementById('chartOpts').open = false; }
+  if (e.key === 'Escape') hideTapTip();
   if (e.key === '/' && !typing) {
     e.preventDefault();
     openSearch();

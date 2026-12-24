@@ -28,7 +28,7 @@ def _js() -> str:
     parts.append(html[l0 : html.index("function saleRowHtml", l0)])
     h0 = html.index("// Quality is shown as a warning flag only")
     parts.append(html[h0 : html.index("// List-row caption.", h0)])
-    parts.append("const UNIVERSE_BY_TK = new Map();")
+    parts.append("const UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null;")
     g0 = html.index("function glanceIsFund(d) {")
     parts.append(html[g0 : html.index("function renderGlance(d) {", g0)])
     parts.append(
@@ -121,11 +121,11 @@ def test_card_wording_follows_the_kind_of_fund():
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
-    for name in ("offHighText", "yearRange", "worstDay", "offHighOf", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
+    for name in ("offHighText", "yearRange", "worstDay", "offHighOf", "whereBars", "whereHtml", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
         i = html.index(f"function {name}(")
         parts.append(html[i : html.index("\n}\n", i) + 3])
     parts.append(
-        'const d = JSON.parse(require("fs").readFileSync(0, "utf8")), UNIVERSE_BY_TK = new Map();'
+        'const d = JSON.parse(require("fs").readFileSync(0, "utf8")), UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null;'
         "console.log(JSON.stringify({ price: priceCardHtml(d, true), val: valTableHtml(d.meta, d.meta.val_bands) }));"
     )
     r = subprocess.run(["node", "-e", "\n".join(parts)], input=json.dumps(d), capture_output=True, text=True, timeout=30)

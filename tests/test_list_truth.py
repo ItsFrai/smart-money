@@ -29,7 +29,7 @@ def _node(expr, payload):
         line = re.search(p, HTML, re.M).group(0)
         if line not in HTML[HTML.index("const ZONE_KEYS = ") : HTML.index("const fmtPct = ")]:
             js.append(line)
-    js.append("const UNIVERSE_BY_TK = new Map();")
+    js.append("const UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null;")
     js.append(block("function isErSoon(e) {", "/* ---------- Data freshness"))
     js.append('const nyNowParts = () => ({ iso: "2026-12-14" });')
     js.append(block("const ZONE_KEYS = ", "const fmtPct = "))
@@ -41,7 +41,7 @@ def _node(expr, payload):
     js.append(block("const ZONE_DEPTH = ", "/* ==================== TAB 2: STOCKS FILTERING"))
     js.append(block("function glanceIsFund(d) {", "const BS_PLAIN"))
     js.append(block("function finBarShares(vals) {", "function priceCardHtml"))
-    js.append(block("function marketSummaryHtml(p) {", "// The newest signals among"))
+    js.append(block("function marketSummaryHtml(p) {", "// The four deepest companies"))
     js.append(f'const input = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(JSON.stringify({expr}));')
     r = subprocess.run(["node", "-e", "\n".join(js)], input=json.dumps(payload), capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr

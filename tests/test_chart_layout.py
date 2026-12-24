@@ -1,4 +1,4 @@
-"""Price chart layout in web_ui.html: RSI has its own band, candles take the zone colour, overlays are lines, not fills."""
+"""Price chart layout in web_ui.html: RSI has its own band and hover text never moves the page."""
 import os
 import re
 import shutil
@@ -25,32 +25,6 @@ def test_price_band_ends_above_rsi_band(H):
 
     b = json.loads(r.stdout)
     assert b["priceTop"] == 16 and b["priceBottom"] < b["rsiTop"] < b["rsiBottom"] == H - 24
-
-
-def test_candles_take_the_zone_colour_and_show_direction_by_fill():
-    assert "col = ZONE_LINE[c.z] || 'var(--ink-2)', isUp = c.c >= c.o;" in HTML
-    assert "fill=\"${isUp ? 'var(--card)' : col}\"" in HTML  # hollow = up, filled = down
-    assert "'var(--up)' : 'var(--down)'" not in HTML
-
-
-def test_overlays_are_edge_lines_with_gutter_tags_not_filled_rectangles():
-    assert "const edgeLines" in HTML and "gutterTag(" in HTML
-    assert "var(--ov-fib)" in HTML and "var(--ov-shelf)" in HTML
-    # the old full-width tinted rectangles (and labels inside the plot) are gone
-    assert not re.search(r'<rect x="\$\{padL\}" y="\$\{yT', HTML)
-
-
-def test_weekly_and_monthly_mean_what_they_say_at_every_range():
-    js = (
-        "let chartCandles=true, chartTf='W', chartYears=5;" + _fn("effectiveTf") +
-        "const a=effectiveTf(); chartYears=10; const b=effectiveTf(); chartTf='M'; const c=effectiveTf();"
-        "console.log([a,b,c].join(','));"
-    )
-    if shutil.which("node") is None:
-        pytest.skip("needs Node.js")
-    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
-    assert r.stdout.strip() == "W,W,M", r.stderr
-    assert "const thinBars = slotW < 4;" in HTML  # long weekly views draw thin bars instead
 
 
 def test_zone_legend_and_footnote_removed():
