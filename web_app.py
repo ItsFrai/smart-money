@@ -72,7 +72,7 @@ def _hostname_of(host_header: str) -> str:
     return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
 UI_HTML_PATH = os.path.join(BASE_DIR, "web_ui.html")
 LEGAL_DIR = os.path.join(BASE_DIR, "legal")
-LEGAL_PAGES = ("terms.html", "privacy.html")  # served at the site root; copied into docs/ by build_static_site.py
+LEGAL_PAGES = ("legal.html", "404.html")  # served at the site root; copied into docs/ by build_static_site.py
 
 DEFAULT_WATCHLIST = {
     "tickers": ["NVDA", "AVGO", "APP", "ADBE", "INTU", "MSFT", "SPY", "QQQ"],

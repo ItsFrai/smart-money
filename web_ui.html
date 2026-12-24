@@ -3,31 +3,32 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SmartMoney: is the stock below its usual price?</title>
+<title>Stocks on Sale: is the stock below its usual price?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"></noscript>
 <meta name="description" content="Check whether a stock is below its usual price and what could be wrong with it. Research, not advice." />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="SmartMoney" />
-<meta property="og:title" content="SmartMoney: is the stock below its usual price?" />
-<meta property="og:description" content="You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it." />
-<meta property="og:url" content="https://itsfrai.github.io/smart-money/" />
-<meta property="og:image" content="https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/share.png" />
+<meta property="og:site_name" content="Stocks on Sale" />
+<meta property="og:title" content="Stocks on Sale: is the stock below its usual price?" />
+<meta property="og:description" content="You pick the companies. Stocks on Sale shows when one is below its usual price and what could be wrong with it." />
+<meta property="og:url" content="https://stocksonsale.pages.dev/" />
+<meta property="og:image" content="https://stocksonsale.pages.dev/share.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@FryTradesX" />
-<meta name="twitter:title" content="SmartMoney: is the stock below its usual price?" />
-<meta name="twitter:description" content="You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it." />
-<meta name="twitter:image" content="https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/share.png" />
+<meta name="twitter:title" content="Stocks on Sale: is the stock below its usual price?" />
+<meta name="twitter:description" content="You pick the companies. Stocks on Sale shows when one is below its usual price and what could be wrong with it." />
+<meta name="twitter:image" content="https://stocksonsale.pages.dev/share.png" />
 <meta name="theme-color" content="#111213" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='2' y='16' width='6' height='10' rx='1.5' fill='%239CC3EE'/%3E%3Crect x='11' y='10' width='6' height='16' rx='1.5' fill='%231FB3CC'/%3E%3Crect x='20' y='4' width='6' height='22' rx='1.5' fill='%232FD98A'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Stocks on Sale">
 <script>
-/* GitHub Pages is always static (no /api): skip the 404 probe and start the data download while the page parses. */
-window.ON_STATIC_HOST = /\.github\.io$/.test(location.hostname);
+/* The public hosts are always static (no /api): skip the 404 probe and start the data download while the page parses. */
+window.ON_STATIC_HOST = /\.(github\.io|pages\.dev)$/.test(location.hostname);
 if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', { cache: 'no-cache' });
 </script>
 <style>
@@ -472,7 +473,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   <a class="skip-link" href="#main">Skip past the list</a>
   <div class="stale-banner" id="staleBanner" role="status" hidden></div>
   <div class="disc-banner" id="discBanner" role="region" aria-label="Research disclaimer">
-    <div class="disc-banner-txt" title="Automated scores from data that can be late or wrong."><strong class="intro-line">You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it.</strong> <strong class="disc-not-advice">Research, not advice.</strong></div>
+    <div class="disc-banner-txt" title="Automated scores from data that can be late or wrong."><strong class="intro-line">You pick the companies. Stocks on Sale shows when one is below its usual price and what could be wrong with it.</strong> <strong class="disc-not-advice">Research, not advice.</strong></div>
     <div class="disc-banner-actions">
       <button type="button" class="btn-link" id="btnDiscMore">Full disclaimer</button>
       <button type="button" class="btn-quiet" id="btnDiscOk">Got it</button>
@@ -489,9 +490,9 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   <div class="side" role="region" aria-label="Company list">
     <div class="side-top">
       <h1 class="sr-only list-h1">Stocks by price zone</h1>
-      <a class="brand" href="#stocks" id="brandLink" aria-label="SmartMoney, home">
+      <a class="brand" href="#stocks" id="brandLink" aria-label="Stocks on Sale, home">
         <svg class="brand-mark" width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="15" width="6" height="10" fill="var(--z-mild)"/><rect x="10" y="9" width="6" height="16" fill="var(--z-disc)"/><rect x="19" y="1" width="6" height="24" fill="var(--z-deep)"/></svg>
-        <span class="brand-title">SmartMoney</span>
+        <span class="brand-title">Stocks on Sale</span>
       </a>
       <p class="tagline">How far a stock is down, and what could be wrong</p>
       <div class="global-search-wrap" id="globalSearchWrap">
@@ -589,7 +590,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 
   <footer class="foot">
     <div class="foot-in">
-      <p class="foot-disc"><strong>Research, not advice.</strong> Scores are automated and the data can be late or wrong. <a href="terms.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Full disclaimer</a></p>
+      <p class="foot-disc"><strong>Research, not advice.</strong> Scores are automated and the data can be late or wrong. <a href="legal.html#disclaimer" onclick="if (typeof openDisclaimer === 'function') { event.preventDefault(); openDisclaimer(); }">Full disclaimer</a></p>
       <div class="reach" id="reachFoot" hidden>
         <form class="reach-form" method="post" target="_blank" rel="noopener" data-reach-form>
           <label for="reachFootEmail">Get the weekly note</label>
@@ -600,7 +601,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
         <p class="reach-note">One email a week. Unsubscribe anytime.</p>
         <a class="reach-x" data-reach-x target="_blank" rel="noopener noreferrer">Follow on X</a>
       </div>
-      <p class="foot-base"><span id="footMeta"></span><span class="foot-legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span></p>
+      <p class="foot-base"><span id="footMeta"></span><span class="foot-legal"><a href="legal.html">Legal</a></span></p>
     </div>
   </footer>
   </main>
@@ -619,7 +620,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 <!-- Full research disclaimer -->
 <dialog class="disc-dialog" id="discOverlay" aria-labelledby="discTitle">
   <h2 id="discTitle">Research, not advice</h2>
-  <p>SmartMoney is a research and education tool, not investment advice. Scores, zones and rankings are produced by an automated model from third-party data that may be delayed, incomplete or wrong. They are the same for every user and don't consider your goals, finances or risk tolerance. SmartMoney is not a registered investment adviser, broker-dealer or financial planner, and nothing here is a recommendation or an offer to buy or sell any security. Historical and backtested results are hypothetical, exclude trading costs and taxes, and do not guarantee future results. Investing involves risk, including loss of principal.</p>
+  <p>Stocks on Sale is a research and education tool, not investment advice. Scores, zones and rankings are produced by an automated model from third-party data that may be delayed, incomplete or wrong. They are the same for every user and don't consider your goals, finances or risk tolerance. Stocks on Sale is not a registered investment adviser, broker-dealer or financial planner, and nothing here is a recommendation or an offer to buy or sell any security. Historical and backtested results are hypothetical, exclude trading costs and taxes, and do not guarantee future results. Investing involves risk, including loss of principal.</p>
   <button type="button" class="btn-quiet" id="btnDiscClose">Close</button>
 </dialog>
 
@@ -1946,7 +1947,7 @@ function renderStockShell(tk) {
   document.getElementById('glanceCard').innerHTML = u ? `<div class="glance-side">${verdictHtml({ ticker: tk, meta: u }, u.dca_zone)}${glanceIsFund({ meta: u }) ? warnCardHtml(rowWarnChips(u, 99)) : ''}</div>` : '';
   ['candleSvgWrap', 'rsiLegend', 'chartSubMeta'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('valSection').hidden = true;
-  document.title = u && u.dca_zone ? `${tk}: ${zoneLabel(u.dca_zone)} | SmartMoney` : `${tk} | SmartMoney`;
+  document.title = u && u.dca_zone ? `${tk}: ${zoneLabel(u.dca_zone)} | Stocks on Sale` : `${tk} | Stocks on Sale`;
   document.querySelector('.chart-card').classList.remove('no-chart');
   followRow();
   document.querySelector('.chart-card').hidden = false;
@@ -2015,7 +2016,7 @@ async function loadTicker(ticker) {
 
 /* An address with a ticker the site doesn't have (a typo, an old link): say so and offer a way on. */
 function renderUnknownTicker(tk) {
-  document.getElementById('tickerBar').innerHTML = `<div class="empty-box"><h1 class="sh-name">${escHtml(tk)} isn't on SmartMoney</h1><p>The site covers about ${(Math.round(UNIVERSE.length / 10) * 10).toLocaleString()} US-listed companies and a few index funds. Check the spelling, or search by company name.</p><button type="button" class="btn-quiet" id="btnFindOther">Search for a company</button></div>`;
+  document.getElementById('tickerBar').innerHTML = `<div class="empty-box"><h1 class="sh-name">${escHtml(tk)} isn't on Stocks on Sale</h1><p>The site covers about ${(Math.round(UNIVERSE.length / 10) * 10).toLocaleString()} US-listed companies and a few index funds. Check the spelling, or search by company name.</p><button type="button" class="btn-quiet" id="btnFindOther">Search for a company</button></div>`;
   document.getElementById('btnFindOther').addEventListener('click', openSearch);
   document.getElementById('glanceCard').innerHTML = document.getElementById('stockActs').innerHTML = '';
   document.querySelector('.chart-card').hidden = true;
@@ -2188,7 +2189,7 @@ document.getElementById('shareDialog').addEventListener('close', () => { shareFo
 document.getElementById('shareDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 document.getElementById('btnShareLink').addEventListener('click', e => copyStockLink(shareFor.ticker, e.currentTarget));
 document.getElementById('btnSharePic').addEventListener('click', () => {
-  navigator.share({ files: [shareFor.file], text: `${shareFor.name} on SmartMoney ${shareUrl(shareFor.ticker)}` }).catch(() => {});  // closing the sheet is not an error
+  navigator.share({ files: [shareFor.file], text: `${shareFor.name} on Stocks on Sale ${shareUrl(shareFor.ticker)}` }).catch(() => {});  // closing the sheet is not an error
 });
 
 /* ==================== DCA CANDLESTICK + SCORE HISTORY CHARTS ==================== */

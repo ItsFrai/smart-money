@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_deep_review_23dec import HTML, _fn, _js, needs_node  # noqa: E402
 
-TERMS = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "legal", "terms.html"), encoding="utf-8").read()
+TERMS = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "legal", "legal.html"), encoding="utf-8").read()
 
 
 def test_companies_opens_on_large_and_every_other_list_covers_all_sizes():

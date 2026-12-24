@@ -155,6 +155,6 @@ def test_financials_have_no_free_cash_flow_chart():
 
 
 def test_legal_pages_drop_the_removed_calculator():
-    for name in ("terms.html", "privacy.html"):
+    for name in ("legal.html",):
         text = open(os.path.join(ROOT, "legal", name), encoding="utf-8").read()
         assert not any(w in text for w in ("Calculator", "sm_acct_size", "sm_risk_pct")), name

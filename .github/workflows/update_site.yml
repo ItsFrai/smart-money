@@ -174,7 +174,7 @@ jobs:
           n=$(ls docs/data/dca | wc -l)
           [ "$n" -ge 1000 ] || { echo "::error::cached site data looks incomplete ($n stock files)"; exit 1; }
           cp web_ui.html docs/index.html
-          cp legal/terms.html legal/privacy.html docs/
+          cp legal/legal.html legal/404.html legal/share.png legal/icon.png docs/
 
       - name: Set up Python
         if: steps.mode.outputs.page != 'true'
@@ -355,6 +355,31 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  cloudflare:
+    # The same files again at https://stocksonsale.pages.dev, the address that gets shared. Cloudflare is not
+    # linked to the repository: the files are uploaded with a token that can only edit Cloudflare Pages.
+    # Does nothing until the CLOUDFLARE_API_TOKEN secret exists. GitHub Pages stays on until switched off.
+    needs: [build, commit-data]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.waiting != 'true' && needs.commit-data.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: .
+
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 2b427b61c3d296115d5429275e928596 # an identifier, not a secret
+        # shortcut: only wrangler's own version is pinned, not its dependencies; this job holds no GitHub
+        # permissions. Commit a lock file if that stops being enough.
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::No CLOUDFLARE_API_TOKEN secret; skipped."; exit 0; fi
+          mkdir site && tar -xf artifact.tar -C site
+          npx --yes -p node@24 -p wrangler@4.177.0 wrangler pages deploy site --project-name=stocksonsale --branch=main
+
   publish-site-data:
     # Keeps the last good site data as a Release asset (tag site-data-latest, one asset, replaced each
     # time). Page-only deploys fall back to it when the Actions cache is gone. Runs only after a full
@@ -386,7 +411,7 @@ jobs:
           gh release upload site-data-latest site-data.zip --clobber
 
   report-failure:
-    needs: [build, commit-data, deploy]
+    needs: [build, commit-data, deploy, cloudflare]
     if: ${{ failure() }}
     runs-on: ubuntu-latest
     permissions:

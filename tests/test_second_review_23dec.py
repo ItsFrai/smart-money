@@ -68,7 +68,7 @@ def test_explanations_open_on_a_tap_where_there_is_no_hover():
 
 
 def test_legal_pages_open_their_noscript_tag():
-    for name in ("terms.html", "privacy.html"):
+    for name in ("legal.html",):
         text = open(os.path.join(ROOT, "legal", name), encoding="utf-8").read()
         assert text.count("<noscript>") == text.count("</noscript>") == 1, name
 

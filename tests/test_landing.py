@@ -29,7 +29,7 @@ def test_bare_url_routes_to_the_list_and_pulse_still_works():
 def test_intro_is_merged_into_the_one_disclaimer_banner():
     assert HTML.count('id="discBanner"') == 1
     banner = HTML[HTML.index('id="discBanner"') : HTML.index('id="btnDiscOk"')]
-    assert "You pick the companies. SmartMoney shows when one is below its usual price and what could be wrong with it." in banner
+    assert "You pick the companies. Stocks on Sale shows when one is below its usual price and what could be wrong with it." in banner
     assert "Research, not advice." in banner
     assert 'id="btnIntroHow"' not in banner and 'id="view-how"' not in HTML
 

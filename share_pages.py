@@ -13,8 +13,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SITE = "https://itsfrai.github.io/smart-money/"
-IMAGE = "https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/share.png"
+SITE = "https://stocksonsale.pages.dev/"
+IMAGE = "https://stocksonsale.pages.dev/share.png"
 
 PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -22,7 +22,7 @@ PAGE = """<!DOCTYPE html>
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="SmartMoney">
+<meta property="og:site_name" content="Stocks on Sale">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{site}s/{ticker}/">
@@ -31,7 +31,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="twitter:site" content="@FryTradesX">
 <meta http-equiv="refresh" content="0; url=../../#t={ticker}">
 <script>location.replace('../../#t={ticker}');</script>
-</head><body><p><a href="../../#t={ticker}">Open {ticker} on SmartMoney</a>. Research, not advice.</p></body></html>
+</head><body><p><a href="../../#t={ticker}">Open {ticker} on Stocks on Sale</a>. Research, not advice.</p></body></html>
 """
 
 

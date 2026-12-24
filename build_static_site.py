@@ -270,7 +270,8 @@ def _build_boot(state, stock_items: list, vol_lbl: dict, strong: set, warns: dic
         "universe": state.screener_payload.get("universe", {}),
         "stocks": [_lean_stock_item(_tag(s, s["ticker"], vol_lbl, strong, warns)) for s in stock_items],
         "directory": [_lean_dir_item(_tag(d, d["ticker"], vol_lbl, strong, warns)) for d in state.directory],
-        "ledger": summarize_ledger(prices=(state.s_open, state.s_close, state.benchmarks)),
+        # repo_url names the owner's GitHub account, which the public site must not show.
+        "ledger": {k: v for k, v in summarize_ledger(prices=(state.s_open, state.s_close, state.benchmarks)).items() if k != "repo_url"},
         "watchlist": state.load_watchlist(),
         "refresh": {"running": False, "message": "Static daily build", "last_finished": state.loaded_at},
         # NYSE closures so the browser can tell when `as_of` has fallen behind (late-data banner).
@@ -293,7 +294,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
 
     # 1. Copy UI HTML + .nojekyll
     shutil.copy2(UI_HTML_PATH, os.path.join(DOCS_DIR, "index.html"))
-    for legal_page in LEGAL_PAGES:
+    for legal_page in (*LEGAL_PAGES, "share.png", "icon.png"):
         shutil.copy2(os.path.join(LEGAL_DIR, legal_page), os.path.join(DOCS_DIR, legal_page))
     with open(os.path.join(DOCS_DIR, ".nojekyll"), "w", encoding="utf-8") as f:
         f.write("")
