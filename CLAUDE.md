@@ -226,3 +226,5 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   account (`tests/test_public_address.py`). Terms and Privacy are one page, `legal/legal.html`. The site is named **Stocks on Sale**
   (24 Dec; repo, `sm_*` browser keys and code names keep the old name, don't rename them). GitHub Pages stays on until Fraidoon says to switch it off: then remove the `deploy` job and point
   `site_freshness.py` (`LIVE_URL`, `LIVE_PAGE_URL`) at the new address in the same PR, or `check-fresh` always builds.
+- **A merge that needs a full build during market hours publishes nothing** (it ends "waiting for data"). A push that only
+  touches docs, tests, `legal/` or `web_ui.html` publishes the saved site data at once, to both addresses.
