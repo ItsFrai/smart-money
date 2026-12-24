@@ -17,7 +17,7 @@ def test_companies_opens_on_large_and_every_other_list_covers_all_sizes():
     # Site data without company sizes must not open an empty page.
     assert "if (noSizes) document.getElementById('sizeSel').value = 'ALL';" in HTML
     # Two lists only; on phones the bottom tabs are those lists.
-    assert HTML.count('class="filter-pill') == 2 and "#filterPills { display: none; }" in HTML
+    assert HTML.count('class="filter-pill') == 2 and "#filterPills .filter-pill { display: none; }" in HTML
 
 
 @needs_node

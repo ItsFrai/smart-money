@@ -29,6 +29,7 @@ def _js() -> str:
     h0 = html.index("// Quality is shown as a warning flag only")
     parts.append(html[h0 : html.index("// List-row caption.", h0)])
     parts.append("const UNIVERSE_BY_TK = new Map(), UNIVERSE = [], BOOT = null;")
+    parts.append("const ZONE_LINE = {};")
     g0 = html.index("function glanceIsFund(d) {")
     parts.append(html[g0 : html.index("function renderGlance(d) {", g0)])
     parts.append(

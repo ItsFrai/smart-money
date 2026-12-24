@@ -65,6 +65,11 @@ def test_bar_when_newer_than_the_last_year():
     assert dca_engine.extract_financials_ttm("X", fund_df=FUND, ttm_map=MAP) == {"end": "2026-09-30", "rev": 100, "ni": None, "fcf": -6}
 
 
+def test_early_marks_a_year_that_ended_two_quarters_ago_or_less():
+    early = lambda end: dca_engine.extract_financials_ttm("X", fund_df=FUND, ttm_map={"X": {**MAP["X"], "end": end}}).get("early")
+    assert early("2026-03-31") and early("2026-06-30") and early("2026-09-30") is None
+
+
 def test_no_bar_when_the_year_is_the_last_12_months():
     for end in ("2025-12-31", "2025-09-30"):
         assert dca_engine.extract_financials_ttm("X", fund_df=FUND, ttm_map={"X": {**MAP["X"], "end": end}}) is None

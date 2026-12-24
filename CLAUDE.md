@@ -211,3 +211,10 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   the two can't disagree; keep "Research, not advice." on it. Funds get no warnings line. Colours are the CSS tokens. Footer: the disclaimer and the site address only; under the chart "Past year", or "Since <month>" under 240 daily closes. Tests: `tests/test_share_picture.py`.
 - **Known data gap:** a new listing can carry placeholder bars from before it traded (MFP, June 2026: zero volume, $200
   high), which fakes a deep drop from its high. Fixing it changes scoring input, so it needs its own PR.
+- **"Did the business fall too?" (23 Dec).** `build_static_site.business_code` is the only copy of the verdict (`loss`, `back`, `exp`, `shrink`, `grow`, `mixed`, or nothing
+  when a number is missing). The build puts it on the stock file's `meta.biz` and the directory row's `biz`; `didHtml` in the page words it and draws the numbers. It drives
+  the "Still growing" toggle (`growOnly`, cleared by `clearSelects`) and the market cards "Down, but still growing" / "See all N" (`activeZone = 'DOWN'` = both discount
+  zones; old cards when fewer than four). `business_basis` picks the two periods: the last 12 months against the last year, but when that year ended two quarters
+  ago or less (`financials_ttm.early`) it is still most of those 12 months, so last year is compared with the year before, unless either step shows a fall or a
+  loss (then the newest numbers count). The page follows it through `meta.biz_by_year`; never pick the periods in JS. A fact, never a pick: no "best" or "buy". Data without `biz` shows no sentence and no button. Not a scoring input. Tests:
+  `tests/test_business_fell.py`.
