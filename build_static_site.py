@@ -42,7 +42,7 @@ LEAN_STOCK_KEYS = (
     "roic", "share_cagr_3y", "sh_yoy", "eps_rev_up_30d", "eps_rev_down_30d",
     "score", "val_bands",
     "cyclical_trap", "value_trap", "capex_cycle", "cyc_reason", "val_reason", "peer_group",
-    "qualified_setup", "setup_note",
+    "qualified_setup", "setup_note", "biz",
     "dca_zone", "dca_mult",
     "exhaustion_score", "exhaustion_state", "conviction", "earnings",
     "rsi_bull_div", "balance_sheet", "dilution_warning",
@@ -125,6 +125,32 @@ def compute_vol_labels(state) -> dict:
 def _safe_name(ticker: str) -> str:
     s = re.sub(r"[^A-Z0-9._-]", "_", ticker.upper().strip())
     return f"_{s}" if s in WIN_RESERVED else s
+
+
+def business_code(meta: dict) -> str | None:
+    """Did the business fall too? Sales and profit over the last 12 months against the last fiscal year (or the last
+    year against the one before), plus analysts' profit-per-share growth for this year. The page words these codes
+    (`didHtml`) and the list's "Still growing" toggle keeps `grow`. None when a needed number is missing."""
+    num = lambda v: isinstance(v, (int, float)) and math.isfinite(v)
+    rows, ttm = meta.get("financials_4y") or [], meta.get("financials_ttm")
+    if not rows or (not ttm and len(rows) < 2):
+        return None
+    now, was = (ttm, rows[-1]) if ttm else (rows[-1], rows[-2])
+    if not all(num(x.get(k)) for x in (now, was) for k in ("rev", "ni")) or now["rev"] <= 0 or was["rev"] <= 0:
+        return None
+    if now["ni"] < 0:
+        return "loss"
+    if was["ni"] <= 0:
+        return "back"
+    s, p = (now["rev"] / was["rev"] - 1) * 100, (now["ni"] / was["ni"] - 1) * 100
+    e = meta.get("fwd_eps_g_y0") if num(meta.get("fwd_eps_g_y0")) else None
+    if s > -3 and p > -3 and e is not None and e < -10:
+        return "exp"
+    if s < -3 or p < -10:
+        return "shrink"
+    if s > 3 and p > 3 and (e is None or e > 0):
+        return "grow"
+    return "mixed"
 
 
 def row_warning_fields(meta: dict, trap_warn: str = "") -> dict:
@@ -327,9 +353,13 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df,
             fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
         )
-        _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
         if _is_plain_stock(meta.get("sector")):
             warns[tkr] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
+            biz = business_code(w_pay.get("meta") or {})
+            if biz:  # before the write: the stock page reads it, and the list row carries the same one
+                warns[tkr]["biz"] = w_pay["meta"]["biz"] = biz
+        _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
+        if _is_plain_stock(meta.get("sector")):
             cap = (w_pay.get("meta") or {}).get("mcap_b")
             if isinstance(cap, (int, float)) and cap > 0:
                 sizes[tkr] = float(f"{cap:.3g}")

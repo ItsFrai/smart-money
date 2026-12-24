@@ -150,8 +150,9 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .zone-bar.has-pick .zb:not([aria-pressed="true"]) b { background: color-mix(in srgb, var(--lc) 35%, var(--paper)); color: var(--ink); }
 .zb[aria-pressed="true"] span { color: var(--ink); font-weight: 700; }
 .list-find > span { flex: none; }
-.list-find { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px 0; font-size: 14px; color: var(--ink-2); }
-.list-find .sels { display: flex; gap: 14px; min-width: 0; }
+.list-find { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: -8px 0; font-size: 14px; color: var(--ink-2); }
+.list-find .sels { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; min-width: 0; margin-left: auto; }
+#growBtn { min-height: 32px; padding: 0 12px; font-size: 14px; }
 .ctrl-select { appearance: none; field-sizing: content; min-height: 40px; max-width: 136px; padding: 0 18px 0 0; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A6ABB1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right center; color: var(--ink-2); font-size: 14px; text-overflow: ellipsis; cursor: pointer; }
 .ctrl-select:hover { color: var(--ink); }
 .ctrl-select option { background: var(--card); color: var(--ink); }
@@ -203,7 +204,7 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 
 /* ---- The company page ---- */
-.chart-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--gut); grid-template-areas: "nav nav" "head scale" "line scale" "chart chart" "warn warn" "price val" "biz biz" "peers peers"; }
+.chart-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--gut); grid-template-areas: "nav nav" "head scale" "line scale" "chart chart" "did did" "warn warn" "price val" "biz biz" "peers peers"; }
 #glanceCard, .glance-side, .verdict { display: contents; }
 .stock-nav { grid-area: nav; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 26px; }
 .nav-l, .stock-acts, .stepper { display: flex; align-items: center; gap: 8px; }
@@ -259,6 +260,17 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .rsi-key { width: 11px; height: 11px; border-radius: 50%; background: var(--rsi-low); }
 
 /* Warnings: the only red on the page */
+.did { grid-area: did; margin-top: 44px; min-width: 0; }
+.did-say { margin: 6px 0 16px; font-size: 17px; color: var(--ink-2); }
+.did-r { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 130px; gap: 18px; align-items: center; padding: 11px 0; border-top: 1px solid var(--rule); }
+.did-r b { text-align: right; font-weight: 600; }
+.did-r small { display: block; font-size: 14px; color: var(--ink-2); }
+.did-ax { position: relative; height: 12px; }
+.did-ax::before { content: ""; position: absolute; left: 50%; top: -12px; bottom: -12px; width: 1px; background: var(--rule-strong); }
+.did-ax i { position: absolute; top: 0; height: 12px; background: var(--ink-2); }
+.did-r.me .did-ax i { background: var(--c); }
+.did-ax i.dn { right: 50%; border-radius: 4px 0 0 4px; }
+.did-ax i.up { left: 50%; border-radius: 0 4px 4px 0; }
 .warn-card { grid-area: warn; margin-top: 24px; scroll-margin-top: 16px; }
 .warn-card.is-warn { padding: 18px 20px; border-radius: 12px; background: var(--warn-tint); }
 .warn-card.is-warn h2 { margin-bottom: 12px; font-size: 17px; letter-spacing: 0; color: var(--warn-text); }
@@ -411,7 +423,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 @media (max-width: 760px) { .disc-banner-txt { flex: 1 0 auto; } .disc-banner-txt .intro-line { display: none; } .disc-banner { padding: 6px 20px; } .disc-banner, .disc-banner-actions { gap: 12px; font-size: 14px; } .disc-banner-actions .btn-quiet, .disc-banner-actions .btn-link { padding: 0 12px; font-size: 14px; } .disc-banner-actions .btn-link { padding: 0; } }
 @media (max-width: 380px) { .disc-banner { flex-wrap: wrap; } }
 @media (max-width: 640px) {
-  .chart-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "head" "line" "chart" "scale" "warn" "price" "val" "biz" "peers"; }
+  .chart-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "head" "line" "chart" "scale" "did" "warn" "price" "val" "biz" "peers"; }
   .stock-acts .lbl, .step-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .stock-acts { gap: 0; }
   .stock-acts .btn-quiet { width: 44px; padding: 0; border: 0; background: none; color: var(--ink); }
@@ -420,6 +432,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   .sh-price { font-size: 54px; } .sh-px { min-height: 58px; }
   .verdict-scale { width: 100%; margin-top: 26px; }
   .warn-list { grid-template-columns: 1fr; }
+  .did { margin-top: 32px; } .did-r { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .did-ax { grid-column: 1 / -1; grid-row: 2; } .did-ax::before { top: -3px; bottom: -3px; }
   .warn-card { margin-top: 26px; } .price-card, .val-section { margin-top: 32px; } .glance-biz, .peer-section { margin-top: 36px; }
   .peer-list { grid-template-columns: minmax(0, 1fr); }
   .biz-kv { grid-template-columns: 1fr 1fr; }
@@ -500,6 +514,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
       <div class="list-find">
         <span id="stocksCount" role="status" aria-live="polite"></span>
         <div class="sels">
+          <button type="button" class="chip-btn" id="growBtn" aria-pressed="false" title="Sales and profit are up more than 3% and analysts don't expect profit to fall this year." hidden>Still growing</button>
           <label class="sel-lbl"><span class="sr-only">Sector</span><select id="sectorSel" class="ctrl-select"><option value="ALL">All sectors</option></select></label>
           <label class="sel-lbl"><span class="sr-only">Company size</span><select id="sizeSel" class="ctrl-select" title="By market value. Below $2 billion, prices swing more and shares are harder to sell." autocomplete="off"><option value="ALL">All sizes</option><option value="L" selected>Over $10B</option><option value="M">$2B to $10B</option><option value="S">Under $2B</option></select></label>
         </div>
@@ -629,6 +644,7 @@ let stocksMode = 'table';
 let activeFilter = 'ALL';  // ALL = Companies (opens on size over $10B: companies people know), WL.
 let activeZone = 'ALL';  // the price zone picked in the dropdown; the Deep discount pill is a shortcut to it
 let filteredStocks = [];
+let growOnly = false;  // the "Still growing" toggle: only rows whose business code is `grow`
 
 let selectedTicker = null;
 let chartYears = 5;
@@ -966,6 +982,8 @@ async function bootstrap() {
   document.getElementById('sizeSel').hidden = noSizes;
   if (noSizes) document.getElementById('sizeSel').value = 'ALL';
 
+  document.getElementById('growBtn').hidden = !UNIVERSE.some(u => u.biz);  // site data saved before the codes
+
   renderMarketStrip();
   renderMacroBearBanner();
   renderLedgerPill();
@@ -1056,7 +1074,7 @@ function closesLineSvg(closes, W, H, cls = '') {
   const d = v.map((c, i) => `${i ? 'L' : 'M'}${(i / (v.length - 1) * W).toFixed(1)},${(4 + (1 - (c - lo) / span) * (H - 8)).toFixed(1)}`).join('');
   return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function marketStripHtml(p, pick = 'SPY', big = []) {
+function marketStripHtml(p, pick = 'SPY', big = [], growN = 0) {
   if (!p) return '';
   const tm = p.temperature || {}, sn = (p.sentiment || {}).now || {}, iz = p.index_zones || {}, br = p.breadth || {};
   const have = MK_IDX.filter(([k]) => iz[k] && isNum(iz[k].dd52) && iz[k].zone);
@@ -1076,7 +1094,7 @@ function marketStripHtml(p, pick = 'SPY', big = []) {
   if (isNum(br.above_50d_pct)) add('Above 50-day average', `${Math.round(Number(br.above_50d_pct))}%`, 'of stocks', 'The share of stocks trading above their own 50-day average price.');
   const cards = big.map(u => `<a class="mk-card lz-${ZONE_SLUG[u.dca_zone] || 'fair'}" href="#t=${encodeURIComponent(u.ticker)}" data-jump="${escHtml(u.ticker)}"><span class="co-tk">${escHtml(u.ticker)}<span>${escHtml(offHighText(u.dd52 ?? u.off_52wh))}</span></span><span class="co-name">${escHtml(u.short_name || '')}</span>${sparkHtml(u.spark)}<span class="mk-z zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span>${rowWarnHtml(u)}</a>`).join('');
   return head + (st.length ? `<div class="mk-stats">${st.join('')}</div>` : '')
-    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>Largest companies at a discount</h2></div><p>The biggest names in Discount or Deep discount today.</p><div class="mk-cards">${cards}</div></section>` : '');
+    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>${growN ? 'Down, but still growing' : 'Largest companies at a discount'}</h2>${growN ? `<button type="button" class="chip-btn" id="btnSeeGrow">See all ${growN.toLocaleString()}</button>` : ''}</div><p>${growN ? 'Sales and profit are up while the price is down.' : 'The biggest names in Discount or Deep discount today.'}</p><div class="mk-cards">${cards}</div></section>` : '');
 }
 // The phone's version: the mood, and how far the S&P 500 is from its high. Missing parts are left out.
 function marketSummaryHtml(p) {
@@ -1111,7 +1129,8 @@ async function drawIndexLine(k, box, W, H, cls) {
 }
 function renderMarketStrip() {
   const el = document.getElementById('marketStrip'), p = BOOT && BOOT.pulse;
-  el.innerHTML = marketStripHtml(p, marketPick, bigNames(UNIVERSE));
+  const grow = UNIVERSE.filter(u => u.biz === 'grow' && isDown(u)), four = bigNames(grow);
+  el.innerHTML = four.length === 4 ? marketStripHtml(p, marketPick, four, grow.length) : marketStripHtml(p, marketPick, bigNames(UNIVERSE));
   el.hidden = !el.innerHTML;
   placeMarket();
   const t = document.getElementById('marketToggle');
@@ -1126,6 +1145,15 @@ function renderMarketStrip() {
 }
 document.getElementById('marketStrip').addEventListener('click', e => {
   const idx = e.target.closest('[data-idx]'), jump = e.target.closest('[data-jump]');
+  if (e.target.closest('#btnSeeGrow')) {
+    setFilter('ALL');
+    document.getElementById('sizeSel').value = 'ALL';
+    activeZone = 'DOWN'; growOnly = true;
+    applyStocksFilter();
+    if (WIDE.matches) document.getElementById('stocksTableView').scrollTop = 0;
+    else { document.getElementById('marketToggle').click(); document.getElementById('stocksListHead').scrollIntoView({ block: 'start' }); }
+    return;
+  }
   if (idx) { marketPick = idx.dataset.idx; renderMarketStrip(); document.querySelector(`#marketStrip [data-idx="${marketPick}"]`).focus(); }
   else if (jump && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); jumpToTicker(jump.dataset.jump); }
 });
@@ -1532,8 +1560,9 @@ function ladderHtml(zoneKey, text = '') {
 }
 // How many companies of the current list sit in each zone; a tap shows only those.
 function zoneBarHtml(rows, picked) {
-  return ZONE_LEGEND.map(([z, t]) => ({ z, t, n: rows.filter(u => u.dca_zone === z).length })).filter(x => x.n || x.z === picked)
-    .map(({ z, t, n }) => `<button type="button" class="zb lz-${ZONE_SLUG[z]}" data-z="${z}" aria-pressed="${z === picked}" title="${escHtml(zoneLabel(z))}: ${n.toLocaleString()} ${n === 1 ? 'company' : 'companies'}. ${escHtml(TIP_USUAL)}"><b>${n.toLocaleString()}</b><span>${t}</span></button>`).join('');
+  const on = z => z === picked || (picked === 'DOWN' && (z === '4X DCA' || z === '3X DCA'));
+  return ZONE_LEGEND.map(([z, t]) => ({ z, t, n: rows.filter(u => u.dca_zone === z).length })).filter(x => x.n || on(x.z))
+    .map(({ z, t, n }) => `<button type="button" class="zb lz-${ZONE_SLUG[z]}" data-z="${z}" aria-pressed="${on(z)}" title="${escHtml(zoneLabel(z))}: ${n.toLocaleString()} ${n === 1 ? 'company' : 'companies'}. ${escHtml(TIP_USUAL)}"><b>${n.toLocaleString()}</b><span>${t}</span></button>`).join('');
 }
 // The warning count of a list row or market card: names on hover and for screen readers.
 function rowWarnHtml(s) {
@@ -1564,7 +1593,10 @@ function syncFilterPills() {
   syncNav();
 }
 const LIST_NAME = { ALL: 'Companies', WL: 'Your watchlist' };
-function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; }
+function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; growOnly = false; }
+const isDown = u => u.dca_zone === '4X DCA' || u.dca_zone === '3X DCA';
+// `DOWN` = both discount zones, set only by the market page's "See all".
+const inZone = u => activeZone === 'ALL' || (activeZone === 'DOWN' ? isDown(u) : u.dca_zone === activeZone);
 function setFilter(f) {
   activeFilter = f;
   activeZone = 'ALL';  // every list starts clean: the logo leads here too
@@ -1645,9 +1677,11 @@ function applyStocksFilter(keepPage = false) {
     if (activeFilter === 'WL' && !watchlistTickers.includes(u.ticker)) return false;
     if (sec !== 'ALL' && u.sector !== sec) return false;
     if (size !== 'ALL' && sizeOf(u.mcap_b) !== size) return false;
+    if (growOnly && u.biz !== 'grow') return false;
     return true;
   };
-  const matchesCore = u => (activeZone === 'ALL' || u.dca_zone === activeZone) && inList(u);
+  const matchesCore = u => inZone(u) && inList(u);
+  document.getElementById('growBtn').setAttribute('aria-pressed', String(growOnly));
 
   if (!keepPage) tablePage = 0;
 
@@ -1672,6 +1706,12 @@ function renderStocksTable() {
     const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : 'No companies match';
     const p = noWatch ? 'Open a company and press Watch to follow it. It will show here, with its price zone. The list is saved in this browser only.'
       : narrowed ? 'The price zone, sector or size you picked leaves nothing in this list.' : 'Try another list.';
+    if (growOnly && !noWatch) {
+      box.innerHTML = '<div class="empty-box"><p>No companies here are still growing.</p><button type="button" class="btn-quiet" id="btnClearGrow">Show all of them</button></div>';
+      document.getElementById('btnClearGrow').addEventListener('click', () => { growOnly = false; applyStocksFilter(); });
+      if (trunc) trunc.style.display = 'none';
+      return;
+    }
     box.innerHTML = `<div class="empty-box"><h2>${h}</h2><p>${p}</p>${noWatch || narrowed ? `<button type="button" class="btn-quiet" id="btnClearList">${noWatch ? 'Show companies' : 'Clear zone, sector and size'}</button>` : ''}</div>`;
     document.getElementById('btnClearList')?.addEventListener('click', () => {
       if (noWatch) { setFilter('ALL'); return; }
@@ -2485,6 +2525,34 @@ function worstDay(series) {
   }
   return out;
 }
+// "Did the business fall too?": the price fall beside sales and profit. The verdict (`meta.biz`) is made in Python
+// (`business_code`), so the list's "Still growing" and this sentence can't disagree.
+function didHtml(d, zoneKey) {
+  const m = d.meta || {}, f = m.financials_4y || [], t = m.financials_ttm;
+  const now = t || f[f.length - 1] || {}, was = (t ? f[f.length - 1] : f[f.length - 2]) || {};
+  const off = offHighOf(d), down = isNum(off) && Number(off) <= -10;
+  const ch = k => (isNum(now[k]) && isNum(was[k]) && was[k] > 0 ? (now[k] / was[k] - 1) * 100 : null);
+  const sales = ch('rev'), loss = isNum(now.ni) && now.ni < 0, back = !loss && isNum(now.ni) && isNum(was.ni) && was.ni <= 0;
+  const prof = loss || back ? null : ch('ni'), exp = isNum(m.fwd_eps_g_y0) ? Number(m.fwd_eps_g_y0) : null;
+  const pct = v => (Math.abs(v) < 1 ? 'Flat' : `${v < 0 ? '−' : '+'}${Math.abs(Math.round(v))}%`);
+  const basis = t ? 'Last 12 months against the last full year' : 'Last full year against the year before';
+  const row = (k, sub, v, txt, me) => `<div class="did-r${me ? ' me' : ''}" style="--c:${ZONE_LINE[zoneKey] || 'var(--ink-2)'}"><span>${k}<small>${sub}</small></span><span class="did-ax">${isNum(v) && Math.abs(v) >= 1 ? `<i class="${v < 0 ? 'dn' : 'up'}" style="width:${(Math.min(100, Math.abs(v)) / 2).toFixed(1)}%"></i>` : ''}</span><b>${txt}</b></div>`;
+  const rows = (isNum(sales) ? row('Sales', basis, sales, pct(sales)) : '')
+    + (loss || back || isNum(prof) ? row('Profit', basis, prof, loss ? 'Losing money' : back ? 'Back to a profit' : pct(prof)) : '')
+    + (exp === null ? '' : row('Profit this year', 'What analysts expect, per share', exp, exp <= -60 ? '−60% or worse' : exp >= 150 ? '+150% or more' : pct(exp)));
+  if (!rows) return '';
+  const fell = [sales < -3 && 'sales', prof !== null && prof < -10 && 'profit'].filter(Boolean);
+  const [lead, text] = {
+    grow: ['No.', 'Sales and profit have grown.'],
+    exp: ['Not so far.', 'Sales and profit held up, but analysts expect profit to fall this year.'],
+    shrink: ['Yes.', fell.length === 2 ? 'Sales and profit are both down.' : fell[0] === 'sales' ? 'Sales are down.' : 'Profit is down.'],
+    loss: ['', 'The business is losing money.'],
+    back: ['', 'The business is back to making a profit.'],
+    mixed: ['', "Mixed. The numbers don't all point the same way."],
+  }[m.biz] || ['', ''];
+  const say = text && `<p class="did-say">${down && lead ? `${lead} ` : ''}${text}</p>`;
+  return `<section class="did"><h2>${down ? 'Did the business fall too?' : 'How is the business doing?'}</h2>${say}${isNum(off) ? row('Price', 'From its 1-year high', off, pct(off), true) : ''}${rows}</section>`;
+}
 function glanceHtml(d, zoneKey) {
   const fund = glanceIsFund(d);
   const sector = ((d && d.meta) || {}).sector;
@@ -2492,7 +2560,7 @@ function glanceHtml(d, zoneKey) {
     : sector === 'Sector ETF' ? ['About this fund', 'It holds many companies, so there are no company warnings or valuation here.']
     : ['About this fund', 'It holds many companies, so there are no company warnings or valuation here.'];
   const side = fund
-    ? warnCardHtml(glanceWarnings(d), glanceNotes(d)) + priceCardHtml(d, true)
+    ? didHtml(d, zoneKey) + warnCardHtml(glanceWarnings(d), glanceNotes(d)) + priceCardHtml(d, true)
     : `<article class="warn-card"><h2>${about[0]}</h2><p class="all-clear">${about[1]}</p></article>` + priceCardHtml(d, false);
   return `<div class="glance-side">${verdictHtml(d, zoneKey)}${side}</div>` + (fund ? `<div class="glance-biz">${bizCardHtml(d)}</div>` : '');
 }
@@ -2673,6 +2741,7 @@ document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventLi
 }));
 document.getElementById('sectorSel').addEventListener('change', () => applyStocksFilter());
 document.getElementById('sizeSel').addEventListener('change', () => applyStocksFilter());
+document.getElementById('growBtn').addEventListener('click', () => { growOnly = !growOnly; applyStocksFilter(); });
 document.getElementById('btnDismissBear').addEventListener('click', () => {
   bearBannerDismissed = true;
   document.getElementById('macroBearBanner').style.display = 'none';
