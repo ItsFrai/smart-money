@@ -2332,17 +2332,35 @@ def buy_gap_series(conv: list, close: list) -> list:
     return out
 
 
+def buy_gap_signals(gap: list, zones: list) -> list:
+    """Port of `buyGapSignals` in web_ui.html; keep them equal (tests/test_cross_filter.py).
+    A week gets the signal when the gap crosses up through 75 in Deep discount, or when it is the first Deep
+    discount week in the 4 after a cross, with the gap 75+ all the way there."""
+    out = [False] * len(gap)
+    for t in range(1, len(gap)):
+        if not (gap[t - 1] is not None and gap[t] is not None and gap[t - 1] < BUY_GAP_LINE <= gap[t]):
+            continue
+        for i in range(t, min(t + 5, len(gap))):
+            if gap[i] is None or gap[i] < BUY_GAP_LINE:
+                break
+            if zones[i] == "4X DCA":
+                out[i] = True
+                break
+    return out
+
+
 def weeks_since_gap_cross(score_series: list, candles: list, window: int = 4) -> int | None:
-    """Weeks (0 to window-1) since the Buy gap last crossed up through 75, counted back from the newest week
-    with a gap value; None if no cross in the window. Same inputs as the stock page's dot (`gapConvs`)."""
+    """Weeks (0 to window-1) since the last signal (`buy_gap_signals`), counted back from the newest week with a
+    gap value; None if no signal in the window. Same inputs as the stock page's dot (`gapConvs`, candle zone)."""
     last_i = len(score_series) - 1
     conv = [p.get("conv_hist") if i == last_i and p.get("fund_mode") == "live" else p.get("conv")
             for i, p in enumerate(score_series)]
-    px = {c["d"]: c.get("c") for c in candles}
-    gap = buy_gap_series(conv, [px.get(p["d"]) for p in score_series])
+    bar = {c["d"]: c for c in candles}
+    gap = buy_gap_series(conv, [bar.get(p["d"], {}).get("c") for p in score_series])
+    signals = buy_gap_signals(gap, [bar.get(p["d"], {}).get("z") for p in score_series])
     newest = next((i for i in range(last_i, -1, -1) if gap[i] is not None), 0)
     for i in range(newest, max(newest - window, 0), -1):
-        if gap[i - 1] is not None and gap[i] is not None and gap[i - 1] < BUY_GAP_LINE <= gap[i]:
+        if signals[i]:
             return newest - i
     return None
 

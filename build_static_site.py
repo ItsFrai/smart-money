@@ -281,8 +281,8 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
     vol_lbl = compute_vol_labels(state)
     strong = set()  # tickers with the "Strong setup" tag, filled in the DCA loop below
     warns = {}  # ticker -> row_warning_fields, filled in the DCA loop below
-    gap_x = {}  # ticker -> weeks since the Buy gap crossed 75, filled in the DCA loop below
-    gap_bar = {}  # same crosses, as weekly bars back from the newest one: where the mini chart draws its dot
+    gap_x = {}  # ticker -> weeks since the last signal (buy_gap_signals), filled in the DCA loop below
+    gap_bar = {}  # same signals, as weekly bars back from the newest one: where the mini chart draws its dot
     sparks = {}  # ticker -> spark_text, filled in the DCA loop below
     sizes = {}  # ticker -> market value in $ billions, for the company size filter
     # 3. Pre-compute DCA JSON for all directory tickers + 11 sector ETFs (or screener-only fast refresh)

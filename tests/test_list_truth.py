@@ -127,7 +127,7 @@ def test_zone_bar_counts_whole_zones_and_keeps_the_picked_one():
     html = _node("zoneBarHtml(input, '3X DCA')", rows)
     assert re.findall(r'data-z="([^"]+)" aria-pressed="(\w+)"[^>]*><b>(\d+)<', html) == [
         ("4X DCA", "false", "45"), ("3X DCA", "true", "0"), ("1X DCA", "false", "1")]  # the empty pick stays, so it can be undone
-    assert "zoneBarHtml(UNIVERSE.filter(inList), zone)" in HTML  # the whole list, not the page
+    assert "zoneBarHtml(UNIVERSE.filter(inList), activeZone)" in HTML  # the whole list, not the page
 
 
 def test_deep_discount_filter_no_longer_hides_warned_stocks():

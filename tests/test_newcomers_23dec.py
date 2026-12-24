@@ -9,12 +9,15 @@ from test_deep_review_23dec import HTML, _fn, _js, needs_node  # noqa: E402
 TERMS = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "legal", "terms.html"), encoding="utf-8").read()
 
 
-def test_the_list_opens_on_large_companies_and_every_other_list_covers_all_sizes():
-    assert "let activeFilter = 'LARGE';" in HTML and 'class="filter-pill active" data-f="LARGE"' in HTML
-    # Leaving Large clears the size it set, so a small company on the watchlist is never hidden by it.
-    assert "if (activeFilter === 'LARGE' && f !== 'LARGE') document.getElementById('sizeSel').value = 'ALL';" in _fn("setFilter")
+def test_companies_opens_on_large_and_every_other_list_covers_all_sizes():
+    assert "let activeFilter = 'ALL';" in HTML and 'class="filter-pill active" data-f="ALL"' in HTML
+    assert '<option value="L" selected>' in HTML
+    fn = _fn("setFilter")
+    assert "if (!size.hidden) size.value = 'L';" in fn and "else size.value = 'ALL';" in fn
     # Site data without company sizes must not open an empty page.
-    assert "if (noSizes && activeFilter === 'LARGE') activeFilter = 'ALL';" in HTML
+    assert "if (noSizes) document.getElementById('sizeSel').value = 'ALL';" in HTML
+    # Three lists only; on phones the bottom tabs are those lists.
+    assert HTML.count('class="filter-pill') == 3 and "#filterPills { display: none; }" in HTML
 
 
 @needs_node

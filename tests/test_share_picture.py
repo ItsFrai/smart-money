@@ -52,7 +52,7 @@ def test_long_warnings_wrap_without_losing_words():
 
 def test_the_picture_carries_the_disclaimer_and_only_token_colours():
     fn = _fn("drawShareCard")
-    assert "Research, not advice." in fn and "The bottom line is $0." in fn
+    assert "Research, not advice." in fn and "'Past year'" in fn and "f.closes.length >= 240" in fn
     assert "getPropertyValue" in fn and "rgb" not in fn
     assert 'id="shareDialog"' in HTML and "shareCardFacts(d)" in HTML
 
@@ -61,5 +61,5 @@ def test_copy_link_copies_on_every_device():
     assert "navigator.share" not in _fn("copyStockLink") and "clipboard.writeText" in _fn("copyStockLink")
 
 
-def test_large_and_all_open_a_clean_list():  # the logo leads to Large companies: a sector picked earlier must not stay on
-    assert "if (f === 'ALL' || f === 'LARGE') clearSelects();" in _fn("setFilter")
+def test_companies_opens_a_clean_list():  # the logo leads to Companies: a sector picked earlier must not stay on
+    assert "if (f === 'ALL') { activeZone = 'ALL'; clearSelects();" in _fn("setFilter")
