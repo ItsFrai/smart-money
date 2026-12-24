@@ -33,7 +33,7 @@ if (window.ON_STATIC_HOST) window.__bootStatic = fetch('./data/bootstrap.json', 
 </script>
 <style>
 /* =====================================================================
-   SMARTMONEY: dark split screen (23 Dec). The list stays on the left, the company fills the right.
+   STOCKS ON SALE: dark split screen (23 Dec). The list stays on the left, the company fills the right.
    Colour means price zone. Red means a warning. Everything else is white or gray on charcoal.
    ===================================================================== */
 :root {
@@ -1616,7 +1616,7 @@ function setFilter(f) {
   if (f === 'ALL' && !size.hidden) size.value = 'L';  // companies people know. Other lists never hide small ones
   applyStocksFilter();
 }
-// Fraidoon's buy rule, the company's four parts. The fifth (S&P 500 5%+ off its high) is the whole market's, so it is
+// The owner's buy rule, the company's four parts. The fifth (S&P 500 5%+ off its high) is the whole market's, so it is
 // a line above the list and never hides a company.
 const matchesRule = u => u.dca_zone === '4X DCA' && u.dd52 != null && u.dd52 <= -40 && u.vol_lbl === 'v' && u.biz === 'grow';
 function ruleNoteHtml(spyDd) {
