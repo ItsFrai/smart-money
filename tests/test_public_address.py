@@ -21,3 +21,10 @@ def test_both_deploy_modes_publish_the_same_extra_files():
     wf = (ROOT / ".github" / "workflows" / "update_site.yml").read_text(encoding="utf-8")
     assert "cp legal/legal.html legal/404.html legal/share.png legal/icon.png docs/" in wf
     assert "wrangler pages deploy site --project-name=stocksonsale" in wf
+
+
+def test_page_source_does_not_name_the_owner_or_the_old_brand():
+    # Comments too: anyone can read the source.
+    for f in ("web_ui.html", "legal/legal.html", "legal/404.html"):
+        text = (ROOT / f).read_text(encoding="utf-8").lower()
+        assert "fraidoon" not in text and "smartmoney" not in text, f
