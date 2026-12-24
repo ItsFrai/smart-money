@@ -126,6 +126,18 @@ def test_the_share_window_draws_and_closes_on_back(site, tmp_path):
     assert closed == [False, "table"]
 
 
+def test_switching_lists_drops_the_picked_zone_and_sector(site, tmp_path):
+    got = _play(site, tmp_path, """
+      at(1500, () => { setZone(UNIVERSE[0].dca_zone); $('sectorSel').value = 'Information Technology'; applyStocksFilter();
+        UNIVERSE.forEach(u => u.gap_x = 0); watchlistTickers = UNIVERSE.map(u => u.ticker); });
+      at(2000, () => ['CROSS', 'WL'].forEach(f => {
+        activeZone = 'Strong Trim'; $('sectorSel').value = 'Information Technology';
+        document.querySelector(`#filterPills [data-f="${f}"]`).click();
+        out([filteredStocks.length, activeZone, $('sectorSel').value, $('sizeSel').value]);
+      }));""")
+    assert got == [[site[1], "ALL", "ALL", "ALL"]] * 2
+
+
 @pytest.mark.parametrize("width", [1000, 1100, 1366, 1440])
 def test_bar_labels_never_touch_and_the_warning_count_is_in_the_first_lines(site, tmp_path, width):
     got = _play(site, tmp_path, f"""

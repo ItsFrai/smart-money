@@ -13,7 +13,7 @@ def test_companies_opens_on_large_and_every_other_list_covers_all_sizes():
     assert "let activeFilter = 'ALL';" in HTML and 'class="filter-pill active" data-f="ALL"' in HTML
     assert '<option value="L" selected>' in HTML
     fn = _fn("setFilter")
-    assert "if (!size.hidden) size.value = 'L';" in fn and "else size.value = 'ALL';" in fn
+    assert "if (f === 'ALL' && !size.hidden) size.value = 'L';" in fn and "clearSelects();" in fn
     # Site data without company sizes must not open an empty page.
     assert "if (noSizes) document.getElementById('sizeSel').value = 'ALL';" in HTML
     # Three lists only; on phones the bottom tabs are those lists.

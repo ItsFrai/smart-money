@@ -493,7 +493,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
     <div id="stocksListHead">
       <div class="pill-bar" id="filterPills" role="group" aria-label="Show">
         <button type="button" class="filter-pill active" data-f="ALL" aria-pressed="true">Companies</button>
-        <button type="button" class="filter-pill" data-f="CROSS" aria-pressed="false" title="Reached Deep discount in the past 4 weeks with the score well ahead of the price. White dot on the mini chart.">New signals</button>
+        <button type="button" class="filter-pill" data-f="CROSS" aria-pressed="false" title="In the past 4 weeks, a Deep discount price and a score well ahead of it came together. White dot on the mini chart.">New signals</button>
         <button type="button" class="filter-pill" data-f="WL" aria-pressed="false">Watchlist</button>
       </div>
       <div class="zone-bar" id="zoneBar" role="group" aria-label="Price zone"></div>
@@ -1096,7 +1096,7 @@ function marketStripHtml(p, pick = 'SPY', news = [], newsTotal = 0) {
   if (isNum(br.above_50d_pct)) add('Above 50-day average', `${Math.round(Number(br.above_50d_pct))}%`, 'of stocks', 'The share of stocks trading above their own 50-day average price.');
   const cards = news.map(u => `<a class="mk-card lz-${ZONE_SLUG[u.dca_zone] || 'fair'}" href="#t=${encodeURIComponent(u.ticker)}" data-jump="${escHtml(u.ticker)}"><span class="co-tk">${escHtml(u.ticker)}<span>${escHtml(offHighText(u.dd52 ?? u.off_52wh))}</span></span><span class="co-name">${escHtml(u.short_name || '')}</span>${sparkHtml(u.spark, u.gap_bar)}<span class="mk-z zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span>${rowWarnHtml(u)}</a>`).join('');
   return head + (st.length ? `<div class="mk-stats">${st.join('')}</div>` : '')
-    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>Latest new signals</h2><button type="button" class="btn-link" id="btnAllSignals">See all ${newsTotal.toLocaleString()} from the past 4 weeks</button></div><p>The company just reached Deep discount with its score well ahead of its price, each against its own past year. A reason to look closer, not a reason to buy.</p><div class="mk-cards">${cards}</div></section>` : '');
+    + (cards ? `<section class="mk-new"><div class="mk-new-h"><h2>Latest new signals</h2><button type="button" class="btn-link" id="btnAllSignals">See all ${newsTotal.toLocaleString()} from the past 4 weeks</button></div><p>A Deep discount price and a score well ahead of it, each against its own past year. A reason to look closer, not a reason to buy.</p><div class="mk-cards">${cards}</div></section>` : '');
 }
 // The phone's version: the mood, and how far the S&P 500 is from its high. Missing parts are left out.
 function marketSummaryHtml(p) {
@@ -1592,9 +1592,10 @@ const LIST_NAME = { ALL: 'Companies', CROSS: 'New signals', WL: 'Your watchlist'
 function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; }
 function setFilter(f) {
   activeFilter = f;
+  activeZone = 'ALL';  // every list starts clean: the logo leads here too
+  clearSelects();
   const size = document.getElementById('sizeSel');
-  if (f === 'ALL') { activeZone = 'ALL'; clearSelects(); if (!size.hidden) size.value = 'L'; }  // a clean list: the logo leads here too
-  else size.value = 'ALL';  // small companies are never hidden in New signals or the watchlist
+  if (f === 'ALL' && !size.hidden) size.value = 'L';  // companies people know. Other lists never hide small ones
   applyStocksFilter();
 }
 // The zone bar narrows the current list; the same zone again clears it.
@@ -1687,7 +1688,7 @@ function applyStocksFilter(keepPage = false) {
   renderStepper();
 }
 
-const CROSS_INTRO = "Stocks that reached Deep discount in the past 4 weeks with their score well ahead of the price. It's a reason to look closer, not a reason to buy.";
+const CROSS_INTRO = "In the past 4 weeks, these stocks had both a Deep discount price and a score that pulled well ahead of it. It's a reason to look closer, not a reason to buy.";
 function renderStocksTable() {
   const box = document.getElementById('saleGroups');
   const trunc = document.getElementById('tableTrunc');

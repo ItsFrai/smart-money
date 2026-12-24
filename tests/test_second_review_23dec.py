@@ -53,7 +53,7 @@ def test_back_restores_the_readers_place_and_follows_only_previous_and_next():
 
 
 def test_all_companies_really_shows_all():
-    assert "if (f === 'ALL') { activeZone = 'ALL'; clearSelects();" in _fn("setFilter")
+    assert "activeZone = 'ALL';" in _fn("setFilter") and "clearSelects();" in _fn("setFilter")
     assert "for (const id of ['sectorSel', 'sizeSel'])" in HTML[HTML.index("function clearSelects()") :][:80]
 
 

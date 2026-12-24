@@ -103,7 +103,7 @@ def test_unfinished_week_is_left_out_and_weeks_count_from_the_last_finished_one(
 
 
 def test_page_has_the_filter_and_no_sort_dropdown():
-    assert 'data-f="CROSS"' in HTML and ">New signals<" in HTML and "reached Deep discount in the past 4 weeks".lower() in HTML.lower()
+    assert 'data-f="CROSS"' in HTML and ">New signals<" in HTML and "In the past 4 weeks, these stocks had both" in HTML
     assert "No new signals in the past 4 weeks" in HTML
     assert not any(x in HTML for x in ("sortSel", "sortKey", "sortDir", "syncSortUI", "Volatile only"))
     body = HTML[HTML.index("const inList") : HTML.index("filteredStocks = UNIVERSE.filter(matchesCore)")]

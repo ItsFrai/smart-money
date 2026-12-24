@@ -192,7 +192,7 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   Tests: `tests/test_deep_review_23dec.py`.
 - **First-time visitor pass, 23 Dec (newer than the filter notes above).** (1) The list opens on **Large companies** (`LARGE`,
   over $10B by `mcap_b`), because sorted by discount the "All" list opened on tiny names. Three lists (23 Dec): Companies (`ALL`,
-  opens on size "Over $10B"), New signals (`CROSS`), Watchlist (`WL`). `setFilter` sets All sizes for the last two, so they never
+  opens on size "Over $10B"), New signals (`CROSS`), Watchlist (`WL`). `setFilter` clears zone and sector for every list and sets All sizes for the last two, so they never
   hide small companies; Deep discount only is a tap on the zone bar. Below 1000px the three buttons are hidden (the bottom tabs are
   the same lists; the watchlist alert mark is on both). Without `mcap_b` in the data the size menu is hidden and set to All (a page-only deploy can run on site data saved before a new row field existed, so new page code must cope with a missing field). (2) `CROSS_INTRO` says a signal is a reason to look closer, not
   to buy: keep that. (3) **Others in <industry>** (`industryPeers`, bottom of the stock page): the 4 largest, price zones only, never

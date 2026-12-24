@@ -8,7 +8,7 @@ A dark dashboard that shows how far each of about 1,500 stocks and ETFs sits bel
 
 ## What the site has
 
-- **The list (the landing page, `web_ui.html`).** A small market panel (market mood, fear and swings, indexes vs usual), then every company grouped by price zone (Deep discount to Far above usual), biggest fall from the 1-year high first. Lists: Companies (opens on size over $10 billion), New signals (reached Deep discount in the past 4 weeks with the Score gap at 75 or more), Watchlist. Dropdowns: price zone, sector, company size. Each row has a mini chart of the past year and short warning chips (losing money, burning cash, shares diluting and so on). Crypto is hidden.
+- **The list (the landing page, `web_ui.html`).** A small market panel (market mood, fear and swings, indexes vs usual), then every company grouped by price zone (Deep discount to Far above usual), biggest fall from the 1-year high first. Lists: Companies (opens on size over $10 billion), New signals (in the past 4 weeks, a Deep discount price and a score well ahead of it came together), Watchlist. Dropdowns: price zone, sector, company size. Each row has a mini chart of the past year and short warning chips (losing money, burning cash, shares diluting and so on). Crypto is hidden.
 - **Stock page (`#t=TICKER`).** One price chart coloured by zone with RSI under it, the price zone, "What could be wrong", the price facts, "How the business has done" and a valuation table. Share copies a link (`s/TICKER/`, written by `share_pages.py`) whose preview shows the company's name.
 - **Watchlist** lives in the browser (localStorage); zone-change alerts are in-page only.
 

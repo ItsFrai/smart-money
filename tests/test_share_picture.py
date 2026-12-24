@@ -62,4 +62,4 @@ def test_copy_link_copies_on_every_device():
 
 
 def test_companies_opens_a_clean_list():  # the logo leads to Companies: a sector picked earlier must not stay on
-    assert "if (f === 'ALL') { activeZone = 'ALL'; clearSelects();" in _fn("setFilter")
+    assert "activeZone = 'ALL';" in _fn("setFilter") and "clearSelects();" in _fn("setFilter")
