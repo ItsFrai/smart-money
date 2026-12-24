@@ -1,6 +1,6 @@
 # SmartMoney: a calm price check for stocks
 
-**Live site:** https://itsfrai.github.io/smart-money/
+**Live site:** https://stocksonsale.pages.dev/
 
 A dark dashboard that shows how far each of about 1,500 stocks and ETFs sits below its usual price for the past year, with plain-words warnings. It rebuilds every weekday after the US market closes (GitHub Actions) and is served as a static site from `docs/`.
 

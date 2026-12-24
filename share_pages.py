@@ -13,8 +13,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SITE = "https://itsfrai.github.io/smart-money/"
-IMAGE = "https://raw.githubusercontent.com/ItsFrai/smart-money/main/legal/share.png"
+SITE = "https://stocksonsale.pages.dev/"
+IMAGE = "https://stocksonsale.pages.dev/share.png"
 
 PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">

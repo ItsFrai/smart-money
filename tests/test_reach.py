@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 PAGE = (Path(__file__).resolve().parents[1] / "web_ui.html").read_text(encoding="utf-8")
-PRIVACY = (Path(__file__).resolve().parents[1] / "legal" / "privacy.html").read_text(encoding="utf-8")
+PRIVACY = (Path(__file__).resolve().parents[1] / "legal" / "legal.html").read_text(encoding="utf-8")
 
 
 def test_two_blocks_hidden_by_default_and_safe():
@@ -37,4 +37,4 @@ def test_link_preview_tags_and_image():
     png = (root / "legal" / "share.png").read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     assert int.from_bytes(png[16:20], "big") == 1200 and int.from_bytes(png[20:24], "big") == 630
-    assert "legal/share.png" in head
+    assert "https://stocksonsale.pages.dev/share.png" in head
