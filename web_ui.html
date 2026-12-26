@@ -2575,6 +2575,7 @@ function entryHistoryHtml(d) {
   const days = d.daily_score_series || [];
   if (cs.length && days.length && sessionsBehind(days[days.length - 1].d, cs[cs.length - 1].d, (BOOT && BOOT.market_holidays) || []) > 0) cs = cs.slice(0, -1);
   if (cs.length < 14) return '';
+  const running = (d.weekly_candles || d.candles)[cs.length];  // the unfinished week, never counted in the rows
   const pct = v => {
     if (v === null) return '<dd class="none">—</dd>';
     const n = Math.round(Math.abs(v)) * (v < 0 ? -1 : 1);
@@ -2588,6 +2589,7 @@ function entryHistoryHtml(d) {
   const now = d.current && d.current.price;
   const list = zone => {
     const past = entryHistory(cs, zone), name = zoneLabel(zone);
+    if (!past.length && running && running.z === zone) return `<p class="entry-n">This is its first week in ${name} since ${fmtMonthYear(cs[0].d)}. It counts here once the week closes.</p>`;
     if (!past.length) return `<p class="entry-n">It has not been in ${name} at any time since ${fmtMonthYear(cs[0].d)}.</p>`;
     return `<h3 class="entry-h">If you bought every week it was in ${name}</h3><ul class="entry-runs">`
       + past.map(p => `<li><p class="entry-when">${when(p)}<span>${p.n === p.span ? (p.n === 1 ? '1 week' : `${p.n} weeks`) : `${p.n} of ${p.span} weeks`} · avg ${fmtPrice(p.c)}</span></p><dl>${
@@ -2797,7 +2799,11 @@ function renderGlance(d) {
   const el = document.getElementById('glanceCard');
   if (!el) return;
   const c = d.current || {};
+  // A range button redraws the same stock: keep the Discount choice. A new stock starts blank (renderStockShell), so on Deep.
+  const disc = el.querySelector('#ez-disc:checked');
   el.innerHTML = glanceHtml(d, c.zone || (d.meta && d.meta.dca_zone) || '');
+  const again = disc && el.querySelector('#ez-disc');
+  if (again) again.checked = true;
 }
 
 /* ==================== 2x2 ANALYSIS GRID BELOW CHARTS ==================== */

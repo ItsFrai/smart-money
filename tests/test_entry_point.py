@@ -45,12 +45,12 @@ def test_no_price_when_it_is_too_far_or_history_is_short():
     assert de.entry_price(_ohlcv(np.linspace(20, 100, 50))) is None  # under 14 weeks
 
 
-def _js(expr, universe="[]", spy="-5"):
+def _js(expr, universe="[]", spy="-5", behind=0):
     if shutil.which("node") is None:
         pytest.skip("needs Node")
     block = HTML[HTML.index('// "Is this an entry point?"') : HTML.index("function verdictHtml")]
     stubs = (f"const UNIVERSE_BY_TK=new Map({universe}.map(u=>[u.ticker,u])), BOOT={{pulse:{{index_zones:{{SPY:{{dd52:{spy}}}}}}}}};"
-             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>({'4X DCA':'Deep discount','3X DCA':'Discount'})[z]||z, sessionsBehind=()=>0,"
+             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>({'4X DCA':'Deep discount','3X DCA':'Discount'})[z]||z, sessionsBehind=()=>" + str(behind) + ","
              " fmtDay=d=>d, fmtMonthYear=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'});")
     r = subprocess.run(["node", "-e", stubs + block + f"console.log(JSON.stringify({expr}))"], capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
@@ -94,6 +94,27 @@ def test_discount_weeks_count_apart_from_deep_ones():
     html = _js(f"entryHtml({{ticker:'D',current:{{price:141}},meta:{{}},candles:{cs}}})", ROWS)
     assert 'id="ez-deep" checked' in html and "2 of 4 weeks" in html and "22 of 23 weeks" in html
     assert "every week it was in Discount" in html and "The entry zone is still Deep discount only." in html
+
+
+def test_the_running_week_never_contradicts_the_line_above():
+    # Deep for the first time, week not over: no rows, and no "has not been in Deep discount".
+    html = _js(f"entryHtml({{ticker:'D',current:{{price:179}},meta:{{}},candles:{_weeks({79})},daily_score_series:[{{d:'2025-07-09'}}]}})", ROWS, behind=2)
+    assert "first week in Deep discount since Jan 2024" in html and "has not been in Deep discount" not in html
+    assert "has not been in Discount at any time" in html and "<li>" not in html
+
+
+def test_a_redraw_keeps_the_discount_choice():
+    if shutil.which("node") is None:
+        pytest.skip("needs Node")
+    fn = HTML[HTML.index("function renderGlance(d)") : HTML.index("/* ==================== 2x2 ANALYSIS GRID")]
+    js = """const radio = {checked: false}; let has = true, picked = true;
+const el = {querySelector: s => !has ? null : s.endsWith(':checked') ? (picked ? radio : null) : radio, set innerHTML(v) {}};
+const document = {getElementById: () => el}, glanceHtml = () => '';""" + fn + """
+const run = () => { radio.checked = false; renderGlance({}); return radio.checked; };
+const kept = run(); picked = false; const deep = run(); has = false; const fresh = run();
+console.log(JSON.stringify([kept, deep, fresh]));"""
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True)
+    assert json.loads(r.stdout) == [True, False, False]
 
 
 def test_the_section_is_about_this_stock_only():
