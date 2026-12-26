@@ -50,7 +50,8 @@ def _js(expr, universe="[]", spy="-5"):
         pytest.skip("needs Node")
     block = HTML[HTML.index('// "Is this an entry point?"') : HTML.index("function verdictHtml")]
     stubs = (f"const UNIVERSE_BY_TK=new Map({universe}.map(u=>[u.ticker,u])), BOOT={{pulse:{{index_zones:{{SPY:{{dd52:{spy}}}}}}}}};"
-             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>z;")
+             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>z, sessionsBehind=()=>0,"
+             " fmtDay=d=>d, fmtMonthYear=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'});")
     r = subprocess.run(["node", "-e", stubs + block + f"console.log(JSON.stringify({expr}))"], capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
 
@@ -68,23 +69,28 @@ def _d(t, meta="{}"):
     return f"{{ticker:'{t}',current:{{price:141.83}},meta:{meta}}}"
 
 
-def test_the_section_and_the_numbers_never_show_without_the_note():
-    wait, far, unknown, inside, fund, stranger, tag, tag_in = _js(
-        f"[entryHtml({_d('W', '{entry_at:135.9}')}), entryHtml({_d('W', '{entry_at:null}')}), entryHtml({_d('W')}),"
-        f" entryHtml({_d('D')}), entryHtml({{ticker:'W',fund:1,meta:{{}}}}), entryHtml({_d('ZZ')}),"
-        f" entryTagHtml({_d('W', '{entry_at:135.9}')}), entryTagHtml({_d('D')})]", ROWS, "-4.99")
-    assert "starts near $135, about 4% lower" in wait and "Entry zone under $135" in tag
-    assert "far above its entry zone" in far and "far above" not in unknown and "Not yet." in unknown
-    assert "Yes, it's in the entry zone." in inside and "In the entry zone" in tag_in
-    assert "4.9% down" in wait and fund == "" and stranger == ""
-    for html in (wait, far, unknown, inside):
-        assert "out of 100 past weeks" in html and "Weaker since 2021" in html and "Research, not advice." in html
-        assert "Good entry" not in html and "Great" not in html
+def _weeks(deep, n=80):
+    """n finished Friday weeks priced 100, 101, ...; the listed ones are Deep discount."""
+    days = pd.date_range("2024-01-05", periods=n, freq="W-FRI")
+    return json.dumps([{"d": str(d.date()), "c": 100 + i, "z": "4X DCA" if i in deep else "1X DCA"} for i, d in enumerate(days)])
+
+
+def test_past_entries_need_13_weeks_out_and_dash_what_has_not_happened():
+    got = _js(f"entryHistory({_weeks({2, 3, 16, 30, 75})})")
+    assert [p["c"] for p in got] == [175, 130, 102]  # 3 and 16 are inside 13 weeks of an earlier Deep week
+    assert got[0]["r"] == [None, None, None]
+    assert [round(v, 1) for v in got[2]["r"]] == [round((102 + n) / 102 * 100 - 100, 1) for n in (13, 26, 52)]
+
+
+def test_the_section_is_about_this_stock_only():
+    hit, none, wait, far, unknown, fund, tag, tag_in = _js(
+        f"[entryHtml({{ticker:'D',current:{{price:141}},meta:{{}},candles:{_weeks({20})}}}), entryHtml({{ticker:'W',current:{{}},meta:{{}},candles:{_weeks(set())}}}),"
+        f" entryHtml({_d('W', '{entry_at:135.9}')}), entryHtml({_d('W', '{entry_at:null}')}), entryHtml({_d('W')}),"
+        f" entryHtml({{ticker:'W',fund:1,meta:{{}}}}), entryTagHtml({_d('W', '{entry_at:135.9}')}), entryTagHtml({_d('D')})]", ROWS)
+    assert "Yes, it's in the entry zone." in hit and "+11%" in hit and "not odds" in hit and "Research, not advice." in hit
+    assert "has not been in Deep discount since Jan 2024" in none
+    assert "starts near $135, about 4% lower" in wait and "far above its entry zone" in far and "Not yet." in unknown
+    assert "Entry zone under $135" in tag and "In the entry zone" in tag_in and fund == ""
+    for html in (hit, none, wait, far):
+        assert "S&P" not in html and "out of 100" not in html
         assert not re.search(r"\b(buy|you should|put in)\b", html, re.I)
-
-
-@pytest.mark.parametrize("spy,lit", [("-4.99", 35), ("-5", 49), ("-9.99", 49), ("-10", 68), ("undefined", None)])
-def test_the_lit_column_follows_the_sp500(spy, lit):
-    html = _js(f"entryHtml({_d('W')})", ROWS, spy)
-    got = re.findall(r'<td class="me">(\d+)</td>', html)
-    assert (int(got[0]) if got else None) == lit
