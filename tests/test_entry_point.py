@@ -75,11 +75,16 @@ def _weeks(deep, n=80):
     return json.dumps([{"d": str(d.date()), "c": 100 + i, "z": "4X DCA" if i in deep else "1X DCA"} for i, d in enumerate(days)])
 
 
-def test_past_entries_need_13_weeks_out_and_dash_what_has_not_happened():
+def test_each_stretch_counts_every_deep_week_and_dashes_what_has_not_happened():
     got = _js(f"entryHistory({_weeks({2, 3, 16, 30, 75})})")
-    assert [p["c"] for p in got] == [175, 130, 102]  # 3 and 16 are inside 13 weeks of an earlier Deep week
+    assert [p["n"] for p in got] == [1, 1, 3]  # 16 is 13 weeks after 3, so same stretch; 30 is 14 after 16
     assert got[0]["r"] == [None, None, None]
-    assert [round(v, 1) for v in got[2]["r"]] == [round((102 + n) / 102 * 100 - 100, 1) for n in (13, 26, 52)]
+    first = got[2]
+    buys = [102, 103, 116]
+    assert first["c"] == pytest.approx(3 / sum(1 / c for c in buys))  # equal dollars
+    assert first["r"] == pytest.approx([sum((c + k) / c * 100 - 100 for c in buys) / 3 for k in (13, 26, 52)])
+    late = _js(f"entryHistory({_weeks({20, 30})})")[0]  # week 20 has a 1-year result, week 30 not yet
+    assert late["n"] == 2 and late["r"][1] is not None and late["r"][2] is None
 
 
 def test_the_section_is_about_this_stock_only():
@@ -88,7 +93,7 @@ def test_the_section_is_about_this_stock_only():
         f" entryHtml({_d('W', '{entry_at:135.9}')}), entryHtml({_d('W', '{entry_at:null}')}), entryHtml({_d('W')}),"
         f" entryHtml({{ticker:'W',fund:1,meta:{{}}}}), entryTagHtml({_d('W', '{entry_at:135.9}')}), entryTagHtml({_d('D')})]", ROWS)
     assert "Yes, it's in the entry zone." in hit and "+11%" in hit and "not odds" in hit and "Research, not advice." in hit
-    assert "has not been in Deep discount since Jan 2024" in none
+    assert "has not been in Deep discount at any time since Jan 2024" in none
     assert "starts near $135, about 4% lower" in wait and "far above its entry zone" in far and "Not yet." in unknown
     assert "Entry zone under $135" in tag and "In the entry zone" in tag_in and fund == ""
     for html in (hit, none, wait, far):

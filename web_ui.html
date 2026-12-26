@@ -271,7 +271,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .entry-t thead th { font-weight: 400; color: var(--ink-2); text-align: right; padding: 0 0 8px 8px; vertical-align: bottom; }
 .entry-t thead th:first-child { text-align: left; padding-left: 0; }
 .entry-t tbody th, .entry-t tbody td { padding: 11px 0; border-top: 1px solid var(--rule); }
-.entry-t tbody th { font-weight: 400; text-align: left; white-space: nowrap; } .entry-t tbody td { padding-left: 8px; text-align: right; font-weight: 600; white-space: nowrap; }
+.entry-t tbody th { font-weight: 400; text-align: left; white-space: nowrap; } .entry-t small { display: block; font-size: 13px; color: var(--ink-2); } .entry-t tbody td { padding-left: 8px; text-align: right; font-weight: 600; white-space: nowrap; }
 .entry-n { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
 .entry-line line { stroke: var(--z-deep); stroke-width: 1.5; }
 .entry-line text { fill: var(--zt-deep); font-size: 13px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
@@ -2545,14 +2545,22 @@ function entryState(u, entryAt) {
 }
 // The times this stock went into Deep discount after at least 13 weeks out of it, with the price change 3, 6 and 12 months
 // later (null: not there yet). Weekly closes; a week that isn't over is left out.
+// One row per stretch of Deep discount weeks (13+ weeks out starts a new one), as if the same dollars went in every Deep week.
 function entryHistory(cs) {
-  const out = [];
+  const runs = [];
   cs.forEach((c, i) => {
-    if (c.z !== '4X DCA' || cs.slice(Math.max(0, i - 13), i).some(x => x.z === '4X DCA')) return;
-    const after = n => (cs[i + n] ? (cs[i + n].c / c.c - 1) * 100 : null);
-    out.push({ d: c.d, c: c.c, r: [after(13), after(26), after(52)] });
+    if (c.z !== '4X DCA') return;
+    const run = runs[runs.length - 1];
+    if (run && i - run[run.length - 1] <= 13) run.push(i);
+    else runs.push([i]);
   });
-  return out.reverse();
+  const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  // A horizon is shown only once every week in the stretch is that old.
+  return runs.map(run => ({
+    from: cs[run[0]].d, to: cs[run[run.length - 1]].d, n: run.length,
+    c: 1 / mean(run.map(i => 1 / cs[i].c)),
+    r: [13, 26, 52].map(k => (cs[run[run.length - 1] + k] ? mean(run.map(i => (cs[i + k].c / cs[i].c - 1) * 100)) : null)),
+  })).reverse();
 }
 function entryHistoryHtml(d) {
   let cs = d.weekly_candles || d.candles || [];
@@ -2560,11 +2568,12 @@ function entryHistoryHtml(d) {
   if (cs.length && days.length && sessionsBehind(days[days.length - 1].d, cs[cs.length - 1].d, (BOOT && BOOT.market_holidays) || []) > 0) cs = cs.slice(0, -1);
   if (cs.length < 14) return '';
   const past = entryHistory(cs);
-  if (!past.length) return `<p class="entry-n">It has not been in Deep discount since ${fmtMonthYear(cs[0].d)}.</p>`;
+  if (!past.length) return `<p class="entry-n">It has not been in Deep discount at any time since ${fmtMonthYear(cs[0].d)}.</p>`;
   const pct = v => (v === null ? '—' : `${v <= -0.5 ? '−' : v >= 0.5 ? '+' : ''}${Math.abs(Math.round(v))}%`);
-  return '<table class="entry-t"><caption>Past times this stock entered Deep discount</caption><thead><tr><th scope="col">Week of</th><th scope="col">Price</th><th scope="col">3 mo</th><th scope="col">6 mo</th><th scope="col">1 yr</th></tr></thead><tbody>'
-    + past.map(p => `<tr><th scope="row">${fmtDay(p.d)}</th><td>${fmtPrice(p.c)}</td>${p.r.map(v => `<td>${pct(v)}</td>`).join('')}</tr>`).join('')
-    + `</tbody></table><p class="entry-n">Price change after the close of that week. ${past.length === 1 ? 'One past case is' : 'A few past cases are'} not odds. A new entry counts after 13 weeks out of Deep discount. Research, not advice.</p>`;
+  const when = p => (fmtMonthYear(p.from) === fmtMonthYear(p.to) ? fmtMonthYear(p.to) : `${fmtMonthYear(p.from)} – ${fmtMonthYear(p.to)}`);
+  return '<table class="entry-t"><caption>This stock in Deep discount, a little every week</caption><thead><tr><th scope="col">When</th><th scope="col">Avg price</th><th scope="col">3 mo</th><th scope="col">6 mo</th><th scope="col">1 yr</th></tr></thead><tbody>'
+    + past.map(p => `<tr><th scope="row">${when(p)}<small>${p.n === 1 ? '1 week' : `${p.n} weeks`}</small></th><td>${fmtPrice(p.c)}</td>${p.r.map(v => `<td>${pct(v)}</td>`).join('')}</tr>`).join('')
+    + '</tbody></table><p class="entry-n">As if the same dollars went in at the close of every Deep discount week. 3 mo, 6 mo and 1 yr are the average change that long after each of those weeks; a dash means the last one is not that old yet. A few past cases are not odds. Research, not advice.</p>';
 }
 const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never round up past the level
 // Plain stocks only: funds and crypto get no tag and no section.
