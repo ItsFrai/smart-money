@@ -2387,9 +2387,9 @@ function renderSyncedCharts(d) {
   const highSvg = yr && yr.hi / lastPx >= 1.1
     ? `<g class="year-high"><line x1="${xAt(highFrom).toFixed(1)}" y1="${yHigh.toFixed(1)}" x2="${W - padR}" y2="${yHigh.toFixed(1)}"/><text x="${W - padR}" y="${(yHigh - 7).toFixed(1)}" text-anchor="end">${W < 560 ? 'High' : '1-year high'} ${fmtPrice(yr.hi)}</text></g>` : '';
 
-  // Where the entry zone starts, over the past year. Only when it fits: the price scale is never stretched for it.
+  // Where Deep discount starts, over the past year. Only when it fits: the price scale is never stretched for it.
   const e = entryOf(d), yEntry = e && e.state === 'wait' && e.at >= minV && e.at <= maxV ? yAt(e.at) : null;
-  const entrySvg = yEntry === null ? '' : `<g class="entry-line"><line x1="${xAt(highFrom).toFixed(1)}" x2="${W - padR}" y1="${yEntry.toFixed(1)}" y2="${yEntry.toFixed(1)}"/><text x="${W - padR - 6}" y="${(yEntry + 26 <= bands.priceBottom ? yEntry + 19 : yEntry - 7).toFixed(1)}" text-anchor="end">Entry zone under ${entryPx(e.at)}</text></g>`;
+  const entrySvg = yEntry === null ? '' : `<g class="entry-line"><line x1="${xAt(highFrom).toFixed(1)}" x2="${W - padR}" y1="${yEntry.toFixed(1)}" y2="${yEntry.toFixed(1)}"/><text x="${W - padR - 6}" y="${(yEntry + 26 <= bands.priceBottom ? yEntry + 19 : yEntry - 7).toFixed(1)}" text-anchor="end">${zoneLabel('4X DCA')} under ${entryPx(e.at)}</text></g>`;
   const rb = rsiOnBars(d);
   const dotR = W < 560 ? 4 : 5;
   // Weekly RSI panel under the price
@@ -2546,7 +2546,7 @@ function warnFacts(d) {
 function glanceWarnings(d) { return glanceIsFund(d) ? rowWarnChips(warnFacts(d), 99) : []; }
 const BS_PLAIN = { 'Net Cash': 'More cash than debt', 'High Debt': 'High debt' };
 const WARN_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.4v.1"/></svg>';
-// "Is this an entry point?" The entry zone is Deep discount, nothing else (frozen). Everything shown is about this stock.
+// "Past buys at a discount". The entry rule is Deep discount, nothing else (frozen). Everything shown is about this stock.
 function entryState(u, entryAt) {
   if (u && u.dca_zone === '4X DCA') return 'in';
   return entryAt > 0 ? 'wait' : entryAt === null ? 'far' : 'unknown';  // unknown: data built before `entry_at`
@@ -2600,7 +2600,7 @@ function entryHistoryHtml(d) {
   return '<div class="entry-sw" role="group" aria-label="Zone for past weeks">'
     + `<input type="radio" name="entry-z" id="ez-deep" checked><label class="seg-btn" for="ez-deep">${zoneLabel('4X DCA')}</label>`
     + `<input type="radio" name="entry-z" id="ez-disc"><label class="seg-btn" for="ez-disc">${zoneLabel('3X DCA')}</label>`
-    + `<div class="ez-deep">${list('4X DCA')}</div><div class="ez-disc">${list('3X DCA')}<p class="entry-n">A smaller dip. The entry zone is still ${zoneLabel('4X DCA')} only.</p></div></div>`;
+    + `<div class="ez-deep">${list('4X DCA')}</div><div class="ez-disc">${list('3X DCA')}<p class="entry-n">A smaller dip than ${zoneLabel('4X DCA')}.</p></div></div>`;
 }
 const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never round up past the level
 // Plain stocks only: funds and crypto get no tag and no section.
@@ -2612,17 +2612,18 @@ function entryOf(d) {
 }
 function entryTagHtml(d) {
   const e = entryOf(d);
-  const t = !e ? '' : e.state === 'in' ? 'In the entry zone' : e.state === 'wait' ? `Entry zone under ${entryPx(e.at)}` : '';
+  const t = e && e.state === 'wait' ? `${zoneLabel('4X DCA')} under ${entryPx(e.at)}` : '';  // in Deep, the zone name above says it
   return t && `<span class="entry-tag">${t}</span>`;
 }
 function entryHtml(d) {
   const e = entryOf(d);
   if (!e) return '';
   const { at, state } = e, px = Number((d.current || {}).price);
-  const say = state === 'in' ? "<b>Yes, it's in the entry zone.</b>"
-    : state === 'wait' ? `<b>Not yet.</b> The entry zone starts near ${entryPx(at)}${px > at ? `, about ${Math.max(1, Math.round((1 - at / px) * 100))}% lower` : ''}.`
-    : state === 'far' ? '<b>Not yet.</b> It is far above its entry zone.' : '<b>Not yet.</b>';
-  return `<section class="entry"><h2>Is this an entry point?</h2><p class="entry-say">${say}</p>${entryHistoryHtml(d)}</section>`;
+  const deep = zoneLabel('4X DCA');
+  const say = state === 'in' ? `<b>It's in ${deep} now.</b>`
+    : state === 'wait' ? `${deep} starts near ${entryPx(at)}${px > at ? `, about ${Math.max(1, Math.round((1 - at / px) * 100))}% lower` : ''}.`
+    : state === 'far' ? `${deep} is far below today's price.` : '';
+  return `<section class="entry"><h2>Past buys at a discount</h2>${say && `<p class="entry-say">${say}</p>`}${entryHistoryHtml(d)}</section>`;
 }
 function verdictHtml(d, zoneKey) {
   if (!ZONE_SLUG[zoneKey]) return '';

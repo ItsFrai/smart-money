@@ -238,7 +238,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   `site_freshness.py` (`LIVE_URL`, `LIVE_PAGE_URL`) at the new address in the same PR, or `check-fresh` always builds.
 - **A merge that needs a full build during market hours publishes nothing** (it ends "waiting for data"). A push that only
   touches docs, tests, `legal/` or `web_ui.html` publishes the saved site data at once, to both addresses.
-- **"Is this an entry point?" (26 Dec).** The entry zone is Deep discount, nothing else (frozen: don't tune). `entryState` in
+- **"Past buys at a discount" (26 Dec, first titled "Is this an entry point?").** The entry rule is Deep discount, nothing else (frozen: don't tune).
+  Visitors never see "entry zone" or a second name for it (Fraidoon, 26 Dec): say Deep discount, with its price. `entryState` in
   `web_ui.html` is the only copy of the rule. **The section is about this stock only** (Fraidoon, 26 Dec: not generalized): the
   all-S&P 500 odds and the sizing plan that shipped first are gone, don't put them back on the stock page. `entryHistory` has one row per
   stretch of Deep weeks (13+ weeks out starts a new one), as if equal dollars went in every Deep week (Fraidoon, 26 Dec: not just

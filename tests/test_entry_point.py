@@ -1,4 +1,4 @@
-"""The entry zone price and "Is this an entry point?"."""
+"""The Deep discount price and "Past buys at a discount"."""
 
 import json
 import os
@@ -48,7 +48,7 @@ def test_no_price_when_it_is_too_far_or_history_is_short():
 def _js(expr, universe="[]", spy="-5", behind=0):
     if shutil.which("node") is None:
         pytest.skip("needs Node")
-    block = HTML[HTML.index('// "Is this an entry point?"') : HTML.index("function verdictHtml")]
+    block = HTML[HTML.index('// "Past buys at a discount"') : HTML.index("function verdictHtml")]
     stubs = (f"const UNIVERSE_BY_TK=new Map({universe}.map(u=>[u.ticker,u])), BOOT={{pulse:{{index_zones:{{SPY:{{dd52:{spy}}}}}}}}};"
              "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>({'4X DCA':'Deep discount','3X DCA':'Discount'})[z]||z, sessionsBehind=()=>" + str(behind) + ","
              " fmtDay=d=>d, fmtMonthYear=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'});")
@@ -93,7 +93,7 @@ def test_discount_weeks_count_apart_from_deep_ones():
     assert [(p["n"], p["span"]) for p in deep] == [(2, 4)] and [(p["n"], p["span"]) for p in disc] == [(22, 23)]
     html = _js(f"entryHtml({{ticker:'D',current:{{price:141}},meta:{{}},candles:{cs}}})", ROWS)
     assert 'id="ez-deep" checked' in html and "2 of 4 weeks" in html and "22 of 23 weeks" in html
-    assert "every week it was in Discount" in html and "The entry zone is still Deep discount only." in html
+    assert "every week it was in Discount" in html and "A smaller dip than Deep discount." in html
 
 
 def test_the_running_week_never_contradicts_the_line_above():
@@ -124,10 +124,11 @@ def test_the_section_is_about_this_stock_only():
         f" entryHtml({{ticker:'W',fund:1,meta:{{}}}}), entryTagHtml({_d('W', '{entry_at:135.9}')}), entryTagHtml({_d('D')})]", ROWS)
     assert "If you bought every week it was in Deep discount" in hit and "1 week · avg $120.00" in hit
     assert "<dt>Now</dt><dd class=\"gain\">+18%</dd>" in hit
-    assert "Yes, it's in the entry zone." in hit and "+11%" in hit and "not odds" in hit and "Research, not advice." in hit
+    assert "It's in Deep discount now." in hit and "+11%" in hit and "not odds" in hit and "Research, not advice." in hit
     assert "has not been in Deep discount at any time since Jan 2024" in none and "a dash means" not in none  # no rows, no footnote
-    assert "starts near $135, about 4% lower" in wait and "far above its entry zone" in far and "Not yet." in unknown
-    assert "Entry zone under $135" in tag and "In the entry zone" in tag_in and fund == ""
-    for html in (hit, none, wait, far):
+    assert "Deep discount starts near $135, about 4% lower" in wait and "far below today's price" in far and "entry-say" not in unknown
+    assert "Deep discount under $135" in tag and tag_in == "" and fund == ""
+    for html in (hit, none, wait, far, tag):
+        assert "entry zone" not in html.lower()
         assert "S&P" not in html and "out of 100" not in html
         assert not re.search(r"\b(buy|you should|put in)\b", html, re.I)
