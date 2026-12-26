@@ -232,7 +232,7 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   or "best" wording, and don't tune the limits without a new decision. Not a scoring input. Test: `tests/test_my_rule.py`.
 - **Public address (24 Dec, Fraidoon): https://stocksonsale.pages.dev** (Cloudflare Pages, direct upload from the
   `cloudflare` job in `update_site.yml`, secret `CLOUDFLARE_API_TOKEN`). Published files must not name the GitHub
-  account (`tests/test_public_address.py`). Terms and Privacy are one page, `legal/legal.html`. The site is named **Stocks on Sale**
+  account (`tests/test_public_address.py`). Terms and Privacy are one page, `legal/legal.html`. Cloudflare adds its Web Analytics script to the live page by itself (not in the repo; Fraidoon keeps it, 26 Dec), and the page says so: change both together. The site is named **Stocks on Sale**
   (24 Dec; repo, `sm_*` browser keys and code names keep the old name, don't rename them). GitHub Pages stays on until Fraidoon says to switch it off: then remove the `deploy` job and point
   `site_freshness.py` (`LIVE_URL`, `LIVE_PAGE_URL`) at the new address in the same PR, or `check-fresh` always builds.
 - **A merge that needs a full build during market hours publishes nothing** (it ends "waiting for data"). A push that only
