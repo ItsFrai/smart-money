@@ -276,8 +276,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .entry-t tbody th { font-weight: 400; text-align: left; } .entry-t tbody td { padding-left: 12px; text-align: right; font-weight: 600; }
 .entry-t .me { color: var(--zt-deep); }
 .entry-n { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
-.entry-band rect { fill: var(--z-deep); opacity: .12; } .entry-band line { stroke: var(--z-deep); stroke-width: 1.5; }
-.entry-band text { fill: var(--zt-deep); font-size: 13px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
+.entry-line line { stroke: var(--z-deep); stroke-width: 1.5; }
+.entry-line text { fill: var(--zt-deep); font-size: 13px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
 .did { grid-area: did; margin-top: 44px; min-width: 0; }
 .did-say { margin: 6px 0 16px; font-size: 17px; color: var(--ink-2); }
 .did-r { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 130px; gap: 18px; align-items: center; padding: 11px 0; border-top: 1px solid var(--rule); }
@@ -2383,8 +2383,7 @@ function renderSyncedCharts(d) {
 
   // Where a "good entry" starts, over the past year. Only when it fits: the price scale is never stretched for it.
   const e = entryOf(d), yEntry = e && e.state === 'wait' && e.at >= minV && e.at <= maxV ? yAt(e.at) : null;
-  const bandH = yEntry === null ? 0 : Math.min(90, bands.priceBottom - yEntry);
-  const entrySvg = yEntry === null ? '' : `<g class="entry-band"><rect x="${xAt(highFrom).toFixed(1)}" y="${yEntry.toFixed(1)}" width="${(W - padR - xAt(highFrom)).toFixed(1)}" height="${bandH.toFixed(1)}"/><line x1="${xAt(highFrom).toFixed(1)}" x2="${W - padR}" y1="${yEntry.toFixed(1)}" y2="${yEntry.toFixed(1)}"/><text x="${W - padR - 6}" y="${(bandH >= 26 ? yEntry + 19 : yEntry - 7).toFixed(1)}" text-anchor="end">Good entry under ${entryPx(e.at)}</text></g>`;
+  const entrySvg = yEntry === null ? '' : `<g class="entry-line"><line x1="${xAt(highFrom).toFixed(1)}" x2="${W - padR}" y1="${yEntry.toFixed(1)}" y2="${yEntry.toFixed(1)}"/><text x="${W - padR - 6}" y="${(yEntry + 26 <= bands.priceBottom ? yEntry + 19 : yEntry - 7).toFixed(1)}" text-anchor="end">Good entry under ${entryPx(e.at)}</text></g>`;
   const rb = rsiOnBars(d);
   const dotR = W < 560 ? 4 : 5;
   // Weekly RSI panel under the price
@@ -2584,7 +2583,7 @@ function entryHtml(d) {
     + check(zone, `In ${escHtml(zoneLabel('4X DCA'))}`, zone ? 'Yes' : `${escHtml(zoneLabel(u.dca_zone))} now`)
     + check(u.vol_lbl === 'v', 'Swings more than most stocks', escHtml(VOL_WORD[u.vol_lbl]))
     + check(spy != null && spy <= -10, 'For a great entry: S&amp;P 500 down 10% or more', spy == null ? 'Not known' : `${pct(spy, 10)} down`)
-    + '<table class="entry-t"><caption>Out of 100 past buys</caption><thead><tr><td></td><th scope="col">Any week</th><th scope="col">Good entry</th><th scope="col">Great entry</th></tr></thead><tbody>'
+    + '<table class="entry-t"><caption>All S&amp;P 500 stocks, not just this one: out of 100 past buys</caption><thead><tr><td></td><th scope="col">Any week</th><th scope="col">Good entry</th><th scope="col">Great entry</th></tr></thead><tbody>'
     + ENTRY_ODDS.map(r => `<tr><th scope="row">${r[0]}</th>${[1, 2, 3].map(i => `<td${i === mine ? ' class="me"' : ''}>${r[i]}</td>`).join('')}</tr>`).join('')
     + `</tbody></table><p class="entry-n">${ENTRY_NOTE}</p></section>`;
 }

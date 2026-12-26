@@ -73,4 +73,4 @@ def test_the_section_says_what_it_should_and_never_shows_odds_without_the_note()
     assert "far from the prices" in far and "far from the prices" not in unknown and "Not yet." in unknown
     assert "only counts volatile" in steady and old == "" and fund == ""
     for html in (wait, far, unknown, steady):
-        assert "Out of 100 past buys" in html and "Weaker since 2021" in html and "Research, not advice." in html
+        assert "not just this one: out of 100 past buys" in html and "Weaker since 2021" in html and "Research, not advice." in html
