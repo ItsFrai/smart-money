@@ -267,14 +267,15 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .entry { grid-area: entry; margin-top: 44px; min-width: 0; }
 .entry-say { margin: 6px 0 16px; font-size: 17px; color: var(--ink-2); } .entry-say b { color: var(--ink); }
 .entry-r { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--rule); }
-.entry-r > span:first-child { display: flex; gap: 10px; align-items: center; } .entry-r > span:last-child { color: var(--ink-2); text-align: right; }
-.entry-r svg { flex: none; color: var(--ink); } .entry-r.no svg { color: var(--rule-strong); }
+.entry-r > span:last-child { color: var(--ink-2); text-align: right; }
 .entry-t { width: 100%; margin-top: 26px; border-collapse: collapse; }
 .entry-t caption { text-align: left; font-weight: 700; padding-bottom: 12px; }
-.entry-t thead th { font-weight: 400; color: var(--ink-2); text-align: right; padding: 0 0 8px 12px; vertical-align: bottom; }
+.entry-t thead th { font-weight: 400; color: var(--ink-2); text-align: right; padding: 0 0 8px 8px; vertical-align: bottom; }
+.entry-t thead th[colspan] { text-align: center; }
 .entry-t tbody th, .entry-t tbody td { padding: 11px 0; border-top: 1px solid var(--rule); }
-.entry-t tbody th { font-weight: 400; text-align: left; } .entry-t tbody td { padding-left: 12px; text-align: right; font-weight: 600; }
+.entry-t tbody th { font-weight: 400; text-align: left; } .entry-t tbody td { padding-left: 8px; text-align: right; font-weight: 600; }
 .entry-t .me { color: var(--zt-deep); }
+.entry h3 { margin: 22px 0 8px; font-size: 16px; } .entry-how { padding-left: 20px; }
 .entry-n { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
 .entry-line line { stroke: var(--z-deep); stroke-width: 1.5; }
 .entry-line text { fill: var(--zt-deep); font-size: 13px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
@@ -2381,9 +2382,9 @@ function renderSyncedCharts(d) {
   const highSvg = yr && yr.hi / lastPx >= 1.1
     ? `<g class="year-high"><line x1="${xAt(highFrom).toFixed(1)}" y1="${yHigh.toFixed(1)}" x2="${W - padR}" y2="${yHigh.toFixed(1)}"/><text x="${W - padR}" y="${(yHigh - 7).toFixed(1)}" text-anchor="end">${W < 560 ? 'High' : '1-year high'} ${fmtPrice(yr.hi)}</text></g>` : '';
 
-  // Where a "good entry" starts, over the past year. Only when it fits: the price scale is never stretched for it.
+  // Where the entry zone starts, over the past year. Only when it fits: the price scale is never stretched for it.
   const e = entryOf(d), yEntry = e && e.state === 'wait' && e.at >= minV && e.at <= maxV ? yAt(e.at) : null;
-  const entrySvg = yEntry === null ? '' : `<g class="entry-line"><line x1="${xAt(highFrom).toFixed(1)}" x2="${W - padR}" y1="${yEntry.toFixed(1)}" y2="${yEntry.toFixed(1)}"/><text x="${W - padR - 6}" y="${(yEntry + 26 <= bands.priceBottom ? yEntry + 19 : yEntry - 7).toFixed(1)}" text-anchor="end">Good entry under ${entryPx(e.at)}</text></g>`;
+  const entrySvg = yEntry === null ? '' : `<g class="entry-line"><line x1="${xAt(highFrom).toFixed(1)}" x2="${W - padR}" y1="${yEntry.toFixed(1)}" y2="${yEntry.toFixed(1)}"/><text x="${W - padR - 6}" y="${(yEntry + 26 <= bands.priceBottom ? yEntry + 19 : yEntry - 7).toFixed(1)}" text-anchor="end">Entry zone under ${entryPx(e.at)}</text></g>`;
   const rb = rsiOnBars(d);
   const dotR = W < 560 ? 4 : 5;
   // Weekly RSI panel under the price
@@ -2540,52 +2541,50 @@ function warnFacts(d) {
 function glanceWarnings(d) { return glanceIsFund(d) ? rowWarnChips(warnFacts(d), 99) : []; }
 const BS_PLAIN = { 'Net Cash': 'More cash than debt', 'High Debt': 'High debt' };
 const WARN_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.4v.1"/></svg>';
-// "Is this a great entry point?" The rule and the odds are frozen: they are one tested set, don't tune either alone.
-// Good = Deep discount, 40%+ below the 1-year high, volatile. Great = Good and the S&P 500 10%+ below its high.
-function entryState(u, spyDd, entryAt) {
-  if (!u || u.vol_lbl !== 'v') return 'no';
-  if (u.dca_zone === '4X DCA' && u.dd52 != null && u.dd52 <= -40) return spyDd != null && spyDd <= -10 ? 'great' : 'good';
-  return entryAt > 0 ? 'wait' : 'no';
+// "Is this an entry point?" The rule and the odds are frozen: they are one tested set, don't tune either alone.
+// The entry zone is Deep discount, nothing else. The S&P 500 only picks which past-odds column is lit.
+function entryState(u, entryAt) {
+  if (u && u.dca_zone === '4X DCA') return 'in';
+  return entryAt > 0 ? 'wait' : entryAt === null ? 'far' : 'unknown';  // unknown: data built before `entry_at`
 }
-// [label, any week, good entry, great entry], out of 100 past cases. S&P 500 members at the time, 2009-2025.
-const ENTRY_ODDS = [['Up 20% or more after 1 year', 38, 55, 74], ['Up 30% or more after 6 months', 11, 36, 54], ['Lost money after 1 year', 31, 32, 15]];
-const ENTRY_NOTE = 'S&amp;P 500 companies, 2009 to 2025. Weaker since 2021: great entries were up 20% in 50 of 100 and lost money in 33. Some failed companies are missing, so real results would probably be lower. Research, not advice.';
+// [label, any stock any week, Deep with the S&P down under 5%, 5 to 10%, 10%+], out of 100 past weeks. 2009-2025.
+const ENTRY_ODDS = [['Up 20% or more after 1 year', 38, 35, 49, 68], ['Up 30% or more after 6 months', 11, 15, 21, 42], ['Lost money after 1 year', 31, 49, 32, 16]];
+const ENTRY_METHOD = ['It put money in a little each week for as long as the stock stayed in Deep discount.',
+  'It used half the amount when the S&amp;P 500 was down under 5%, and double when it was down 10% or more.',
+  'Of that money, 23% ended the year at a loss, against 30% with equal amounts. Since 2021: 37% against 40%.'];
+const ENTRY_NOTE = 'S&amp;P 500 companies, 2009 to 2025. Weaker since 2021: with the S&amp;P down 10% or more, 39 of 100 were up 20% and 34 lost money. Cash waiting for a drop is not counted, and some failed companies are missing, so real results would probably be lower. Research, not advice.';
 const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never round up past the level
-// Stocks with a volatility reading only: funds, crypto and data from before `vol_lbl` get no tag and no section.
+// Plain stocks only: funds and crypto get no tag and no section.
 function entryOf(d) {
   const u = UNIVERSE_BY_TK.get(d.ticker);
-  if (!u || !u.vol_lbl || !glanceIsFund(d)) return null;
+  if (!u || !glanceIsFund(d)) return null;
   const spy = ((((BOOT && BOOT.pulse) || {}).index_zones || {}).SPY || {}).dd52, at = (d.meta || {}).entry_at;
-  return { u, spy, at, state: entryState(u, spy, at) };
+  return { u, spy, at, state: entryState(u, at) };
 }
 function entryTagHtml(d) {
   const e = entryOf(d);
-  if (!e || e.state === 'no') return '';
-  return `<span class="entry-tag">${e.state === 'wait' ? `Good entry under ${entryPx(e.at)}` : e.state === 'great' ? 'Great entry point' : 'Good entry point'}</span>`;
+  const t = !e ? '' : e.state === 'in' ? 'In the entry zone' : e.state === 'wait' ? `Entry zone under ${entryPx(e.at)}` : '';
+  return t && `<span class="entry-tag">${t}</span>`;
 }
 function entryHtml(d) {
   const e = entryOf(d);
   if (!e) return '';
   const { u, spy, at, state } = e, px = Number((d.current || {}).price);
-  const say = state === 'great' ? '<b>Yes.</b> The stock is cheap and the whole market is down.'
-    : state === 'good' ? '<b>Good, not great.</b> The stock is cheap enough, but the market has not fallen far enough.'
-    : state === 'wait' ? `<b>Not yet.</b> It becomes a good entry near ${entryPx(at)}${px > at ? `, about ${Math.max(1, Math.round((1 - at / px) * 100))}% lower` : ''}.`
-    : u.vol_lbl !== 'v' ? '<b>Not by this test.</b> It only counts volatile stocks.'
-    : (d.meta || {}).entry_at === null ? '<b>Not yet.</b> It is far from the prices this test looks for.' : '<b>Not yet.</b>';
-  // One decimal when rounding would show the limit on an unmet line ("40% below" beside an empty circle).
-  const pct = (v, limit) => { const a = Math.abs(v); return `${a < limit && Math.round(a) >= limit ? (Math.floor(a * 10) / 10).toFixed(1) : Math.round(a)}%`; };
-  const icon = ok => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${ok ? 'Met' : 'Not met'}">${ok ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<circle cx="12" cy="12" r="7"/>'}</svg>`;
-  const check = (ok, label, value) => `<div class="entry-r${ok ? '' : ' no'}"><span>${icon(ok)}${label}</span><span>${value}</span></div>`;
-  const zone = u.dca_zone === '4X DCA';
-  const mine = state === 'good' ? 2 : state === 'great' ? 3 : 0;
-  return `<section class="entry"><h2>Is this a great entry point?</h2><p class="entry-say">${say}</p>`
-    + check(u.dd52 != null && u.dd52 <= -40, '40% or more below its 1-year high', u.dd52 == null ? 'Not known' : `${pct(u.dd52, 40)} below`)
-    + check(zone, `In ${escHtml(zoneLabel('4X DCA'))}`, zone ? 'Yes' : `${escHtml(zoneLabel(u.dca_zone))} now`)
-    + check(u.vol_lbl === 'v', 'Swings more than most stocks', escHtml(VOL_WORD[u.vol_lbl]))
-    + check(spy != null && spy <= -10, 'For a great entry: S&amp;P 500 down 10% or more', spy == null ? 'Not known' : `${pct(spy, 10)} down`)
-    + '<table class="entry-t"><caption>All S&amp;P 500 stocks, not just this one: out of 100 past buys</caption><thead><tr><td></td><th scope="col">Any week</th><th scope="col">Good entry</th><th scope="col">Great entry</th></tr></thead><tbody>'
-    + ENTRY_ODDS.map(r => `<tr><th scope="row">${r[0]}</th>${[1, 2, 3].map(i => `<td${i === mine ? ' class="me"' : ''}>${r[i]}</td>`).join('')}</tr>`).join('')
-    + `</tbody></table><p class="entry-n">${ENTRY_NOTE}</p></section>`;
+  const say = state === 'in' ? "<b>Yes, it's in the entry zone.</b> Past odds depend on how far the whole market is down, shown below."
+    : state === 'wait' ? `<b>Not yet.</b> The entry zone starts near ${entryPx(at)}${px > at ? `, about ${Math.max(1, Math.round((1 - at / px) * 100))}% lower` : ''}.`
+    : state === 'far' ? '<b>Not yet.</b> It is far above its entry zone.' : '<b>Not yet.</b>';
+  const row = (label, value) => `<div class="entry-r"><span>${label}</span><span>${value}</span></div>`;
+  // Cut to one decimal, never rounded, so 4.96% down can't read as the 5% line.
+  const down = spy == null ? 'Not known' : `${(Math.floor(Math.abs(spy) * 10 + 1e-9) / 10).toFixed(1)}% down`;
+  const lit = spy == null ? 0 : spy > -5 ? 2 : spy > -10 ? 3 : 4;  // today's market, whatever the stock is doing
+  const cell = (tag, i, text, more = '') => `<${tag}${more}${i === lit ? ' class="me"' : ''}>${text}</${tag}>`;
+  return `<section class="entry"><h2>Is this an entry point?</h2><p class="entry-say">${say}</p>`
+    + row('Zone now', escHtml(zoneLabel(u.dca_zone))) + row('S&amp;P 500 from its 1-year high', down)
+    + '<table class="entry-t"><caption>All S&amp;P 500 stocks, not just this one: out of 100 past weeks</caption><thead>'
+    + '<tr><td rowspan="2"></td><th scope="col" rowspan="2">Any week</th><th scope="colgroup" colspan="3">In Deep discount, S&amp;P 500 down</th></tr>'
+    + `<tr>${['Under 5%', '5 to 10%', '10%+'].map((h, i) => cell('th', i + 2, h, ' scope="col"')).join('')}</tr></thead><tbody>`
+    + ENTRY_ODDS.map(r => `<tr><th scope="row">${r[0]}</th>${[1, 2, 3, 4].map(i => cell('td', i, r[i])).join('')}</tr>`).join('')
+    + `</tbody></table><h3>How the tested plan spread its money</h3><ul class="entry-how">${ENTRY_METHOD.map(t => `<li>${t}</li>`).join('')}</ul><p class="entry-n">${ENTRY_NOTE}</p></section>`;
 }
 function verdictHtml(d, zoneKey) {
   if (!ZONE_SLUG[zoneKey]) return '';

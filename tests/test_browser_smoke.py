@@ -226,4 +226,4 @@ def test_the_entry_point_section_tag_and_chart_line(site, tmp_path):
         d.meta.entry_at = d.current.price * 0.97; renderGlance(d); renderSyncedCharts(d);
         out([document.querySelector('.entry-tag').textContent, !!document.querySelector('.entry h2'), !!document.querySelector('#candleSvg .entry-line'),
              document.documentElement.scrollWidth <= innerWidth]); }});""", width)
-        assert got[-1][0].startswith("Good entry under $") and got[-1][1:] == [True, True, True], (width, got)
+        assert got[-1][0].startswith("Entry zone under $") and got[-1][1:] == [True, True, True], (width, got)

@@ -158,11 +158,11 @@ def classify_zone_codes_np(
 
 
 def entry_price(ohlcv: pd.DataFrame) -> float | None:
-    """The price to wait for: the highest price that is Deep discount this week AND 40% or more below the highest close
-    of the past year ("good entry" on the stock page). Found by moving the last weekly close down and asking
-    `compute_candle_zones`, so the zone formula has one copy. None when it isn't there within 60% below today's price."""
+    """The price to wait for: the highest price that is Deep discount this week (the "entry zone" on the stock page).
+    Found by moving the last weekly close down and asking `compute_candle_zones`, so the zone formula has one copy.
+    None when it isn't there within 60% below today's price, or there are under 14 weeks."""
     d = ohlcv.dropna(subset=["close"])
-    if len(d) < HIGH_52W_MIN_BARS:
+    if d.empty:
         return None
     w = resample_ohlcv(d["open"], d["high"], d["low"], d["close"], d["volume"], "W")
     if len(w) < 14:
@@ -174,7 +174,7 @@ def entry_price(ohlcv: pd.DataFrame) -> float | None:
         w.iloc[-1, w.columns.get_loc("low")] = min(price, low)
         return compute_candle_zones(w, "W")["zone"].iloc[-1] == "4X DCA"
 
-    price = min(last, 0.6 * float(d["close"].iloc[-HIGH_52W_WINDOW_BARS:].max()))
+    price = last
     above = None
     while not deep(price):  # 4% steps down, then halve the last step to within 0.1%
         above, price = price, price * 0.96

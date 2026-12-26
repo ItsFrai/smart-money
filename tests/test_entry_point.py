@@ -1,7 +1,8 @@
-"""The "good entry" price and the four states of "Is this a great entry point?"."""
+"""The entry zone price and "Is this an entry point?"."""
 
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -25,52 +26,65 @@ def _zone_at(df, price):
     return de.compute_candle_zones(w, "W")["zone"].iloc[-1]
 
 
-def test_the_price_is_deep_discount_and_40_off_and_nothing_higher_is():
-    rng = np.random.default_rng(3)
-    df = _ohlcv(100 * np.exp(np.cumsum(rng.normal(0.0004, 0.03, 700))))
+def _check(df):
     at = de.entry_price(df)
-    cap = 0.6 * df.close.iloc[-252:].max()
-    assert at is not None and at <= min(cap, df.close.iloc[-1]) + 1e-9
-    assert _zone_at(df, at) == "4X DCA"
-    higher = at * 1.0015  # just above it
-    assert higher > min(cap, df.close.iloc[-1]) or _zone_at(df, higher) != "4X DCA"
+    assert at is not None and at <= df.close.iloc[-1] + 1e-9
+    assert _zone_at(df, at) == "4X DCA" and _zone_at(df, np.floor(at * 100) / 100) == "4X DCA"
+    if at < df.close.iloc[-1]:
+        assert _zone_at(df, at * 1.0015) != "4X DCA"  # just above it
+
+
+def test_the_price_is_the_highest_deep_discount_one_for_calm_and_wild_stocks():
+    for vol in (0.012, 0.03):
+        rng = np.random.default_rng(3)
+        _check(_ohlcv(100 * np.exp(np.cumsum(rng.normal(0.0004, vol, 700)))))
 
 
 def test_no_price_when_it_is_too_far_or_history_is_short():
-    steady = _ohlcv(np.linspace(20, 100, 700))
-    assert de.entry_price(steady) is None or de.entry_price(steady) >= 40  # never below 40% of today
-    assert de.entry_price(_ohlcv(np.linspace(20, 100, 100))) is None
+    assert de.entry_price(_ohlcv(np.concatenate([np.full(600, 10.0), np.linspace(10, 200, 60)]))) is None
+    assert de.entry_price(_ohlcv(np.linspace(20, 100, 50))) is None  # under 14 weeks
 
 
 def _js(expr, universe="[]", spy="-5"):
     if shutil.which("node") is None:
         pytest.skip("needs Node")
-    block = HTML[HTML.index('// "Is this a great entry point?"') : HTML.index("function verdictHtml")]
+    block = HTML[HTML.index('// "Is this an entry point?"') : HTML.index("function verdictHtml")]
     stubs = (f"const UNIVERSE_BY_TK=new Map({universe}.map(u=>[u.ticker,u])), BOOT={{pulse:{{index_zones:{{SPY:{{dd52:{spy}}}}}}}}};"
-             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>z, VOL_WORD={s:'Steady',n:'Normal',v:'Volatile'};")
+             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>z;")
     r = subprocess.run(["node", "-e", stubs + block + f"console.log(JSON.stringify({expr}))"], capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
 
 
-def test_the_states_and_their_exact_edges():
-    good = "{dca_zone:'4X DCA',dd52:-40,vol_lbl:'v'}"
-    got = _js(f"[entryState({good},-10), entryState({good},-9.9), entryState({good},undefined),"
-              f"entryState({{...{good},dd52:-39.9}},-20,50), entryState({{...{good},dca_zone:'3X DCA'}},-20,50),"
-              f"entryState({{...{good},dd52:-39.9}},-20,null), entryState({{...{good},vol_lbl:'n'}},-20,50), entryState(undefined,-20,50)]")
-    assert got == ["great", "good", "good", "wait", "wait", "no", "no", "no"]
+def test_the_states():
+    got = _js("[entryState({dca_zone:'4X DCA'}, undefined), entryState({dca_zone:'1X DCA'}, 50),"
+              " entryState({dca_zone:'1X DCA'}, null), entryState({dca_zone:'1X DCA'}, undefined)]")
+    assert got == ["in", "wait", "far", "unknown"]
 
 
-def test_the_section_says_what_it_should_and_never_shows_odds_without_the_note():
-    rows = json.dumps([{"ticker": "W", "dca_zone": "3X DCA", "dd52": -39.6, "vol_lbl": "v"},
-                       {"ticker": "S", "dca_zone": "4X DCA", "dd52": -60, "vol_lbl": "s"},
-                       {"ticker": "OLD", "dca_zone": "4X DCA", "dd52": -60}])
-    d = lambda t, m: f"{{ticker:'{t}',current:{{price:141.83}},meta:{m}}}"
-    wait, far, unknown, steady, old, fund, tag = _js(
-        f"[entryHtml({d('W', '{entry_at:135.9}')}), entryHtml({d('W', '{entry_at:null}')}), entryHtml({d('W', '{}')}),"
-        f" entryHtml({d('S', '{}')}), entryHtml({d('OLD', '{}')}), entryHtml({{ticker:'W',fund:1,meta:{{}}}}), entryTagHtml({d('W', '{entry_at:135.9}')})]", rows, "-9.96")
-    assert "near $135, about 4% lower" in wait and "Good entry under $135" in tag
-    assert "39.6% below" in wait and "9.9% down" in wait  # an unmet line never rounds up to its limit
-    assert "far from the prices" in far and "far from the prices" not in unknown and "Not yet." in unknown
-    assert "only counts volatile" in steady and old == "" and fund == ""
-    for html in (wait, far, unknown, steady):
-        assert "not just this one: out of 100 past buys" in html and "Weaker since 2021" in html and "Research, not advice." in html
+ROWS = json.dumps([{"ticker": "W", "dca_zone": "3X DCA"}, {"ticker": "D", "dca_zone": "4X DCA", "vol_lbl": "s"}])
+
+
+def _d(t, meta="{}"):
+    return f"{{ticker:'{t}',current:{{price:141.83}},meta:{meta}}}"
+
+
+def test_the_section_and_the_numbers_never_show_without_the_note():
+    wait, far, unknown, inside, fund, stranger, tag, tag_in = _js(
+        f"[entryHtml({_d('W', '{entry_at:135.9}')}), entryHtml({_d('W', '{entry_at:null}')}), entryHtml({_d('W')}),"
+        f" entryHtml({_d('D')}), entryHtml({{ticker:'W',fund:1,meta:{{}}}}), entryHtml({_d('ZZ')}),"
+        f" entryTagHtml({_d('W', '{entry_at:135.9}')}), entryTagHtml({_d('D')})]", ROWS, "-4.99")
+    assert "starts near $135, about 4% lower" in wait and "Entry zone under $135" in tag
+    assert "far above its entry zone" in far and "far above" not in unknown and "Not yet." in unknown
+    assert "Yes, it's in the entry zone." in inside and "In the entry zone" in tag_in
+    assert "4.9% down" in wait and fund == "" and stranger == ""
+    for html in (wait, far, unknown, inside):
+        assert "out of 100 past weeks" in html and "Weaker since 2021" in html and "Research, not advice." in html
+        assert "Good entry" not in html and "Great" not in html
+        assert not re.search(r"\b(buy|you should|put in)\b", html, re.I)
+
+
+@pytest.mark.parametrize("spy,lit", [("-4.99", 35), ("-5", 49), ("-9.99", 49), ("-10", 68), ("undefined", None)])
+def test_the_lit_column_follows_the_sp500(spy, lit):
+    html = _js(f"entryHtml({_d('W')})", ROWS, spy)
+    got = re.findall(r'<td class="me">(\d+)</td>', html)
+    assert (int(got[0]) if got else None) == lit

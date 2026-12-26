@@ -381,9 +381,7 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
                 warns[tkr]["biz"] = w_pay["meta"]["biz"] = biz
                 w_pay["meta"]["biz_by_year"] = business_basis(w_pay["meta"])[2]
         row = state.dir_by_ticker.get(tkr) or {}
-        dd52 = row.get("dd52")
-        good = row.get("dca_zone") == "4X DCA" and dd52 is not None and dd52 <= -40
-        if _is_plain_stock(meta.get("sector")) and vol_lbl.get(tkr) == "v" and not good:
+        if _is_plain_stock(meta.get("sector")) and row.get("dca_zone") != "4X DCA":
             # Stock file only, so bootstrap.json doesn't grow. null = out of reach; no key = data from before this.
             level = entry_price(ohlcv)
             # Down to the cent: rounding up can lift it back out of Deep discount.
