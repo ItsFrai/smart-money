@@ -75,15 +75,17 @@ def test_the_picture_carries_the_disclaimer_and_only_token_colours():
 
 
 @needs_node
-def test_candles_join_into_months_then_quarters_when_weeks_get_thin():
+def test_weekly_candles_stay_weekly_and_months_use_the_real_monthly_prices():
     rows = [{"d": f"2026-{m:02d}-{day:02d}", "o": m * 10 + day, "h": m * 10 + day + 5, "l": m * 10 + day - 5, "c": m * 10 + day + 1, "z": f"z{m}-{day}"}
             for m in range(1, 7) for day in (2, 9, 16)]
-    got = _run(f"[5, 2, 0.5].map(w => candleBars({json.dumps(rows)}, w))", _fn("candleBars"))
-    assert [(x["span"], len(x["bars"])) for x in got] == [("week", 18), ("month", 6), ("quarter", 2)]
-    jan = got[1]["bars"][0]
-    assert (jan["o"], jan["h"], jan["l"], jan["c"], jan["z"]) == (12, 31, 7, 27, "z1-16")
-    for x in got:  # no week lost or counted twice
-        assert [i for b in x["bars"] for i in range(b["from"], b["to"] + 1)] == list(range(18))
+    feb = {"d": "2026-02-28", "o": 1, "h": 99, "l": 0.5, "c": 50, "z": "other"}
+    week, month = _run(f"['week', 'month'].map(s => candleBars({json.dumps(rows)}, s, {json.dumps([feb])}))", _fn("candleBars"))
+    assert [(b["o"], b["h"], b["l"], b["c"], b["z"]) for b in week] == [(r["o"], r["h"], r["l"], r["c"], r["z"]) for r in rows]
+    assert len(month) == 6
+    assert [month[0][k] for k in "ohlcz"] == [12, 31, 7, 27, "z1-16"]  # no monthly bar in the file: joined from the weeks
+    assert [month[1][k] for k in "ohlcz"] == [1, 99, 0.5, 50, "z2-16"]  # the file's own prices, the weeks' zone
+    for bars in (week, month):  # no week lost or counted twice
+        assert [i for b in bars for i in range(b["from"], b["to"] + 1)] == list(range(18))
 
 
 def test_copy_link_copies_on_every_device():
