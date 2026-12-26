@@ -21,7 +21,7 @@ import shutil
 import sys
 import time
 
-from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds, weeks_since_gap_cross
+from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, entry_price, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds, weeks_since_gap_cross
 from news_engine import load_or_fetch_earnings_map
 from market_calendar import holiday_list
 from signal_ledger import summarize_ledger
@@ -380,6 +380,13 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
             if biz:  # before the write: the stock page reads it, and the list row carries the same one
                 warns[tkr]["biz"] = w_pay["meta"]["biz"] = biz
                 w_pay["meta"]["biz_by_year"] = business_basis(w_pay["meta"])[2]
+        row = state.dir_by_ticker.get(tkr) or {}
+        dd52 = row.get("dd52")
+        good = row.get("dca_zone") == "4X DCA" and dd52 is not None and dd52 <= -40
+        if _is_plain_stock(meta.get("sector")) and vol_lbl.get(tkr) == "v" and not good:
+            # Stock file only, so bootstrap.json doesn't grow. null = out of reach; no key = data from before this.
+            level = entry_price(ohlcv)
+            w_pay.setdefault("meta", {})["entry_at"] = None if level is None else round(level, 2)
         _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
         if _is_plain_stock(meta.get("sector")):
             cap = (w_pay.get("meta") or {}).get("mcap_b")
