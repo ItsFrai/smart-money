@@ -2592,14 +2592,13 @@ function entryHistoryHtml(d) {
     return `<h3 class="entry-h">If you bought every week it was in ${name}</h3><ul class="entry-runs">`
       + past.map(p => `<li><p class="entry-when">${when(p)}<span>${p.n === p.span ? (p.n === 1 ? '1 week' : `${p.n} weeks`) : `${p.n} of ${p.span} weeks`} · avg ${fmtPrice(p.c)}</span></p><dl>${
         [['3 mo', p.r[0]], ['6 mo', p.r[1]], ['1 yr', p.r[2]], ['Now', now ? (now / p.c - 1) * 100 : null]].map(([k, v]) => `<div><dt>${k}</dt>${pct(v)}</div>`).join('')}</dl></li>`).join('')
-      + '</ul>';
+      + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. A few past cases are not odds. Research, not advice.</p>';
   };
   // Two radios and CSS do the switching; Deep is checked on every new page.
   return '<div class="entry-sw" role="group" aria-label="Zone for past weeks">'
     + `<input type="radio" name="entry-z" id="ez-deep" checked><label class="seg-btn" for="ez-deep">${zoneLabel('4X DCA')}</label>`
     + `<input type="radio" name="entry-z" id="ez-disc"><label class="seg-btn" for="ez-disc">${zoneLabel('3X DCA')}</label>`
-    + `<div class="ez-deep">${list('4X DCA')}</div><div class="ez-disc">${list('3X DCA')}<p class="entry-n">A smaller dip. The entry zone is still ${zoneLabel('4X DCA')} only.</p></div></div>`
-    + '<p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. A few past cases are not odds. Research, not advice.</p>';
+    + `<div class="ez-deep">${list('4X DCA')}</div><div class="ez-disc">${list('3X DCA')}<p class="entry-n">A smaller dip. The entry zone is still ${zoneLabel('4X DCA')} only.</p></div></div>`;
 }
 const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never round up past the level
 // Plain stocks only: funds and crypto get no tag and no section.

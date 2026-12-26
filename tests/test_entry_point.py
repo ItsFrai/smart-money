@@ -104,7 +104,7 @@ def test_the_section_is_about_this_stock_only():
     assert "If you bought every week it was in Deep discount" in hit and "1 week · avg $120.00" in hit
     assert "<dt>Now</dt><dd class=\"gain\">+18%</dd>" in hit
     assert "Yes, it's in the entry zone." in hit and "+11%" in hit and "not odds" in hit and "Research, not advice." in hit
-    assert "has not been in Deep discount at any time since Jan 2024" in none
+    assert "has not been in Deep discount at any time since Jan 2024" in none and "a dash means" not in none  # no rows, no footnote
     assert "starts near $135, about 4% lower" in wait and "far above its entry zone" in far and "Not yet." in unknown
     assert "Entry zone under $135" in tag and "In the entry zone" in tag_in and fund == ""
     for html in (hit, none, wait, far):
