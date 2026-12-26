@@ -572,6 +572,10 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
                 <button type="button" class="seg-btn active" data-k="line" aria-pressed="true">Line</button>
                 <button type="button" class="seg-btn" data-k="candle" aria-pressed="false">Candles</button>
               </div>
+              <div class="seg-group" id="spanSeg" role="group" aria-label="One candle for each" hidden>
+                <button type="button" class="seg-btn active" data-s="week" aria-pressed="true">Weekly</button>
+                <button type="button" class="seg-btn" data-s="month" aria-pressed="false">Monthly</button>
+              </div>
             <div id="candleReadout" aria-live="off">Loading chart...</div>
           </div>
           <div class="chart-foot">
@@ -667,7 +671,7 @@ let growOnly = false;  // the "Still growing" toggle: only rows whose business c
 let myRule = false;  // the "My rule" toggle: rows that pass `matchesRule`, every company size
 
 let selectedTicker = null;
-let chartYears = 5, chartCandles = false;
+let chartYears = 5, chartCandles = false, candleSpan = 'week';
 let lastChartWrapW = 0;
 let lastChartData = null;
 let dcaCache = new Map();
@@ -1077,6 +1081,7 @@ function jumpToTicker(ticker, fromHash = false) {
   switchTab('stocks', true, true);
   if (!fromHash) { syncHash('stocks', tk, true); window.scrollTo(0, 0); }  // a new company starts at its top, also from another stock's page
   loadTicker(tk);
+  showOpen(tk);  // the same company opened again isn't drawn anew, but the list had taken the title and the lit row back
 }
 
 /* ==================== MARKET PANEL (top of the Stocks page) ==================== */
@@ -1948,6 +1953,12 @@ function bindSvgScrub(svgEl, onMoveClientX, onLeave) {
 }
 
 /* ==================== LOAD PER-TICKER PAYLOAD ==================== */
+// The tab title and the lit list row follow the open company.
+function showOpen(tk) {
+  const zone = (UNIVERSE_BY_TK.get(tk) || {}).dca_zone;
+  document.title = `${tk}${zone ? `: ${zoneLabel(zone)}` : ''} | Stocks on Sale`;
+  followRow();
+}
 // Name, price, zone and warnings are already in the list, so show them at once and clear the previous company's chart and
 // cards: while a file loads, nothing on the page may belong to another stock.
 function renderStockShell(tk) {
@@ -1957,9 +1968,8 @@ function renderStockShell(tk) {
   document.getElementById('glanceCard').innerHTML = u ? `<div class="glance-side">${verdictHtml({ ticker: tk, meta: u }, u.dca_zone)}${glanceIsFund({ meta: u }) ? warnCardHtml(rowWarnChips(u, 99)) : ''}</div>` : '';
   ['candleSvgWrap', 'rsiLegend', 'chartSubMeta'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('valSection').hidden = true;
-  document.title = u && u.dca_zone ? `${tk}: ${zoneLabel(u.dca_zone)} | Stocks on Sale` : `${tk} | Stocks on Sale`;
   document.querySelector('.chart-card').classList.remove('no-chart');
-  followRow();
+  showOpen(tk);
   document.querySelector('.chart-card').hidden = false;
   document.getElementById('peerSection').hidden = true;
   renderStepper();
@@ -1997,7 +2007,8 @@ async function loadTicker(ticker) {
         years: chartYears,
         candles: all.slice(-n),
         score_series: (raw.score_series || []).slice(-n),
-        weekly_candles: all,  // RSI is read from the whole history, so the range never changes it
+        weekly_candles: all,  // RSI and the hover's "from high" read the whole history, so the range never changes them
+        months: (bundle.M || {}).candles || [],
       });
       data.total_bars = n;
     } else {
@@ -2269,31 +2280,33 @@ function zoneLineSvg(cs, xAt, yAt) {
   }
   return out;
 }
-// Weeks per candle: a week while a candle gets 5px, else calendar months, else quarters. Never thinner, so bodies stay readable.
-function candleBars(cs, slotW) {
-  const span = slotW >= 5 ? 'week' : slotW * 4.3 >= 5 ? 'month' : 'quarter', out = [];
-  const key = d => span === 'week' ? d : span === 'month' ? d.slice(0, 7) : d.slice(0, 4) + Math.floor((Number(d.slice(5, 7)) - 1) / 3);
+// One candle a week or a month, as the reader picked: the range and the screen size never change it. Months take their
+// prices from the file's own monthly bars (a week that spans two months belongs to neither); their place and zone come from the weeks.
+function candleBars(cs, span, months = []) {
+  const out = [], real = new Map(months.map(m => [m.d.slice(0, 7), m]));
   cs.forEach((c, i) => {
-    const b = out[out.length - 1];
-    if (b && b.key === key(c.d)) { b.h = Math.max(b.h, c.h); b.l = Math.min(b.l, c.l); b.c = c.c; b.z = c.z; b.to = i; }
-    else out.push({ key: key(c.d), o: c.o, h: c.h, l: c.l, c: c.c, z: c.z, from: i, to: i });
+    const key = span === 'month' ? c.d.slice(0, 7) : c.d, b = out[out.length - 1];
+    if (b && b.key === key) { b.h = Math.max(b.h, c.h); b.l = Math.min(b.l, c.l); b.c = c.c; b.z = c.z; b.to = i; }
+    else out.push({ key, o: c.o, h: c.h, l: c.l, c: c.c, z: c.z, from: i, to: i });
   });
-  return { span, bars: out };
+  return out.map(b => { const m = span === 'month' && real.get(b.key); return m ? { ...b, o: m.o, h: m.h, l: m.l, c: m.c } : b; });
 }
 // Candles in the zone colour: hollow = closed up, solid = closed down. Never green / red: red means a warning here.
 function candlesSvg(bars, xAt, yAt, slotW) {
   return bars.map(b => {
-    const col = ZONE_LINE[b.z] || 'var(--ink)', x = (xAt(b.from) + xAt(b.to)) / 2, w = Math.min(22, Math.max(3, (b.to - b.from + 1) * slotW * 0.66));
+    const col = ZONE_LINE[b.z] || 'var(--ink)', x = (xAt(b.from) + xAt(b.to)) / 2, room = (b.to - b.from + 1) * slotW;
+    const w = Math.min(22, Math.max(1, room * 0.66)), sw = Math.max(0.6, Math.min(1.5, room * 0.3)).toFixed(2);  // thin lines when candles are thin, so they don't fuse
     const top = yAt(Math.max(b.o, b.c)), bot = Math.max(yAt(Math.min(b.o, b.c)), top + 1.5), X = x.toFixed(1);
-    return `<path d="M${X},${yAt(b.h).toFixed(1)}V${top.toFixed(1)}M${X},${bot.toFixed(1)}V${yAt(b.l).toFixed(1)}" stroke="${col}" stroke-width="1.5"/>` +
-      `<rect x="${(x - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${(bot - top).toFixed(1)}" fill="${b.c >= b.o ? 'none' : col}" stroke="${col}" stroke-width="1.5"/>`;
+    return `<path d="M${X},${yAt(b.h).toFixed(1)}V${top.toFixed(1)}M${X},${bot.toFixed(1)}V${yAt(b.l).toFixed(1)}" stroke="${col}" stroke-width="${sw}"/>` +
+      `<rect x="${(x - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${(bot - top).toFixed(1)}" fill="${b.c >= b.o ? 'none' : col}" stroke="${col}" stroke-width="${sw}"/>`;
   }).join('');
 }
 const ZONE_LEGEND = [['4X DCA', 'Deep'], ['3X DCA', 'Discount'], ['2X DCA', 'Mild'], ['1X DCA', 'Fair'], ['Light Trim', 'Above'], ['Strong Trim', 'Far above']];
 function zoneLegendHtml(shown) {
   return ZONE_LEGEND.filter(([z]) => shown.has(z)).map(([z, t]) => `<span class="zl-item"><span class="zl-sw" style="background:${ZONE_LINE[z]}"></span>${t}</span>`).join('');
 }
-// Drop from the highest close of the past 52 weeks of loaded candles, the same rule as the card (closing_high_drawdown_pct).
+// Drop from the highest close of the past 52 weeks, the same rule as the card (closing_high_drawdown_pct). Pass the whole
+// weekly history, never the visible range: the first year on screen needs the year before it.
 // The latest bar uses the card's own number so the two can never differ. Too little history: the candle's own figure.
 function closeDdAt(cs, idx, cardOff) {
   const c = cs[idx];
@@ -2315,15 +2328,15 @@ function renderSyncedCharts(d) {
 
   const useLog = chartYears >= 5;
   const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 360 : WIDE.matches ? 520 : 400, padL = 4, padR = 66, padT = 16, padB = 24;
-  const highs = cs.map(x => x.h), lows = cs.map(x => x.l);
+  const bars = chartCandles ? candleBars(cs, candleSpan, d.months) : [];
+  const highs = [...cs, ...bars].map(x => x.h), lows = [...cs, ...bars].map(x => x.l);
   let minV = Math.max(1e-6, Math.min(...lows) * 0.94);
   let maxV = Math.max(...highs) * 1.06;
   const bands = chartBands(H, padT, padB);
   const plotW = W - padL - padR, plotH = bands.priceBottom - bands.priceTop;
   const slotW = plotW / cs.length;
   const xAt = i => padL + (i + 0.5) * slotW;
-  const cd = candleBars(cs, slotW);
-  if (chartCandles) document.getElementById('chartSubMeta').innerHTML = zoneLegendHtml(new Set(cd.bars.map(b => b.z)));
+  if (chartCandles) document.getElementById('chartSubMeta').innerHTML = zoneLegendHtml(new Set(bars.map(b => b.z)));
   const minT = useLog ? Math.log(Math.max(minV, 1e-6)) : minV;
   const maxT = useLog ? Math.log(Math.max(maxV, 1e-6)) : maxV;
   const spanT = Math.max(1e-6, maxT - minT);
@@ -2385,7 +2398,7 @@ function renderSyncedCharts(d) {
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
       ${gridSvg}${rsiSvg}
-      ${chartCandles ? candlesSvg(cd.bars, xAt, yAt, slotW) : zoneLineSvg(cs, xAt, yAt)}${highSvg}${apSvg}
+      ${chartCandles ? candlesSvg(bars, xAt, yAt, slotW) : zoneLineSvg(cs, xAt, yAt)}${highSvg}${apSvg}
       ${priceTagSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="var(--rule-strong)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
@@ -2394,7 +2407,7 @@ function renderSyncedCharts(d) {
 
   // One legend row: only the zones and marks that are on this chart
   document.getElementById('rsiLegend').innerHTML = (rb.dip.some(Boolean) ? '<span class="leg-item"><span class="rsi-key"></span>Heavy selling (RSI under 30)</span>' : '') +
-    (chartCandles ? `<span class="leg-item">One candle a ${cd.span}: hollow up, solid down</span>` : '');
+    (chartCandles ? `<span class="leg-item">One candle a ${candleSpan}: hollow up, solid down</span>` : '');
   const hd = document.getElementById('chartHeading');
   if (hd) hd.textContent = `Price over ${chartYears} year${chartYears === 1 ? '' : 's'}`;
 
@@ -2405,13 +2418,14 @@ function renderSyncedCharts(d) {
   // One line. At rest: the last finished week's RSI (today's price and zone are already on the page).
   // While moving along the chart: that bar's date, price, zone and RSI.
   const rsiTxt = v => `<span>RSI <strong>${v === null ? '—' : Math.floor(v)}</strong></span>`;
+  const full = d.weekly_candles || cs;
   const showCandleIdx = idx => {
     if (idx === null) {
       cRd.innerHTML = rsiTxt(rb.last && rb.last.v) + (rb.last ? `<span>week of ${fmtMonthDay(displayDate(rb.last.d))}</span>` : '');
       return;
     }
     const c = cs[idx];
-    const zone = W < 560 ? '' : `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(cs, idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))})</span>`;
+    const zone = W < 560 ? '' : `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(full, full.length - cs.length + idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))})</span>`;
     cRd.innerHTML = `<span>${fmtDay(displayDate(c.d))}</span><span><strong>$${c.c.toFixed(2)}</strong></span>${zone}${rsiTxt(rb.rsi[idx])}`;
   };
   showCandleIdx(null);
@@ -2447,13 +2461,12 @@ function weeklyRsi(close) {
   });
 }
 // RSI per price bar (bars are weeks), worked out on the whole weekly history. A dot marks the first week under 30
-// after 4 quiet weeks. A week that isn't over (its Friday label is past the last daily close) shows no reading.
-// shortcut: on a Friday market holiday the week shows on Monday, not Thursday night.
+// after 4 quiet weeks. A week that isn't over (a trading day is left before its Friday label) shows no reading.
 function rsiOnBars(d) {
   const cs = d.candles || [], full = d.weekly_candles || cs;
   const rsi = weeklyRsi(full.map(c => (isNum(c.c) && Number(c.c) > 0) ? Number(c.c) : null));
   const days = d.daily_score_series || [], end = full.length - 1;
-  if (days.length && end >= 0 && full[end].d > days[days.length - 1].d) rsi[end] = null;
+  if (days.length && end >= 0 && sessionsBehind(days[days.length - 1].d, full[end].d, (BOOT && BOOT.market_holidays) || []) > 0) rsi[end] = null;
   const under = rsi.map(v => v !== null && v < RSI_LOW);
   const dip = under.map((u, i) => u && !under.slice(Math.max(0, i - RSI_QUIET), i).some(Boolean));
   let last = null;
@@ -2789,7 +2802,7 @@ function renderGlobalSuggest(rawQ) {
   menu.classList.add('open');
   syncComboA11y();
   menu.querySelectorAll('.ac-item').forEach(el => {
-    el.addEventListener('mousedown', e => { e.preventDefault(); closeGlobalSuggest(); jumpToTicker(el.dataset.t); });
+    el.addEventListener('mousedown', e => { e.preventDefault(); closeGlobalSuggest(); document.getElementById('globalSearch').blur(); jumpToTicker(el.dataset.t); });
     el.addEventListener('mouseenter', () => { acIndex = Number(el.dataset.idx); highlightGlobalAc(); });
   });
 }
@@ -2872,7 +2885,13 @@ document.querySelectorAll('#yearsSeg .seg-btn').forEach(b => b.addEventListener(
 }));
 document.querySelectorAll('#kindSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
   chartCandles = b.dataset.k === 'candle';
+  document.getElementById('spanSeg').hidden = !chartCandles;
   document.querySelectorAll('#kindSeg .seg-btn').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  if (lastChartData) renderSyncedCharts(lastChartData);
+}));
+document.querySelectorAll('#spanSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
+  candleSpan = b.dataset.s;
+  document.querySelectorAll('#spanSeg .seg-btn').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
   if (lastChartData) renderSyncedCharts(lastChartData);
 }));
 document.getElementById('btnLedgerStatus')?.addEventListener('click', () => switchTab('record'));

@@ -72,6 +72,8 @@ def test_chart_header_matches_the_card():
     # Earlier bar: highest close of the 52 weeks before it, not the candle's own figure.
     assert _run("closeDdAt(input.cs, 40, null)", {"cs": cs}) == 0.0
     assert _run("closeDdAt(input.cs, 60, null)", {"cs": cs}) == round((cs[60]["c"] / 140 - 1) * 100, 1)
+    # The first bar of a 1-year view still counts the year before it: the page passes the full history.
+    assert "closeDdAt(full, full.length - cs.length + idx," in HTML
     # Too little history: fall back to the candle's own value.
     assert _run("closeDdAt(input.cs, 2, null)", {"cs": cs[:3]}) == -1.0
 

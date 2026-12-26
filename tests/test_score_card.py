@@ -50,12 +50,13 @@ def test_weekly_rsi_by_hand_and_unrounded():
     assert "v < RSI_LOW" in HTML  # compared unrounded: 29.97 is under 30
 
 
-def _on_bars(rsi, shown=None, last_close="2026-03-27"):
+def _on_bars(rsi, shown=None, last_close="2026-03-27", holidays=()):
     """rsiOnBars with the formula stubbed, so the test controls which week dips."""
     weeks = [f"2026-{m:02d}-{d:02d}" for m in (1, 2, 3) for d in (6, 13, 20, 27)][: len(rsi)]
     full = [{"d": w, "c": 1} for w in weeks]
     d = {"weekly_candles": full, "candles": full[-(shown or len(full)):], "daily_score_series": [{"d": last_close, "c": 1}]}
-    return _run("const RSI_LOW=30, RSI_QUIET=4; const isNum=v=>v!==null&&isFinite(Number(v));" + _fn("rsiOnBars") + f"const weeklyRsi=()=>{json.dumps(rsi)};"
+    return _run("const RSI_LOW=30, RSI_QUIET=4; const isNum=v=>v!==null&&isFinite(Number(v));" + "".join(map(_fn, ("isoShiftDays", "isTradingDayIso", "sessionsBehind", "rsiOnBars")))
+                + f"const BOOT={json.dumps({'market_holidays': list(holidays)})};const weeklyRsi=()=>{json.dumps(rsi)};"
                 + f"console.log(JSON.stringify(rsiOnBars({json.dumps(d)})));")
 
 
@@ -73,4 +74,6 @@ def test_one_dot_per_dip_and_the_range_never_changes_it():
 def test_unfinished_week_and_empty_history_are_left_out():
     out = _on_bars([40, 20], last_close="2026-01-08")  # Thursday of the week labelled Fri 13
     assert out["rsi"] == [40, None] and out["dip"] == [False, False] and out["last"]["v"] == 40
+    # The Friday is a market holiday: Thursday's close ends the week.
+    assert _on_bars([40, 20], last_close="2026-01-12", holidays=["2026-01-13"])["rsi"] == [40, 20]
     assert _on_bars([])["last"] is None
