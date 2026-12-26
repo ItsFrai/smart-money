@@ -232,3 +232,14 @@ def test_a_first_visit_shows_research_not_advice_whole_and_twice(site, tmp_path,
              a.right <= box('.disc-banner-txt').right + 1, foot.bottom <= innerHeight]);
       });""", width)
     assert got == [[True] * 5]
+
+
+def test_the_entry_point_section_tag_and_chart_line(site, tmp_path):
+    for width in (1440, 390):
+        got = _play(site, tmp_path, f"""
+      at(1500, () => jumpToTicker('{site[2]}'));
+      at(3000, () => {{ const u = UNIVERSE_BY_TK.get('{site[2]}'), d = lastChartData; Object.assign(u, {{ vol_lbl: 'v', dca_zone: '1X DCA' }});
+        d.meta.entry_at = d.current.price * 0.97; renderGlance(d); renderSyncedCharts(d);
+        out([document.querySelector('.entry-tag').textContent, !!document.querySelector('.entry h2'), !!document.querySelector('#candleSvg .entry-line'),
+             document.documentElement.scrollWidth <= innerWidth]); }});""", width)
+        assert got[-1][0].startswith("Entry zone under $") and got[-1][1:] == [True, True, True], (width, got)

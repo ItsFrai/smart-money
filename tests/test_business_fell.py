@@ -141,7 +141,7 @@ def test_old_data_without_a_code_shows_no_sentence_and_no_numbers_shows_nothing(
 
 def test_funds_get_nothing_and_the_toggle_is_wired():
     glance = _fn("glanceHtml")
-    assert "? didHtml(d, zoneKey) + warnCardHtml" in glance and glance.count("didHtml") == 1  # the company branch only
+    assert "? entryHtml(d) + didHtml(d, zoneKey) + warnCardHtml" in glance and glance.count("didHtml") == 1  # the company branch only
     assert "growOnly && u.biz !== 'grow'" in HTML and "growOnly = false;" in _fn("clearSelects")
     assert "up more than 3% and analysts don't expect profit to fall" in HTML
 

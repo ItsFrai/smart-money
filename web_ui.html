@@ -208,7 +208,7 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 
 /* ---- The company page ---- */
-.chart-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--gut); grid-template-areas: "nav nav" "head scale" "line scale" "chart chart" "did did" "warn warn" "price val" "biz biz" "peers peers"; }
+.chart-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--gut); grid-template-areas: "nav nav" "head scale" "line scale" "chart chart" "entry entry" "did did" "warn warn" "price val" "biz biz" "peers peers"; }
 #glanceCard, .glance-side, .verdict { display: contents; }
 .stock-nav { grid-area: nav; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 26px; }
 .nav-l, .stock-acts, .stepper { display: flex; align-items: center; gap: 8px; }
@@ -228,7 +228,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .verdict-zone { display: inline; font-size: 17px; letter-spacing: 0; }
 .verdict-trim { flex: 1 0 100%; font-size: 15px; color: var(--ink); }
 .verdict-warn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; margin: -10px 0; padding: 0 2px; border: 0; background: none; color: var(--warn-text); font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.setup-tag, .verdict-vol { padding: 2px 10px; border: 1px solid var(--rule-strong); border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.setup-tag, .verdict-vol, .entry-tag { padding: 2px 10px; border: 1px solid var(--rule-strong); border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .co-tk .setup-tag { padding: 0 7px; font-size: 13px; }
 .verdict-scale { grid-area: scale; align-self: end; justify-self: end; width: min(100%, 330px); }
 .lad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; align-items: end; }
@@ -264,6 +264,21 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .rsi-key { width: 11px; height: 11px; border-radius: 50%; background: var(--rsi-low); }
 
 /* Warnings: the only red on the page */
+.entry { grid-area: entry; margin-top: 44px; min-width: 0; }
+.entry-say { margin: 6px 0 16px; font-size: 17px; color: var(--ink-2); } .entry-say b { color: var(--ink); }
+.entry-r { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--rule); }
+.entry-r > span:last-child { color: var(--ink-2); text-align: right; }
+.entry-t { width: 100%; margin-top: 26px; border-collapse: collapse; }
+.entry-t caption { text-align: left; font-weight: 700; padding-bottom: 12px; }
+.entry-t thead th { font-weight: 400; color: var(--ink-2); text-align: right; padding: 0 0 8px 8px; vertical-align: bottom; }
+.entry-t thead th[colspan] { text-align: center; }
+.entry-t tbody th, .entry-t tbody td { padding: 11px 0; border-top: 1px solid var(--rule); }
+.entry-t tbody th { font-weight: 400; text-align: left; } .entry-t tbody td { padding-left: 8px; text-align: right; font-weight: 600; }
+.entry-t .me { color: var(--zt-deep); }
+.entry h3 { margin: 22px 0 8px; font-size: 16px; } .entry-how { padding-left: 20px; }
+.entry-n { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
+.entry-line line { stroke: var(--z-deep); stroke-width: 1.5; }
+.entry-line text { fill: var(--zt-deep); font-size: 13px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
 .did { grid-area: did; margin-top: 44px; min-width: 0; }
 .did-say { margin: 6px 0 16px; font-size: 17px; color: var(--ink-2); }
 .did-r { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 130px; gap: 18px; align-items: center; padding: 11px 0; border-top: 1px solid var(--rule); }
@@ -430,7 +445,7 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 @media (max-width: 760px) { .disc-banner-txt { flex: 1 0 auto; } .disc-banner-txt .intro-line { display: none; } .disc-banner { padding: 6px 20px; } .disc-banner, .disc-banner-actions { gap: 12px; font-size: 14px; } .disc-banner-actions .btn-quiet, .disc-banner-actions .btn-link { padding: 0 12px; font-size: 14px; } .disc-banner-actions .btn-link { padding: 0; } }
 @media (max-width: 380px) { .disc-banner { flex-wrap: wrap; } }
 @media (max-width: 640px) {
-  .chart-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "head" "line" "chart" "scale" "did" "warn" "price" "val" "biz" "peers"; }
+  .chart-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "head" "line" "chart" "scale" "entry" "did" "warn" "price" "val" "biz" "peers"; }
   .stock-acts .lbl, .step-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .stock-acts { gap: 0; }
   .stock-acts .btn-quiet { width: 44px; padding: 0; border: 0; background: none; color: var(--ink); }
@@ -2368,6 +2383,9 @@ function renderSyncedCharts(d) {
   const highSvg = yr && yr.hi / lastPx >= 1.1
     ? `<g class="year-high"><line x1="${xAt(highFrom).toFixed(1)}" y1="${yHigh.toFixed(1)}" x2="${W - padR}" y2="${yHigh.toFixed(1)}"/><text x="${W - padR}" y="${(yHigh - 7).toFixed(1)}" text-anchor="end">${W < 560 ? 'High' : '1-year high'} ${fmtPrice(yr.hi)}</text></g>` : '';
 
+  // Where the entry zone starts, over the past year. Only when it fits: the price scale is never stretched for it.
+  const e = entryOf(d), yEntry = e && e.state === 'wait' && e.at >= minV && e.at <= maxV ? yAt(e.at) : null;
+  const entrySvg = yEntry === null ? '' : `<g class="entry-line"><line x1="${xAt(highFrom).toFixed(1)}" x2="${W - padR}" y1="${yEntry.toFixed(1)}" y2="${yEntry.toFixed(1)}"/><text x="${W - padR - 6}" y="${(yEntry + 26 <= bands.priceBottom ? yEntry + 19 : yEntry - 7).toFixed(1)}" text-anchor="end">Entry zone under ${entryPx(e.at)}</text></g>`;
   const rb = rsiOnBars(d);
   const dotR = W < 560 ? 4 : 5;
   // Weekly RSI panel under the price
@@ -2399,7 +2417,7 @@ function renderSyncedCharts(d) {
   document.getElementById('candleSvgWrap').innerHTML = `
     <svg id="candleSvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:${H}px; display:block; cursor:crosshair;">
       ${gridSvg}${rsiSvg}
-      ${chartCandles ? candlesSvg(bars, xAt, yAt, slotW) : zoneLineSvg(cs, xAt, yAt)}${highSvg}${apSvg}
+      ${chartCandles ? candlesSvg(bars, xAt, yAt, slotW) : zoneLineSvg(cs, xAt, yAt)}${highSvg}${entrySvg}${apSvg}
       ${priceTagSvg}
       <line id="cGuideX" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--ink-2)" stroke-width="1" opacity="0"/>
       <line id="cGuideY" x1="${padL}" y1="0" x2="${W - padR}" y2="0" stroke="var(--rule-strong)" stroke-dasharray="3 3" stroke-width="1" opacity="0"/>
@@ -2524,6 +2542,51 @@ function warnFacts(d) {
 function glanceWarnings(d) { return glanceIsFund(d) ? rowWarnChips(warnFacts(d), 99) : []; }
 const BS_PLAIN = { 'Net Cash': 'More cash than debt', 'High Debt': 'High debt' };
 const WARN_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.4v.1"/></svg>';
+// "Is this an entry point?" The rule and the odds are frozen: they are one tested set, don't tune either alone.
+// The entry zone is Deep discount, nothing else. The S&P 500 only picks which past-odds column is lit.
+function entryState(u, entryAt) {
+  if (u && u.dca_zone === '4X DCA') return 'in';
+  return entryAt > 0 ? 'wait' : entryAt === null ? 'far' : 'unknown';  // unknown: data built before `entry_at`
+}
+// [label, any stock any week, Deep with the S&P down under 5%, 5 to 10%, 10%+], out of 100 past weeks. 2009-2025.
+const ENTRY_ODDS = [['Up 20% or more after 1 year', 38, 35, 49, 68], ['Up 30% or more after 6 months', 11, 15, 21, 42], ['Lost money after 1 year', 31, 49, 32, 16]];
+const ENTRY_METHOD = ['It put money in a little each week for as long as the stock stayed in Deep discount.',
+  'It used half the amount when the S&amp;P 500 was down under 5%, and double when it was down 10% or more.',
+  'Of that money, 23% ended the year at a loss, against 30% with equal amounts. Since 2021: 37% against 40%.'];
+const ENTRY_NOTE = 'S&amp;P 500 companies, 2009 to 2025. Weaker since 2021: with the S&amp;P down 10% or more, 39 of 100 were up 20% and 34 lost money. Cash waiting for a drop is not counted, and some failed companies are missing, so real results would probably be lower. Research, not advice.';
+const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never round up past the level
+// Plain stocks only: funds and crypto get no tag and no section.
+function entryOf(d) {
+  const u = UNIVERSE_BY_TK.get(d.ticker);
+  if (!u || !glanceIsFund(d)) return null;
+  const spy = ((((BOOT && BOOT.pulse) || {}).index_zones || {}).SPY || {}).dd52, at = (d.meta || {}).entry_at;
+  return { u, spy, at, state: entryState(u, at) };
+}
+function entryTagHtml(d) {
+  const e = entryOf(d);
+  const t = !e ? '' : e.state === 'in' ? 'In the entry zone' : e.state === 'wait' ? `Entry zone under ${entryPx(e.at)}` : '';
+  return t && `<span class="entry-tag">${t}</span>`;
+}
+function entryHtml(d) {
+  const e = entryOf(d);
+  if (!e) return '';
+  const { u, spy, at, state } = e, px = Number((d.current || {}).price);
+  const say = state === 'in' ? "<b>Yes, it's in the entry zone.</b> Past odds depend on how far the whole market is down, shown below."
+    : state === 'wait' ? `<b>Not yet.</b> The entry zone starts near ${entryPx(at)}${px > at ? `, about ${Math.max(1, Math.round((1 - at / px) * 100))}% lower` : ''}.`
+    : state === 'far' ? '<b>Not yet.</b> It is far above its entry zone.' : '<b>Not yet.</b>';
+  const row = (label, value) => `<div class="entry-r"><span>${label}</span><span>${value}</span></div>`;
+  // Cut to one decimal, never rounded, so 4.96% down can't read as the 5% line.
+  const down = spy == null ? 'Not known' : `${(Math.floor(Math.abs(spy) * 10 + 1e-9) / 10).toFixed(1)}% down`;
+  const lit = spy == null ? 0 : spy > -5 ? 2 : spy > -10 ? 3 : 4;  // today's market, whatever the stock is doing
+  const cell = (tag, i, text, more = '') => `<${tag}${more}${i === lit ? ' class="me"' : ''}>${text}</${tag}>`;
+  return `<section class="entry"><h2>Is this an entry point?</h2><p class="entry-say">${say}</p>`
+    + row('Zone now', escHtml(zoneLabel(u.dca_zone))) + row('S&amp;P 500 from its 1-year high', down)
+    + '<table class="entry-t"><caption>All S&amp;P 500 stocks, not just this one: out of 100 past weeks</caption><thead>'
+    + '<tr><td rowspan="2"></td><th scope="col" rowspan="2">Any week</th><th scope="colgroup" colspan="3">In Deep discount, S&amp;P 500 down</th></tr>'
+    + `<tr>${['Under 5%', '5 to 10%', '10%+'].map((h, i) => cell('th', i + 2, h, ' scope="col"')).join('')}</tr></thead><tbody>`
+    + ENTRY_ODDS.map(r => `<tr><th scope="row">${r[0]}</th>${[1, 2, 3, 4].map(i => cell('td', i, r[i])).join('')}</tr>`).join('')
+    + `</tbody></table><h3>How the tested plan spread its money</h3><ul class="entry-how">${ENTRY_METHOD.map(t => `<li>${t}</li>`).join('')}</ul><p class="entry-n">${ENTRY_NOTE}</p></section>`;
+}
 function verdictHtml(d, zoneKey) {
   if (!ZONE_SLUG[zoneKey]) return '';
   const m = d.meta || {};
@@ -2533,7 +2596,7 @@ function verdictHtml(d, zoneKey) {
   const off = offHighOf(d);
   const where = !isNum(off) ? '' : Number(off) <= -0.5 ? `${Math.round(Math.abs(Number(off)))}% below its 1-year high` : 'at its 1-year high';
   return `<section class="verdict" aria-label="Price versus its usual">
-    <div class="verdict-line"><span><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}"><span class="tt" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(zoneKey))}</span></h2>${where ? `, ${where}` : ''}</span>${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}${warns ? `<button type="button" class="verdict-warn" id="btnWarns">${WARN_ICON}${warns} warning${warns === 1 ? '' : 's'}</button>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
+    <div class="verdict-line"><span><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}"><span class="tt" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(zoneKey))}</span></h2>${where ? `, ${where}` : ''}</span>${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}${entryTagHtml(d)}${warns ? `<button type="button" class="verdict-warn" id="btnWarns">${WARN_ICON}${warns} warning${warns === 1 ? '' : 's'}</button>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
     <div class="verdict-scale">${ladderHtml(zoneKey, isNum(off) ? offHighText(off) : '')}<div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div></div>
   </section>`;
 }
@@ -2691,7 +2754,7 @@ function glanceHtml(d, zoneKey) {
     : sector === 'Sector ETF' ? ['About this fund', 'It holds many companies, so there are no company warnings or valuation here.']
     : ['About this fund', 'It holds many companies, so there are no company warnings or valuation here.'];
   const side = fund
-    ? didHtml(d, zoneKey) + warnCardHtml(glanceWarnings(d), glanceNotes(d)) + priceCardHtml(d, true)
+    ? entryHtml(d) + didHtml(d, zoneKey) + warnCardHtml(glanceWarnings(d), glanceNotes(d)) + priceCardHtml(d, true)
     : `<article class="warn-card"><h2>${about[0]}</h2><p class="all-clear">${about[1]}</p></article>` + priceCardHtml(d, false);
   return `<div class="glance-side">${verdictHtml(d, zoneKey)}${side}</div>` + (fund ? `<div class="glance-biz">${bizCardHtml(d)}</div>` : '');
 }
