@@ -92,6 +92,8 @@ def test_the_section_is_about_this_stock_only():
         f"[entryHtml({{ticker:'D',current:{{price:141}},meta:{{}},candles:{_weeks({20})}}}), entryHtml({{ticker:'W',current:{{}},meta:{{}},candles:{_weeks(set())}}}),"
         f" entryHtml({_d('W', '{entry_at:135.9}')}), entryHtml({_d('W', '{entry_at:null}')}), entryHtml({_d('W')}),"
         f" entryHtml({{ticker:'W',fund:1,meta:{{}}}}), entryTagHtml({_d('W', '{entry_at:135.9}')}), entryTagHtml({_d('D')})]", ROWS)
+    assert "If you bought every week it was in Deep discount" in hit and "1 week · avg $120.00" in hit
+    assert "<dt>Now</dt><dd class=\"gain\">+18%</dd>" in hit
     assert "Yes, it's in the entry zone." in hit and "+11%" in hit and "not odds" in hit and "Research, not advice." in hit
     assert "has not been in Deep discount at any time since Jan 2024" in none
     assert "starts near $135, about 4% lower" in wait and "far above its entry zone" in far and "Not yet." in unknown
