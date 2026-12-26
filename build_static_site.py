@@ -386,7 +386,8 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
         if _is_plain_stock(meta.get("sector")) and vol_lbl.get(tkr) == "v" and not good:
             # Stock file only, so bootstrap.json doesn't grow. null = out of reach; no key = data from before this.
             level = entry_price(ohlcv)
-            w_pay.setdefault("meta", {})["entry_at"] = None if level is None else round(level, 2)
+            # Down to the cent: rounding up can lift it back out of Deep discount.
+            w_pay.setdefault("meta", {})["entry_at"] = None if level is None else math.floor(level * 100) / 100
         _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
         if _is_plain_stock(meta.get("sector")):
             cap = (w_pay.get("meta") or {}).get("mcap_b")
