@@ -266,7 +266,12 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 /* Warnings: the only red on the page */
 .entry { grid-area: entry; margin-top: 44px; min-width: 0; }
 .entry-say { margin: 6px 0 16px; font-size: 17px; color: var(--ink-2); } .entry-say b { color: var(--ink); }
-.entry-h { margin: 26px 0 12px; font-size: 16px; font-weight: 700; }
+.entry-sw { margin-top: 22px; } .entry-sw > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.entry-sw > label { display: inline-flex; align-items: center; margin-right: 4px; cursor: pointer; }
+.entry-sw > label:hover { background: var(--card); } .entry-sw > input:checked + label { background: var(--ink); color: var(--on-ink); }
+.entry-sw > input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
+#ez-deep:checked ~ .ez-disc, #ez-disc:checked ~ .ez-deep { display: none; }
+.entry-h { margin: 18px 0 12px; font-size: 16px; font-weight: 700; }
 .entry-runs { list-style: none; margin: 0; padding: 0; }
 .entry-runs li { padding: 14px 0; border-top: 1px solid var(--rule); }
 .entry-when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-weight: 600; }
@@ -2548,11 +2553,11 @@ function entryState(u, entryAt) {
 }
 // The times this stock went into Deep discount after at least 13 weeks out of it, with the price change 3, 6 and 12 months
 // later (null: not there yet). Weekly closes; a week that isn't over is left out.
-// One row per stretch of Deep discount weeks (13+ weeks out starts a new one), as if the same dollars went in every Deep week.
-function entryHistory(cs) {
+// One row per stretch of weeks that closed in a zone (13+ weeks out starts a new one), as if the same dollars went in each of those weeks.
+function entryHistory(cs, zone = '4X DCA') {
   const runs = [];
   cs.forEach((c, i) => {
-    if (c.z !== '4X DCA') return;
+    if (c.z !== zone) return;
     const run = runs[runs.length - 1];
     if (run && i - run[run.length - 1] <= 13) run.push(i);
     else runs.push([i]);
@@ -2560,7 +2565,7 @@ function entryHistory(cs) {
   const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
   // A horizon is shown only once every week in the stretch is that old.
   return runs.map(run => ({
-    from: cs[run[0]].d, to: cs[run[run.length - 1]].d, n: run.length,
+    from: cs[run[0]].d, to: cs[run[run.length - 1]].d, n: run.length, span: run[run.length - 1] - run[0] + 1,
     c: 1 / mean(run.map(i => 1 / cs[i].c)),
     r: [13, 26, 52].map(k => (cs[run[run.length - 1] + k] ? mean(run.map(i => (cs[i + k].c / cs[i].c - 1) * 100)) : null)),
   })).reverse();
@@ -2570,8 +2575,7 @@ function entryHistoryHtml(d) {
   const days = d.daily_score_series || [];
   if (cs.length && days.length && sessionsBehind(days[days.length - 1].d, cs[cs.length - 1].d, (BOOT && BOOT.market_holidays) || []) > 0) cs = cs.slice(0, -1);
   if (cs.length < 14) return '';
-  const past = entryHistory(cs);
-  if (!past.length) return `<p class="entry-n">It has not been in Deep discount at any time since ${fmtMonthYear(cs[0].d)}.</p>`;
+  const running = (d.weekly_candles || d.candles)[cs.length];  // the unfinished week, never counted in the rows
   const pct = v => {
     if (v === null) return '<dd class="none">—</dd>';
     const n = Math.round(Math.abs(v)) * (v < 0 ? -1 : 1);
@@ -2583,10 +2587,20 @@ function entryHistoryHtml(d) {
     return `${from.slice(-4) === to.slice(-4) ? from.slice(0, -5) : from} – ${to}`;
   };
   const now = d.current && d.current.price;
-  return '<h3 class="entry-h">If you bought every week it was in Deep discount</h3><ul class="entry-runs">'
-    + past.map(p => `<li><p class="entry-when">${when(p)}<span>${p.n === 1 ? '1 week' : `${p.n} weeks`} · avg ${fmtPrice(p.c)}</span></p><dl>${
-      [['3 mo', p.r[0]], ['6 mo', p.r[1]], ['1 yr', p.r[2]], ['Now', now ? (now / p.c - 1) * 100 : null]].map(([k, v]) => `<div><dt>${k}</dt>${pct(v)}</div>`).join('')}</dl></li>`).join('')
-    + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. A few past cases are not odds. Research, not advice.</p>';
+  const list = zone => {
+    const past = entryHistory(cs, zone), name = zoneLabel(zone);
+    if (!past.length && running && running.z === zone) return `<p class="entry-n">This is its first week in ${name} since ${fmtMonthYear(cs[0].d)}. It counts here once the week closes.</p>`;
+    if (!past.length) return `<p class="entry-n">It has not been in ${name} at any time since ${fmtMonthYear(cs[0].d)}.</p>`;
+    return `<h3 class="entry-h">If you bought every week it was in ${name}</h3><ul class="entry-runs">`
+      + past.map(p => `<li><p class="entry-when">${when(p)}<span>${p.n === p.span ? (p.n === 1 ? '1 week' : `${p.n} weeks`) : `${p.n} of ${p.span} weeks`} · avg ${fmtPrice(p.c)}</span></p><dl>${
+        [['3 mo', p.r[0]], ['6 mo', p.r[1]], ['1 yr', p.r[2]], ['Now', now ? (now / p.c - 1) * 100 : null]].map(([k, v]) => `<div><dt>${k}</dt>${pct(v)}</div>`).join('')}</dl></li>`).join('')
+      + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. A few past cases are not odds. Research, not advice.</p>';
+  };
+  // Two radios and CSS do the switching; Deep is checked on every new page.
+  return '<div class="entry-sw" role="group" aria-label="Zone for past weeks">'
+    + `<input type="radio" name="entry-z" id="ez-deep" checked><label class="seg-btn" for="ez-deep">${zoneLabel('4X DCA')}</label>`
+    + `<input type="radio" name="entry-z" id="ez-disc"><label class="seg-btn" for="ez-disc">${zoneLabel('3X DCA')}</label>`
+    + `<div class="ez-deep">${list('4X DCA')}</div><div class="ez-disc">${list('3X DCA')}<p class="entry-n">A smaller dip. The entry zone is still ${zoneLabel('4X DCA')} only.</p></div></div>`;
 }
 const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never round up past the level
 // Plain stocks only: funds and crypto get no tag and no section.
@@ -2785,7 +2799,11 @@ function renderGlance(d) {
   const el = document.getElementById('glanceCard');
   if (!el) return;
   const c = d.current || {};
+  // A range button redraws the same stock: keep the Discount choice. A new stock starts blank (renderStockShell), so on Deep.
+  const disc = el.querySelector('#ez-disc:checked');
   el.innerHTML = glanceHtml(d, c.zone || (d.meta && d.meta.dca_zone) || '');
+  const again = disc && el.querySelector('#ez-disc');
+  if (again) again.checked = true;
 }
 
 /* ==================== 2x2 ANALYSIS GRID BELOW CHARTS ==================== */

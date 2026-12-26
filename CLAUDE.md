@@ -243,7 +243,7 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   all-S&P 500 odds and the sizing plan that shipped first are gone, don't put them back on the stock page. `entryHistory` has one row per
   stretch of Deep weeks (13+ weeks out starts a new one), as if equal dollars went in every Deep week (Fraidoon, 26 Dec: not just
   the first week): average price paid, and the average change 3/6/12 months after each of those weeks, dashed until the last week
-  is that old, plus "Now" (today against the average paid). From the weekly candles. It is a few cases, never worded as odds, and these are the only return numbers in the UI. The page describes, it never says "buy".
+  is that old, plus "Now" (today against the average paid). From the weekly candles. A Deep / Discount switch (Deep by default, two radios and CSS) shows the same rows for weeks that closed in Discount; each week counts once, and the entry zone stays Deep only. It is a few cases, never worded as odds, and these are the only return numbers in the UI. The page describes, it never says "buy".
   `dca_engine.entry_price` finds the
   price by re-running `compute_candle_zones` on a lower last close (never a second zone formula); the build writes `meta.entry_at`
   on every plain stock that isn't Deep (`null` = out of reach, no key = older data, never read as "far"), stock files only. Adds about
