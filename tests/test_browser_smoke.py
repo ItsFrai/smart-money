@@ -153,6 +153,22 @@ def test_candles_are_weekly_until_the_reader_picks_monthly(site, tmp_path):
     assert month[0] < ten[0] / 3 and month[3]
 
 
+def test_the_hover_reads_months_on_monthly_and_weeks_on_weekly(site, tmp_path):
+    got = _play(site, tmp_path, f"""
+      const read = f => {{ const s = $('candleSvg'), r = s.getBoundingClientRect();
+        s.dispatchEvent(new PointerEvent('pointermove', {{ clientX: r.left + r.width * f, clientY: r.top + 50, pointerType: 'mouse' }}));
+        return [...$('candleReadout').children].map(x => x.textContent); }};
+      at(1500, () => jumpToTicker('{site[2]}'));
+      at(3000, () => {{ document.querySelector('#kindSeg [data-k=candle]').click(); out(read(.5));
+        document.querySelector('#spanSeg [data-s=month]').click(); const m = read(.5);
+        const key = new Date(m[0] + ' 1 UTC').toISOString().slice(0, 7);
+        out([...m, '$' + lastChartData.months.find(x => x.d.startsWith(key)).c.toFixed(2)]);
+        document.querySelector('#kindSeg [data-k=line]').click(); out(read(.5)); }});""")
+    week, month, line = got
+    assert re.fullmatch(r"[A-Z][a-z]{2} \d+, \d{4}", week[0]) and week[-1].startswith("RSI") and line == week
+    assert re.fullmatch(r"[A-Z][a-z]{2} \d{4}", month[0]) and month[-2].startswith("Weekly RSI") and month[1] == month[-1]
+
+
 def test_a_search_click_leaves_the_box_and_reopening_a_company_restores_its_title(site, tmp_path):
     got = _play(site, tmp_path, f"""
       const see = () => out([document.activeElement.id, $('globalSearch').value, document.title.split(':')[0], document.querySelector('.sale-row[aria-current]')?.dataset.t]);
