@@ -1525,6 +1525,15 @@ const SIZE_WORD = { L: 'Large', M: 'Medium', S: 'Small' };
 function sizeOf(b) { return !isNum(b) ? '' : b >= 10 ? 'L' : b >= 2 ? 'M' : 'S'; }
 // Not cheap on earnings: a Discount or Deep zone while the earnings-based number is 10%+ above its usual.
 function cheapNotEarnings(zone, v) { return (zone === '3X DCA' || zone === '4X DCA') && isNum(v) && Number(v) >= 10; }
+// "Cheap for its sales": price against sales, 25%+ under the stock's own 4-year usual (on the rounded percent, so
+// the words and the answer agree). A fact about the price, never a pick. No number (older data, funds) = no row.
+function cheapForSales(m) {
+  const v = (((m || {}).val_bands || []).find(b => b.name === 'Price / Sales') || {}).vs_med;
+  if (!isNum(v)) return null;
+  const yes = Number(v) < 0 && Math.round(Math.abs(Number(v))) >= 25;
+  return { yes, text: `${yes ? 'Yes' : 'No'}, ${vsOwnWord(v)}${Math.abs(Number(v)) < 1 ? ' with' : ''} its 4-year usual`,
+    tip: "The company's value divided by its last 12 months of sales, against its own usual over 4 years. Yes means at least 25% below. A fact about the price, not a forecast." };
+}
 // Raw model text for traps ("Negative FCF (-0.6% vs ... med 3.4%)") turned into plain words, matched by prefix:
 // [prefix, warning, what about it]. The last two read as one phrase. Never show the Python text itself. The model's
 // cash reason reads the last fiscal year, so it is never shown: the Burning cash rule (fcfNegLast) alone decides.
@@ -2737,13 +2746,15 @@ function priceCardHtml(d, fund) {
   const where = fund ? whereHtml(d) : '';
   if (!where && isNum(off)) items.push(['From its 1-year high', offHighText(off)]);
   if (fund) {
+    const cheap = cheapForSales(m);
+    if (cheap) items.push(['Cheap for its sales', cheap.text, cheap.tip]);
     items.push(m.earnings && m.earnings.date ? ['Next earnings, expected', fmtDay(m.earnings.date)] : ['Next earnings', 'Date not announced']);
     if (isNum(m.mcap_b)) items.push(['Company size', `${fmtDollarShort(m.mcap_b * 1e9)}, ${SIZE_WORD[sizeOf(m.mcap_b)].toLowerCase()}`]);
   }
   const wd = worstDay(d.daily_score_series);
   if (wd && wd.v <= -20) items.push(['Worst day, past year', `−${Math.abs(Math.round(wd.v))}% on ${fmtMonthDay(wd.d)}`]);
   const range = rg ? `<div class="yr"><div class="yr-ends"><span>${fmtPrice(rg.lo)}</span><span>1-year range</span><span>${fmtPrice(rg.hi)}</span></div><div class="yr-bar" role="img" aria-label="1-year range ${fmtPrice(rg.lo)} to ${fmtPrice(rg.hi)}, now ${fmtPrice(c.price)}"><i style="left:${(rg.at * 100).toFixed(1)}%"></i></div></div>` : '';
-  return `<article class="price-card"><h2>The price</h2>${range}${where}<dl class="price-kv">${items.map(([k, v]) => `<div><dt>${escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
+  return `<article class="price-card"><h2>The price</h2>${range}${where}<dl class="price-kv">${items.map(([k, v, tip]) => `<div><dt>${tip ? `<span class="tt" title="${escHtml(tip)}">${escHtml(k)}</span>` : escHtml(k)}</dt><dd>${escHtml(v)}</dd></div>`).join('')}</dl></article>`;
 }
 // The biggest one-day fall of the past year, from the daily closes the page already has.
 function worstDay(series) {

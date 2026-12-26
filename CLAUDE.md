@@ -248,3 +248,4 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   price by re-running `compute_candle_zones` on a lower last close (never a second zone formula); the build writes `meta.entry_at`
   on every plain stock that isn't Deep (`null` = out of reach, no key = older data, never read as "far"), stock files only. Adds about
   4 minutes to a full build. Not a scoring input. Tests: `tests/test_entry_point.py`.
+- **"Cheap for its sales" (26 Dec).** `cheapForSales` in `web_ui.html` is the only copy of the limit: Price / Sales 25%+ under the stock's own 4-year usual, from the unrounded `vs_med` on that `val_bands` row (stock files only; absent on the fallback basis, then no row, never "No"). Display only: no pick wording, returns, list column or filter. Tests: `tests/test_cheap_for_sales.py`.

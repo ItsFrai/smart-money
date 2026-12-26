@@ -715,6 +715,9 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 "tag": f"Bottom {p_rank}% of 4Y range" if p_rank <= 40 else (f"Top {100 - p_rank}% of 4Y range" if p_rank >= 65 else "Mid 4Y range"),
                 "cheap": ps_disp <= hb["ps_med"],
             })
+            # Unrounded comparison for the page's "Cheap for its sales". The Yahoo fallback is on another basis.
+            if np.isfinite(ps_cur_band) and hb["ps_med"] > 0:
+                val_bands[-1]["vs_med"] = round((ps_cur_band / hb["ps_med"] - 1.0) * 100.0, 1)
 
         # 6. EV / EBITDA (or Price / Book for Financials) vs Sub-Industry Peers
         if is_fin and np.isfinite(pb_ratio):

@@ -122,7 +122,7 @@ def test_card_wording_follows_the_kind_of_fund():
 def _price_val_js(d):
     html = open(UI, encoding="utf-8").read()
     parts = [re.search(pat, html, re.M).group(0) for pat in (r"^const escHtml = .*$", r"^const isNum = .*$", r"^const fmtPrice = .*$", r"^const fmtDay = .*$", r"^const fmtMonthYear = .*$")]
-    for name in ("offHighText", "yearRange", "worstDay", "offHighOf", "whereBars", "whereHtml", "priceCardHtml", "vsOwnWord", "vsOwnPlain", "valTableHtml"):
+    for name in ("offHighText", "yearRange", "worstDay", "offHighOf", "whereBars", "whereHtml", "priceCardHtml", "vsOwnWord", "cheapForSales", "vsOwnPlain", "valTableHtml"):
         i = html.index(f"function {name}(")
         parts.append(html[i : html.index("\n}\n", i) + 3])
     parts.append(
