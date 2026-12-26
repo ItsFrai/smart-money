@@ -238,14 +238,12 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   `site_freshness.py` (`LIVE_URL`, `LIVE_PAGE_URL`) at the new address in the same PR, or `check-fresh` always builds.
 - **A merge that needs a full build during market hours publishes nothing** (it ends "waiting for data"). A push that only
   touches docs, tests, `legal/` or `web_ui.html` publishes the saved site data at once, to both addresses.
-- **"Is this an entry point?" (26 Dec, Fraidoon OK'd; replaces the Good / Great grades before it ever shipped).** The entry zone is
-  Deep discount, nothing else: no 40%, no volatile, no grades (they would have called APP, MCD and ROL weak entries). `entryState` in
-  `web_ui.html` is the only copy of the rule. The S&P 500's drop from its high only picks which column of past odds is lit (under 5%,
-  5 to 10%, 10%+). `ENTRY_ODDS` / `ENTRY_METHOD` / `ENTRY_NOTE` are the only copy of the numbers and they never show without the note.
-  **Rule and numbers are frozen: don't tune them.** Never merge the Deep columns or show a 5%+ total (the 10%+ weeks lift it), and keep
-  the "under 5%" column visible although it loses more often than any week. The weekly-buying result (23% vs 30% at a loss) comes from
-  `size.txt`; don't add numbers from other tests. These are the only return numbers allowed in the UI (amends "No 4X/zone return
-  numbers" and "never says buy": the page describes what was tested, it never tells anyone to buy). `dca_engine.entry_price` finds the
+- **"Is this an entry point?" (26 Dec).** The entry zone is Deep discount, nothing else (frozen: don't tune). `entryState` in
+  `web_ui.html` is the only copy of the rule. **The section is about this stock only** (Fraidoon, 26 Dec: not generalized): the
+  all-S&P 500 odds and the sizing plan that shipped first are gone, don't put them back on the stock page. `entryHistory` lists
+  each time it entered Deep discount after 13+ weeks out, with the price change 3/6/12 months on, from the weekly candles. It is a
+  few cases, never worded as odds, and these are the only return numbers in the UI. The page describes, it never says "buy".
+  `dca_engine.entry_price` finds the
   price by re-running `compute_candle_zones` on a lower last close (never a second zone formula); the build writes `meta.entry_at`
   on every plain stock that isn't Deep (`null` = out of reach, no key = older data, never read as "far"), stock files only. Adds about
   4 minutes to a full build. Not a scoring input. Tests: `tests/test_entry_point.py`.
