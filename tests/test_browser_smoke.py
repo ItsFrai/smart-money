@@ -140,6 +140,29 @@ def test_candles_in_the_chart_and_in_the_share_picture(site, tmp_path):
     assert first[0] != second[0] and second[0] == second[1]
 
 
+def test_candles_are_weekly_until_the_reader_picks_monthly(site, tmp_path):
+    got = _play(site, tmp_path, f"""
+      const boxes = () => document.querySelectorAll('#candleSvg rect[stroke^="var(--zl"]').length;
+      const see = () => out([boxes(), lastChartData.candles.length, $('spanSeg').hidden, $('rsiLegend').textContent.includes('a month')]);
+      at(1500, () => jumpToTicker('{site[2]}'));
+      at(3000, () => {{ see(); document.querySelector('#kindSeg [data-k=candle]').click(); see(); document.querySelector('#yearsSeg [data-y="10"]').click(); }});
+      at(4000, () => {{ see(); document.querySelector('#spanSeg [data-s=month]').click(); see(); }});""", width=500)
+    line, five, ten, month = got
+    assert line[0] == 0 and line[2]
+    assert five[0] == five[1] and ten[0] == ten[1] and not (five[2] or five[3])  # one candle for every week, on a phone too
+    assert month[0] < ten[0] / 3 and month[3]
+
+
+def test_a_search_click_leaves_the_box_and_reopening_a_company_restores_its_title(site, tmp_path):
+    got = _play(site, tmp_path, f"""
+      const see = () => out([document.activeElement.id, $('globalSearch').value, document.title.split(':')[0], document.querySelector('.sale-row[aria-current]')?.dataset.t]);
+      at(1500, () => {{ $('globalSearch').focus(); $('globalSearch').value = '{site[2]}'; $('globalSearch').dispatchEvent(new Event('input'));
+        document.querySelector('#globalSuggest .ac-item').dispatchEvent(new MouseEvent('mousedown', {{ bubbles: true, cancelable: true }})); }});
+      at(3000, () => {{ see(); goBackToList(); }});
+      at(3500, () => {{ jumpToTicker('{site[2]}'); see(); }});""")
+    assert got == [["", "", site[2], site[2]]] * 2
+
+
 def test_a_switch_tapped_while_the_first_picture_draws_is_not_lost(site, tmp_path):
     got = _play(site, tmp_path, f"""
       const real = HTMLCanvasElement.prototype.toBlob;
