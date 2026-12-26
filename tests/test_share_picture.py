@@ -79,13 +79,20 @@ def test_weekly_candles_stay_weekly_and_months_use_the_real_monthly_prices():
     rows = [{"d": f"2026-{m:02d}-{day:02d}", "o": m * 10 + day, "h": m * 10 + day + 5, "l": m * 10 + day - 5, "c": m * 10 + day + 1, "z": f"z{m}-{day}"}
             for m in range(1, 7) for day in (2, 9, 16)]
     feb = {"d": "2026-02-28", "o": 1, "h": 99, "l": 0.5, "c": 50, "z": "other"}
-    week, month = _run(f"['week', 'month'].map(s => candleBars({json.dumps(rows)}, s, {json.dumps([feb])}))", _fn("candleBars"))
+    week, month = _run(f"['week', 'month'].map(s => candleBars({json.dumps(rows)}, s, {json.dumps([feb])}))", _fn("candleBars") + "const displayDate = d => d;")
     assert [(b["o"], b["h"], b["l"], b["c"], b["z"]) for b in week] == [(r["o"], r["h"], r["l"], r["c"], r["z"]) for r in rows]
     assert len(month) == 6
     assert [month[0][k] for k in "ohlcz"] == [12, 31, 7, 27, "z1-16"]  # no monthly bar in the file: joined from the weeks
     assert [month[1][k] for k in "ohlcz"] == [1, 99, 0.5, 50, "z2-16"]  # the file's own prices, the weeks' zone
     for bars in (week, month):  # no week lost or counted twice
         assert [i for b in bars for i in range(b["from"], b["to"] + 1)] == list(range(18))
+
+
+@needs_node
+def test_a_week_under_way_counts_in_the_month_it_is_in():
+    weeks = [{"d": d, "o": 1, "h": 1, "l": 1, "c": 1, "z": "z"} for d in ("2026-12-18", "2026-12-25", "2027-01-01")]
+    got = _run(f"candleBars({json.dumps(weeks)}, 'month')", _fn("candleBars") + "const displayDate = d => d > '2026-12-28' ? '2026-12-28' : d;")
+    assert [b["key"] for b in got] == ["2026-12"]  # Monday 28 Dec: no January candle yet
 
 
 def test_copy_link_copies_on_every_device():

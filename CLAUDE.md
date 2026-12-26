@@ -215,7 +215,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **Candles on the stock chart (24 Dec, Weekly / Monthly since 26 Dec).** `candleBars(cs, span, months)` draws exactly what the reader picked, Weekly by
   default. Never switch to months because weeks get thin (it did that until 26 Dec and Fraidoon read it as broken weekly candles): `candlesSvg` thins the lines
   instead. Months take their prices from the file's `M` bars; place and zone come from the weeks. Hollow = up, solid = down, zone
-  colours, never green / red. Hover and RSI still read single weeks. Starts on Line; the choice lasts until reload.
+  colours, never green / red. The hover steps through the bars that are drawn (26 Dec, Fraidoon): on Monthly a month's name,
+  its own close and drop, plus "Weekly RSI" of its last week, because the RSI panel stays weekly. Starts on Line; the choice lasts until reload.
 - **Anything that looks back a year on the chart reads `weekly_candles`, never `candles`** (cut to the range): `closeDdAt` got this wrong until 26 Dec, so the
   hover's "from high" was off by up to 29 points in the first year of every range. A week is over when no trading day is left before its Friday (`sessionsBehind`).
 - **Known data gap:** a new listing can carry placeholder bars from before it traded (MFP, June 2026: zero volume, $200

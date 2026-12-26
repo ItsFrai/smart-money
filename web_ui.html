@@ -2285,7 +2285,8 @@ function zoneLineSvg(cs, xAt, yAt) {
 function candleBars(cs, span, months = []) {
   const out = [], real = new Map(months.map(m => [m.d.slice(0, 7), m]));
   cs.forEach((c, i) => {
-    const key = span === 'month' ? c.d.slice(0, 7) : c.d, b = out[out.length - 1];
+    // A week still under way is labelled with a Friday that can fall in next month: count it by its latest real day.
+    const key = span === 'month' ? displayDate(c.d).slice(0, 7) : c.d, b = out[out.length - 1];
     if (b && b.key === key) { b.h = Math.max(b.h, c.h); b.l = Math.min(b.l, c.l); b.c = c.c; b.z = c.z; b.to = i; }
     else out.push({ key, o: c.o, h: c.h, l: c.l, c: c.c, z: c.z, from: i, to: i });
   });
@@ -2306,9 +2307,9 @@ function zoneLegendHtml(shown) {
   return ZONE_LEGEND.filter(([z]) => shown.has(z)).map(([z, t]) => `<span class="zl-item"><span class="zl-sw" style="background:${ZONE_LINE[z]}"></span>${t}</span>`).join('');
 }
 // Drop from the highest close of the past 52 weeks, the same rule as the card (closing_high_drawdown_pct). Pass the whole
-// weekly history, never the visible range: the first year on screen needs the year before it.
+// weekly history, never the visible range: the first year on screen needs the year before it. `close` = a month's own close.
 // The latest bar uses the card's own number so the two can never differ. Too little history: the candle's own figure.
-function closeDdAt(cs, idx, cardOff) {
+function closeDdAt(cs, idx, cardOff, close = cs[idx].c) {
   const c = cs[idx];
   if (isNum(cardOff)) return Number(cardOff);
   const t = Date.parse(c.d);
@@ -2317,8 +2318,8 @@ function closeDdAt(cs, idx, cardOff) {
     if (isFinite(t) && t - Date.parse(cs[i].d) > 364 * 864e5) break;
     if (isNum(cs[i].c)) { hi = Math.max(hi, Number(cs[i].c)); n++; }
   }
-  if (n < 20 || !(hi > 0) || !isNum(c.c)) return c.dd;
-  return Math.round((Number(c.c) / hi - 1) * 1000) / 10;
+  if (n < 20 || !(hi > 0) || !isNum(close)) return c.dd;
+  return Math.round((Number(close) / Math.max(hi, close) - 1) * 1000) / 10;
 }
 function renderSyncedCharts(d) {
   const cs = d.candles || [];
@@ -2328,7 +2329,7 @@ function renderSyncedCharts(d) {
 
   const useLog = chartYears >= 5;
   const W = chartDrawWidth('candleSvgWrap'), H = W < 560 ? 360 : WIDE.matches ? 520 : 400, padL = 4, padR = 66, padT = 16, padB = 24;
-  const bars = chartCandles ? candleBars(cs, candleSpan, d.months) : [];
+  const monthly = chartCandles && candleSpan === 'month', bars = candleBars(cs, monthly ? 'month' : 'week', d.months);  // what the hover steps through
   const highs = [...cs, ...bars].map(x => x.h), lows = [...cs, ...bars].map(x => x.l);
   let minV = Math.max(1e-6, Math.min(...lows) * 0.94);
   let maxV = Math.max(...highs) * 1.06;
@@ -2416,31 +2417,31 @@ function renderSyncedCharts(d) {
   const cRd = document.getElementById('candleReadout');
 
   // One line. At rest: the last finished week's RSI (today's price and zone are already on the page).
-  // While moving along the chart: that bar's date, price, zone and RSI.
-  const rsiTxt = v => `<span>RSI <strong>${v === null ? '—' : Math.floor(v)}</strong></span>`;
+  // While moving along the chart: that week or month's date, close, zone and RSI (always the weekly one, so months say so).
+  const rsiTxt = (v, name = 'RSI') => `<span>${name} <strong>${v === null ? '—' : Math.floor(v)}</strong></span>`;
   const full = d.weekly_candles || cs;
-  const showCandleIdx = idx => {
-    if (idx === null) {
+  const showBar = b => {
+    if (!b) {
       cRd.innerHTML = rsiTxt(rb.last && rb.last.v) + (rb.last ? `<span>week of ${fmtMonthDay(displayDate(rb.last.d))}</span>` : '');
       return;
     }
-    const c = cs[idx];
-    const zone = W < 560 ? '' : `<span style="color:${ZONE_TEXT[c.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(c.z))} (${fmtPct(closeDdAt(full, full.length - cs.length + idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null))})</span>`;
-    cRd.innerHTML = `<span>${fmtDay(displayDate(c.d))}</span><span><strong>$${c.c.toFixed(2)}</strong></span>${zone}${rsiTxt(rb.rsi[idx])}`;
+    const idx = b.to, day = displayDate(cs[idx].d);
+    const zone = W < 560 ? '' : `<span style="color:${ZONE_TEXT[b.z] || 'var(--ink-2)'}">${escHtml(zoneLabel(b.z))} (${fmtPct(closeDdAt(full, full.length - cs.length + idx, idx === cs.length - 1 ? (d.meta || {}).off_52wh : null, b.c))})</span>`;
+    cRd.innerHTML = `<span>${monthly ? fmtMonthYear(day) : fmtDay(day)}</span><span><strong>$${b.c.toFixed(2)}</strong></span>${zone}${rsiTxt(rb.rsi[idx], monthly ? 'Weekly RSI' : 'RSI')}`;
   };
-  showCandleIdx(null);
+  showBar(null);
 
   bindSvgScrub(cSvg, clientX => {
     const r = cSvg.getBoundingClientRect();
     const relX = ((clientX - r.left) / Math.max(1, r.width)) * W;
     const idx = Math.max(0, Math.min(cs.length - 1, Math.floor((relX - padL) / slotW)));
-    const cx = xAt(idx).toFixed(1), cy = yAt(cs[idx].c).toFixed(1);
+    const b = bars.find(x => idx <= x.to), cx = ((xAt(b.from) + xAt(b.to)) / 2).toFixed(1), cy = yAt(b.c).toFixed(1);
     gx.setAttribute('x1', cx); gx.setAttribute('x2', cx); gx.setAttribute('opacity', '1');
     gy.setAttribute('y1', cy); gy.setAttribute('y2', cy); gy.setAttribute('opacity', '1');
-    showCandleIdx(idx);
+    showBar(b);
   }, () => {
     gx.setAttribute('opacity', '0'); gy.setAttribute('opacity', '0');
-    showCandleIdx(null);
+    showBar(null);
   });
 
 }
