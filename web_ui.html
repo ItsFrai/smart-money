@@ -266,12 +266,15 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 /* Warnings: the only red on the page */
 .entry { grid-area: entry; margin-top: 44px; min-width: 0; }
 .entry-say { margin: 6px 0 16px; font-size: 17px; color: var(--ink-2); } .entry-say b { color: var(--ink); }
-.entry-t { width: 100%; margin-top: 26px; border-collapse: collapse; }
-.entry-t caption { text-align: left; font-weight: 700; padding-bottom: 12px; }
-.entry-t thead th { font-weight: 400; color: var(--ink-2); text-align: right; padding: 0 0 8px 8px; vertical-align: bottom; }
-.entry-t thead th:first-child { text-align: left; padding-left: 0; }
-.entry-t tbody th, .entry-t tbody td { padding: 11px 0; border-top: 1px solid var(--rule); }
-.entry-t tbody th { font-weight: 400; text-align: left; white-space: nowrap; } .entry-t small { display: block; font-size: 13px; color: var(--ink-2); } .entry-t tbody td { padding-left: 8px; text-align: right; font-weight: 600; white-space: nowrap; }
+.entry-h { margin: 26px 0 12px; font-size: 16px; font-weight: 700; }
+.entry-runs { list-style: none; margin: 0; padding: 0; }
+.entry-runs li { padding: 14px 0; border-top: 1px solid var(--rule); }
+.entry-when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-weight: 600; }
+.entry-when span { font-weight: 400; color: var(--ink-2); }
+.entry-runs dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.entry-runs dt { font-size: 13px; color: var(--ink-2); }
+.entry-runs dd { font-size: 19px; font-weight: 700; } .entry-runs .gain { color: var(--accent); } .entry-runs .loss { color: var(--warn); }
+.entry-runs .none { color: var(--ink-2); font-weight: 400; }
 .entry-n { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
 .entry-line line { stroke: var(--z-deep); stroke-width: 1.5; }
 .entry-line text { fill: var(--zt-deep); font-size: 13px; font-weight: 600; stroke: var(--paper); stroke-width: 4px; paint-order: stroke; }
@@ -2569,11 +2572,21 @@ function entryHistoryHtml(d) {
   if (cs.length < 14) return '';
   const past = entryHistory(cs);
   if (!past.length) return `<p class="entry-n">It has not been in Deep discount at any time since ${fmtMonthYear(cs[0].d)}.</p>`;
-  const pct = v => (v === null ? '—' : `${v <= -0.5 ? '−' : v >= 0.5 ? '+' : ''}${Math.abs(Math.round(v))}%`);
-  const when = p => (fmtMonthYear(p.from) === fmtMonthYear(p.to) ? fmtMonthYear(p.to) : `${fmtMonthYear(p.from)} – ${fmtMonthYear(p.to)}`);
-  return '<table class="entry-t"><caption>This stock in Deep discount, a little every week</caption><thead><tr><th scope="col">When</th><th scope="col">Avg price</th><th scope="col">3 mo</th><th scope="col">6 mo</th><th scope="col">1 yr</th></tr></thead><tbody>'
-    + past.map(p => `<tr><th scope="row">${when(p)}<small>${p.n === 1 ? '1 week' : `${p.n} weeks`}</small></th><td>${fmtPrice(p.c)}</td>${p.r.map(v => `<td>${pct(v)}</td>`).join('')}</tr>`).join('')
-    + '</tbody></table><p class="entry-n">As if the same dollars went in at the close of every Deep discount week. 3 mo, 6 mo and 1 yr are the average change that long after each of those weeks; a dash means the last one is not that old yet. A few past cases are not odds. Research, not advice.</p>';
+  const pct = v => {
+    if (v === null) return '<dd class="none">—</dd>';
+    const n = Math.round(Math.abs(v)) * (v < 0 ? -1 : 1);
+    return n > 0 ? `<dd class="gain">+${n}%</dd>` : n < 0 ? `<dd class="loss">−${-n}%</dd>` : '<dd>0%</dd>';
+  };
+  const when = p => {
+    const from = fmtMonthYear(p.from), to = fmtMonthYear(p.to);
+    if (from === to) return to;
+    return `${from.slice(-4) === to.slice(-4) ? from.slice(0, -5) : from} – ${to}`;
+  };
+  const now = d.current && d.current.price;
+  return '<h3 class="entry-h">If you bought every week it was in Deep discount</h3><ul class="entry-runs">'
+    + past.map(p => `<li><p class="entry-when">${when(p)}<span>${p.n === 1 ? '1 week' : `${p.n} weeks`} · avg ${fmtPrice(p.c)}</span></p><dl>${
+      [['3 mo', p.r[0]], ['6 mo', p.r[1]], ['1 yr', p.r[2]], ['Now', now ? (now / p.c - 1) * 100 : null]].map(([k, v]) => `<div><dt>${k}</dt>${pct(v)}</div>`).join('')}</dl></li>`).join('')
+    + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. A few past cases are not odds. Research, not advice.</p>';
 }
 const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never round up past the level
 // Plain stocks only: funds and crypto get no tag and no section.
