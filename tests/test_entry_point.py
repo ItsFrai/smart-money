@@ -50,7 +50,7 @@ def _js(expr, universe="[]", spy="-5"):
         pytest.skip("needs Node")
     block = HTML[HTML.index('// "Is this an entry point?"') : HTML.index("function verdictHtml")]
     stubs = (f"const UNIVERSE_BY_TK=new Map({universe}.map(u=>[u.ticker,u])), BOOT={{pulse:{{index_zones:{{SPY:{{dd52:{spy}}}}}}}}};"
-             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>z, sessionsBehind=()=>0,"
+             "const glanceIsFund=d=>!d.fund, fmtPrice=v=>'$'+v.toFixed(2), escHtml=s=>String(s), zoneLabel=z=>({'4X DCA':'Deep discount','3X DCA':'Discount'})[z]||z, sessionsBehind=()=>0,"
              " fmtDay=d=>d, fmtMonthYear=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'});")
     r = subprocess.run(["node", "-e", stubs + block + f"console.log(JSON.stringify({expr}))"], capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
@@ -85,6 +85,15 @@ def test_each_stretch_counts_every_deep_week_and_dashes_what_has_not_happened():
     assert first["r"] == pytest.approx([sum((c + k) / c * 100 - 100 for c in buys) / 3 for k in (13, 26, 52)])
     late = _js(f"entryHistory({_weeks({20, 30})})")[0]  # week 20 has a 1-year result, week 30 not yet
     assert late["n"] == 2 and late["r"][1] is not None and late["r"][2] is None
+
+
+def test_discount_weeks_count_apart_from_deep_ones():
+    cs = _weeks({20, 23}).replace('"z": "1X DCA"', '"z": "3X DCA"', 22)  # weeks 0-19, 21, 22 Discount
+    deep, disc = _js(f"[entryHistory({cs}), entryHistory({cs}, '3X DCA')]")
+    assert [(p["n"], p["span"]) for p in deep] == [(2, 4)] and [(p["n"], p["span"]) for p in disc] == [(22, 23)]
+    html = _js(f"entryHtml({{ticker:'D',current:{{price:141}},meta:{{}},candles:{cs}}})", ROWS)
+    assert 'id="ez-deep" checked' in html and "2 of 4 weeks" in html and "22 of 23 weeks" in html
+    assert "every week it was in Discount" in html and "The entry zone is still Deep discount only." in html
 
 
 def test_the_section_is_about_this_stock_only():
