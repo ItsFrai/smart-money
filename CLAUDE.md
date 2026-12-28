@@ -228,9 +228,6 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   ago or less (`financials_ttm.early`) it is still most of those 12 months, so last year is compared with the year before, unless either step shows a fall or a
   loss (then the newest numbers count). The page follows it through `meta.biz_by_year`; never pick the periods in JS. A fact, never a pick: no "best" or "buy". Data without `biz` shows no sentence and no button. Not a scoring input. Tests:
   `tests/test_business_fell.py`.
-- **"My rule" toggle (24 Dec, Fraidoon).** `matchesRule`: Deep discount, `dd52` <= -40, `vol_lbl` "v", `biz` "grow". All sizes; the Watchlist can use it too.
-  The fifth part (S&P 500 5%+ off its high) is a met / not met line (`ruleNoteHtml`) and never hides a company. A fixed list filter: no return numbers, no "buy"
-  or "best" wording, and don't tune the limits without a new decision. Not a scoring input. Test: `tests/test_my_rule.py`.
 - **Public address (24 Dec, Fraidoon): https://stocksonsale.pages.dev** (Cloudflare Pages, direct upload from the
   `cloudflare` job in `update_site.yml`, secret `CLOUDFLARE_API_TOKEN`). Published files must not name the GitHub
   account (`tests/test_public_address.py`). Terms and Privacy are one page, `legal/legal.html`. Cloudflare adds its Web Analytics script to the live page by itself (not in the repo; Fraidoon keeps it, 26 Dec), and the page says so: change both together. The site is named **Stocks on Sale**
