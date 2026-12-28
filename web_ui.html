@@ -430,6 +430,12 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   .market-toggle .more { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   #marketStrip:not(.is-open) { display: none; }
   #marketStrip { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+  /* Hold the market line and the zone bar's room before the data lands, so the list doesn't jump. */
+  .market-toggle[hidden] { display: block !important; visibility: hidden; height: 72px; margin: 6px 0 14px; }
+  #zoneBar:empty { min-height: 53px; }
+  .skel { display: flow-root; }
+  [data-mode="table"] .load-status:not(:has(.load-error)) { display: none; }  /* the list's skeleton says it; errors still show */
+  #shellRoot[data-mode="table"]:has(.skel) .foot { display: none; }  /* or the list pushes it off screen as it fills */
   .mk-head { padding-top: 0; } .mk-price { font-size: 40px; } .mk-chart { height: 180px; }
   .mk-stats { grid-template-columns: 1fr 1fr; }
   .mk-cards { grid-template-columns: 1fr 1fr; gap: 24px 20px; }
@@ -443,6 +449,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   #candleReadout { flex: 1 0 100%; order: -1; justify-content: flex-start; gap: 0 14px; }
   .chart-controls { justify-content: space-between; }
 }
+@media (max-width: 560px) { .market-toggle[hidden] { height: 91px; } #zoneBar:empty { min-height: 70px; } }
+@media (max-width: 340px) { .list-find { min-height: 76px; } }  /* the chip and menus wrap */
 @media (max-width: 999px) and (min-width: 641px) { .sale-row { grid-template-columns: minmax(0, 1fr) 120px 40px 90px; gap: 20px; } }
 @media (max-width: 760px) { .disc-banner-txt { flex: 1 0 auto; } .disc-banner-txt .intro-line { display: none; } .disc-banner { padding: 6px 20px; } .disc-banner, .disc-banner-actions { gap: 12px; font-size: 14px; } .disc-banner-actions .btn-quiet, .disc-banner-actions .btn-link { padding: 0 12px; font-size: 14px; } .disc-banner-actions .btn-link { padding: 0; } }
 @media (max-width: 380px) { .disc-banner { flex-wrap: wrap; } }
@@ -2570,7 +2578,7 @@ function entryHistoryHtml(d) {
     return `<h3 class="entry-h">If you bought every week it was in ${name}</h3><ul class="entry-runs">`
       + past.map(p => `<li><p class="entry-when">${when(p)}<span>${p.n === p.span ? (p.n === 1 ? '1 week' : `${p.n} weeks`) : `${p.n} of ${p.span} weeks`} · avg ${fmtPrice(p.c)}</span></p><dl>${
         [['3 mo', p.r[0]], ['6 mo', p.r[1]], ['1 yr', p.r[2]], ['Now', now ? (now / p.c - 1) * 100 : null]].map(([k, v]) => `<div><dt>${k}</dt>${pct(v)}</div>`).join('')}</dl></li>`).join('')
-      + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. A few past cases are not odds. Research, not advice.</p>';
+      + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. Prices are adjusted for splits and dividends, so old ones can read lower than what was paid then. A few past cases are not odds. Research, not advice.</p>';
   };
   // Two radios and CSS do the switching; Deep is checked on every new page.
   return '<div class="entry-sw" role="group" aria-label="Zone for past weeks">'
