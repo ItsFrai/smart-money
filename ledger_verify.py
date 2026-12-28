@@ -69,6 +69,15 @@ LEDGER_FILE = "signal_ledger.csv"
 OUTCOMES_FILE = "signal_outcomes.csv"
 DAYS_FILE = "signal_days.csv"
 
+# The Deep discount record (`deep_log.py`), held to the same rules.
+DEEP_RULE_VERSION = "deep-v1"
+DEEP_FILE = "deep_entries.csv"
+DEEP_DAYS_FILE = "deep_days.csv"
+DEEP_HASH_FIELDS = ["signal_date", "ticker", "signal_close", "kind", "spy_off_high", "spy_signal_close", "rule_version"]
+DEEP_COLUMNS = DEEP_HASH_FIELDS + ["row_hash"] + LEDGER_ENTRY_FIELDS
+DEEP_DAYS_FIELDS = ["signal_date", "run_utc", "rule_version", "spy_off_high", "n_stocks", "n_new", "deep"]
+DEEP_DAYS_COLUMNS = DEEP_DAYS_FIELDS + ["day_hash"]
+
 SPECS: dict[str, dict] = {
     "ledger": {
         "file": LEDGER_FILE,
@@ -87,6 +96,20 @@ SPECS: dict[str, dict] = {
     "days": {
         "file": DAYS_FILE,
         "columns": DAYS_COLUMNS,
+        "keys": ("signal_date",),
+        "write_once": set(),
+        "mutable": set(),
+    },
+    "deep": {
+        "file": DEEP_FILE,
+        "columns": DEEP_COLUMNS,
+        "keys": ("signal_date", "ticker"),
+        "write_once": set(LEDGER_ENTRY_FIELDS),
+        "mutable": set(),
+    },
+    "deep_days": {
+        "file": DEEP_DAYS_FILE,
+        "columns": DEEP_DAYS_COLUMNS,
         "keys": ("signal_date",),
         "write_once": set(),
         "mutable": set(),
@@ -112,6 +135,10 @@ def compute_day_hash(prev_hash: str, row: dict, pick_hashes: Iterable[str]) -> s
     if row.get("aplus", ""):  # rows written before this column existed hash exactly as they always did
         parts.append(row["aplus"])
     return _sha(prev_hash + "\n" + "|".join(str(p) for p in parts))
+
+
+def chain_hash(prev_hash: str, row: dict, fields: list[str]) -> str:
+    return _sha(prev_hash + "\n" + "|".join(str(row.get(c, "")) for c in fields))
 
 
 # ---------------------------------------------------------------- reading
@@ -322,6 +349,27 @@ def verify_consistency(ledger_rows: list[dict], outcomes_rows: list[dict], days_
     return problems
 
 
+def verify_deep(entry_rows: list[dict], day_rows: list[dict]) -> list[str]:
+    """Both Deep discount chains add up, and each day has as many entry rows as it says."""
+    problems: list[str] = []
+    for name, rows, fields, key in ((DEEP_FILE, entry_rows, DEEP_HASH_FIELDS, "row_hash"),
+                                    (DEEP_DAYS_FILE, day_rows, DEEP_DAYS_FIELDS, "day_hash")):
+        prev = GENESIS_HASH
+        for r in rows:
+            if chain_hash(prev, r, fields) != r.get(key):
+                problems.append(f"{name}: hash chain breaks at {r.get('signal_date')} {r.get('ticker', '')}".rstrip())
+                break
+            prev = r[key]
+    counts: dict[str, int] = {}
+    for r in entry_rows:
+        counts[r.get("signal_date", "")] = counts.get(r.get("signal_date", ""), 0) + 1
+    said = {d.get("signal_date", ""): d.get("n_new", "") for d in day_rows}
+    for d in sorted(set(counts) | set(said)):
+        if said.get(d) != str(counts.get(d, 0)):
+            problems.append(f"{DEEP_DAYS_FILE}: {d} says {said.get(d)} new but {counts.get(d, 0)} are logged")
+    return problems
+
+
 def missed_days(days_rows: list[dict], as_of: date | None = None) -> list[str]:
     """
     Trading days (per market_calendar) between the first checked day and the last checked day
@@ -354,14 +402,16 @@ def _git_show(ref: str, path: str, cwd: str) -> str | None:
 
 def check_files(data_dir: str) -> list[str]:
     """Chain and consistency checks on the files as they are now."""
+    deep = verify_deep(parse_csv(_read(os.path.join(data_dir, DEEP_FILE)))[1],
+                       parse_csv(_read(os.path.join(data_dir, DEEP_DAYS_FILE)))[1])
     lhead, lrows = parse_csv(_read(os.path.join(data_dir, LEDGER_FILE)))
     if is_v1_header(lhead):
-        return []  # still the first format; the nightly job converts it once, then these checks apply
+        return deep  # still the first format; the nightly job converts it once, then these checks apply
     _, orows = parse_csv(_read(os.path.join(data_dir, OUTCOMES_FILE)))
     _, drows = parse_csv(_read(os.path.join(data_dir, DAYS_FILE)))
     if not lrows and not orows and not drows:
-        return []
-    return verify_chain(lrows, drows) + verify_consistency(lrows, orows, drows)
+        return deep
+    return deep + verify_chain(lrows, drows) + verify_consistency(lrows, orows, drows)
 
 
 def check_against_ref(data_dir: str, ref: str = "HEAD", repo_dir: str | None = None) -> list[str]:
@@ -410,7 +460,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
     ap.add_argument("--against", metavar="REF", help="compare working files with this git ref (e.g. HEAD)")
     ap.add_argument("--history", action="store_true", help="check every commit in git history")
+    ap.add_argument("--logged", action="store_true", help="exit 0 only if the last completed session is in the Deep log")
     args = ap.parse_args(argv)
+
+    if args.logged:
+        from market_calendar import last_completed_session
+
+        rows = parse_csv(_read(os.path.join(args.data_dir, DEEP_DAYS_FILE)))[1]
+        return 0 if rows and rows[-1]["signal_date"] >= last_completed_session().isoformat() else 1
 
     problems = check_files(args.data_dir)
     if args.against:

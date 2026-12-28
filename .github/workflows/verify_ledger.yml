@@ -13,10 +13,12 @@ on:
   push:
     paths:
       - "data/signal_*.csv"
+      - "data/deep_*.csv"
       - "ledger_verify.py"
   pull_request:
     paths:
       - "data/signal_*.csv"
+      - "data/deep_*.csv"
       - "ledger_verify.py"
   workflow_dispatch:
 

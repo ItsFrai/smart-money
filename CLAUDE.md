@@ -62,6 +62,11 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   (`update_site.yml`) and the daily `verify_ledger.yml` (walks all git history) on any removed/changed row or
   cell, refilled result, removed column, back-dated row or broken hash chain. If you add a column, change
   `ledger_verify.py` deliberately: a changed header is treated as tampering.
+- **Deep discount record (`deep_log.py`, 28 Dec).** `data/deep_days.csv` = every plain stock in Deep discount each
+  checked day with its close, plus the S&P 500's % off its high; `deep_entries.csv` = one row per move into Deep (13+
+  weeks out = a new one; `kind` `start` = already there when the log began), next open filled once. It reads the built
+  `bootstrap.json`, so it runs after the quality gate. Same append-only checks as A+. Not shown on the site.
+  `check-fresh` won't skip a night that isn't in this log. Test: `tests/test_deep_log.py`.
 - **Entry = next trading day's open**, never the signal-day close. Returns use the same adjusted series at
   calculation time, minus `COST_PP` (0.2) for the pick only. Horizons are 30/90/180/365 calendar days from entry.
 - **Universe benchmark** = equal-weighted average of the tickers listed in `signal_days.csv` for that signal
