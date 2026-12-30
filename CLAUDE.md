@@ -58,6 +58,11 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   Any new median, percentile, cut, breadth count or forward record must leave them out. Directory rows carry
   `extra: 1` (the page's Low quality cut and industry median skip them). Test: `tests/test_yardstick.py`.
 
+- **Extra stocks come from a saved file**, `data/extra_tickers.csv`, rebuilt about monthly by `make_extra_tickers.py`
+  (run it after the market closes). $1B+, $5+, $5M+ traded a day, listed exchanges; funds, preferred shares, shells and
+  second share classes are dropped. Empty the file to switch them off. Nightly refresh is 80 stocks; a first fill is one
+  manual run with `trickle` = 2500. Test: `tests/test_extra_tickers.py`.
+
 ## A+ Signal Record (ledger v2)
 - **Three files, written only by the nightly job.** `signal_ledger.csv` = facts (hash-chained, entry fields
   filled once), `signal_outcomes.csv` = results (each horizon cell filled once, then frozen; only `status`

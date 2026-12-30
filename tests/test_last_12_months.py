@@ -103,6 +103,6 @@ def test_annual_due():
 
 def test_manual_run_can_refetch_everything():
     wf = open(os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "update_site.yml"), encoding="utf-8").read()
-    assert 'default: "40"' in wf
-    assert "TRICKLE: ${{ inputs.trickle || '40' }}" in wf
+    assert 'default: "80"' in wf
+    assert "TRICKLE: ${{ inputs.trickle || '80' }}" in wf
     assert 'run: python refresh_incremental.py "$TRICKLE"' in wf
