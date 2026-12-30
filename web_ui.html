@@ -1020,7 +1020,7 @@ async function bootstrap() {
   });
   UNIVERSE_BY_TK = new Map(UNIVERSE.map(u => [u.ticker, u]));
   UNIVERSE.forEach(u => { if (u.young) u.dca_zone = 'NEW'; });
-  LOWQ_CUT = lowQualityCut(UNIVERSE.filter(u => u.sector !== 'Index ETF' && u.sector !== 'Sector ETF' && u.sector !== 'Crypto').map(u => u.score));
+  LOWQ_CUT = lowQualityCut(UNIVERSE.filter(u => u.sector !== 'Index ETF' && u.sector !== 'Sector ETF' && u.sector !== 'Crypto' && !u.extra).map(u => u.score));
 
   const pulseAsOf = (BOOT.pulse && BOOT.pulse.as_of) || (BOOT.macro && BOOT.macro.as_of) || '';
   document.getElementById('headerMeta').textContent = `${UNIVERSE.length.toLocaleString()} assets · Prices as of ${fmtSessionDate(pulseAsOf)}${STATIC_MODE ? ' · Static' : ''}`;
@@ -2713,7 +2713,7 @@ function offHighOf(d) { return (UNIVERSE_BY_TK.get(d.ticker) || {}).dd52 ?? (d.m
 // Price falls only, never peer valuation numbers. Fewer than two bars: no block.
 function whereBars(d) {
   const me = UNIVERSE_BY_TK.get(d.ticker) || {};
-  const others = key => UNIVERSE.filter(u => u.ticker !== d.ticker && me[key] && u[key] === me[key] && isNum(u.dd52)).map(u => Number(u.dd52)).sort((a, b) => a - b);
+  const others = key => UNIVERSE.filter(u => !u.extra && u.ticker !== d.ticker && me[key] && u[key] === me[key] && isNum(u.dd52)).map(u => Number(u.dd52)).sort((a, b) => a - b);
   const median = a => a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null;
   let key = 'industry', group = others(key);
   if (group.length < 5) { key = 'sector'; group = others(key); }

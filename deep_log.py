@@ -38,7 +38,7 @@ def update_deep_log(boot: dict, s_open: pd.DataFrame, benchmarks: dict, data_dir
     added: list[str] = []
     if not days or as_of > days[-1]["signal_date"]:  # a logged or earlier date is never touched
         stocks = [d for d in boot["directory"]
-                  if d.get("sector") not in ("Crypto", "Index ETF", "Sector ETF", "", None) and d.get("price")]
+                  if d.get("sector") not in ("Crypto", "Index ETF", "Sector ETF", "", None) and d.get("price") and not d.get("extra")]  # the record stays on the original group
         if not stocks:
             raise ValueError("bootstrap.json has no stocks; nothing was logged")
         deep = {d["ticker"]: f"{d['price']:.2f}" for d in stocks if d.get("dca_zone") == "4X DCA" and not d.get("young")}  # the page shows no zone for these

@@ -54,6 +54,9 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **pandas column names.** Don't name DataFrame columns `lt`, `gt`, `pt` etc. and read them as
   attributes: `df.lt` is the "less than" method, not your column. Use `df["lt"]`.
 
+- **Added stocks never move the original group** (`data_store.extra_tickers`, `Source` == "Extra" in `universe_meta.csv`).
+  Any new median, percentile, cut, breadth count or forward record must leave them out. Directory rows carry
+  `extra: 1` (the page's Low quality cut and industry median skip them). Test: `tests/test_yardstick.py`.
 - **Under a year of prices = no zone.** `MIN_ZONE_HISTORY_BARS` marks rows and stock files `young`; the zone is still
   computed (scores don't move), and the page swaps it for `NEW` ("Too new to judge", `markYoung`). The Deep discount log
   skips them. Test: `tests/test_too_new.py`.

@@ -580,7 +580,7 @@ def _todays_picks(s_close: pd.DataFrame, benchmarks: Any) -> tuple[list[dict], l
     """Run the screener's directory for the latest bar and return (A+ picks, scored universe, bear state)."""
     from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
     import macro_pulse
-    from data_store import VALUATIONS_PATH, read_table
+    from data_store import VALUATIONS_PATH, extra_tickers, read_table
 
     s_open = pd.read_pickle(os.path.join(DATA_DIR, "sniper_open.pkl"))
     s_vol = pd.read_pickle(os.path.join(DATA_DIR, "sniper_volume.pkl"))
@@ -617,6 +617,10 @@ def _todays_picks(s_close: pd.DataFrame, benchmarks: Any) -> tuple[list[dict], l
         s_vol=s_vol, sector_etfs=sector_etfs, crypto_ohlcv=crypto_ohlcv,
     )
     bear_state = str(macro_pulse._eval_bear_signal(bear_indices).get("status") or "CLEAR")
+
+    # The record stays on the original group: an added stock is never a pick or part of the benchmark.
+    extra = extra_tickers()
+    screener_by_ticker = {t: s for t, s in screener_by_ticker.items() if t not in extra}
 
     picks: list[dict] = []
     for d in directory:
