@@ -77,7 +77,8 @@ jobs:
           if [ "$EVENT_NAME" = "schedule" ] || [ "$ONLY_IF_STALE" = "true" ]; then
             code=0
             python3 site_freshness.py && python3 site_freshness.py --same-page web_ui.html || code=$?
-            if [ "$code" = "0" ]; then fresh=true; echo "::notice::Live site is already current; skipping this run."; fi
+            # A merge build in the evening publishes today's prices without logging them, so also ask the log.
+            if [ "$code" = "0" ] && python3 ledger_verify.py --logged; then fresh=true; echo "::notice::Live site is already current; skipping this run."; fi
           fi
           echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
 
@@ -243,6 +244,13 @@ jobs:
           fi
           exit "$code"
 
+      - name: Log today's Deep discount stocks
+        # After the gate and the build: it reads the bootstrap.json that is about to be published.
+        if: github.event_name != 'push' && steps.gate.outputs.waiting != 'true'
+        run: |
+          python deep_log.py
+          python ledger_verify.py --against HEAD
+
       - name: Save the site data for page-only deploys
         # Only after the quality gate passed, so page-only deploys never reuse a bad build.
         if: steps.mode.outputs.page != 'true' && steps.gate.outputs.waiting != 'true'
@@ -283,6 +291,8 @@ jobs:
             data/signal_ledger.csv
             data/signal_outcomes.csv
             data/signal_days.csv
+            data/deep_entries.csv
+            data/deep_days.csv
             results/screener_data.json
 
       - name: Write one share page per stock (link previews)
@@ -319,7 +329,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html data/fundamentals.parquet data/valuations_full.parquet data/history_metrics.parquet data/earnings_dates.json data/signal_ledger.csv data/signal_outcomes.csv data/signal_days.csv results/screener_data.json
+          git add docs/index.html data/fundamentals.parquet data/valuations_full.parquet data/history_metrics.parquet data/earnings_dates.json data/signal_ledger.csv data/signal_outcomes.csv data/signal_days.csv data/deep_entries.csv data/deep_days.csv results/screener_data.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0
