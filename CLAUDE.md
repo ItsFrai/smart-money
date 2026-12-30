@@ -74,6 +74,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   weeks out = a new one; `kind` `start` = already there when the log began), next open filled once. It reads the built
   `bootstrap.json`, so it runs after the quality gate. Same append-only checks as A+. Not shown on the site.
   `check-fresh` won't skip a night that isn't in this log. Test: `tests/test_deep_log.py`.
+  `DEEP_RULE_VERSION` is `deep-v2`: stocks under a year of prices are no longer counted (the page shows them no zone).
+  Nights logged as `deep-v1` (from 30 Dec) included them; both versions live in the same files, so compare with that in mind.
 - **Entry = next trading day's open**, never the signal-day close. Returns use the same adjusted series at
   calculation time, minus `COST_PP` (0.2) for the pick only. Horizons are 30/90/180/365 calendar days from entry.
 - **Universe benchmark** = equal-weighted average of the tickers listed in `signal_days.csv` for that signal

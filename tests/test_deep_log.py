@@ -2,11 +2,12 @@
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import pandas as pd
 
 from deep_log import update_deep_log
-from ledger_verify import DEEP_DAYS_FILE, DEEP_FILE, check_files, main, parse_csv, verify_append_only
+from ledger_verify import DEEP_DAYS_FILE, DEEP_FILE, DEEP_RULE_VERSION, check_files, main, parse_csv, verify_append_only
 
 DATES = pd.to_datetime(["2030-01-02", "2030-01-03", "2030-01-04", "2030-01-07", "2030-05-01"])
 
@@ -64,6 +65,16 @@ class DeepLog(unittest.TestCase):
         res = update_deep_log(b, self.opens.loc[:"2030-01-02"], self.bench, self.dir)
         self.assertEqual(res["added"], ["AAA"])
         self.assertEqual(parse_csv(self.read(DEEP_DAYS_FILE))[1][0]["n_stocks"], "1")
+
+    def test_both_rule_versions_in_one_file(self):
+        with mock.patch("deep_log.DEEP_RULE_VERSION", "deep-v1"):
+            self.run_day("2030-01-02", {"AAA"})
+        before = self.read(DEEP_FILE), self.read(DEEP_DAYS_FILE)
+        self.run_day("2030-01-04", {"AAA", "BBB"})
+        self.assertEqual([r["rule_version"] for r in parse_csv(self.read(DEEP_FILE))[1]], ["deep-v1", DEEP_RULE_VERSION])
+        self.assertEqual(check_files(self.dir), [])
+        self.assertEqual(verify_append_only(before[0], self.read(DEEP_FILE), "deep"), [])
+        self.assertEqual(verify_append_only(before[1], self.read(DEEP_DAYS_FILE), "deep_days"), [])
 
     def test_not_logged_when_empty(self):
         self.assertEqual(main(["--logged", "--data-dir", self.dir]), 1)

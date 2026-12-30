@@ -70,7 +70,7 @@ OUTCOMES_FILE = "signal_outcomes.csv"
 DAYS_FILE = "signal_days.csv"
 
 # The Deep discount record (`deep_log.py`), held to the same rules.
-DEEP_RULE_VERSION = "deep-v1"
+DEEP_RULE_VERSION = "deep-v2"  # v2: stocks under a year of prices are no longer counted (v1 rows stay as written)
 DEEP_FILE = "deep_entries.csv"
 DEEP_DAYS_FILE = "deep_days.csv"
 DEEP_HASH_FIELDS = ["signal_date", "ticker", "signal_close", "kind", "spy_off_high", "spy_signal_close", "rule_version"]
