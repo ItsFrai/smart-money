@@ -102,6 +102,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **Peer numbers are hidden on the stock page, not removed from the score.** The price card and valuation table show no "similar companies" numbers (valuation table = `valTableHtml`: rows with a 4-year usual plus Forward P/E). Quality's Value part still uses the peer P/E, and `vs_peers_pe` / band `peer` stay in the payload on purpose.
 - **Fresh share counts (`sh_*`) are display and warning only.** `fetch_history_metrics.share_change_metrics` reads the last 5 quarterly balance sheets ("Ordinary Shares Number"; Yahoo no longer gives "Diluted Average Shares") and gives `sh_qoq`, `sh_yoy`, `sh_fytd` (+`sh_fytd_q`), `sh_last_fy` (+label) and `sh_asof`. They are NOT in `REQUIRED_COLS` on purpose (that would force a full refetch and treat old rows as broken); they fill on the next nightly refresh. `compute_dilution_warning(share_cagr, is_pct, sh_yoy)` fires on the 3-year rate OR the 12-month change above 3%. Quality and `share_nudge` still use only `share_cagr_3y`, so the golden file does not move. Lean stock items carry `sh_yoy` only when above 3 (bytes).
 
+- **Nothing above the phone list may grow after it first paints (28 Dec).** Under 1000px the CSS holds room for `#marketToggle` and `#zoneBar`
+  before the data lands and hides the "Loading" text in `main`. If you change their height, change the reserved sizes too.
 - **The page today (23 Dec, Fraidoon chose the dark "split screen" look: "Love the dark one").** One `web_ui.html`, dark only. From 1000px (`WIDE`): the list
   stays on the left (`.side`), and `#main` on the right shows the market until a company is opened, then that company. Below 1000px it is one column, the list
   or one company, with three fixed tabs at the bottom (`.tabs`, `data-nav`: Companies, Watchlist, Search). The tabs were approved with this look; they replace the 17 Dec "no tabs" rule.
@@ -228,9 +230,6 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   ago or less (`financials_ttm.early`) it is still most of those 12 months, so last year is compared with the year before, unless either step shows a fall or a
   loss (then the newest numbers count). The page follows it through `meta.biz_by_year`; never pick the periods in JS. A fact, never a pick: no "best" or "buy". Data without `biz` shows no sentence and no button. Not a scoring input. Tests:
   `tests/test_business_fell.py`.
-- **"My rule" toggle (24 Dec, Fraidoon).** `matchesRule`: Deep discount, `dd52` <= -40, `vol_lbl` "v", `biz` "grow". All sizes; the Watchlist can use it too.
-  The fifth part (S&P 500 5%+ off its high) is a met / not met line (`ruleNoteHtml`) and never hides a company. A fixed list filter: no return numbers, no "buy"
-  or "best" wording, and don't tune the limits without a new decision. Not a scoring input. Test: `tests/test_my_rule.py`.
 - **Public address (24 Dec, Fraidoon): https://stocksonsale.pages.dev** (Cloudflare Pages, direct upload from the
   `cloudflare` job in `update_site.yml`, secret `CLOUDFLARE_API_TOKEN`). Published files must not name the GitHub
   account (`tests/test_public_address.py`). Terms and Privacy are one page, `legal/legal.html`. Cloudflare adds its Web Analytics script to the live page by itself (not in the repo; Fraidoon keeps it, 26 Dec), and the page says so: change both together. The site is named **Stocks on Sale**
