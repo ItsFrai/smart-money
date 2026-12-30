@@ -35,12 +35,13 @@ EARNINGS_CACHE_PATH = os.path.join(DATA_DIR, "earnings_dates.json")
 WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
 # Only fields the page reads (or the quality gate checks). Everything else stays in results/screener_data.json.
-# peer_group / vs_peers_pe / val_bands.peer stay on purpose: the Value score uses peers (CLAUDE.md).
+# peer_group / vs_peers_pe stay on purpose: the Value score uses peers (CLAUDE.md). val_bands is only in each
+# stock's own file, which is where the page reads the valuation table.
 LEAN_STOCK_KEYS = (
     "ticker", "short_name", "sector", "industry", "is_fin", "price", "off_52wh",
     "fwd_pe", "trail_pe", "vs_peers_pe", "vs_self_val", "rev_gr", "fwd_rev_g_y1",
     "roic", "share_cagr_3y", "sh_yoy", "eps_rev_up_30d", "eps_rev_down_30d",
-    "score", "val_bands",
+    "score",
     "cyclical_trap", "value_trap", "capex_cycle", "cyc_reason", "val_reason", "peer_group",
     "qualified_setup", "setup_note", "biz",
     "dca_zone", "dca_mult",
@@ -48,7 +49,6 @@ LEAN_STOCK_KEYS = (
     "rsi_bull_div", "balance_sheet", "dilution_warning",
     "loss_years_4y", "loss_years_n", "lose_now", "fcf_neg_last", "strong_setup", "vol_lbl", "thin_margin", "trap_warn",
 )
-VAL_BAND_KEYS = ("name", "val", "low", "med", "high", "peer", "basis", "unit", "cheap")
 
 
 def _lean_stock_item(s: dict) -> dict:
@@ -57,20 +57,6 @@ def _lean_stock_item(s: dict) -> dict:
         if k not in s:
             continue
         v = s[k]
-        if k == "val_bands" and isinstance(v, list):
-            nb = []
-            for b in v:
-                if not isinstance(b, dict):
-                    continue
-                b2 = {bk: b[bk] for bk in VAL_BAND_KEYS if bk in b}
-                if "4Y" in str(b2.get("basis", "")):
-                    b2["basis"] = "4Y"
-                else:
-                    b2.pop("basis", None)
-                if not b2.get("cheap"):
-                    b2.pop("cheap", None)
-                nb.append(b2)
-            v = nb
         if k == "sh_yoy" and not (isinstance(v, (int, float)) and v > 3):
             continue  # only the warning case, to save bytes
         if v is None or v == "" or v == [] or v is False:

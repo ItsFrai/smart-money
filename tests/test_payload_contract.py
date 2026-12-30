@@ -119,13 +119,18 @@ def test_unused_fields_are_not_read_by_the_page_and_not_shipped():
 
 def test_peer_fields_are_kept_on_purpose():
     # The Value score uses peers, so the numbers stay in the payload even though the page hides them.
-    assert {"peer_group", "vs_peers_pe", "val_bands"} <= set(bss.LEAN_STOCK_KEYS)
-    lean = bss._lean_stock_item({"ticker": "A", "val_bands": [{"name": "P/E", "val": 20, "peer": 25, "basis": "4Y avg"}]})
-    assert lean["val_bands"][0]["peer"] == 25
+    assert {"peer_group", "vs_peers_pe"} <= set(bss.LEAN_STOCK_KEYS)
+
+
+def test_valuation_table_is_sent_once():
+    # The page reads it from the stock's own file (`meta`), so the list copy would only add weight.
+    assert "val_bands" not in bss._lean_stock_item({"ticker": "A", "val_bands": [{"name": "P/E", "val": 20}]})
+    html = open(UI, encoding="utf-8").read()
+    assert set(re.findall(r"(\w+)\.val_bands", html)) | set(re.findall(r"\((\w+) \|\| \{\}\)\.val_bands", html)) == {"m"}
 
 
 def _lean_stock_row() -> dict:
-    row = {k: 1 for k in bss.LEAN_STOCK_KEYS if k not in ("val_bands", "earnings")}
+    row = {k: 1 for k in bss.LEAN_STOCK_KEYS if k != "earnings"}
     row.update({k: 1 for k in UNUSED_STOCK_FIELDS})
     return row
 
