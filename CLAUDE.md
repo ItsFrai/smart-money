@@ -54,6 +54,10 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **pandas column names.** Don't name DataFrame columns `lt`, `gt`, `pt` etc. and read them as
   attributes: `df.lt` is the "less than" method, not your column. Use `df["lt"]`.
 
+- **Added stocks never move the original group** (`data_store.extra_tickers`, `Source` == "Extra" in `universe_meta.csv`).
+  Any new median, percentile, cut, breadth count or forward record must leave them out. Directory rows carry
+  `extra: 1` (the page's Low quality cut and industry median skip them). Test: `tests/test_yardstick.py`.
+
 ## A+ Signal Record (ledger v2)
 - **Three files, written only by the nightly job.** `signal_ledger.csv` = facts (hash-chained, entry fields
   filled once), `signal_outcomes.csv` = results (each horizon cell filled once, then frozen; only `status`

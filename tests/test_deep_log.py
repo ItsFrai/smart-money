@@ -58,6 +58,13 @@ class DeepLog(unittest.TestCase):
             f.write(self.read(DEEP_DAYS_FILE).replace("AAA=10.00", "AAA=9.00", 1))
         self.assertTrue(check_files(self.dir))
 
+    def test_added_stock_is_not_logged(self):
+        b = boot("2030-01-02", {"AAA", "BBB"})
+        b["directory"][1]["extra"] = 1
+        res = update_deep_log(b, self.opens.loc[:"2030-01-02"], self.bench, self.dir)
+        self.assertEqual(res["added"], ["AAA"])
+        self.assertEqual(parse_csv(self.read(DEEP_DAYS_FILE))[1][0]["n_stocks"], "1")
+
     def test_not_logged_when_empty(self):
         self.assertEqual(main(["--logged", "--data-dir", self.dir]), 1)
 
