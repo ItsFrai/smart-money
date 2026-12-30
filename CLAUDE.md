@@ -54,6 +54,10 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 - **pandas column names.** Don't name DataFrame columns `lt`, `gt`, `pt` etc. and read them as
   attributes: `df.lt` is the "less than" method, not your column. Use `df["lt"]`.
 
+- **Under a year of prices = no zone.** `MIN_ZONE_HISTORY_BARS` marks rows and stock files `young`; the zone is still
+  computed (scores don't move), and the page swaps it for `NEW` ("Too new to judge", `markYoung`). The Deep discount log
+  skips them. Test: `tests/test_too_new.py`.
+
 ## A+ Signal Record (ledger v2)
 - **Three files, written only by the nightly job.** `signal_ledger.csv` = facts (hash-chained, entry fields
   filled once), `signal_outcomes.csv` = results (each horizon cell filled once, then frozen; only `status`

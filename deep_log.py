@@ -41,7 +41,7 @@ def update_deep_log(boot: dict, s_open: pd.DataFrame, benchmarks: dict, data_dir
                   if d.get("sector") not in ("Crypto", "Index ETF", "Sector ETF", "", None) and d.get("price")]
         if not stocks:
             raise ValueError("bootstrap.json has no stocks; nothing was logged")
-        deep = {d["ticker"]: f"{d['price']:.2f}" for d in stocks if d.get("dca_zone") == "4X DCA"}
+        deep = {d["ticker"]: f"{d['price']:.2f}" for d in stocks if d.get("dca_zone") == "4X DCA" and not d.get("young")}  # the page shows no zone for these
         since = (date.fromisoformat(as_of) - timedelta(days=NEW_STRETCH_DAYS)).isoformat()
         recent = {p.split("=")[0] for day in days if day["signal_date"] >= since for p in day["deep"].split()}
         dd = boot["pulse"]["index_zones"]["SPY"]["dd52"]
