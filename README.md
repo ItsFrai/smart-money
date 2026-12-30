@@ -2,7 +2,7 @@
 
 **Live site:** https://stocksonsale.pages.dev/
 
-A dark dashboard that shows how far each of about 1,500 stocks and ETFs sits below its usual price for the past year, with plain-words warnings. It rebuilds every weekday after the US market closes (GitHub Actions) and is served as a static site from `docs/`.
+A dark dashboard that shows how far each of about 2,400 stocks and ETFs sits below its usual price for the past year, with plain-words warnings. It rebuilds every weekday after the US market closes (GitHub Actions) and is served as a static site from `docs/`.
 
 > **Research, not investment advice.** Scores and price zones describe how far a price has pulled back and how healthy the business looks. A 2015-2026 backtest found no zone, Conviction tier or A+ setup that beat random stocks bought on the same days by a reliable margin. Do not quote historical win rates or returns as performance claims.
 

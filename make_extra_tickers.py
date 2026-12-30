@@ -38,6 +38,19 @@ def _is_fund(info: dict) -> bool:
         industry == "Asset Management" and not info.get("fullTimeEmployees"))
 
 
+def _info(symbol: str, tries: int = 5, pause: float = 60) -> dict:
+    """A refused request comes back as an empty answer, which `_is_fund` would read as a fund: retry, then stop."""
+    for attempt in range(tries):
+        try:
+            info = yf.Ticker(symbol).info or {}
+        except Exception:
+            info = {}
+        if info.get("quoteType"):
+            return info
+        time.sleep(pause * attempt)
+    raise SystemExit(f"Yahoo gave no answer for {symbol}; keeping the old {OUT_PATH}. Try again later.")
+
+
 def select(found: dict, have: set, info_of, now: float) -> list[tuple[str, str, str]]:
     """(symbol, name, sector) rows to add. `found` = {yahoo sector: screener quotes}, `have` = symbols already on the
     site, `info_of` = symbol -> Yahoo info, asked only for financials (where the funds are)."""
@@ -78,7 +91,7 @@ def main() -> None:
     with open(os.path.join(DATA_DIR, "universe_meta.csv"), encoding="utf-8", newline="") as f:
         have = {r["Symbol"] for r in csv.DictReader(f) if r.get("Source") != "Extra"}
     found = {sector: _screen(sector) for sector in SECTORS}
-    rows = select(found, have, lambda t: yf.Ticker(t).info or {}, time.time())
+    rows = select(found, have, _info, time.time())
     if len(rows) < 500:  # a half-answered screener must not shrink the site
         raise SystemExit(f"Only {len(rows)} stocks came back; keeping the old {OUT_PATH}")
     with open(OUT_PATH, "w", encoding="utf-8", newline="") as f:

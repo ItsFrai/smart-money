@@ -1,7 +1,9 @@
 """Which Yahoo screener rows become extra stocks, and how they join the universe."""
 import pandas as pd
+import pytest
 
 import expand_universe as eu
+import make_extra_tickers as mx
 from make_extra_tickers import select
 
 NOW = 2_000_000_000.0
@@ -25,6 +27,23 @@ def test_funds_preferreds_duplicates_and_thin_names_are_left_out():
     assert select(found, {"OLD"}, info.__getitem__, NOW) == [
         ("BLK", "Asset Manager", "Financials"), ("TSM", "Taiwan Semi", "Information Technology"),
         ("TWOB", "Two Class", "Information Technology")]
+
+
+def test_a_refused_lookup_is_retried_and_never_read_as_a_fund(monkeypatch):
+    answers = [{"trailingPegRatio": None}, {}, {"quoteType": "EQUITY", "industry": "Asset Management"}]
+
+    class Ticker:
+        def __init__(self, symbol):
+            pass
+
+        @property
+        def info(self):
+            return answers.pop(0) if answers else {}
+
+    monkeypatch.setattr(mx.yf, "Ticker", Ticker)
+    assert mx._info("BN", pause=0)["industry"] == "Asset Management"
+    with pytest.raises(SystemExit):
+        mx._info("BN", pause=0)
 
 
 def test_extras_join_as_extra_and_never_hide_a_failed_index_scrape(tmp_path, monkeypatch):
