@@ -15,11 +15,13 @@ from __future__ import annotations
 import csv
 import json
 import math
+import multiprocessing
 import os
 import re
 import shutil
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, entry_price, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds, weeks_since_gap_cross
 from news_engine import load_or_fetch_earnings_map
@@ -279,6 +281,73 @@ def _build_boot(state, stock_items: list, vol_lbl: dict, strong: set, warns: dic
     }
 
 
+_SHARED = None  # what every stock reads; set before the workers are forked, so none of it is copied to them
+
+
+def _build_stock(tkr: str) -> dict | None:
+    """Write one stock's file and return what its list row needs; None when there is too little history."""
+    state, earn_map, spy_w, spy_d, sec_w_map, sec_d_map = _SHARED
+    out = {}
+    fund_df = getattr(state, "fund_df", None)
+    ohlcv, meta = state.get_ohlcv_and_meta(tkr)
+    if ohlcv is None or len(ohlcv) < 30:
+        return None
+    meta = dict(meta)
+    meta["earnings"] = earn_map.get(tkr)
+    sec_key = str(meta.get("sector") or "")
+    meta["is_fin"] = sec_key == "Financials"  # rows outside the screener don't carry it
+    sec_d = sec_d_map.get(sec_key)
+    sec_w = sec_w_map.get(sec_key)
+    w_pay = build_dca_chart_payload(
+        ohlcv, ticker=tkr, tf="W", years=10.0, stock_meta=meta, val_df=state.val_df,
+        fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
+    )
+    m_pay = build_dca_chart_payload(
+        ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df,
+        fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
+    )
+    if _is_plain_stock(meta.get("sector")):
+        out["warns"] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
+        biz = business_code(w_pay.get("meta") or {})
+        if biz:  # before the write: the stock page reads it, and the list row carries the same one
+            out["warns"]["biz"] = w_pay["meta"]["biz"] = biz
+            w_pay["meta"]["biz_by_year"] = business_basis(w_pay["meta"])[2]
+    row = state.dir_by_ticker.get(tkr) or {}
+    if _is_plain_stock(meta.get("sector")) and row.get("dca_zone") != "4X DCA":
+        # Stock file only, so bootstrap.json doesn't grow. null = out of reach; no key = data from before this.
+        level = entry_price(ohlcv)
+        # Down to the cent: rounding up can lift it back out of Deep discount.
+        w_pay.setdefault("meta", {})["entry_at"] = None if level is None else math.floor(level * 100) / 100
+    _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
+    if _is_plain_stock(meta.get("sector")):
+        cap = (w_pay.get("meta") or {}).get("mcap_b")
+        if isinstance(cap, (int, float)) and cap > 0:
+            out["size"] = float(f"{cap:.3g}")
+    _ss = w_pay.get("score_series") or []
+    out["spark"] = spark_text(w_pay.get("candles") or [])
+    weeks = weeks_since_gap_cross(_ss, w_pay.get("candles") or [])
+    if weeks is not None:
+        out["gap_x"] = weeks
+        out["gap_bar"] = gap_bars_back(_ss, weeks)
+    if _ss and _ss[-1].get("fund_mode") != "tech_only" and _is_plain_stock(meta.get("sector")):
+        _cd = w_pay.get("candles") or []
+        if len(_cd) == len(_ss) and strong_setup_flag(
+            [c.get("c") for c in _cd], [r.get("conv") for r in _ss], _cd[-1].get("z")
+        ):
+            out["strong"] = True
+    return out
+
+
+def _map_stocks(tickers: list[str]):
+    """`_build_stock` over every ticker, one process per core. BUILD_WORKERS=1, or no fork (Windows), runs in turn."""
+    n = int(os.environ.get("BUILD_WORKERS") or os.cpu_count() or 1)
+    if n < 2 or "fork" not in multiprocessing.get_all_start_methods():
+        yield from map(_build_stock, tickers)
+        return
+    with ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("fork")) as pool:
+        yield from pool.map(_build_stock, tickers, chunksize=8)
+
+
 def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) -> dict:
     t0 = time.time()
     os.makedirs(OUT_DCA, exist_ok=True)
@@ -355,57 +424,20 @@ def build_static_site(fetch_earnings: bool = True, screener_only: bool = False) 
                 all_tickers.append(etf)
 
     built_dca = 0
-    fund_df = getattr(state, "fund_df", None)
-    for idx, tkr in enumerate(all_tickers, 1):
-        ohlcv, meta = state.get_ohlcv_and_meta(tkr)
-        if ohlcv is None or len(ohlcv) < 30:
+    global _SHARED
+    _SHARED = (state, earn_map, spy_w, spy_d, sec_w_map, sec_d_map)
+    for idx, (tkr, out) in enumerate(zip(all_tickers, _map_stocks(all_tickers)), 1):
+        if out is None:
             continue
-        meta = dict(meta)
-        meta["earnings"] = earn_map.get(tkr)
-        sec_key = str(meta.get("sector") or "")
-        meta["is_fin"] = sec_key == "Financials"  # rows outside the screener don't carry it
-        sec_d = sec_d_map.get(sec_key)
-        sec_w = sec_w_map.get(sec_key)
-        w_pay = build_dca_chart_payload(
-            ohlcv, ticker=tkr, tf="W", years=10.0, stock_meta=meta, val_df=state.val_df,
-            fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
-        )
-        m_pay = build_dca_chart_payload(
-            ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df,
-            fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
-        )
-        if _is_plain_stock(meta.get("sector")):
-            warns[tkr] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
-            biz = business_code(w_pay.get("meta") or {})
-            if biz:  # before the write: the stock page reads it, and the list row carries the same one
-                warns[tkr]["biz"] = w_pay["meta"]["biz"] = biz
-                w_pay["meta"]["biz_by_year"] = business_basis(w_pay["meta"])[2]
-        row = state.dir_by_ticker.get(tkr) or {}
-        if _is_plain_stock(meta.get("sector")) and row.get("dca_zone") != "4X DCA":
-            # Stock file only, so bootstrap.json doesn't grow. null = out of reach; no key = data from before this.
-            level = entry_price(ohlcv)
-            # Down to the cent: rounding up can lift it back out of Deep discount.
-            w_pay.setdefault("meta", {})["entry_at"] = None if level is None else math.floor(level * 100) / 100
-        _write_json(os.path.join(OUT_DCA, f"{_safe_name(tkr)}.json"), {"W": w_pay, "M": m_pay})
-        if _is_plain_stock(meta.get("sector")):
-            cap = (w_pay.get("meta") or {}).get("mcap_b")
-            if isinstance(cap, (int, float)) and cap > 0:
-                sizes[tkr] = float(f"{cap:.3g}")
-        _ss = w_pay.get("score_series") or []
-        sparks[tkr] = spark_text(w_pay.get("candles") or [])
-        weeks = weeks_since_gap_cross(_ss, w_pay.get("candles") or [])
-        if weeks is not None:
-            gap_x[tkr] = weeks
-            gap_bar[tkr] = gap_bars_back(_ss, weeks)
-        if _ss and _ss[-1].get("fund_mode") != "tech_only" and _is_plain_stock(meta.get("sector")):
-            _cd = w_pay.get("candles") or []
-            if len(_cd) == len(_ss) and strong_setup_flag(
-                [c.get("c") for c in _cd], [r.get("conv") for r in _ss], _cd[-1].get("z")
-            ):
-                strong.add(tkr)
+        for key, bucket in (("warns", warns), ("size", sizes), ("spark", sparks), ("gap_x", gap_x), ("gap_bar", gap_bar)):
+            if key in out:
+                bucket[tkr] = out[key]
+        if out.get("strong"):
+            strong.add(tkr)
         built_dca += 1
         if idx % 300 == 0 or idx == len(all_tickers):
             print(f"  Exported DCA bundles: {built_dca}/{len(all_tickers)}")
+    _SHARED = None
 
     # 4. The bootstrap is written last, because the Strong setup tags come from the weekly DCA series above.
     for d in state.directory:
