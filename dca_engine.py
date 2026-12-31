@@ -160,20 +160,24 @@ def classify_zone_codes_np(
 
 def entry_price(ohlcv: pd.DataFrame) -> float | None:
     """The price to wait for: the highest price that is Deep discount this week (the "entry zone" on the stock page).
-    Found by moving the last weekly close down and asking `compute_candle_zones`, so the zone formula has one copy.
-    None when it isn't there within 60% below today's price, or there are under 14 weeks."""
+    Found by moving the last weekly close down and asking `_eval_zone_bar_incremental`, which matches
+    `compute_candle_zones` without recalculating the finished weeks at every step.
+    None when it isn't there within 60% below today's price, or there are under 17 weeks."""
     d = ohlcv.dropna(subset=["close"])
     if d.empty:
         return None
     w = resample_ohlcv(d["open"], d["high"], d["low"], d["close"], d["volume"], "W")
-    if len(w) < 14:
+    # The 1-year high needs win_hi // 3 weeks before compute_candle_zones gives a zone; the incremental one doesn't check.
+    if len(w) < ZONE_PARAMS["W"]["win_hi"] // 3:
         return None
-    last, low = float(d["close"].iloc[-1]), float(w["low"].iloc[-1])
+    c, h = w["close"].to_numpy(float), w["high"].to_numpy(float)
+    rets = np.r_[np.nan, c[1:] / c[:-1] - 1.0]
+    gains, losses, counts = _precompute_ewm_rsi_state(c, ZONE_PARAMS["W"]["rsi_n"])
+    end = len(c) - 1
+    last = float(d["close"].iloc[-1])
 
     def deep(price: float) -> bool:
-        w.iloc[-1, w.columns.get_loc("close")] = price
-        w.iloc[-1, w.columns.get_loc("low")] = min(price, low)
-        return compute_candle_zones(w, "W")["zone"].iloc[-1] == "4X DCA"
+        return _eval_zone_bar_incremental(c, h, rets, gains, losses, counts, end, price, h[end], is_m=False)[0] == "4X DCA"
 
     price = last
     above = None
@@ -2406,6 +2410,36 @@ def weeks_since_gap_cross(score_series: list, candles: list, window: int = 4) ->
     return None
 
 
+def _candle_rows(view_df: pd.DataFrame) -> list[dict]:
+    vol = view_df["volume"].values if "volume" in view_df.columns else np.zeros(len(view_df), dtype=float)
+    return [
+        {
+            "d": d_s,
+            "o": round(float(vo), 2) if math.isfinite(vo) else None,
+            "h": round(float(vh), 2) if math.isfinite(vh) else None,
+            "l": round(float(vl), 2) if math.isfinite(vl) else None,
+            "c": round(float(vc), 2) if math.isfinite(vc) else None,
+            "v": int(round(float(vv))) if math.isfinite(vv) else 0,
+            "ma": round(float(vma), 2) if math.isfinite(vma) else None,
+            "rsi": round(float(vr), 1) if math.isfinite(vr) else None,
+            "dd": round(float(vd * 100.0), 1) if math.isfinite(vd) else None,
+            "z": str(vz),
+        }
+        for d_s, vo, vh, vl, vc, vv, vma, vr, vd, vz in zip(
+            view_df.index.strftime("%Y-%m-%d").tolist(),
+            view_df["open"].values,
+            view_df["high"].values,
+            view_df["low"].values,
+            view_df["close"].values,
+            vol,
+            view_df["ma_trend"].values,
+            view_df["rsi"].values,
+            view_df["dd_1y"].values,
+            view_df["zone"].astype(str).values,
+        )
+    ]
+
+
 def build_dca_chart_payload(
     ohlcv_daily: pd.DataFrame,
     ticker: str,
@@ -2418,7 +2452,9 @@ def build_dca_chart_payload(
     fund_df: pd.DataFrame | None = None,
     spy_d_close: pd.Series | None = None,
     sec_d_close: pd.Series | None = None,
+    candles_only: bool = False,
 ) -> dict:
+    """`candles_only` stops before any scoring: the page reads nothing else from the monthly half of a stock file."""
     tf_clean = "M" if str(tf).upper() == "M" else "W"
     d_df = pd.DataFrame({
         "open": ohlcv_daily["open"],
@@ -2448,6 +2484,8 @@ def build_dca_chart_payload(
     view_df = zdf[zdf.index >= start_cut].copy()
     if len(view_df) < 12:
         view_df = zdf.tail(min(len(zdf), 24)).copy()
+    if candles_only:
+        return {"candles": _candle_rows(view_df)}
 
     sm_zone = detect_smart_money_zone(view_df)
     fib_zone = detect_fib_smart_money_zone(zdf, view_df=view_df, tf=tf_clean)
@@ -2872,33 +2910,7 @@ def build_dca_chart_payload(
         f"{cur['vs_ma']*100:+.1f}% vs {ma_lbl}, {tf_lbl.lower()} RSI {cur['rsi']:.0f})."
     )
 
-    view_vol_arr = view_df["volume"].values if "volume" in view_df.columns else np.zeros(len(view_df), dtype=float)
-    candles = [
-        {
-            "d": d_s,
-            "o": round(float(vo), 2) if math.isfinite(vo) else None,
-            "h": round(float(vh), 2) if math.isfinite(vh) else None,
-            "l": round(float(vl), 2) if math.isfinite(vl) else None,
-            "c": round(float(vc), 2) if math.isfinite(vc) else None,
-            "v": int(round(float(vv))) if math.isfinite(vv) else 0,
-            "ma": round(float(vma), 2) if math.isfinite(vma) else None,
-            "rsi": round(float(vr), 1) if math.isfinite(vr) else None,
-            "dd": round(float(vd * 100.0), 1) if math.isfinite(vd) else None,
-            "z": str(vz),
-        }
-        for d_s, vo, vh, vl, vc, vv, vma, vr, vd, vz in zip(
-            view_dates_str,
-            view_df["open"].values,
-            view_df["high"].values,
-            view_df["low"].values,
-            view_df["close"].values,
-            view_vol_arr,
-            view_df["ma_trend"].values,
-            view_df["rsi"].values,
-            view_df["dd_1y"].values,
-            view_zn_arr,
-        )
-    ]
+    candles = _candle_rows(view_df)
 
     return {
         "ticker": ticker,
