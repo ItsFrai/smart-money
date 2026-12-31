@@ -30,6 +30,24 @@ def test_a_passed_earnings_date_queues_without_the_sec():
     assert list(ri.update_queue({}, {}, earn, hist, ["A", "B", "C"], TODAY)) == ["A"]  # B reports today, C is done
 
 
+def test_new_shares_with_an_old_12_month_total_stays_queued():
+    reports = {"A": ("2030-02-18", "2029-12-31")}
+    hist = pd.DataFrame([{"ticker": "A", "sh_asof": "2029-12-31", "ttm_end": "2029-09-30", "fetched_date": "2030-02-19"}])
+    assert list(ri.update_queue({}, reports, {}, hist, ["A"], TODAY)) == ["A"]
+    assert ri.update_queue({}, reports, {}, hist.assign(ttm_end="2029-12-31"), ["A"], TODAY) == {}
+
+
+def test_a_refused_statement_keeps_its_old_numbers_and_date():
+    old = {"roic": 0.1, "share_cagr_3y": 0.02, "sh_asof": "2029-09-30", "sh_yoy": 0.01, "ttm_end": "2029-09-30",
+           "ttm_ni": 5.0, "eps_rev_up_30d": 1.0, "fetched_date": "2030-01-05"}
+    blocked = {c: np.nan for c in old} | {"eps_rev_up_30d": 7.0}
+    assert ri.merge_full_row(old, blocked, "2030-02-20") == old | {"eps_rev_up_30d": 7.0}
+    some = blocked | {"sh_asof": "2029-12-31", "sh_yoy": np.nan}  # new quarter, a number it honestly lacks
+    row = ri.merge_full_row(old, some, "2030-02-20")
+    assert row["sh_asof"] == "2029-12-31" and np.isnan(row["sh_yoy"]) and row["ttm_ni"] == 5.0
+    assert ri.merge_full_row({}, blocked, "2030-02-20")["fetched_date"] == "2030-02-20"
+
+
 def test_without_quarterly_numbers_one_full_lookup_is_enough():
     reports = {"A": ("2030-02-18", "2029-12-31")}
     q = ri.update_queue({}, reports, {}, _hist(A=None), ["A"], TODAY)
@@ -95,6 +113,40 @@ def test_a_night_refreshes_in_full_only_what_reported(tmp_path, monkeypatch, sec
     saved = json.loads((tmp_path / "q.json").read_text())
     assert list(saved["queue"]) == ([] if sec_down else ["REP"])
     assert saved["sec_checked"] == (None if sec_down else today)
+
+
+@pytest.mark.parametrize("stored", [{"roic": 0.1, "sh_asof": "2000-01-01"}, {}])
+def test_a_blocked_full_lookup_is_tried_again(tmp_path, monkeypatch, stored):
+    """`{}` is a new stock whose first statements were refused."""
+    meta = tmp_path / "meta.csv"
+    pd.DataFrame({"Symbol": ["REP"], "AssetType": "equity"}).to_csv(meta, index=False)
+    for name, value in (("UNIVERSE_PATH", meta), ("VAL_FULL_PATH", tmp_path / "v.parquet"),
+                        ("HIST_METRICS_PATH", tmp_path / "h.parquet"), ("FUND_PATH", tmp_path / "f.parquet"),
+                        ("EARN_PATH", tmp_path / "e.json"), ("QUEUE_PATH", tmp_path / "q.json")):
+        monkeypatch.setattr(ri, name, str(value))
+    if stored:
+        ri.write_table(pd.DataFrame([{"ticker": "REP", "eps_rev_up_30d": 1.0, "fetched_date": "2001-01-01", **stored}]),
+                       ri.HIST_METRICS_PATH)
+    ri.write_table(pd.DataFrame({"ticker": ["REP"], "fye": pd.Timestamp("2000-01-01")}), ri.FUND_PATH)
+    filed = (pd.Timestamp.now(tz="America/New_York") - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    asked = []
+
+    def history(ticker, reported=True):  # statements refused, estimates answered
+        asked.append(reported)
+        return {c: np.nan for c in ri.REQUIRED_COLS} | {"ticker": ticker, "eps_rev_up_30d": 7.0}
+
+    monkeypatch.setattr(ri, "recent_reports", lambda start, end: {"REP": (filed, filed)} if stored else {})
+    monkeypatch.setattr(ri, "fetch_one_history", history)
+    monkeypatch.setattr(ri, "fetch_one_valuation", lambda t: {"ticker": t, "fwd_pe": 1.0})
+    monkeypatch.setattr(ri, "_fetch_one_fundamentals", lambda t: [])
+    monkeypatch.setattr(ri, "get_earnings", lambda t: None)
+    monkeypatch.setattr(ri.time, "sleep", lambda s: None)
+    for _ in range(3):
+        ri.main(backfill_earnings_n=0)
+
+    assert asked == [True, True, True]
+    if stored:
+        assert ri.read_table(ri.HIST_METRICS_PATH).iloc[0].roic == 0.1
 
 
 def test_an_analyst_only_lookup_asks_for_no_statements(monkeypatch):

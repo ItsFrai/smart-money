@@ -33,7 +33,8 @@ from data_store import FUNDAMENTALS_PATH, read_table, write_table
 
 from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
 from expand_universe import _fetch_one_fundamentals
-from fetch_history_metrics import ESTIMATE_COLS, HIST_METRICS_PATH, REQUIRED_COLS, fetch_one_history
+from fetch_history_metrics import (ESTIMATE_COLS, HIST_METRICS_PATH, REQUIRED_COLS, SH_NEW_COLS, TTM_COLS,
+                                   fetch_one_history)
 from fetch_valuations import VAL_FULL_PATH, _fetch_one as fetch_one_valuation
 from news_engine import fetch_earnings_date, get_earnings
 from sec_reports import recent_reports
@@ -49,6 +50,9 @@ QUEUE_PATH = os.path.join(DATA_DIR, "report_queue.json")
 FULL_MAX = 150  # full lookups a night (~13 requests each); Yahoo has cut runs off after 210-930
 QUEUE_DAYS = 21  # give up on a report Yahoo never shows (its quarterly numbers can simply be missing)
 LOOKBACK_DAYS = 14
+# Reported numbers by the column that shows Yahoo answered for them. A refused statement leaves that one blank.
+REPORTED_GROUPS = (("sh_asof", SH_NEW_COLS), ("ttm_end", TTM_COLS),
+                   ("roic", ("roic", "roic_4y_med", "roic_trend")), ("share_cagr_3y", ("share_cagr_3y",)))
 
 
 def _load_pkl(path: str) -> pd.DataFrame:
@@ -433,6 +437,17 @@ def _load_queue() -> dict:
         return {"sec_checked": None, "queue": {}}
 
 
+def _has(v) -> bool:
+    return pd.notna(v) and v != ""
+
+
+def merge_full_row(old: dict, new: dict, today: str) -> dict:
+    """A full lookup over the stored row. Numbers Yahoo didn't return keep their old value and date, so the stock
+    stays queued and the page doesn't claim they were checked."""
+    kept = {c: old.get(c) for key, cols in REPORTED_GROUPS if _has(old.get(key)) and not _has(new.get(key)) for c in cols if c in old}
+    return {**new, **kept, "fetched_date": old.get("fetched_date") if kept else today}
+
+
 def update_queue(
     queue: dict,
     reports: dict,
@@ -463,9 +478,10 @@ def update_queue(
     rows = hist_df.drop_duplicates("ticker", keep="last").set_index("ticker").to_dict("index") if "ticker" in hist_df.columns else {}
     for tkr, item in list(out.items()):
         row = rows.get(tkr, {})
-        asof, fetched = row.get("sh_asof"), row.get("fetched_date")
-        if isinstance(asof, str) and asof:
-            have = asof >= item["want"]
+        dates = [d for d in (row.get("sh_asof"), row.get("ttm_end")) if isinstance(d, str) and d]
+        fetched = row.get("fetched_date")
+        if dates:  # the balance sheet and the 12-month totals can arrive on different days
+            have = min(dates) >= item["want"]
         else:  # no quarterly numbers to compare: one full lookup after the report has to do
             have = isinstance(fetched, str) and fetched > item["since"]
         if have or tkr not in eq_set or (today - pd.Timestamp(item["since"])).days > QUEUE_DAYS:
@@ -566,7 +582,8 @@ def main(
         except Exception as e:
             print(f"  [SEC unreachable: {e}] queueing from earnings dates only")
     queue = update_queue(state["queue"], reports, earn_tickers, hist_df, equities, today)
-    have_hist = set(hist_df["ticker"]) if "ticker" in hist_df.columns else set()
+    # A row with neither date never got its statements (or Yahoo has none): ask for everything again.
+    have_hist = {r["ticker"] for r in hist_df.to_dict("records") if _has(r.get("sh_asof")) or _has(r.get("ttm_end"))}
     actionable = deep_dca | top150_conv
     queued = sorted(queue, key=lambda t: (t not in actionable, queue[t]["since"], t))
     batch = list(dict.fromkeys(queued + post_earn + tier2_stale + trickle))
@@ -637,12 +654,12 @@ def main(
                 res["val"]["fetched_date"] = today_str
                 new_vals.append(res["val"])
             if res["hist"] is not None:
+                stored = hist_df[hist_df["ticker"] == tkr] if "ticker" in hist_df.columns else hist_df.iloc[:0]
+                old = stored.iloc[-1].to_dict() if len(stored) else {}
                 if res["reported"]:
-                    res["hist"]["fetched_date"] = today_str
-                    new_hists.append(res["hist"])
+                    new_hists.append(merge_full_row(old, res["hist"], today_str))
                 else:
                     # Keep the reported numbers and their date (the page's "Checked" date); swap the analyst ones.
-                    old = hist_df[hist_df["ticker"] == tkr].iloc[-1].to_dict()
                     new_hists.append({**old, **{c: res["hist"][c] for c in ESTIMATE_COLS}})
             if res["fund"]:
                 new_funds.extend(res["fund"])

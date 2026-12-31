@@ -279,7 +279,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   that one gives a zone before there is a 1-year high, so `entry_price` returns None under 17 weeks itself.
 - **Reported numbers are fetched only after a report (31 Dec, `refresh_incremental.py`).** `sec_reports.py` (SEC full-text
   search; www.sec.gov and its daily index return 403 to GitHub) and passed earnings dates put a stock in
-  `data/report_queue.json` until Yahoo's `sh_asof` reaches that quarter (21 days at most). Everything else in the nightly
+  `data/report_queue.json` until Yahoo's `sh_asof` and `ttm_end` reach that quarter (21 days at most). A statement Yahoo
+  refuses must never blank a stored number (`merge_full_row`), and a row with neither date is asked in full again. Everything else in the nightly
   batch refreshes analyst numbers and valuation only (`ESTIMATE_COLS`), keeping the stored reported numbers and their
   `fetched_date`, so a stock page's "Checked" date is the last reported-numbers lookup. At most 150 full lookups a night.
   A new field from the statements fills only as companies report: run the workflow with `full` on to fill it at once.
