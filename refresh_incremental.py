@@ -10,6 +10,10 @@ to keep actionable setups fresh without triggering Yahoo 429/401/403 bans:
             `fetched_date` is > 7 days old.
   - Tier 3: Rolling trickle (default 40 oldest `fetched_date` equities/day) across remaining
             universe so mid-quarter analyst revisions stay current across ~1,521 equities.
+Reported numbers (statements, share counts, annual rows) are only looked up after a new report: an SEC
+filing (sec_reports.py) or a passed earnings date queues the stock in data/report_queue.json until Yahoo shows
+that quarter. The tiers above refresh analyst numbers and valuation only, except for a stock with no history
+row, with no annual rows, or with a yearly report due.
   - Missing-earnings backfill: up to 60 uncached equities/run via `news_engine.get_earnings`
             with jitter + 5-fail circuit breaker (`--backfill-earnings N`).
 """
@@ -29,9 +33,11 @@ from data_store import FUNDAMENTALS_PATH, read_table, write_table
 
 from dca_engine import EXTRA_SECTOR_OVERRIDES, build_universe_directory
 from expand_universe import _fetch_one_fundamentals
-from fetch_history_metrics import HIST_METRICS_PATH, REQUIRED_COLS, fetch_one_history
+from fetch_history_metrics import (ESTIMATE_COLS, HIST_METRICS_PATH, REQUIRED_COLS, SH_NEW_COLS, TTM_COLS,
+                                   fetch_one_history)
 from fetch_valuations import VAL_FULL_PATH, _fetch_one as fetch_one_valuation
 from news_engine import fetch_earnings_date, get_earnings
+from sec_reports import recent_reports
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -40,6 +46,13 @@ FUND_PATH = FUNDAMENTALS_PATH
 EARN_PATH = os.path.join(DATA_DIR, "earnings_dates.json")
 UNIVERSE_PATH = os.path.join(DATA_DIR, "universe_meta.csv")
 DUPLICATES = {"GOOG", "FOX", "NWS"}
+QUEUE_PATH = os.path.join(DATA_DIR, "report_queue.json")
+FULL_MAX = 150  # full lookups a night (~13 requests each); Yahoo has cut runs off after 210-930
+QUEUE_DAYS = 21  # give up on a report Yahoo never shows (its quarterly numbers can simply be missing)
+LOOKBACK_DAYS = 14
+# Reported numbers by the column that shows Yahoo answered for them. A refused statement leaves that one blank.
+REPORTED_GROUPS = (("sh_asof", SH_NEW_COLS), ("ttm_end", TTM_COLS),
+                   ("roic", ("roic", "roic_4y_med", "roic_trend")), ("share_cagr_3y", ("share_cagr_3y",)))
 
 
 def _load_pkl(path: str) -> pd.DataFrame:
@@ -240,6 +253,7 @@ def _select_targets(
     conv_map: dict[str, int] | None = None,
     scr_set: set[str] | None = None,
     post_earn_catchup_days: int = 14,
+    hist_tickers: set[str] | None = None,
 ) -> tuple[list[str], list[str], list[str], list[str]]:
     """
     3-tier priority target selector (zero network calls):
@@ -249,6 +263,7 @@ def _select_targets(
                                 prioritized by Top 150 Conviction then oldest `fetched_date`
                                 and capped at `tier2_max` (default 80) to keep CI runs rate-limit safe.
       - Tier 3 (`trickle`): Oldest `fetched_date` trickle across remaining equities (up to `trickle_n`).
+    A ticker missing from `hist_tickers` (no history_metrics row) counts as never fetched.
     Returns `(tier1_post_earn, roll_earn_3plus_d, tier2_stale_actionable, tier3_trickle)`.
     """
     eq_set = set(equities)
@@ -278,6 +293,9 @@ def _select_targets(
             t = str(r["ticker"]).strip().upper()
             raw_fd = r[f_col] if (f_col and pd.notna(r[f_col])) else None
             ts = pd.to_datetime(raw_fd, errors="coerce") if raw_fd is not None else pd.NaT
+            # A new stock's valuation row is dated today even though its history was never fetched.
+            if hist_tickers is not None and t not in hist_tickers:
+                ts = pd.NaT
             if pd.notna(ts):
                 fetched_map[t] = ts.strftime("%Y-%m-%d")
                 fetched_age[t] = int((today - ts.normalize()).days)
@@ -410,17 +428,87 @@ def annual_due(hist_df: pd.DataFrame, fund_df: pd.DataFrame, min_days: int = 340
     return set(gap[gap >= min_days].index)
 
 
+def _load_queue() -> dict:
+    try:
+        with open(QUEUE_PATH, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        return {"sec_checked": raw.get("sec_checked"), "queue": dict(raw["queue"])}
+    except Exception:
+        return {"sec_checked": None, "queue": {}}
+
+
+def _has(v) -> bool:
+    return pd.notna(v) and v != ""
+
+
+def merge_full_row(old: dict, new: dict, today: str) -> dict:
+    """A full lookup over the stored row. Numbers Yahoo didn't return keep their old value and date, so the stock
+    stays queued and the page doesn't claim they were checked."""
+    kept = {c: old.get(c) for key, cols in REPORTED_GROUPS if _has(old.get(key)) and not _has(new.get(key)) for c in cols if c in old}
+    return {**new, **kept, "fetched_date": old.get("fetched_date") if kept else today}
+
+
+def update_queue(
+    queue: dict,
+    reports: dict,
+    earn_tickers: dict,
+    hist_df: pd.DataFrame,
+    equities: list[str],
+    today: pd.Timestamp,
+) -> dict:
+    """{ticker: {"want": quarter end Yahoo must reach, "since": report date}} of reports not yet fetched.
+
+    `reports` is `recent_reports`' answer; a passed earnings date counts too (the only alarm for companies
+    that file no 10-Q, and the fallback when the SEC can't be read).
+    """
+    day = lambda ts: ts.strftime("%Y-%m-%d")
+    found = [(t, filed, day(pd.Timestamp(period) - pd.Timedelta(days=15))) for t, (filed, period) in reports.items()]
+    for tkr, info in earn_tickers.items():
+        for key in ("date", "last_date"):
+            dt = pd.to_datetime(info.get(key) if isinstance(info, dict) else None, errors="coerce")
+            if pd.notna(dt) and 1 <= (today - dt).days <= LOOKBACK_DAYS:
+                # The quarter being reported ended under 100 days ago, the one before it did not.
+                found.append((tkr, day(dt), day(dt - pd.Timedelta(days=100))))
+    out = dict(queue)
+    eq_set = set(equities)
+    for tkr, since, want in found:
+        if tkr in eq_set and (tkr not in out or want > out[tkr]["want"]):
+            out[tkr] = {"want": want, "since": since}
+
+    rows = hist_df.drop_duplicates("ticker", keep="last").set_index("ticker").to_dict("index") if "ticker" in hist_df.columns else {}
+    for tkr, item in list(out.items()):
+        row = rows.get(tkr, {})
+        dates = [d for d in (row.get("sh_asof"), row.get("ttm_end")) if isinstance(d, str) and d]
+        fetched = row.get("fetched_date")
+        if dates:  # the balance sheet and the 12-month totals can arrive on different days
+            have = min(dates) >= item["want"]
+        else:  # no quarterly numbers to compare: one full lookup after the report has to do
+            have = isinstance(fetched, str) and fetched > item["since"]
+        if have or tkr not in eq_set or (today - pd.Timestamp(item["since"])).days > QUEUE_DAYS:
+            del out[tkr]
+    return out
+
+
+def _pick_full(batch: list[str], needs_full: set[str], cap: int | None) -> tuple[list[str], set[str]]:
+    """(who is fetched tonight, who of them gets the full lookup). Over the cap, a stock waits for a later night."""
+    full = [t for t in batch if t in needs_full][:cap]
+    keep = set(full)
+    return [t for t in batch if t in keep or t not in needs_full], keep
+
+
 def _refresh_one(
     ticker: str,
     need_fund: bool,
     need_earn: bool,
+    reported: bool = True,
 ) -> dict:
     time.sleep(random.uniform(0.25, 0.45))
     val_res = fetch_one_valuation(ticker)
     val_ok = isinstance(val_res, dict) and len(val_res) > 1
 
-    hist_res = fetch_one_history(ticker)
-    hist_ok = isinstance(hist_res, dict) and any(np.isfinite(hist_res.get(c, np.nan)) for c in REQUIRED_COLS)
+    hist_res = fetch_one_history(ticker, reported)
+    cols = REQUIRED_COLS if reported else ESTIMATE_COLS
+    hist_ok = isinstance(hist_res, dict) and any(np.isfinite(hist_res.get(c, np.nan)) for c in cols)
 
     fund_rows = _fetch_one_fundamentals(ticker) if need_fund else []
     earn_res = None
@@ -436,6 +524,7 @@ def _refresh_one(
         "hist": hist_res if hist_ok else None,
         "fund": fund_rows,
         "earn": earn_res,
+        "reported": reported,
     }
 
 
@@ -445,6 +534,7 @@ def main(
     backfill_earnings_n: int = 200,
     max_workers: int = 2,
     dry_run: bool = False,
+    full: bool = False,
 ) -> dict:
     today = pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
     today_str = today.strftime("%Y-%m-%d")
@@ -474,12 +564,31 @@ def main(
         top150_conv_set=top150_conv,
         conv_map=conv_map,
         scr_set=scr_set,
+        # None when the history file is missing or unreadable: don't call everything never fetched.
+        hist_tickers=set(hist_df["ticker"].astype(str).str.upper()) if "ticker" in hist_df.columns else None,
     )
     have_fund = set(fund_df["ticker"].unique()) if (not fund_df.empty and "ticker" in fund_df.columns) else set()
     post_set = set(post_earn)
     roll_set = set(roll_earn)
     due_set = annual_due(hist_df, fund_df)
-    batch = list(dict.fromkeys(post_earn + tier2_stale + trickle))
+
+    state = _load_queue()
+    reports, sec_checked = {}, state["sec_checked"]
+    if not dry_run:
+        floor = (today - pd.Timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
+        try:
+            reports = recent_reports(max(sec_checked or floor, floor), today_str)
+            sec_checked = today_str
+        except Exception as e:
+            print(f"  [SEC unreachable: {e}] queueing from earnings dates only")
+    queue = update_queue(state["queue"], reports, earn_tickers, hist_df, equities, today)
+    # A row with neither date never got its statements (or Yahoo has none): ask for everything again.
+    have_hist = {r["ticker"] for r in hist_df.to_dict("records") if _has(r.get("sh_asof")) or _has(r.get("ttm_end"))}
+    actionable = deep_dca | top150_conv
+    queued = sorted(queue, key=lambda t: (t not in actionable, queue[t]["since"], t))
+    batch = list(dict.fromkeys(queued + post_earn + tier2_stale + trickle))
+    needs_full = {t for t in batch if full or t in queue or t not in have_hist or t not in have_fund or t in due_set}
+    batch, full_set = _pick_full(batch, needs_full, None if full else FULL_MAX)
     batch_set = set(batch)
 
     # Missing-earnings backfill candidates not already handled in `batch`
@@ -495,7 +604,8 @@ def main(
         f"Tier 1 post-earnings (1-4d): {len(post_earn)} | "
         f"Tier 2 stale actionable (3X/4X + Top150 >7d): {len(tier2_stale)} | "
         f"Tier 3 rolling trickle: {len(trickle)} | "
-        f"batch total: {len(batch)} | "
+        f"new reports waiting: {len(queue)} | "
+        f"batch total: {len(batch)} (full lookups: {len(full_set)}) | "
         f"missing-earnings backfill: {len(earn_backfill_targets)}"
     )
 
@@ -510,6 +620,8 @@ def main(
             "tier2_stale": tier2_stale,
             "tier3_trickle": trickle,
             "batch_total": len(batch),
+            "queued": queued,
+            "full_lookups": len(full_set),
             "earn_backfill_targets": earn_backfill_targets,
         }
 
@@ -522,9 +634,8 @@ def main(
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         futs = {}
         for tkr in batch:
-            need_f = (tkr in post_set) or (tkr not in have_fund) or (tkr in due_set)
             need_e = (tkr in roll_set) or (tkr not in earn_tickers)
-            futs[ex.submit(_refresh_one, tkr, need_f, need_e)] = tkr
+            futs[ex.submit(_refresh_one, tkr, tkr in full_set, need_e, tkr in full_set)] = tkr
 
         for fut in as_completed(futs):
             res = fut.result()
@@ -543,8 +654,13 @@ def main(
                 res["val"]["fetched_date"] = today_str
                 new_vals.append(res["val"])
             if res["hist"] is not None:
-                res["hist"]["fetched_date"] = today_str
-                new_hists.append(res["hist"])
+                stored = hist_df[hist_df["ticker"] == tkr] if "ticker" in hist_df.columns else hist_df.iloc[:0]
+                old = stored.iloc[-1].to_dict() if len(stored) else {}
+                if res["reported"]:
+                    new_hists.append(merge_full_row(old, res["hist"], today_str))
+                else:
+                    # Keep the reported numbers and their date (the page's "Checked" date); swap the analyst ones.
+                    new_hists.append({**old, **{c: res["hist"][c] for c in ESTIMATE_COLS}})
             if res["fund"]:
                 new_funds.extend(res["fund"])
             if isinstance(res["earn"], dict) and res["earn"].get("date"):
@@ -593,6 +709,8 @@ def main(
     earn_obj = {"as_of": today_str, "tickers": earn_tickers}
     with open(EARN_PATH, "w", encoding="utf-8") as f:
         json.dump(earn_obj, f, separators=(",", ":"))
+    with open(QUEUE_PATH, "w", encoding="utf-8") as f:
+        json.dump({"sec_checked": sec_checked, "queue": queue}, f, separators=(",", ":"), sort_keys=True)
 
     # Touch metadata caches so downstream steps use them without triggering full 1,525-ticker scrapes
     for p in (FUND_PATH, VAL_FULL_PATH, HIST_METRICS_PATH):
@@ -621,6 +739,8 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--backfill-earnings", type=int, default=200, help="Max missing earnings dates to backfill per run (default 200)")
     p.add_argument("--max-workers", type=int, default=2, help="Max worker threads (default 2)")
     p.add_argument("--dry-run", action="store_true", help="Print target tiers without network calls")
+    p.add_argument("--full", action="store_true", default=os.environ.get("REFRESH_FULL") == "true",
+                   help="Refetch reported numbers too, with no nightly cap (after a new field is added)")
     return p.parse_args()
 
 
@@ -633,4 +753,5 @@ if __name__ == "__main__":
         backfill_earnings_n=args.backfill_earnings,
         max_workers=args.max_workers,
         dry_run=args.dry_run,
+        full=args.full,
     )

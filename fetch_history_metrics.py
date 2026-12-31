@@ -53,6 +53,8 @@ REQUIRED_COLS = (
     "eps_rev_pct_30d_y0", "eps_rev_pct_90d_y0", "eps_rev_pct_30d_y1", "eps_rev_pct_90d_y1",
     "fwd_rev_g_y0", "fwd_rev_g_y1", "fwd_eps_g_y0", "fwd_eps_g_y1", "fwd_margin_delta_y1",
 )
+# What analysts change on any day. Everything else in a row only changes when the company reports.
+ESTIMATE_COLS = REQUIRED_COLS[REQUIRED_COLS.index("eps_rev_up_30d"):]
 
 
 SH_NEW_COLS = ("sh_qoq", "sh_yoy", "sh_fytd", "sh_fytd_q", "sh_last_fy", "sh_last_fy_label", "sh_asof")
@@ -154,7 +156,8 @@ def _find_col(df: pd.DataFrame, candidates: tuple[str, ...]) -> str | None:
     return None
 
 
-def fetch_one_history(ticker: str) -> dict:
+def fetch_one_history(ticker: str, reported: bool = True) -> dict:
+    """`reported=False` asks for analyst numbers only (ESTIMATE_COLS); the rest of the row is left empty."""
     out = {
         "ticker": ticker,
         "roic": np.nan,
@@ -180,83 +183,84 @@ def fetch_one_history(ticker: str) -> dict:
     try:
         tk = yf.Ticker(ticker)
 
-        # 1. Multi-year ROIC & Share Count CAGR from 4Y annual statements
-        inc = tk.income_stmt
-        bs = tk.balance_sheet
-        if inc is not None and not inc.empty and bs is not None and not bs.empty:
-            ebit_s = _pick_row(inc, ("EBIT", "Operating Income", "Total Operating Income As Reported"))
-            tax_s = _pick_row(inc, ("Tax Provision",))
-            pretax_s = _pick_row(inc, ("Pretax Income",))
-            debt_s = _pick_row(bs, ("Total Debt", "Long Term Debt And Capital Lease Obligation", "Long Term Debt"))
-            eq_s = _pick_row(bs, ("Stockholders Equity", "Common Stock Equity", "Total Equity Gross Minority Interest"))
-            cash_s = _pick_row(bs, ("Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents"))
+        if reported:
+            # 1. Multi-year ROIC & Share Count CAGR from 4Y annual statements
+            inc = tk.income_stmt
+            bs = tk.balance_sheet
+            if inc is not None and not inc.empty and bs is not None and not bs.empty:
+                ebit_s = _pick_row(inc, ("EBIT", "Operating Income", "Total Operating Income As Reported"))
+                tax_s = _pick_row(inc, ("Tax Provision",))
+                pretax_s = _pick_row(inc, ("Pretax Income",))
+                debt_s = _pick_row(bs, ("Total Debt", "Long Term Debt And Capital Lease Obligation", "Long Term Debt"))
+                eq_s = _pick_row(bs, ("Stockholders Equity", "Common Stock Equity", "Total Equity Gross Minority Interest"))
+                cash_s = _pick_row(bs, ("Cash Cash Equivalents And Short Term Investments", "Cash And Cash Equivalents"))
 
-            if ebit_s is not None and eq_s is not None:
-                # Align common fiscal year-end columns chronologically (oldest -> newest)
-                common_cols = sorted(set(ebit_s.index) & set(eq_s.index))
-                roics = []
-                for col in common_cols:
-                    ebit = _safe_float(ebit_s.get(col))
-                    eq = _safe_float(eq_s.get(col))
-                    debt = _safe_float(debt_s.get(col)) if (debt_s is not None and col in debt_s.index) else 0.0
-                    cash = _safe_float(cash_s.get(col)) if (cash_s is not None and col in cash_s.index) else 0.0
-                    if not np.isfinite(debt):
-                        debt = 0.0
-                    if not np.isfinite(cash):
-                        cash = 0.0
+                if ebit_s is not None and eq_s is not None:
+                    # Align common fiscal year-end columns chronologically (oldest -> newest)
+                    common_cols = sorted(set(ebit_s.index) & set(eq_s.index))
+                    roics = []
+                    for col in common_cols:
+                        ebit = _safe_float(ebit_s.get(col))
+                        eq = _safe_float(eq_s.get(col))
+                        debt = _safe_float(debt_s.get(col)) if (debt_s is not None and col in debt_s.index) else 0.0
+                        cash = _safe_float(cash_s.get(col)) if (cash_s is not None and col in cash_s.index) else 0.0
+                        if not np.isfinite(debt):
+                            debt = 0.0
+                        if not np.isfinite(cash):
+                            cash = 0.0
 
-                    # Effective tax rate clamped safely to [0%, 35%] (default 21% if unavailable)
-                    tax_rate = 0.21
-                    if tax_s is not None and pretax_s is not None and col in tax_s.index and col in pretax_s.index:
-                        tx, pt = _safe_float(tax_s.get(col)), _safe_float(pretax_s.get(col))
-                        if np.isfinite(tx) and np.isfinite(pt) and pt > 0:
-                            tax_rate = float(np.clip(tx / pt, 0.0, 0.35))
+                        # Effective tax rate clamped safely to [0%, 35%] (default 21% if unavailable)
+                        tax_rate = 0.21
+                        if tax_s is not None and pretax_s is not None and col in tax_s.index and col in pretax_s.index:
+                            tx, pt = _safe_float(tax_s.get(col)), _safe_float(pretax_s.get(col))
+                            if np.isfinite(tx) and np.isfinite(pt) and pt > 0:
+                                tax_rate = float(np.clip(tx / pt, 0.0, 0.35))
 
-                    # Invested Capital = Total Debt + max(Stockholders Equity, 0) - Excess Cash
-                    # Flooring negative equity prevents buyback-induced ROIC blowups (e.g. MCK/SBUX)
-                    eq_eff = max(eq, 0.0) if np.isfinite(eq) else np.nan
-                    total_cap = eq_eff + debt
-                    ic_raw = total_cap - cash
-                    if not np.isfinite(ebit) or not np.isfinite(total_cap) or total_cap <= 0:
-                        continue
-                    ic = max(ic_raw, 0.35 * total_cap) if ic_raw > 0 else (0.35 * total_cap)
-                    if ic > 0:
-                        r = float(np.clip((ebit * (1.0 - tax_rate)) / ic, -0.50, 1.25))
-                        roics.append(r)
+                        # Invested Capital = Total Debt + max(Stockholders Equity, 0) - Excess Cash
+                        # Flooring negative equity prevents buyback-induced ROIC blowups (e.g. MCK/SBUX)
+                        eq_eff = max(eq, 0.0) if np.isfinite(eq) else np.nan
+                        total_cap = eq_eff + debt
+                        ic_raw = total_cap - cash
+                        if not np.isfinite(ebit) or not np.isfinite(total_cap) or total_cap <= 0:
+                            continue
+                        ic = max(ic_raw, 0.35 * total_cap) if ic_raw > 0 else (0.35 * total_cap)
+                        if ic > 0:
+                            r = float(np.clip((ebit * (1.0 - tax_rate)) / ic, -0.50, 1.25))
+                            roics.append(r)
 
-                if roics:
-                    out["roic"] = roics[-1]
-                    out["roic_4y_med"] = float(np.median(roics))
-                    if len(roics) >= 2:
-                        out["roic_trend"] = float(roics[-1] - roics[0])
+                    if roics:
+                        out["roic"] = roics[-1]
+                        out["roic_4y_med"] = float(np.median(roics))
+                        if len(roics) >= 2:
+                            out["roic_trend"] = float(roics[-1] - roics[0])
 
-            # 2. Multi-year Share Count CAGR (buybacks < 0 vs dilution > 0)
-            sh_s = _pick_row(inc, ("Diluted Average Shares", "Basic Average Shares"))
-            if sh_s is None or len(sh_s) < 2:
-                sh_s = _pick_row(bs, ("Ordinary Shares Number", "Share Issued"))
-            if sh_s is not None and len(sh_s) >= 2:
-                sh_s = sh_s.sort_index()
-                sh_s = sh_s[sh_s > 0]
-                if len(sh_s) >= 2:
-                    dt_span_yrs = max(1.0, (pd.Timestamp(sh_s.index[-1]) - pd.Timestamp(sh_s.index[0])).days / 365.25)
-                    ratio = float(sh_s.iloc[-1] / sh_s.iloc[0])
-                    if np.isfinite(ratio) and ratio > 0.25 and ratio < 4.0:
-                        out["share_cagr_3y"] = float(np.clip(ratio ** (1.0 / dt_span_yrs) - 1.0, -0.25, 0.35))
+                # 2. Multi-year Share Count CAGR (buybacks < 0 vs dilution > 0)
+                sh_s = _pick_row(inc, ("Diluted Average Shares", "Basic Average Shares"))
+                if sh_s is None or len(sh_s) < 2:
+                    sh_s = _pick_row(bs, ("Ordinary Shares Number", "Share Issued"))
+                if sh_s is not None and len(sh_s) >= 2:
+                    sh_s = sh_s.sort_index()
+                    sh_s = sh_s[sh_s > 0]
+                    if len(sh_s) >= 2:
+                        dt_span_yrs = max(1.0, (pd.Timestamp(sh_s.index[-1]) - pd.Timestamp(sh_s.index[0])).days / 365.25)
+                        ratio = float(sh_s.iloc[-1] / sh_s.iloc[0])
+                        if np.isfinite(ratio) and ratio > 0.25 and ratio < 4.0:
+                            out["share_cagr_3y"] = float(np.clip(ratio ** (1.0 / dt_span_yrs) - 1.0, -0.25, 0.35))
 
-        # 2b. Fresh share counts from the last 5 quarterly balance sheets (display + warning only)
-        try:
-            q_sh = _pick_row(tk.quarterly_balance_sheet, ("Ordinary Shares Number", "Share Issued"))
-            a_sh = _pick_row(bs, ("Ordinary Shares Number", "Share Issued"))
-            out.update(share_change_metrics(q_sh, a_sh))
-        except Exception:
-            pass
+            # 2b. Fresh share counts from the last 5 quarterly balance sheets (display + warning only)
+            try:
+                q_sh = _pick_row(tk.quarterly_balance_sheet, ("Ordinary Shares Number", "Share Issued"))
+                a_sh = _pick_row(bs, ("Ordinary Shares Number", "Share Issued"))
+                out.update(share_change_metrics(q_sh, a_sh))
+            except Exception:
+                pass
 
-        # 2c. Last-12-months revenue, profit and free cash flow (display only)
-        try:
-            out.update(ttm_metrics(inc, tk.ttm_income_stmt, tk.ttm_cashflow,
-                                   tk.quarterly_income_stmt, tk.quarterly_cashflow))
-        except Exception:
-            pass
+            # 2c. Last-12-months revenue, profit and free cash flow (display only)
+            try:
+                out.update(ttm_metrics(inc, tk.ttm_income_stmt, tk.ttm_cashflow,
+                                       tk.quarterly_income_stmt, tk.quarterly_cashflow))
+            except Exception:
+                pass
 
         # 3. 30-day Analyst EPS Revisions (current FY 0y + next FY +1y)
         try:
