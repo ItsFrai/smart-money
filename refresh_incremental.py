@@ -240,6 +240,7 @@ def _select_targets(
     conv_map: dict[str, int] | None = None,
     scr_set: set[str] | None = None,
     post_earn_catchup_days: int = 14,
+    hist_tickers: set[str] | None = None,
 ) -> tuple[list[str], list[str], list[str], list[str]]:
     """
     3-tier priority target selector (zero network calls):
@@ -249,6 +250,7 @@ def _select_targets(
                                 prioritized by Top 150 Conviction then oldest `fetched_date`
                                 and capped at `tier2_max` (default 80) to keep CI runs rate-limit safe.
       - Tier 3 (`trickle`): Oldest `fetched_date` trickle across remaining equities (up to `trickle_n`).
+    A ticker missing from `hist_tickers` (no history_metrics row) counts as never fetched.
     Returns `(tier1_post_earn, roll_earn_3plus_d, tier2_stale_actionable, tier3_trickle)`.
     """
     eq_set = set(equities)
@@ -278,6 +280,9 @@ def _select_targets(
             t = str(r["ticker"]).strip().upper()
             raw_fd = r[f_col] if (f_col and pd.notna(r[f_col])) else None
             ts = pd.to_datetime(raw_fd, errors="coerce") if raw_fd is not None else pd.NaT
+            # A new stock's valuation row is dated today even though its history was never fetched.
+            if hist_tickers is not None and t not in hist_tickers:
+                ts = pd.NaT
             if pd.notna(ts):
                 fetched_map[t] = ts.strftime("%Y-%m-%d")
                 fetched_age[t] = int((today - ts.normalize()).days)
@@ -474,6 +479,8 @@ def main(
         top150_conv_set=top150_conv,
         conv_map=conv_map,
         scr_set=scr_set,
+        # None when the history file is missing or unreadable: don't call everything never fetched.
+        hist_tickers=set(hist_df["ticker"].astype(str).str.upper()) if "ticker" in hist_df.columns else None,
     )
     have_fund = set(fund_df["ticker"].unique()) if (not fund_df.empty and "ticker" in fund_df.columns) else set()
     post_set = set(post_earn)
