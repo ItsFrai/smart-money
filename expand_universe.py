@@ -28,6 +28,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 UNIVERSE_META_PATH = os.path.join(DATA_DIR, "universe_meta.csv")
 CUSTOM_TICKERS_PATH = os.path.join(DATA_DIR, "custom_tickers.txt")
+EXTRA_TICKERS_PATH = os.path.join(DATA_DIR, "extra_tickers.csv")  # written by make_extra_tickers.py
 BENCH_PATH = os.path.join(DATA_DIR, "benchmarks.pkl")
 VIX_PATH = os.path.join(DATA_DIR, "vix.pkl")
 BEAR_INDICES_PATH = os.path.join(DATA_DIR, "bear_indices.pkl")
@@ -325,17 +326,28 @@ def build_universe_meta() -> pd.DataFrame:
     if added_custom:
         print(f"Custom tickers: added {added_custom} from {CUSTOM_TICKERS_PATH}")
 
+    # 4c. The saved list beyond the indexes. `Extra` = never part of the yardstick (data_store.extra_tickers).
+    added_extra = 0
+    if os.path.exists(EXTRA_TICKERS_PATH):
+        for _, r in pd.read_csv(EXTRA_TICKERS_PATH).iterrows():
+            sym = _clean_sym(r["Symbol"])
+            if sym not in rows and _is_index_sym(sym):
+                rows[sym] = {"Symbol": sym, "Security": str(r["Security"]), "GICS Sector": str(r["GICS Sector"]), "Source": "Extra", "AssetType": "equity"}
+                added_extra += 1
+        print(f"Extra tickers: added {added_extra}")
+
     # 5. Exactly 3 Cryptos (BTC, ETH, SOL)
     for sym, name, sec in CRYPTOS:
         rows[sym] = {"Symbol": sym, "Security": name, "GICS Sector": sec, "Source": "Crypto", "AssetType": "crypto"}
 
     df = pd.DataFrame(list(rows.values()))
-    if len(df) < 1200 and os.path.exists(UNIVERSE_META_PATH):
+    index_rows = len(df) - added_extra  # extras must not hide a failed index scrape
+    if index_rows < 1200 and os.path.exists(UNIVERSE_META_PATH):
         try:
             existing_df = pd.read_csv(UNIVERSE_META_PATH)
-            if len(existing_df) >= 1200 or len(existing_df) > len(df):
+            if len(existing_df) >= 1200 or len(existing_df) > index_rows:
                 print(
-                    f"Warning: Wikipedia scrape returned only {len(df)} tickers (<1200); "
+                    f"Warning: Wikipedia scrape returned only {index_rows} tickers (<1200); "
                     f"keeping existing {UNIVERSE_META_PATH} ({len(existing_df)} tickers)."
                 )
                 return existing_df

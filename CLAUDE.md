@@ -61,6 +61,14 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   computed (scores don't move), and the page swaps it for `NEW` ("Too new to judge", `markYoung`). The Deep discount log
   skips them. Test: `tests/test_too_new.py`.
 
+- **Extra stocks come from a saved file**, `data/extra_tickers.csv`, rebuilt about monthly by `make_extra_tickers.py`
+  (run it after the market closes). $1B+, $5+, $5M+ traded a day, listed exchanges; funds, preferred shares, shells and
+  second share classes are dropped. Empty the file to switch them off. Nightly refresh is 80 stocks; a first fill is one
+  manual run with `trickle` = 2500. Test: `tests/test_extra_tickers.py`.
+  The first list (30 Dec) is missing BN, SLF, PRMB, VIST, TX, NUVB, LIME, TSAT and FLNC (Fraidoon: leave them out for
+  now). After the next rebuild, check they came through: BN and SLF were likely refused lookups (now retried); the cause
+  for the rest is not known.
+
 ## A+ Signal Record (ledger v2)
 - **Three files, written only by the nightly job.** `signal_ledger.csv` = facts (hash-chained, entry fields
   filled once), `signal_outcomes.csv` = results (each horizon cell filled once, then frozen; only `status`
