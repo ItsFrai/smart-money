@@ -76,6 +76,7 @@ svg { flex: none; }
 .zt-fair { color: var(--zt-fair); } .zt-above { color: var(--zt-above); } .zt-far { color: var(--zt-far); }
 .lz-deep { --lc: var(--z-deep); --lo: var(--on-deep); --ln: var(--zl-deep); } .lz-disc { --lc: var(--z-disc); --lo: var(--on-disc); --ln: var(--zl-disc); }
 .lz-mild { --lc: var(--z-mild); --lo: var(--on-mild); --ln: var(--zl-mild); } .lz-fair { --lc: var(--z-fair); --lo: var(--on-fair); --ln: var(--zl-fair); }
+.lz-new { --lc: var(--line); --lo: var(--ink); --ln: var(--ink-2); }
 .lz-above { --lc: var(--z-above); --lo: var(--on-above); --ln: var(--zl-above); } .lz-far { --lc: var(--z-far); --lo: var(--on-far); --ln: var(--zl-far); }
 .c-bad { color: var(--warn-text); }
 
@@ -731,12 +732,22 @@ ZONE_KEYS.forEach(k => {
 const ZONE_LABEL = {
   '4X DCA': 'Deep discount', '3X DCA': 'Discount', '2X DCA': 'Mild discount',
   '1X DCA': 'Fair price', 'Light Trim': 'Above usual', 'Strong Trim': 'Far above usual',
+  'NEW': 'Too new to judge',  // under a year of history: not a zone, so it has no slug or colour
 };
 const ZONE_SHORT = {
   '4X DCA': 'Deep', '3X DCA': 'Disc', '2X DCA': 'Mild',
-  '1X DCA': 'Fair', 'Light Trim': 'High', 'Strong Trim': 'V.High',
+  '1X DCA': 'Fair', 'Light Trim': 'High', 'Strong Trim': 'V.High', 'NEW': 'New',
 };
 const zoneLabel = z => ZONE_LABEL[z] || z || '—';
+const rowSlug = z => ZONE_SLUG[z] || (z === 'NEW' ? 'new' : 'fair');
+// A stock's own file keeps the computed zone; a young one is shown without it, on the page and the chart.
+function markYoung(data, months) {
+  if (!(data.meta || {}).young) return data;
+  data.meta.dca_zone = 'NEW';
+  if (data.current) data.current.zone = 'NEW';
+  [data.candles, data.weekly_candles, data.months, months].forEach(list => (list || []).forEach(c => { c.z = 'NEW'; }));
+  return data;
+}
 const zoneShort = z => ZONE_SHORT[z] || (z ? String(z).split(' ')[0] : '—');
 
 const WIN_RESERVED = new Set(['CON','PRN','AUX','NUL','COM1','COM2','COM3','COM4','COM5','COM6','COM7','COM8','COM9','LPT1','LPT2','LPT3','LPT4','LPT5','LPT6','LPT7','LPT8','LPT9']);
@@ -1008,6 +1019,7 @@ async function bootstrap() {
     });
   });
   UNIVERSE_BY_TK = new Map(UNIVERSE.map(u => [u.ticker, u]));
+  UNIVERSE.forEach(u => { if (u.young) u.dca_zone = 'NEW'; });
   LOWQ_CUT = lowQualityCut(UNIVERSE.filter(u => u.sector !== 'Index ETF' && u.sector !== 'Sector ETF' && u.sector !== 'Crypto' && !u.extra).map(u => u.score));
 
   const pulseAsOf = (BOOT.pulse && BOOT.pulse.as_of) || (BOOT.macro && BOOT.macro.as_of) || '';
@@ -1627,7 +1639,7 @@ function rowWarnHtml(s) {
 }
 function saleRowHtml(s) {
   const tk = escHtml(s.ticker);
-  return `<a class="sale-row lz-${ZONE_SLUG[s.dca_zone] || 'fair'}" data-t="${tk}" href="#t=${encodeURIComponent(s.ticker)}"><span class="c-company"><span class="co-tk">${tk}${setupTagHtml(s.strong_setup)}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></span>${sparkHtml(s.spark)}${rowWarnHtml(s)}<span class="c-off"><b>${escHtml(offHighText(s.dd52 ?? s.off_52wh))}</b><span class="px">${fmtPrice(s.price)}</span></span></a>`;
+  return `<a class="sale-row lz-${rowSlug(s.dca_zone)}" data-t="${tk}" href="#t=${encodeURIComponent(s.ticker)}"><span class="c-company"><span class="co-tk">${tk}${setupTagHtml(s.strong_setup)}</span><span class="co-name">${escHtml(s.short_name || s.industry || s.sector || '')}</span></span>${sparkHtml(s.spark)}${rowWarnHtml(s)}<span class="c-off"><b>${escHtml(offHighText(s.dd52 ?? s.off_52wh))}</b><span class="px">${fmtPrice(s.price)}</span></span></a>`;
 }
 // Rows arrive already sorted: one group per zone, deepest first.
 function saleGroupsHtml(rows) {
@@ -1635,7 +1647,7 @@ function saleGroupsHtml(rows) {
   return [...ZONE_KEYS, null].map(k => {
     const part = rows.filter(r => zoneOf(r) === k);
     if (!part.length) return '';
-    return `<section class="zone-group"><h2 class="zone-h">${k ? `<span class="tt zt-${ZONE_SLUG[k]}" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(k))}</span>` : 'No zone yet'}<span class="zone-sub">Off 1-year high</span></h2>${part.map(saleRowHtml).join('')}</section>`;
+    return `<section class="zone-group"><h2 class="zone-h">${k ? `<span class="tt zt-${ZONE_SLUG[k]}" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(k))}</span>` : zoneLabel('NEW')}<span class="zone-sub">Off 1-year high</span></h2>${part.map(saleRowHtml).join('')}</section>`;
   }).join('');
 }
 
@@ -2030,6 +2042,7 @@ async function loadTicker(ticker) {
   }
 
   if (seq !== loadSeq) return;
+  markYoung(data);
   lastChartData = data;
   renderTickerBar(data);
   renderGlance(data);
@@ -2177,6 +2190,7 @@ function drawShareCard(f, kind) {
   // Six steps, today's raised and named.
   const scale = (x, y, w, h, px) => {
     const cur = width(zone, px, 700) + 40, gap = 5, n = (w - cur - gap * 5) / 5, H = px + 24;
+    if (!ZONE_SLUG[f.zone]) return text(zone, x, y + H / 2 + px * .35, px, 700, '--ink');
     let xx = x;
     ZONE_KEYS.forEach(k => { const on = k === f.zone, cw = on ? cur : n; box(xx, on ? y : y + (H - h) / 2, cw, on ? H : h, on ? 10 : 5, `--z-${ZONE_SLUG[k]}`); if (on) text(zone, xx + 20, y + H / 2 + px * .35, px, 700, `--on-${slug}`); xx += cw + gap; });
   };
@@ -2590,7 +2604,7 @@ const entryPx = v => (v >= 100 ? `$${Math.floor(v)}` : fmtPrice(v));  // never r
 // Plain stocks only: funds and crypto get no tag and no section.
 function entryOf(d) {
   const u = UNIVERSE_BY_TK.get(d.ticker);
-  if (!u || !glanceIsFund(d)) return null;
+  if (!u || !glanceIsFund(d) || u.dca_zone === 'NEW') return null;
   const at = (d.meta || {}).entry_at;
   return { u, at, state: entryState(u, at) };
 }
@@ -2610,15 +2624,18 @@ function entryHtml(d) {
   return `<section class="entry"><h2>Past buys at a discount</h2>${say && `<p class="entry-say">${say}</p>`}${entryHistoryHtml(d)}</section>`;
 }
 function verdictHtml(d, zoneKey) {
-  if (!ZONE_SLUG[zoneKey]) return '';
+  const young = zoneKey === 'NEW';
+  if (!young && !ZONE_SLUG[zoneKey]) return '';
   const m = d.meta || {};
   const ur = UNIVERSE_BY_TK.get(d.ticker);
   const volWord = ur && VOL_WORD[ur.vol_lbl] ? VOL_WORD[ur.vol_lbl] : '';
   const warns = glanceWarnings(d).length;  // the card itself sits under the chart, below the first screen
   const off = offHighOf(d);
   const where = !isNum(off) ? '' : Number(off) <= -0.5 ? `${Math.round(Math.abs(Number(off)))}% below its 1-year high` : 'at its 1-year high';
+  const warnBtn = warns ? `<button type="button" class="verdict-warn" id="btnWarns">${WARN_ICON}${warns} warning${warns === 1 ? '' : 's'}</button>` : '';
+  if (young) return `<section class="verdict" aria-label="Price versus its usual"><div class="verdict-line"><span><h2 class="verdict-zone">${zoneLabel(zoneKey)}</h2>, under a year of prices${where ? `, ${where.replace('1-year high', 'high so far')}` : ''}</span>${warnBtn}</div></section>`;
   return `<section class="verdict" aria-label="Price versus its usual">
-    <div class="verdict-line"><span><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}"><span class="tt" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(zoneKey))}</span></h2>${where ? `, ${where}` : ''}</span>${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}${entryTagHtml(d)}${warns ? `<button type="button" class="verdict-warn" id="btnWarns">${WARN_ICON}${warns} warning${warns === 1 ? '' : 's'}</button>` : ''}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
+    <div class="verdict-line"><span><h2 class="verdict-zone zt-${ZONE_SLUG[zoneKey]}"><span class="tt" title="${escHtml(TIP_USUAL)}">${escHtml(zoneLabel(zoneKey))}</span></h2>${where ? `, ${where}` : ''}</span>${setupTagHtml(ur && ur.strong_setup)}${volWord ? `<span class="verdict-vol" title="${escHtml(TIP_VOL)}">${escHtml(volWord)}</span>` : ''}${entryTagHtml(d)}${warnBtn}${zoneKey === 'Strong Trim' ? `<p class="verdict-trim">${escHtml(TRIM_NOTE)}</p>` : ''}</div>
     <div class="verdict-scale">${ladderHtml(zoneKey, isNum(off) ? offHighText(off) : '')}<div class="lad-ends"><span>Cheaper than usual</span><span>Pricier than usual</span></div></div>
   </section>`;
 }
@@ -2826,7 +2843,7 @@ function industryPeers(tk, universe, n = 4) {
   return universe.filter(u => u.ticker !== tk && u.industry === me.industry && isNum(u.mcap_b)).sort((a, b) => b.mcap_b - a.mcap_b).slice(0, n);
 }
 function peersHtml(industry, peers) {
-  return `<h2 id="peerHeading">Others in ${escHtml(industry)}</h2><ul class="peer-list">${peers.map(u => `<li><a href="#t=${encodeURIComponent(u.ticker)}" class="lz-${ZONE_SLUG[u.dca_zone] || 'fair'}"><span class="c-company"><span class="co-tk">${escHtml(u.ticker)}</span><span class="co-name">${escHtml(u.short_name || '')}</span></span>${sparkHtml(u.spark)}<span class="pz zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span></a></li>`).join('')}</ul>`;
+  return `<h2 id="peerHeading">Others in ${escHtml(industry)}</h2><ul class="peer-list">${peers.map(u => `<li><a href="#t=${encodeURIComponent(u.ticker)}" class="lz-${rowSlug(u.dca_zone)}"><span class="c-company"><span class="co-tk">${escHtml(u.ticker)}</span><span class="co-name">${escHtml(u.short_name || '')}</span></span>${sparkHtml(u.spark)}<span class="pz zt-${ZONE_SLUG[u.dca_zone] || 'fair'}">${escHtml(zoneLabel(u.dca_zone))}</span></a></li>`).join('')}</ul>`;
 }
 document.getElementById('peerSection').addEventListener('click', e => {
   const a = e.target.closest('a');

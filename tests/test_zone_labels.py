@@ -15,8 +15,8 @@ def _map(name):
 
 
 def test_label_maps_cover_all_keys():
-    assert _map("ZONE_LABEL") == dict(zip(KEYS, LABELS))
-    assert _map("ZONE_SHORT") == dict(zip(KEYS, SHORT))
+    assert _map("ZONE_LABEL") == {**dict(zip(KEYS, LABELS)), "NEW": "Too new to judge"}  # NEW is not a zone
+    assert _map("ZONE_SHORT") == {**dict(zip(KEYS, SHORT)), "NEW": "New"}
 
 
 def test_no_old_zone_names_in_visible_text():

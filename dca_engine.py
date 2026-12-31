@@ -214,6 +214,9 @@ def classify_zone_scalar(
 
 
 HIGH_52W_WINDOW_BARS = 252       # trading days in a year (stocks, ETFs, indices)
+# Fewer daily closes than this and there is no "usual" price to compare with: the page shows "Too new to judge".
+# The zone itself is still computed, so no score moves.
+MIN_ZONE_HISTORY_BARS = 250
 HIGH_52W_WINDOW_BARS_24_7 = 365  # crypto trades every day
 HIGH_52W_MIN_BARS = 150
 
@@ -2901,7 +2904,7 @@ def build_dca_chart_payload(
         "ticker": ticker,
         "tf": tf_clean,
         "years": years,
-        "meta": meta,
+        "meta": {**meta, "young": 1} if len(d_df) < MIN_ZONE_HISTORY_BARS else meta,
         "quality_grade": qual_grade,
         "quality_detail": qual_detail,
         "trap_warn": trap_warn,
@@ -3439,6 +3442,7 @@ def build_universe_directory(
         for g, ser in sec_d_map.items() if not ser.empty
     }
 
+    valid_close_count = s_close[cols].notna().sum()
     for t in cols:
         px = float(w_px[t]) if np.isfinite(w_px[t]) else np.nan
         if not np.isfinite(px):
@@ -3585,6 +3589,7 @@ def build_universe_directory(
             "qualified_setup": qual_setup,
             "setup_note": setup_note,
             "vs_self_val": _finite_or_none(scr.get("vs_self_val")) if scr else None,
+            **({"young": 1} if int(valid_close_count[t]) < MIN_ZONE_HISTORY_BARS else {}),
         })
 
     return entries
