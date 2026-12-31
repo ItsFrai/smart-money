@@ -20,7 +20,7 @@ import webbrowser
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table
+from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table, extra_tickers
 
 from dca_engine import (
     EXTRA_SECTOR_OVERRIDES,
@@ -164,16 +164,23 @@ class AppState:
                 s_vol=self.s_vol, sector_etfs=self.sector_etfs, crypto_ohlcv=self.crypto_ohlcv,
             )
             self.dir_by_ticker = {d["ticker"]: d for d in self.directory}
-            self.sectors = compute_sector_radar(self.sector_etfs, self.s_close, self.sector_map, self.directory)
+            # Market-wide numbers (breadth, sector counts) are measured on the original group only.
+            extra = extra_tickers()
+            for d in self.directory:
+                if d["ticker"] in extra:
+                    d["extra"] = 1
+            base_close = self.s_close.drop(columns=list(extra), errors="ignore")
+            base_dir = [d for d in self.directory if not d.get("extra")]
+            self.sectors = compute_sector_radar(self.sector_etfs, base_close, self.sector_map, base_dir)
             self.market_pulse = macro_pulse.build_market_pulse(
-                self.s_close,
+                base_close,
                 self.benchmarks,
                 self.bear_indices,
                 self.macro_assets,
                 vix_s=self.vix_s,
                 sector_etfs=self.sector_etfs,
                 sector_map=self.sector_map,
-                directory=self.directory,
+                directory=base_dir,
             )
             try:
                 spy_w = self.benchmarks["close"]["SPY"].dropna().resample("W-FRI").last()

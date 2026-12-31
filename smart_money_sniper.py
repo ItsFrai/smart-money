@@ -20,7 +20,7 @@ import subprocess
 import sys
 import numpy as np
 import pandas as pd
-from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table
+from data_store import FUNDAMENTALS_PATH, VALUATIONS_PATH, read_table, extra_tickers
 import yfinance as yf
 
 from backtest_engine import compute_rsi, compute_sma
@@ -346,6 +346,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
 
     sector_map = dict(zip(sp_meta["Symbol"], sp_meta["GICS Sector"]))
     sector_map.update(EXTRA_SECTOR_OVERRIDES)
+    extra = extra_tickers()  # never counted in a median or in market breadth
 
     high_252 = s_close.rolling(252, min_periods=150).max()
     dd252 = s_close / high_252 - 1.0
@@ -422,6 +423,8 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
             row_v = val_df.loc[t]
             lm = _live_metrics(t, row_v)
             live_cache[t] = lm
+            if t in extra:
+                continue
             sec = sector_map.get(t, str(row_v.get("sector_yf") or "Other"))
             ind = str(row_v.get("industry") or "")
             fpe, tpe = lm["fwd_pe"], lm["trail_pe"]
@@ -470,7 +473,7 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
         sec_fcf_lists: dict[str, list[float]] = {}
         sec_debt_lists: dict[str, list[float]] = {}
         for t in all_tickers:
-            if t not in val_df.index:
+            if t not in val_df.index or t in extra:
                 continue
             sec_t = sector_map.get(t, str(val_df.at[t, "sector_yf"]) or "Other")
             fy_t = live_cache.get(t, {}).get("fcf_yield", np.nan)
@@ -487,7 +490,8 @@ def run_screener(open_browser: bool = True, start_server: bool = True, force_val
                 sec_debt_med[sec_name] = float(np.median(vals))
 
     i = len(s_close.index) - 1
-    macro = compute_macro_snapshot(benchmarks, s_close, sma200, dd252)
+    base = [t for t in s_close.columns if t not in extra]
+    macro = compute_macro_snapshot(benchmarks, s_close[base], sma200[base], dd252[base])
 
     all_equities = []
     n_eligible = 0

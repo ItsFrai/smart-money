@@ -4,13 +4,14 @@ Smart Money Institutional Demand Zones, Universal Fundamental Risk Check across 
 and 5-Factor Market Pulse (Sentiment Gauge + Market Temperature Thermometer).
 """
 
+import bisect
 import math
 import os
 import weakref
 from typing import Any
 import numpy as np
 import pandas as pd
-from data_store import FUNDAMENTALS_PATH, HISTORY_METRICS_PATH, read_table
+from data_store import FUNDAMENTALS_PATH, HISTORY_METRICS_PATH, read_table, extra_tickers
 from market_calendar import is_trading_day
 import yfinance as yf
 
@@ -1417,7 +1418,8 @@ def evaluate_universal_risk(ticker: str, meta: dict, val_df: pd.DataFrame) -> tu
     v = val_df.loc[ticker]
     sec = str(meta.get("sector") or v.get("sector_yf") or "")
     is_fin = sec == "Financials"
-    sec_rows = val_df[val_df["sector_yf"] == v.get("sector_yf")] if "sector_yf" in val_df.columns else pd.DataFrame()
+    base = val_df.drop(index=list(extra_tickers()), errors="ignore")  # sector middles: original group only
+    sec_rows = base[base["sector_yf"] == v.get("sector_yf")] if "sector_yf" in val_df.columns else pd.DataFrame()
     s_fcf_m = float(sec_rows["fcf_yield"].median()) if (not sec_rows.empty and sec_rows["fcf_yield"].notna().sum() >= 4) else 0.03
     s_debt_m = float(sec_rows["net_debt_ebitda"].median()) if (not sec_rows.empty and sec_rows["net_debt_ebitda"].notna().sum() >= 4) else 1.8
     fcf_floor = (s_fcf_m - 0.05) if s_fcf_m < 0.0 else 0.0
@@ -1859,11 +1861,16 @@ def annualised_vol(closes, window: int = 252) -> float | None:
     return float(np.std(rets, ddof=1) * math.sqrt(252))
 
 
-def volatility_thirds(vols: dict) -> dict:
-    """Split {ticker: annualised vol} into thirds by rank: lowest third 's' (steady), middle 'n', top 'v' (volatile)."""
+def volatility_thirds(vols: dict, extra: frozenset = frozenset()) -> dict:
+    """Split {ticker: annualised vol} into thirds by rank: lowest third 's' (steady), middle 'n', top 'v' (volatile).
+    Tickers in `extra` don't move the cuts: each gets the third it would fall in among the others."""
     items = sorted(((v, t) for t, v in vols.items() if v is not None and math.isfinite(v)))
-    n = len(items)
-    return {t: ("s", "n", "v")[min(2, i * 3 // n)] for i, (_, t) in enumerate(items)}
+    base = [x for x in items if x[1] not in extra] or items
+    n = len(base)
+    third = lambda i: ("s", "n", "v")[min(2, i * 3 // n)]
+    out = {t: third(i) for i, (_, t) in enumerate(base)}
+    out.update({t: third(bisect.bisect_left(base, (v, t))) for v, t in items if t not in out})
+    return out
 
 
 def _fx_to_usd(ticker: str, val_df: pd.DataFrame | None) -> float:

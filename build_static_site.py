@@ -21,6 +21,7 @@ import shutil
 import sys
 import time
 
+from data_store import extra_tickers
 from dca_engine import SECTOR_ETF_MAP, SECTOR_TO_ETF, build_dca_chart_payload, annualised_vol, entry_price, fcf_negative_last, loss_years_4y, strong_setup_flag, volatility_thirds, weeks_since_gap_cross
 from news_engine import load_or_fetch_earnings_map
 from market_calendar import holiday_list
@@ -119,7 +120,7 @@ def compute_vol_labels(state) -> dict:
         v = annualised_vol(ohlcv["close"].dropna().tolist())
         if v is not None:
             vols[d["ticker"]] = v
-    return volatility_thirds(vols)
+    return volatility_thirds(vols, extra_tickers())
 
 
 def _safe_name(ticker: str) -> str:

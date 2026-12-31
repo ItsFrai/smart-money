@@ -23,6 +23,25 @@ VALUATIONS_PATH = os.path.join(DATA_DIR, "valuations_full.parquet")
 HISTORY_METRICS_PATH = os.path.join(DATA_DIR, "history_metrics.parquet")
 
 
+UNIVERSE_META_PATH = os.path.join(DATA_DIR, "universe_meta.csv")
+_extra_cache: tuple = (None, frozenset())
+
+
+def extra_tickers() -> frozenset:
+    """Stocks added beyond the original group (`Source` == "Extra" in universe_meta.csv). The original group stays
+    the yardstick: extras are measured against it but never move a median, a cut or the nightly records."""
+    global _extra_cache
+    try:
+        key = (UNIVERSE_META_PATH, os.stat(UNIVERSE_META_PATH).st_mtime_ns)
+    except OSError:
+        return frozenset()
+    if _extra_cache[0] != key:
+        meta = pd.read_csv(UNIVERSE_META_PATH)
+        found = meta.loc[meta["Source"] == "Extra", "Symbol"] if "Source" in meta.columns else []
+        _extra_cache = (key, frozenset(found))
+    return _extra_cache[1]
+
+
 def read_table(path: str) -> pd.DataFrame:
     """Read a tracked metadata table. Missing file -> empty DataFrame."""
     if not os.path.exists(path):
