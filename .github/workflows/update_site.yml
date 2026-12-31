@@ -18,9 +18,13 @@ on:
         type: boolean
         default: false
       trickle:
-        description: "How many of the oldest stocks to refetch (nightly uses 80; 2500 refetches all)"
+        description: "How many of the oldest stocks to refresh (nightly uses 240; 2500 covers all)"
         type: string
-        default: "80"
+        default: "240"
+      full:
+        description: "Also refetch reported numbers for every stock picked (slow, many Yahoo requests)"
+        type: boolean
+        default: false
 
 # Least privilege: nothing by default; each job asks only for what it needs.
 # - build:       runs the whole pipeline (pip packages, Yahoo, Wikipedia) with a read-only token
@@ -203,7 +207,8 @@ jobs:
       - name: Incremental post-earnings (1-4d) & rolling trickle metadata refresh
         if: github.event_name != 'push'
         env:
-          TRICKLE: ${{ inputs.trickle || '80' }}
+          TRICKLE: ${{ inputs.trickle || '240' }}
+          REFRESH_FULL: ${{ inputs.full }}
         run: python refresh_incremental.py "$TRICKLE"
 
       - name: Run Smart Money Screener (live prices + updated metadata)
@@ -288,6 +293,7 @@ jobs:
             data/valuations_full.parquet
             data/history_metrics.parquet
             data/earnings_dates.json
+            data/report_queue.json
             data/signal_ledger.csv
             data/signal_outcomes.csv
             data/signal_days.csv
@@ -329,7 +335,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html data/fundamentals.parquet data/valuations_full.parquet data/history_metrics.parquet data/earnings_dates.json data/signal_ledger.csv data/signal_outcomes.csv data/signal_days.csv data/deep_entries.csv data/deep_days.csv results/screener_data.json
+          git add docs/index.html data/fundamentals.parquet data/valuations_full.parquet data/history_metrics.parquet data/earnings_dates.json data/report_queue.json data/signal_ledger.csv data/signal_outcomes.csv data/signal_days.csv data/deep_entries.csv data/deep_days.csv results/screener_data.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0

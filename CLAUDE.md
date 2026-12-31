@@ -63,8 +63,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
 
 - **Extra stocks come from a saved file**, `data/extra_tickers.csv`, rebuilt about monthly by `make_extra_tickers.py`
   (run it after the market closes). $1B+, $5+, $5M+ traded a day, listed exchanges; funds, preferred shares, shells and
-  second share classes are dropped. Empty the file to switch them off. Nightly refresh is 80 stocks; a first fill is one
-  manual run with `trickle` = 2500. Test: `tests/test_extra_tickers.py`.
+  second share classes are dropped. Empty the file to switch them off. Nightly refresh is 240 stocks; a first fill is one
+  manual run with `trickle` = 2500 and `full` on. Test: `tests/test_extra_tickers.py`.
   Their valuation row is dated the day they join, so `refresh_incremental` counts a ticker with no `history_metrics`
   row as never fetched (selection only). A ticker Yahoo never answers for stays at the front every night.
   The first list (30 Dec) is missing BN, SLF, PRMB, VIST, TX, NUVB, LIME, TSAT and FLNC (Fraidoon: leave them out for
@@ -182,7 +182,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   year. Never append it to `financials_4y`. (`financials_ttm` is display only, but the same `ttm_*` totals feed the Value score since 23 Dec, see
   "Price vs its own 4 years".) Burning cash reads its `fcf` first (last fiscal year when missing; never financials), and `ni` < 0 gives "Losing money now" (`lose_now`; the list shows it instead of the "Lost money N of 4" chip). The scoring's "Negative FCF" reason still reads the fiscal year, so the page never shows it. `refresh_incremental.annual_due`
   refetches yearly rows once the 12-month figure is a year past them. Merge builds don't fetch company data: a manual
-  workflow run with `trickle` = 1600 (outside market hours) fills everything at once, else about 13 nightly runs.
+  workflow run with `trickle` = 2500 and `full` on (outside market hours) asks for everything at once, else each stock fills when it
+  next reports.
 - **List and stock page, 23 Dec.** (1) **Mini chart per row:** `build_static_site.spark_text` puts the past year's 53
   weekly closes on each directory row as `spark`, one character a week (0 = $0, 63 = the year's top close), decoded by
   `sparkPoints` / drawn by `sparkHtml` in the page: `SPARK_CHARS` exists in both files, change both. The scale
@@ -276,4 +277,11 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   `candles_only=True` to `build_dca_chart_payload` (no scoring). The local app's `/api/dca?tf=M` still gets the full payload.
   If the page starts reading another monthly field, add it there. `entry_price` searches with `_eval_zone_bar_incremental`;
   that one gives a zone before there is a 1-year high, so `entry_price` returns None under 17 weeks itself.
+- **Reported numbers are fetched only after a report (31 Dec, `refresh_incremental.py`).** `sec_reports.py` (SEC full-text
+  search; www.sec.gov and its daily index return 403 to GitHub) and passed earnings dates put a stock in
+  `data/report_queue.json` until Yahoo's `sh_asof` reaches that quarter (21 days at most). Everything else in the nightly
+  batch refreshes analyst numbers and valuation only (`ESTIMATE_COLS`), keeping the stored reported numbers and their
+  `fetched_date`, so a stock page's "Checked" date is the last reported-numbers lookup. At most 150 full lookups a night.
+  A new field from the statements fills only as companies report: run the workflow with `full` on to fill it at once.
+  Test: `tests/test_report_queue.py`.
 - **"Cheap for its sales" (26 Dec).** `cheapForSales` in `web_ui.html` is the only copy of the limit: Price / Sales 25%+ under the stock's own 4-year usual, from the unrounded `vs_med` on that `val_bands` row (stock files only; absent on the fallback basis, then no row, never "No"). Display only: no pick wording, returns, list column or filter. Tests: `tests/test_cheap_for_sales.py`.
