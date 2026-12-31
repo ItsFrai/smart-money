@@ -49,8 +49,8 @@ def test_missing_numbers_give_no_code():
 
 
 def test_the_list_row_carries_the_same_code_as_the_page():
-    build = inspect.getsource(bss.build_static_site)
-    assert 'warns[tkr]["biz"] = w_pay["meta"]["biz"] = biz' in build
+    build = inspect.getsource(bss._build_stock)
+    assert 'out["warns"]["biz"] = w_pay["meta"]["biz"] = biz' in build
     assert build.index('w_pay["meta"]["biz"]') < build.index("_write_json(os.path.join(OUT_DCA")
     assert _lean_stock_item({"ticker": "X", "biz": "grow"})["biz"] == "grow"
 
