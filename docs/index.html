@@ -154,9 +154,7 @@ main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 #stocksCount { margin-left: auto; align-self: center; font-size: 14px; color: var(--ink-2); }
 .list-find .sels { display: flex; gap: 10px; min-width: 0; margin-left: auto; }
 .list-find .chips { display: flex; gap: 6px; }
-#ruleBtn, #growBtn { min-height: 32px; padding: 0 10px; font-size: 14px; }
-.rule-note { margin: 0; font-size: 14px; color: var(--ink-2); }
-.rule-note > span { display: block; }
+#growBtn { min-height: 32px; padding: 0 10px; font-size: 14px; }
 .ctrl-select { appearance: none; field-sizing: content; min-height: 40px; max-width: 136px; padding: 0 18px 0 0; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A6ABB1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right center; color: var(--ink-2); font-size: 14px; text-overflow: ellipsis; cursor: pointer; }
 .ctrl-select:hover { color: var(--ink); }
 .ctrl-select option { background: var(--card); color: var(--ink); }
@@ -432,6 +430,12 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   .market-toggle .more { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   #marketStrip:not(.is-open) { display: none; }
   #marketStrip { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+  /* Hold the market line and the zone bar's room before the data lands, so the list doesn't jump. */
+  .market-toggle[hidden] { display: block !important; visibility: hidden; height: 72px; margin: 6px 0 14px; }
+  #zoneBar:empty { min-height: 53px; }
+  .skel { display: flow-root; }
+  [data-mode="table"] .load-status:not(:has(.load-error)) { display: none; }  /* the list's skeleton says it; errors still show */
+  #shellRoot[data-mode="table"]:has(.skel) .foot { display: none; }  /* or the list pushes it off screen as it fills */
   .mk-head { padding-top: 0; } .mk-price { font-size: 40px; } .mk-chart { height: 180px; }
   .mk-stats { grid-template-columns: 1fr 1fr; }
   .mk-cards { grid-template-columns: 1fr 1fr; gap: 24px 20px; }
@@ -445,6 +449,8 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
   #candleReadout { flex: 1 0 100%; order: -1; justify-content: flex-start; gap: 0 14px; }
   .chart-controls { justify-content: space-between; }
 }
+@media (max-width: 560px) { .market-toggle[hidden] { height: 91px; } #zoneBar:empty { min-height: 70px; } }
+@media (max-width: 340px) { .list-find { min-height: 76px; } }  /* the chip and menus wrap */
 @media (max-width: 999px) and (min-width: 641px) { .sale-row { grid-template-columns: minmax(0, 1fr) 120px 40px 90px; gap: 20px; } }
 @media (max-width: 760px) { .disc-banner-txt { flex: 1 0 auto; } .disc-banner-txt .intro-line { display: none; } .disc-banner { padding: 6px 20px; } .disc-banner, .disc-banner-actions { gap: 12px; font-size: 14px; } .disc-banner-actions .btn-quiet, .disc-banner-actions .btn-link { padding: 0 12px; font-size: 14px; } .disc-banner-actions .btn-link { padding: 0; } }
 @media (max-width: 380px) { .disc-banner { flex-wrap: wrap; } }
@@ -540,7 +546,6 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
       <div class="zone-bar" id="zoneBar" role="group" aria-label="Price zone"></div>
       <div class="list-find">
         <span class="chips">
-          <button type="button" class="chip-btn" id="ruleBtn" aria-pressed="false" hidden>My rule</button>
           <button type="button" class="chip-btn" id="growBtn" aria-pressed="false" title="Sales and profit are up more than 3% and analysts don't expect profit to fall this year." hidden>Still growing</button>
         </span>
         <div class="sels">
@@ -548,7 +553,6 @@ h2 { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
           <label class="sel-lbl"><span class="sr-only">Company size</span><select id="sizeSel" class="ctrl-select" title="By market value. Below $2 billion, prices swing more and shares are harder to sell." autocomplete="off"><option value="ALL">All sizes</option><option value="L" selected>Over $10B</option><option value="M">$2B to $10B</option><option value="S">Under $2B</option></select></label>
         </div>
       </div>
-      <p class="rule-note" id="ruleNote" hidden></p>
     </div>
 
     <div class="side-list" id="stocksTableView">
@@ -687,7 +691,6 @@ let activeFilter = 'ALL';  // ALL = Companies (opens on size over $10B: companie
 let activeZone = 'ALL';  // the price zone picked in the dropdown; the Deep discount pill is a shortcut to it
 let filteredStocks = [];
 let growOnly = false;  // the "Still growing" toggle: only rows whose business code is `grow`
-let myRule = false;  // the "My rule" toggle: rows that pass `matchesRule`, every company size
 
 let selectedTicker = null;
 let chartYears = 5, chartCandles = false, candleSpan = 'week';
@@ -1026,7 +1029,6 @@ async function bootstrap() {
   if (noSizes) document.getElementById('sizeSel').value = 'ALL';
 
   document.getElementById('growBtn').hidden = !UNIVERSE.some(u => u.biz);  // site data saved before the codes
-  document.getElementById('ruleBtn').hidden = !UNIVERSE.some(u => u.biz && u.vol_lbl);
 
   renderMarketStrip();
   renderMacroBearBanner();
@@ -1647,7 +1649,7 @@ function syncFilterPills() {
   syncNav();
 }
 const LIST_NAME = { ALL: 'Companies', WL: 'Your watchlist' };
-function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; growOnly = false; myRule = false; }
+function clearSelects() { for (const id of ['sectorSel', 'sizeSel']) document.getElementById(id).value = 'ALL'; growOnly = false; }
 const isDown = u => u.dca_zone === '4X DCA' || u.dca_zone === '3X DCA';
 // `DOWN` = both discount zones, set only by the market page's "See all".
 const inZone = u => activeZone === 'ALL' || (activeZone === 'DOWN' ? isDown(u) : u.dca_zone === activeZone);
@@ -1657,22 +1659,6 @@ function setFilter(f) {
   clearSelects();
   const size = document.getElementById('sizeSel');
   if (f === 'ALL' && !size.hidden) size.value = 'L';  // companies people know. Other lists never hide small ones
-  applyStocksFilter();
-}
-// The owner's buy rule, the company's four parts. The fifth (S&P 500 5%+ off its high) is the whole market's, so it is
-// a line above the list and never hides a company.
-const matchesRule = u => u.dca_zone === '4X DCA' && u.dd52 != null && u.dd52 <= -40 && u.vol_lbl === 'v' && u.biz === 'grow';
-function ruleNoteHtml(spyDd) {
-  const off = spyDd == null ? '' : `<span>S&amp;P 500 is ${Math.abs(spyDd).toFixed(1)}% off its high. The rule needs 5% or more: <strong>${spyDd <= -5 ? 'met' : 'not met'}</strong>.</span>`;
-  return `<span>${escHtml(zoneLabel('4X DCA'))}, 40% or more below the 1-year high, <span class="tt" title="Its price swings are in the top third of stocks.">volatile</span> and <span class="tt" title="Sales and profit are up more than 3% and analysts don't expect profit to fall this year.">still growing</span>.</span>${off}`;
-}
-// Turning it on or off starts the list clean; on means every company size.
-function toggleRule() {
-  const on = !myRule;
-  setFilter(activeFilter);
-  if (!on) return;
-  myRule = true;
-  document.getElementById('sizeSel').value = 'ALL';
   applyStocksFilter();
 }
 // The zone bar narrows the current list; the same zone again clears it.
@@ -1748,15 +1734,10 @@ function applyStocksFilter(keepPage = false) {
     if (sec !== 'ALL' && u.sector !== sec) return false;
     if (size !== 'ALL' && sizeOf(u.mcap_b) !== size) return false;
     if (growOnly && u.biz !== 'grow') return false;
-    if (myRule && !matchesRule(u)) return false;
     return true;
   };
   const matchesCore = u => inZone(u) && inList(u);
   document.getElementById('growBtn').setAttribute('aria-pressed', String(growOnly));
-  document.getElementById('ruleBtn').setAttribute('aria-pressed', String(myRule));
-  const note = document.getElementById('ruleNote');
-  note.hidden = !myRule;
-  note.innerHTML = myRule ? ruleNoteHtml(BOOT?.pulse?.index_zones?.SPY?.dd52) : '';
 
   if (!keepPage) tablePage = 0;
 
@@ -1781,12 +1762,6 @@ function renderStocksTable() {
     const h = noWatch ? 'Your watchlist is empty' : activeFilter === 'WL' ? 'Nothing on your watchlist matches' : 'No companies match';
     const p = noWatch ? 'Open a company and press Watch to follow it. It will show here, with its price zone. The list is saved in this browser only.'
       : narrowed ? 'The price zone, sector or size you picked leaves nothing in this list.' : 'Try another list.';
-    if (myRule && !noWatch) {
-      box.innerHTML = '<div class="empty-box"><p>No companies here match your rule today.</p><button type="button" class="btn-quiet" id="btnClearRule">Show all of them</button></div>';
-      document.getElementById('btnClearRule').addEventListener('click', toggleRule);
-      if (trunc) trunc.style.display = 'none';
-      return;
-    }
     if (growOnly && !noWatch) {
       box.innerHTML = '<div class="empty-box"><p>No companies here are still growing.</p><button type="button" class="btn-quiet" id="btnClearGrow">Show all of them</button></div>';
       document.getElementById('btnClearGrow').addEventListener('click', () => { growOnly = false; applyStocksFilter(); });
@@ -2603,7 +2578,7 @@ function entryHistoryHtml(d) {
     return `<h3 class="entry-h">If you bought every week it was in ${name}</h3><ul class="entry-runs">`
       + past.map(p => `<li><p class="entry-when">${when(p)}<span>${p.n === p.span ? (p.n === 1 ? '1 week' : `${p.n} weeks`) : `${p.n} of ${p.span} weeks`} · avg ${fmtPrice(p.c)}</span></p><dl>${
         [['3 mo', p.r[0]], ['6 mo', p.r[1]], ['1 yr', p.r[2]], ['Now', now ? (now / p.c - 1) * 100 : null]].map(([k, v]) => `<div><dt>${k}</dt>${pct(v)}</div>`).join('')}</dl></li>`).join('')
-      + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. A few past cases are not odds. Research, not advice.</p>';
+      + '</ul><p class="entry-n">Same dollars at each of those weeks’ closing price. 3 mo to 1 yr is the average change that long after each week, Now is today against the average paid, and a dash means not that old yet. Prices are adjusted for splits and dividends, so old ones can read lower than what was paid then. A few past cases are not odds. Research, not advice.</p>';
   };
   // Two radios and CSS do the switching; Deep is checked on every new page.
   return '<div class="entry-sw" role="group" aria-label="Zone for past weeks">'
@@ -2988,7 +2963,6 @@ document.querySelectorAll('#filterPills .filter-pill').forEach(p => p.addEventLi
 }));
 document.getElementById('sectorSel').addEventListener('change', () => applyStocksFilter());
 document.getElementById('sizeSel').addEventListener('change', () => applyStocksFilter());
-document.getElementById('ruleBtn').addEventListener('click', toggleRule);
 document.getElementById('growBtn').addEventListener('click', () => { growOnly = !growOnly; applyStocksFilter(); });
 document.getElementById('btnDismissBear').addEventListener('click', () => {
   bearBannerDismissed = true;
