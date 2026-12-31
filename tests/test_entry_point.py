@@ -132,3 +132,24 @@ def test_the_section_is_about_this_stock_only():
         assert "entry zone" not in html.lower()
         assert "S&P" not in html and "out of 100" not in html
         assert not re.search(r"\b(buy|you should|put in)\b", html, re.I)
+
+
+def test_the_fast_search_agrees_with_the_zone_formula_from_the_first_zoned_week():
+    """`entry_price` uses the one-week shortcut; this holds it to `compute_candle_zones`, new listings included."""
+    found = 0
+    for seed in range(40):
+        rng = np.random.default_rng(seed)
+        days = int(rng.integers(66, 130)) if seed % 2 else 700  # 14 to 26 weeks, or years
+        df = _ohlcv(100 * np.exp(np.cumsum(rng.normal(-0.002, 0.04, days))))
+        if de.entry_price(df) is not None:
+            _check(df)
+            found += 1
+    assert found > 10
+
+
+def test_the_monthly_shortcut_gives_the_same_candles():
+    rng = np.random.default_rng(5)
+    df = _ohlcv(100 * np.exp(np.cumsum(rng.normal(0.0004, 0.02, 900))))
+    full = de.build_dca_chart_payload(df, "T", tf="M", years=10.0, stock_meta={})
+    short = de.build_dca_chart_payload(df, "T", tf="M", years=10.0, candles_only=True)
+    assert short == {"candles": full["candles"]}

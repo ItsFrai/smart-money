@@ -289,10 +289,7 @@ def _build_stock(tkr: str) -> dict | None:
         ohlcv, ticker=tkr, tf="W", years=10.0, stock_meta=meta, val_df=state.val_df,
         fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
     )
-    m_pay = build_dca_chart_payload(
-        ohlcv, ticker=tkr, tf="M", years=10.0, stock_meta=meta, val_df=state.val_df,
-        fund_df=fund_df, spy_w_close=spy_w, sec_w_close=sec_w, spy_d_close=spy_d, sec_d_close=sec_d,
-    )
+    m_pay = build_dca_chart_payload(ohlcv, ticker=tkr, tf="M", years=10.0, candles_only=True)
     if _is_plain_stock(meta.get("sector")):
         out["warns"] = row_warning_fields(w_pay.get("meta") or {}, w_pay.get("trap_warn") or "")
         biz = business_code(w_pay.get("meta") or {})
