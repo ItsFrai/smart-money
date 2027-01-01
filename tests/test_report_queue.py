@@ -21,7 +21,8 @@ def test_a_report_stays_queued_until_yahoo_shows_that_quarter():
     assert list(q) == ["OLD"]  # NEW already has the quarter (52-week calendar), OTHER is not ours, QUIET did not report
     assert ri.update_queue(q, {}, {}, _hist(OLD="2029-09-30"), ["OLD"], TODAY) == q
     assert ri.update_queue(q, {}, {}, _hist(OLD="2029-12-31"), ["OLD"], TODAY) == {}
-    assert ri.update_queue(q, {}, {}, _hist(OLD="2029-09-30"), ["OLD"], TODAY + pd.Timedelta(days=30)) == {}
+    assert ri.update_queue(q, {}, {}, _hist(OLD="2029-09-30"), ["OLD"], TODAY + pd.Timedelta(days=80)) == {}
+    assert ri.update_queue(q, {}, {}, _hist(OLD="2029-09-30"), ["OLD"], TODAY + pd.Timedelta(days=60)) == q  # Yahoo is slow
 
 
 def test_a_passed_earnings_date_queues_without_the_sec():
@@ -57,9 +58,18 @@ def test_without_quarterly_numbers_one_full_lookup_is_enough():
 
 
 def test_over_the_cap_full_lookups_wait_and_estimates_still_run():
-    batch, full = ri._pick_full(["Q1", "Q2", "E1", "N1"], {"Q1", "Q2", "N1"}, 2)
-    assert batch == ["Q1", "Q2", "E1"] and full == {"Q1", "Q2"}
-    assert ri._pick_full(["Q1", "N1"], {"Q1", "N1"}, None) == (["Q1", "N1"], {"Q1", "N1"})
+    batch, full = ri._pick_full(["Q1", "Q2", "E1", "Q3", "N1"], {"Q1", "Q2", "Q3", "N1"}, 2, {"Q1", "Q2", "Q3", "E1"})
+    assert batch == ["Q1", "Q2", "E1", "Q3"] and full == {"Q1", "Q2"}  # Q3: analyst numbers only; N1 has no row
+    assert ri._pick_full(["Q1", "N1"], {"Q1", "N1"}, None, set()) == (["Q1", "N1"], {"Q1", "N1"})
+
+
+def test_a_queued_stock_is_asked_from_day_14_then_weekly_oldest_first():
+    ago = lambda n: (TODAY - pd.Timedelta(days=n)).strftime("%Y-%m-%d")
+    queue = {"NEW": {"since": ago(13)}, "DUE": {"since": ago(14)}, "OLD": {"since": ago(40)},
+             "JUST": {"since": ago(40)}, "PART": {"since": ago(40), "tried": ago(6)}}
+    hist = pd.DataFrame({"ticker": ["NEW", "DUE", "OLD", "JUST", "PART"],
+                         "fetched_date": [ago(99), ago(99), ago(7), ago(6), ago(99)]})
+    assert ri.due_reports(queue, hist, TODAY) == ["OLD", "DUE"]
 
 
 def test_sec_answer_becomes_tickers_and_quarters():
@@ -84,12 +94,15 @@ def test_a_night_refreshes_in_full_only_what_reported(tmp_path, monkeypatch, sec
     ri.write_table(pd.DataFrame([{"ticker": t, "roic": 0.1, "eps_rev_up_30d": 1.0, "sh_asof": "2000-01-01",
                                   "fetched_date": "2001-01-01"} for t in ("REP", "QUIET")]), ri.HIST_METRICS_PATH)
     ri.write_table(pd.DataFrame({"ticker": ["REP", "QUIET"], "fye": pd.Timestamp("2000-01-01")}), ri.FUND_PATH)
-    today = pd.Timestamp.now(tz="America/New_York").strftime("%Y-%m-%d")
+    now = pd.Timestamp.now(tz="America/New_York")
+    today, filed = now.strftime("%Y-%m-%d"), (now - pd.Timedelta(days=20)).strftime("%Y-%m-%d")
+    starts = []
 
     def reports(start, end):
+        starts.append(start)
         if sec_down:
             raise OSError("down")
-        return {"REP": (today, today)}
+        return {"REP": (filed, filed)}
 
     asked = {}
 
@@ -113,6 +126,9 @@ def test_a_night_refreshes_in_full_only_what_reported(tmp_path, monkeypatch, sec
     saved = json.loads((tmp_path / "q.json").read_text())
     assert list(saved["queue"]) == ([] if sec_down else ["REP"])
     assert saved["sec_checked"] == (None if sec_down else today)
+    ri.main(backfill_earnings_n=0)
+    back = lambda n: (now - pd.Timedelta(days=n)).strftime("%Y-%m-%d")
+    assert starts == [back(75), back(75) if sec_down else today]  # the long look back happens once, when it works
 
 
 @pytest.mark.parametrize("stored", [{"roic": 0.1, "sh_asof": "2000-01-01"}, {}])
@@ -128,7 +144,7 @@ def test_a_blocked_full_lookup_is_tried_again(tmp_path, monkeypatch, stored):
         ri.write_table(pd.DataFrame([{"ticker": "REP", "eps_rev_up_30d": 1.0, "fetched_date": "2001-01-01", **stored}]),
                        ri.HIST_METRICS_PATH)
     ri.write_table(pd.DataFrame({"ticker": ["REP"], "fye": pd.Timestamp("2000-01-01")}), ri.FUND_PATH)
-    filed = (pd.Timestamp.now(tz="America/New_York") - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    filed = (pd.Timestamp.now(tz="America/New_York") - pd.Timedelta(days=20)).strftime("%Y-%m-%d")
     asked = []
 
     def history(ticker, reported=True):  # statements refused, estimates answered
@@ -144,7 +160,8 @@ def test_a_blocked_full_lookup_is_tried_again(tmp_path, monkeypatch, stored):
     for _ in range(3):
         ri.main(backfill_earnings_n=0)
 
-    assert asked == [True, True, True]
+    # A stored row waits a week after a partial answer; a new stock has nothing to keep, so it is asked again.
+    assert asked == ([True, False, False] if stored else [True, True, True])
     if stored:
         assert ri.read_table(ri.HIST_METRICS_PATH).iloc[0].roic == 0.1
 

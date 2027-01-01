@@ -48,7 +48,10 @@ UNIVERSE_PATH = os.path.join(DATA_DIR, "universe_meta.csv")
 DUPLICATES = {"GOOG", "FOX", "NWS"}
 QUEUE_PATH = os.path.join(DATA_DIR, "report_queue.json")
 FULL_MAX = 150  # full lookups a night (~13 requests each); Yahoo has cut runs off after 210-930
-QUEUE_DAYS = 21  # give up on a report Yahoo never shows (its quarterly numbers can simply be missing)
+QUEUE_DAYS = 75  # give up on a report Yahoo never shows (its quarterly numbers can simply be missing)
+# Yahoo showed a filed quarter after 34 days at the earliest (31 Dec 2026), so asking nightly only fills the cap.
+FIRST_ASK_DAYS = 14
+ASK_EVERY_DAYS = 7
 LOOKBACK_DAYS = 14
 # Reported numbers by the column that shows Yahoo answered for them. A refused statement leaves that one blank.
 REPORTED_GROUPS = (("sh_asof", SH_NEW_COLS), ("ttm_end", TTM_COLS),
@@ -432,9 +435,9 @@ def _load_queue() -> dict:
     try:
         with open(QUEUE_PATH, "r", encoding="utf-8") as f:
             raw = json.load(f)
-        return {"sec_checked": raw.get("sec_checked"), "queue": dict(raw["queue"])}
+        return {"sec_checked": raw.get("sec_checked"), "seeded": raw.get("seeded"), "queue": dict(raw["queue"])}
     except Exception:
-        return {"sec_checked": None, "queue": {}}
+        return {"sec_checked": None, "seeded": None, "queue": {}}
 
 
 def _has(v) -> bool:
@@ -489,11 +492,24 @@ def update_queue(
     return out
 
 
-def _pick_full(batch: list[str], needs_full: set[str], cap: int | None) -> tuple[list[str], set[str]]:
-    """(who is fetched tonight, who of them gets the full lookup). Over the cap, a stock waits for a later night."""
-    full = [t for t in batch if t in needs_full][:cap]
-    keep = set(full)
-    return [t for t in batch if t in keep or t not in needs_full], keep
+def due_reports(queue: dict, hist_df: pd.DataFrame, today: pd.Timestamp) -> list[str]:
+    """Queued stocks to ask in full tonight, oldest report first. `tried` covers a lookup that came back partial,
+    which keeps the row's old `fetched_date`."""
+    fetched = dict(zip(hist_df["ticker"], hist_df["fetched_date"])) if "fetched_date" in hist_df.columns else {}
+    days = lambda d: (today - pd.Timestamp(d)).days
+    out = []
+    for tkr, item in queue.items():
+        asked = [d for d in (fetched.get(tkr), item.get("tried")) if isinstance(d, str) and d]
+        if days(item["since"]) >= FIRST_ASK_DAYS and (not asked or days(max(asked)) >= ASK_EVERY_DAYS):
+            out.append(tkr)
+    return sorted(out, key=lambda t: (queue[t]["since"], t))
+
+
+def _pick_full(batch: list[str], needs_full: set[str], cap: int | None, have_row: set[str]) -> tuple[list[str], set[str]]:
+    """(who is fetched tonight, who of them gets the full lookup). Over the cap, a stock with a history row still
+    gets its analyst numbers; one without waits for a later night."""
+    keep = set([t for t in batch if t in needs_full][:cap])
+    return [t for t in batch if t in keep or t not in needs_full or t in have_row], keep
 
 
 def _refresh_one(
@@ -575,20 +591,24 @@ def main(
     state = _load_queue()
     reports, sec_checked = {}, state["sec_checked"]
     if not dry_run:
-        floor = (today - pd.Timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
+        ago = lambda n: (today - pd.Timedelta(days=n)).strftime("%Y-%m-%d")
+        # Once, go back as far as the queue keeps reports: earlier runs only looked 14 days back.
+        seeded = state["seeded"] == QUEUE_DAYS
+        start = max(sec_checked or ago(LOOKBACK_DAYS), ago(LOOKBACK_DAYS)) if seeded else ago(QUEUE_DAYS)
         try:
-            reports = recent_reports(max(sec_checked or floor, floor), today_str)
-            sec_checked = today_str
+            reports = recent_reports(start, today_str)
+            sec_checked, state["seeded"] = today_str, QUEUE_DAYS
         except Exception as e:
             print(f"  [SEC unreachable: {e}] queueing from earnings dates only")
     queue = update_queue(state["queue"], reports, earn_tickers, hist_df, equities, today)
     # A row with neither date never got its statements (or Yahoo has none): ask for everything again.
     have_hist = {r["ticker"] for r in hist_df.to_dict("records") if _has(r.get("sh_asof")) or _has(r.get("ttm_end"))}
-    actionable = deep_dca | top150_conv
-    queued = sorted(queue, key=lambda t: (t not in actionable, queue[t]["since"], t))
+    queued = due_reports(queue, hist_df, today)
     batch = list(dict.fromkeys(queued + post_earn + tier2_stale + trickle))
-    needs_full = {t for t in batch if full or t in queue or t not in have_hist or t not in have_fund or t in due_set}
-    batch, full_set = _pick_full(batch, needs_full, None if full else FULL_MAX)
+    due_now = set(queued)
+    needs_full = {t for t in batch if full or t in due_now or t not in have_hist or t not in have_fund or t in due_set}
+    have_row = set(hist_df["ticker"]) if "ticker" in hist_df.columns else set()
+    batch, full_set = _pick_full(batch, needs_full, None if full else FULL_MAX, have_row)
     batch_set = set(batch)
 
     # Missing-earnings backfill candidates not already handled in `batch`
@@ -604,7 +624,7 @@ def main(
         f"Tier 1 post-earnings (1-4d): {len(post_earn)} | "
         f"Tier 2 stale actionable (3X/4X + Top150 >7d): {len(tier2_stale)} | "
         f"Tier 3 rolling trickle: {len(trickle)} | "
-        f"new reports waiting: {len(queue)} | "
+        f"new reports waiting: {len(queue)} (due tonight: {len(queued)}) | "
         f"batch total: {len(batch)} (full lookups: {len(full_set)}) | "
         f"missing-earnings backfill: {len(earn_backfill_targets)}"
     )
@@ -650,6 +670,8 @@ def main(
                 continue
 
             consec_fail = 0
+            if res["reported"] and tkr in queue:
+                queue[tkr] = {**queue[tkr], "tried": today_str}
             if res["val"] is not None:
                 res["val"]["fetched_date"] = today_str
                 new_vals.append(res["val"])
@@ -710,7 +732,7 @@ def main(
     with open(EARN_PATH, "w", encoding="utf-8") as f:
         json.dump(earn_obj, f, separators=(",", ":"))
     with open(QUEUE_PATH, "w", encoding="utf-8") as f:
-        json.dump({"sec_checked": sec_checked, "queue": queue}, f, separators=(",", ":"), sort_keys=True)
+        json.dump({"sec_checked": sec_checked, "seeded": state["seeded"], "queue": queue}, f, separators=(",", ":"), sort_keys=True)
 
     # Touch metadata caches so downstream steps use them without triggering full 1,525-ticker scrapes
     for p in (FUND_PATH, VAL_FULL_PATH, HIST_METRICS_PATH):

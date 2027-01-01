@@ -279,7 +279,8 @@ Personal investing dashboard, free for everyone and run at no cost (Fraidoon, 23
   that one gives a zone before there is a 1-year high, so `entry_price` returns None under 17 weeks itself.
 - **Reported numbers are fetched only after a report (31 Dec, `refresh_incremental.py`).** `sec_reports.py` (SEC full-text
   search; www.sec.gov and its daily index return 403 to GitHub) and passed earnings dates put a stock in
-  `data/report_queue.json` until Yahoo's `sh_asof` and `ttm_end` reach that quarter (21 days at most). A statement Yahoo
+  `data/report_queue.json` until Yahoo's `sh_asof` and `ttm_end` reach that quarter (75 days at most). Yahoo is 34+ days behind the filing, so a queued stock is asked in full from
+  day 14, then weekly, oldest report first; over the cap it still gets its analyst numbers. Don't shorten the 75 days. A statement Yahoo
   refuses must never blank a stored number (`merge_full_row`), and a row with neither date is asked in full again. Everything else in the nightly
   batch refreshes analyst numbers and valuation only (`ESTIMATE_COLS`), keeping the stored reported numbers and their
   `fetched_date`, so a stock page's "Checked" date is the last reported-numbers lookup. At most 150 full lookups a night.
