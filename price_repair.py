@@ -87,7 +87,8 @@ def repair_latest_close(
 
     blanks = []  # (column key, ticker)
     for col in _close_columns(raw):
-        if pd.isna(raw.iloc[row][col]):
+        # A symbol with no closes at all failed to download: one filled day would hide that from the retry.
+        if pd.isna(raw.iloc[row][col]) and raw[col].notna().any():
             sym = col[1] if isinstance(col, tuple) else None
             blanks.append((col, sym))
     if not blanks:

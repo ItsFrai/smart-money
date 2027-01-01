@@ -64,6 +64,13 @@ def test_fills_only_blank_latest_close_and_only_when_stamped_after_close():
     assert pd.isna(raw.loc["2026-12-15", ("Close", "AAA")])        # input not modified
 
 
+def test_a_symbol_that_failed_to_download_stays_empty_so_it_is_fetched_again():
+    raw = frame({"SPY": np.nan, "QQQ": np.nan})
+    raw[("Close", "SPY")] = np.nan  # 30 Dec 2026: "database is locked"; one filled day left SPY a 1-day history
+    out, n = pr.repair_latest_close(raw, SESSION, lambda s: (123.0, ts(2026, 12, 15, 16, 0)))
+    assert n == 1 and out[("Close", "SPY")].isna().all() and out[("Close", "QQQ")].iloc[-1] == 123.0
+
+
 def test_ignores_frame_without_the_session_row():
     raw = frame({"AAA": np.nan}).iloc[:1]           # only 14 Dec
     out, n = pr.repair_latest_close(raw, SESSION, lambda s: (1.0, ts(2026, 12, 15, 16, 0)))
