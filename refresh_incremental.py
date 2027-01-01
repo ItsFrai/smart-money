@@ -603,7 +603,8 @@ def main(
     queue = update_queue(state["queue"], reports, earn_tickers, hist_df, equities, today)
     # A row with neither date never got its statements (or Yahoo has none): ask for everything again.
     have_hist = {r["ticker"] for r in hist_df.to_dict("records") if _has(r.get("sh_asof")) or _has(r.get("ttm_end"))}
-    queued = due_reports(queue, hist_df, today)
+    # The rest of the due list waits for its turn: no extra nightly lookup, Yahoo cuts long runs off.
+    queued = due_reports(queue, hist_df, today)[:None if full else FULL_MAX]
     batch = list(dict.fromkeys(queued + post_earn + tier2_stale + trickle))
     due_now = set(queued)
     needs_full = {t for t in batch if full or t in due_now or t not in have_hist or t not in have_fund or t in due_set}

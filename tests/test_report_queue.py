@@ -166,6 +166,27 @@ def test_a_blocked_full_lookup_is_tried_again(tmp_path, monkeypatch, stored):
         assert ri.read_table(ri.HIST_METRICS_PATH).iloc[0].roic == 0.1
 
 
+def test_due_stocks_over_the_cap_stay_out_of_the_run(tmp_path, monkeypatch):
+    names = ["A", "B", "C"]
+    meta = tmp_path / "meta.csv"
+    pd.DataFrame({"Symbol": names, "AssetType": "equity"}).to_csv(meta, index=False)
+    for name, value in (("UNIVERSE_PATH", meta), ("VAL_FULL_PATH", tmp_path / "v.parquet"),
+                        ("HIST_METRICS_PATH", tmp_path / "h.parquet"), ("FUND_PATH", tmp_path / "f.parquet"),
+                        ("EARN_PATH", tmp_path / "e.json"), ("QUEUE_PATH", tmp_path / "q.json")):
+        monkeypatch.setattr(ri, name, str(value))
+    ri.write_table(pd.DataFrame([{"ticker": t, "sh_asof": "2000-01-01", "fetched_date": "2001-01-01"} for t in names]),
+                   ri.HIST_METRICS_PATH)
+    old = (pd.Timestamp.now(tz="America/New_York") - pd.Timedelta(days=20)).strftime("%Y-%m-%d")
+    monkeypatch.setattr(ri, "FULL_MAX", 2)
+    monkeypatch.setattr(ri, "recent_reports", lambda start, end: {t: (old, old) for t in names})
+    # Nothing else picks these stocks, so the batch is the due list alone.
+    monkeypatch.setattr(ri, "_select_targets", lambda *a, **k: ([], [], [], []))
+    (tmp_path / "q.json").write_text(json.dumps({"seeded": ri.QUEUE_DAYS, "queue": {t: {"since": old, "want": old} for t in names}}))
+    out = ri.main(dry_run=True)
+    assert (out["queued"], out["batch_total"], out["full_lookups"]) == (["A", "B"], 2, 2)
+    assert ri.main(dry_run=True, full=True)["batch_total"] == 3
+
+
 def test_an_analyst_only_lookup_asks_for_no_statements(monkeypatch):
     import fetch_history_metrics as fh
 
